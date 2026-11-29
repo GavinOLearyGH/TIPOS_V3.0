@@ -3,7 +3,7 @@ import {createWind} from './wind.mjs';
 import {relativeWind} from './wind-setup.mjs';
 import {resolveExecution} from './execution.mjs';
 import {shotLie,clubLie,contactProfile} from './club-lie.mjs';
-import {clubs,calibrateClub,newBall,strike,advance,stepTime,windVector} from './physics.mjs';
+import {clubs,calibrateClub,newBall,strike,advance,stepTime,windVector,flightProfile} from './physics.mjs';
 
 // Carry targets for the first course prototype. Existing iron calibration is reused.
 for(const [name,carry,loft,apex,roll] of [
@@ -23,6 +23,13 @@ const shortShots={
 export function canPlayShortShot(club,lie,ball,pin){
     return !lie.teed&&['fairway','surround','rough'].includes(lie.surface)
         &&clubs[club]?.carry<=135&&Math.hypot(pin.x-ball.x,pin.z-ball.z)<=35*.9144;
+}
+
+export function estimateShortCarry(club,power,lie,shotType){
+    const profile=shortShots[shotType];
+    const ball=strike({x:0,z:0},()=>0,club,power,0,lie.surface,contactProfile(club,lie),profile);
+    const speed=Math.hypot(ball.vx,ball.vy);
+    return flightProfile(speed,Math.atan2(ball.vy,ball.vx),ball.lift).x;
 }
 
 export function createRound(course,{tee=course.tees[0].id,pin=course.pins[0].id,

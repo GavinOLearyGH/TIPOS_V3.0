@@ -17,7 +17,7 @@ import {createConnectedCourse,makeConnectedView} from './connected-view.mjs';
 import {flyoverPath,flyoverCamera,puttingGreenCamera} from './flyover.mjs';
 import {puttingRead} from './putting-read.mjs';
 import {crossCountrySelection,createCrossCountryGame,openPlayTarget,droneCamera} from './cross-country.mjs';
-import {createRound,fullBag,canPlayShortShot} from '../core/round.mjs';
+import {createRound,fullBag,canPlayShortShot,estimateShortCarry} from '../core/round.mjs';
 import {precipitationOverlay} from './precipitation.mjs';
 import {turfLabel} from '../core/daily-weather.mjs';
 import {createRenderer,makeAtlas} from '../core/renderer.mjs';
@@ -243,10 +243,16 @@ function updateHUD(){
     const locked=active()||!!tour||officialBusy;
     for(const id of ['club','reset','hole','tee','pin','wind','wind-speed','green-speed','apply'])$(id).disabled=locked||!renderer;
     const shortShot=$('short-shot');
+    const club=$('club');
     const available=canPlayShortShot($('club').value,round.getLie(),ball,round.settings.pin);
     shortShot.closest('label').hidden=locked||round.state.complete||!available;
     shortShot.disabled=shortShot.closest('label').hidden;
     if(!available)shortShot.value='';
+    for(const option of club.options){
+        const carry=clubs[option.value]?.carry;
+        option.textContent=option.value+(!available&&carry?' · '+carry+' yd':'');
+    }
+    $('club-label').textContent=available?'Club':'Club · carry';
     $('club').disabled=locked||round.state.complete||!renderer;
     $('reload-build').disabled=active();
     $('face-pin').disabled=!editable()||!!drag||!!turnDrag;
@@ -261,10 +267,14 @@ function updateHUD(){
 function updatePower(){
     updatePowerRail($,charge);
     $('putt-roll').textContent='';
-    if($('club').value!=='Putter'||!editable()){
-        return;
+    if(!editable()||charge<.025)return;
+    const club=$('club').value;
+    if(club==='Putter'){
+        $('putt-roll').textContent='Flat roll · '+feet(estimatePutt(charge,round.settings.greenSpeed))+' ft';
+    }else if(!$('short-shot').disabled){
+        const carry=estimateShortCarry(club,charge,round.getLie(),$('short-shot').value);
+        $('putt-roll').textContent='Est. carry · '+(carry/.9144).toFixed(1)+' yd';
     }
-    $('putt-roll').textContent=charge>=.025?'Flat roll · '+feet(estimatePutt(charge,round.settings.greenSpeed))+' ft':'';
 }
 function setPower(value){charge=shotPower(value);updatePower();}
 function cancel(){
