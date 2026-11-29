@@ -1,6 +1,14 @@
 const ballRadius = 0.02135;
 const cupRadius = 0.054;
 const stepTime = 1 / 240;
+const restSpeed = .023;
+const stimpmeterLaunchSpeed = 1.83;
+// The saved speed values identify presets in existing challenges and URLs.
+const stimpFeetByPreset = new Map([[.8,9],[1,10],[1.24,11]]);
+function greenRollingResistance(greenSpeed=1){
+    const stimpFeet=stimpFeetByPreset.get(greenSpeed)??10*greenSpeed;
+    return stimpmeterLaunchSpeed**2/(2*.3048*stimpFeet);
+}
 const clubs = {
     '3 Iron':{grassRelease:.81,carry:184,loft:14,apex:70,roll:1.10},
     '4 Iron':{grassRelease:.83,carry:174,loft:15,apex:71,roll:1.08},
@@ -246,7 +254,7 @@ function land(ball,lie,surface,ground,from,floor,wetness){
 }
 function estimatePutt(power,greenSpeed){
     if(power<.025)return 0;
-    return Math.max(0,putterSpeed(power)**2-.023**2)/(2*surfaces.green.brake)*greenSpeed;
+    return Math.max(0,putterSpeed(power)**2-restSpeed**2)/(2*greenRollingResistance(greenSpeed));
 }
 function followCupRim(ball,pin,ground,dt){
     const rim=ball.cupRim;
@@ -331,15 +339,25 @@ function advance(ball, course, settings, dt=stepTime){
         flightStep(ball,wind,dt);
     } else if(ball.mode==='roll'){
         const grade=groundGradient(rollingGround,ball.x,ball.z);
-        ball.vx-=7*clamp(grade.x,-.55,.55)*dt;
-        ball.vz-=7*clamp(grade.z,-.55,.55)*dt;
+        const downhillX=-7*clamp(grade.x,-.55,.55),downhillZ=-7*clamp(grade.z,-.55,.55);
+        ball.vx+=downhillX*dt;
+        ball.vz+=downhillZ*dt;
         const pace=Math.hypot(ball.vx,ball.vz);
         rollingLie=(rollsUnderDeck?terrainSurface:surface)(ball.x,ball.z);
         const base=(surfaces[rollingLie]||surfaces.rough).brake*(rollingLie==='fairway'&&!ball.putted?1+.30*wetness:1);
-        const remaining=Math.max(0,pace-(rollingLie==='green'?base/greenSpeed:base)*dt);
-        if(remaining<.023){ball.mode='rest';return;}
-        ball.vx*=remaining/pace;
-        ball.vz*=remaining/pace;
+        const brake=rollingLie==='green'?
+            (ball.putted?greenRollingResistance(greenSpeed):base/greenSpeed):base;
+        const remaining=Math.max(0,pace-brake*dt);
+        if(remaining<restSpeed&&(!ball.putted||Math.hypot(downhillX,downhillZ)<=brake)){
+            ball.vx=ball.vz=0;
+            ball.mode='rest';
+            return;
+        }
+        // When a putt turns uphill to downhill, zero speed can last one step.
+        // On a steep grade, the next step must let gravity restart the roll.
+        const retained=pace>0?remaining/pace:0;
+        ball.vx*=retained;
+        ball.vz*=retained;
     } else return;
     ball.x+=ball.vx*dt;
     ball.z+=ball.vz*dt;
@@ -458,6 +476,6 @@ function advance(ball, course, settings, dt=stepTime){
             if(ball.putted)resolveFastPutt(ball,from,pin,speed);
         }
     }
-    if(ball.time>45||!insideBounds(ball.x,ball.z)||ball.mode!=='air'&&course.isOutOfBounds?.(ball.x,ball.z))ball.mode='out';
+    if((!ball.putted&&ball.time>45)||!insideBounds(ball.x,ball.z)||ball.mode!=='air'&&course.isOutOfBounds?.(ball.x,ball.z))ball.mode='out';
 }
 export {calibrateClub,ballRadius,cupRadius,stepTime,clubs,bag,surfaces,windDirections,windVector,aimStep,powerStep,clamp,mix,ease,newBall,strike,advance,estimatePutt,flightProfile,groundGradient};
