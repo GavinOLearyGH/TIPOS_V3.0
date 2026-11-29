@@ -58,6 +58,7 @@ export function openPlayTarget(course,view,number){
     const center=pins.find(pin=>pin.id==='center'||pin.id==='middle')??pins[0];
     const pin={...onLayer(view.layers,number,center),id:'hole-'+number};
     const green=geometryPath(shapes.green);
+    const surround=shapes.surround?geometryPath(shapes.surround):[];
     const {a,b,x,z}=layer.transform,unit=plan.metresPerUnit;
     const projected=green.map(path=>path.map(([px,pz])=>onLayer(view.layers,number,{x:px*unit,z:pz*unit})));
     const points=projected.flat(),xs=points.map(point=>point.x),zs=points.map(point=>point.z);
@@ -65,11 +66,17 @@ export function openPlayTarget(course,view,number){
     const outline=projected.flatMap(path=>path.filter((_,i)=>i%3===0||i===path.length-1).map(point=>({
         ...point,y:course.ground(point.x,point.z)+.1
     })));
-    const contains=(px,pz)=>{
+    const inArea=(area,px,pz)=>{
         const dx=px-x,dz=pz-z;
-        return containsPoint(green,(a*dx+b*dz)/unit,(-b*dx+a*dz)/unit);
+        return containsPoint(area,(a*dx+b*dz)/unit,(-b*dx+a*dz)/unit);
     };
-    return {number,pin,outline,gridRegion:{bounds,contains},onGreen:point=>contains(point.x,point.z)};
+    const contains=(px,pz)=>inArea(green,px,pz);
+    const onGreen=({x,z})=>contains(x,z);
+    const canRead=({x,z})=>{
+        const lie=course.surface(x,z);
+        return (lie==='green'&&contains(x,z))||(lie==='surround'&&inArea(surround,x,z));
+    };
+    return {number,pin,outline,gridRegion:{bounds,contains},onGreen,canRead};
 }
 
 export function droneCamera(ball,pin,ground,aspect){

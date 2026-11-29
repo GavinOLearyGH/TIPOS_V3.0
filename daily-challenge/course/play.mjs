@@ -60,6 +60,7 @@ const course=crossGame?.course??createConnectedCourse(definition.number);
 const courseView=crossGame?.view??makeConnectedView(course);
 const view=openPlay?{...courseView,flags:[]}:courseView;
 let openTarget=openPlay?openPlayTarget(course,view,8):null;
+const holeTarget=openPlay?null:openPlayTarget(course,view,course.number);
 if(openPlay){
     course.tees=[course.tees.find(tee=>tee.id==='rawlins')];
     course.aimTarget=(_,pin)=>pin;
@@ -213,12 +214,8 @@ function updateWindDisplay(){
     $('wind-text').textContent=reading.text;
     $('wind-label').setAttribute('aria-label',reading.text+'; direction the wind blows relative to your aim');
 }
-function onTargetGreen(){
-    const {ball}=round.state;
-    return openTarget?openTarget.onGreen(ball):course.surface(ball.x,ball.z)==='green';
-}
-function canReadPutt(){
-    return editable()&&$('club').value==='Putter'&&onTargetGreen();
+function nearTargetGreen(){
+    return (openTarget??holeTarget).canRead(round.state.ball);
 }
 function updateHUD(){
     if(!round)return;
@@ -240,10 +237,10 @@ function updateHUD(){
         $('slope').textContent='At the ball · '+Math.abs(rise*100).toFixed(1)+'% '+(rise>=0?'uphill':'downhill')+
             (Math.abs(across)<.002?' · Minimal break':across>0?' · breaks left':' · breaks right');
     }
-    $('putt-readout').hidden=!tour?.puttingRead;
-    $('putt-slope-markers').hidden=!tour?.puttingRead||!showGreenGrid;
-    $('putt-reference-path').toggleAttribute('hidden',!tour?.puttingRead||!tour.showReference);
-    $('green-grid').hidden=!tour?.reading&&!canReadPutt();
+    const nearGreen=nearTargetGreen();
+    $('putt-readout').hidden=!tour?.greenRead;
+    $('putt-slope-markers').hidden=!tour?.greenRead?.slopes.length||!showGreenGrid;
+    $('green-grid').hidden=!tour?.reading&&!(editable()&&nearGreen);
     $('green-grid').setAttribute('aria-pressed',String(showGreenGrid));
     $('green-grid').textContent=showGreenGrid?'Hide green grid':'Show green grid';
     const locked=active()||!!tour||officialBusy;
@@ -252,7 +249,7 @@ function updateHUD(){
     $('reload-build').disabled=active();
     $('face-pin').disabled=!editable()||!!drag||!!turnDrag;
     $('flyover').disabled=active()||!renderer||$('complete').open||officialBusy||Boolean(officialSession&&pendingShot);
-    $('flyover').textContent=tour?.drone?'Back to Shot':tour?.reading?'Back to shot':tour?'Skip flyover':openPlay?'Drone view':crossCountry||onTargetGreen()?'Green view':'Flyover';
+    $('flyover').textContent=tour?.drone?'Back to Shot':tour?.reading?'Back to shot':tour?'Skip flyover':nearGreen?'Green view':openPlay?'Drone view':crossCountry?'Green view':'Flyover';
     $('cross-target').disabled=locked||!renderer||$('complete').open;
     $('stage').classList.toggle('drone-view',Boolean(tour?.drone));
     if(tour?.reading)$('stage').classList.add('reading-green');
@@ -391,13 +388,14 @@ $('flyover').onclick=()=>{
     if(tour){stopTour();return;}
     if(active()||drag||turnDrag||keyStarted!==null||$('flyover').disabled)return;
     cancel();
-    if(openPlay){
+    if(nearTargetGreen()){
+        const chipping=$('club').value!=='Putter';
+        const greenRead=puttingRead(round.state.ball,round.settings.pin,course.ground,!chipping);
+        tour={reading:true,greenRead,chipping};
+        $('putt-distance').textContent=greenRead.summary+' · '+greenSpeedLabel(round.settings.greenSpeed);
+    }else if(openPlay){
         const from=cameraForBall();
         tour={start:null,drone:true,from};
-    }else if(onTargetGreen()){
-        tour={reading:true,puttingRead:puttingRead(round.state.ball,round.settings.pin,course.ground),showReference:false};
-        $('putt-distance').textContent=tour.puttingRead.summary+' · '+greenSpeedLabel(round.settings.greenSpeed);
-        $('putt-reference-toggle').setAttribute('aria-pressed','false');
     }else{
         const tee=course.tees.find(t=>t.id===$('tee').value)??course.tees[0];
         const path=flyoverPath(course,tee,{direct:Boolean(crossCountry)});
@@ -406,9 +404,9 @@ $('flyover').onclick=()=>{
     updateHUD();
 };
 function tourView(now){
-    if(tour.puttingRead){
+    if(tour.greenRead){
         const aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight);
-        return {...puttingGreenCamera(round.state.ball,round.settings.pin,course.ground,aspect,heading),
+        return {...puttingGreenCamera(round.state.ball,round.settings.pin,course.ground,aspect,heading,tour.chipping),
             greenGrid:showGreenGrid};
     }
     tour.start??=now;
@@ -447,20 +445,12 @@ function drawDrone(){
         if($('drone-target').textContent!==label)$('drone-target').textContent=label;
     }
 }
-$('putt-reference-toggle').onclick=()=>{
-    if(!tour?.puttingRead)return;
-    tour.showReference=!tour.showReference;
-    $('putt-reference-toggle').setAttribute('aria-pressed',String(tour.showReference));
-    updateHUD();
-};
 function drawPuttingRead(){
     const width=canvas.clientWidth,height=canvas.clientHeight;
     const layout=width+':'+height;
     if(tour.puttLayout===layout)return;
     tour.puttLayout=layout;
-    const {slopes,reference}=tour.puttingRead;
-    const points=reference.map(renderer.project);
-    $('putt-reference-path').setAttribute('points',points.every(Boolean)?points.map(p=>p.x+','+p.y).join(' '):'');
+    const {slopes}=tour.greenRead;
     for(let i=0;i<3;i++){
         const reading=slopes[i],label=$('putt-slope-'+i);
         const at=reading&&renderer.project(reading.at);
@@ -505,12 +495,12 @@ function frame(now){
     renderer.frame({eye,target,ball,pin:round.settings.pin,heading,trail,time:now,
         aim:ready&&!drag?{x:ball.x+Math.cos(heading)*aimLength,z:ball.z+Math.sin(heading)*aimLength,
             y:course.ground(ball.x+Math.cos(heading)*aimLength,ball.z+Math.sin(heading)*aimLength),near}:null,
-        readOpacity:view?.readOpacity??null,greenGrid:view?.greenGrid||showGreenGrid&&canReadPutt(),
+        readOpacity:view?.readOpacity??null,greenGrid:view?.greenGrid||showGreenGrid&&ready&&nearTargetGreen(),
         gridRegion:openTarget?.gridRegion,flying:active(),drone:Boolean(tour?.drone)});
     drawPrecipitation?.(now,Boolean(tour?.drone));
     if(tour?.drone)drawDrone();
-    if(tour?.puttingRead)drawPuttingRead();
-    const anchor=ready||tour?.puttingRead?projectBall(ball):null;
+    if(tour?.greenRead)drawPuttingRead();
+    const anchor=ready||tour?.greenRead?projectBall(ball):null;
     marker('ball-ring',anchor);
     const ahead=ready&&!drag?{x:ball.x+Math.cos(heading)*aimLength,z:ball.z+Math.sin(heading)*aimLength}:null;
     marker('aim-ring',ahead?renderer.project({...ahead,y:course.ground(ahead.x,ahead.z)+.06}):null);
