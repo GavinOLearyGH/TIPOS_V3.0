@@ -110,14 +110,14 @@ export const hole2={
     plan:{width:2004,height:1133,metresPerUnit:k},
     bounds:{minX:125*k,maxX:1930*k,minZ:460*k,maxZ:745*k},
     airClearance:16,renderStep:.9,pathWidth:1.8,
-    tees:[tee('1896','1896 (Black)',550,.7),tee('rawlins','Rawlins (Blue)',540,-16.87),
+    tees:[tee('1896','1896 (Black)',550,.7),tee('rawlins','Rawlins (Blue)',540,.7),
         tee('butler','Butler (Silver)',467,.68),tee('dixon','Dixon (White)',458,18.6)],
     greenAnchor,
     pins:[{id:'center',name:'Lower-left tier',x:greenAnchor.x-6,z:greenAnchor.z-5.5}],
     aimPoints:[route[4],route[8]],
     flyoverPoints:route,
     shapes:{
-        tee:trace('M-7 -557 L8 -557 L8 -546 L-7 -546 Z M-23 -547 L-11 -547 L-11 -525 L-23 -525 Z M-6 -474 L25 -474 L25 -451 L-6 -451 Z'),
+        tee:trace('M-7 -557 L8 -557 L8 -546 L-7 -546 Z M-5.3 -545 L6.7 -545 L6.7 -525 L-5.3 -525 Z M-6 -474 L25 -474 L25 -451 L-6 -451 Z'),
         fairway,surround:collar,green,sand:leftSand+' '+rightSand,sandIsland
     },
     landforms:[{
