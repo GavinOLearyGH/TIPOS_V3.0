@@ -492,7 +492,8 @@ function frame(now){
     renderer.frame({eye,target,ball,pin:round.settings.pin,heading,trail,time:now,
         aim:ready&&!drag?{x:ball.x+Math.cos(heading)*aimLength,z:ball.z+Math.sin(heading)*aimLength,
             y:course.ground(ball.x+Math.cos(heading)*aimLength,ball.z+Math.sin(heading)*aimLength),near}:null,
-        readOpacity:view?.readOpacity??null,greenGrid:view?.greenGrid,
+        readOpacity:view?.readOpacity??null,
+        greenGrid:view?.greenGrid??(ready&&(openTarget??holeTarget).onGreen(ball)),
         gridRegion:openTarget?.gridRegion,flying:active(),drone:Boolean(tour?.drone)});
     drawPrecipitation?.(now,Boolean(tour?.drone));
     if(tour?.drone)drawDrone();
