@@ -243,16 +243,10 @@ function updateHUD(){
     const locked=active()||!!tour||officialBusy;
     for(const id of ['club','reset','hole','tee','pin','wind','wind-speed','green-speed','apply'])$(id).disabled=locked||!renderer;
     const shortShot=$('short-shot');
-    const club=$('club');
     const available=canPlayShortShot($('club').value,round.getLie(),ball,round.settings.pin);
     shortShot.closest('label').hidden=locked||round.state.complete||!available;
     shortShot.disabled=shortShot.closest('label').hidden;
     if(!available)shortShot.value='';
-    for(const option of club.options){
-        const carry=clubs[option.value]?.carry;
-        option.textContent=option.value+(!available&&carry?' · '+carry+' yd':'');
-    }
-    $('club-label').textContent=available?'Club':'Club · carry';
     $('club').disabled=locked||round.state.complete||!renderer;
     $('reload-build').disabled=active();
     $('face-pin').disabled=!editable()||!!drag||!!turnDrag;
@@ -267,13 +261,15 @@ function updateHUD(){
 function updatePower(){
     updatePowerRail($,charge);
     $('putt-roll').textContent='';
-    if(!editable()||charge<.025)return;
-    const club=$('club').value;
-    if(club==='Putter'){
+    if(!editable())return;
+    const club=$('club').value,shortShot=$('short-shot');
+    if(club==='Putter'&&charge>=.025){
         $('putt-roll').textContent='Flat roll · '+feet(estimatePutt(charge,round.settings.greenSpeed))+' ft';
-    }else if(!$('short-shot').disabled){
-        const carry=estimateShortCarry(club,charge,round.getLie(),$('short-shot').value);
-        $('putt-roll').textContent='Est. carry · '+(carry/.9144).toFixed(1)+' yd';
+    }else if(!shortShot.disabled&&(shortShot.value||charge>=.025)){
+        const pulling=charge>=.025;
+        const carry=estimateShortCarry(club,pulling?charge:1,round.getLie(),shortShot.value);
+        $('putt-roll').textContent=pulling?'Est. carry · '+(carry/.9144).toFixed(1)+' yd':
+            (carry/.9144).toFixed(1)+' yd carry at 100%';
     }
 }
 function setPower(value){charge=shotPower(value);updatePower();}
@@ -298,7 +294,7 @@ function startRound(){
     heading=bearing(round.state.ball,course.aimTarget(round.state.ball,round.settings.pin));
     trail=[];mapTrail=[];eye=null;target=null;accumulator=0;
     showLastShot(round.state.history.at(-1),round.state.history.length,Boolean(officialSession));
-    suggestClub();updatePower();updateHUD();drawMap();
+    suggestClub();updateHUD();updatePower();drawMap();
     $('status').textContent='Ready. Pull back from the ball to play your tee shot.';
 }
 function shoot(){
@@ -586,7 +582,7 @@ $('cross-target').onchange=()=>{
     suggestClub();updateHUD();updatePower();
 };
 $('face-pin').onclick=()=>{if(!editable()||drag||turnDrag)return;heading=bearing(round.state.ball,round.settings.pin);updatePower();updateHUD();};
-$('club').onchange=$('short-shot').onchange=()=>{cancel();updateHUD();};
+$('club').onchange=$('short-shot').onchange=()=>{updateHUD();cancel();};
 function holeURL(number){
     if(officialSession)return officialURL(officialSession);
     const query=new URLSearchParams({hole:number,tee:$('tee').value,...windSetup({...weatherSetup,windAngle:$('wind').value,mph:$('wind-speed').value}),
