@@ -25,12 +25,14 @@ for (let number = 1; number <= 9; number++) {
     assert.ok(!regularTarget.canRead(hole.tees[0]));
     const fringe = findSurround(hole, regularTarget);
     assert.ok(!regularTarget.onGreen(fringe));
-    assert.ok(!openPlayTarget({...hole, surface: () => 'sand'}, holeView, number).canRead(fringe));
+    for (const lie of ['fairway', 'rough', 'sand']) {
+        assert.ok(openPlayTarget({...hole, surface: () => lie}, holeView, number).canRead(fringe));
+    }
 
     const openPlay = openPlayTarget(course, view, number);
     assert.ok(openPlay.canRead(openPlay.pin));
     assert.ok(!openPlay.onGreen(findSurround(course, openPlay)));
-    if (number !== 1) assert.ok(!openPlay.canRead(course.pins[0]));
+
 }
 
 const selection = crossCountrySelection(1, '1896', 2);
@@ -38,6 +40,16 @@ const crossCountry = createCrossCountryGame(selection);
 const destination = openPlayTarget(crossCountry.course, crossCountry.view, 2);
 assert.ok(destination.canRead(findSurround(crossCountry.course, destination)));
 assert.ok(!destination.canRead(selection.tee));
+
+// Use a square with known edges to check the exact radius and diagonal distance.
+const square = {...course, shapes: {...course.shapes, green: 'M 0 0 L 10 0 L 10 10 L 0 10 Z'},
+    plan: {...course.plan, metresPerUnit: 1}};
+const target = openPlayTarget(square, {layers: [{course: square, transform: {a: 1, b: 0, x: 0, z: 0}}]}, 1);
+assert.ok(target.canRead({x: -20 * .9144, z: 5}));
+assert.ok(!target.canRead({x: -20.01 * .9144, z: 5}));
+assert.ok(target.canRead({x: 5, z: 10 + 19.99 * .9144}));
+assert.ok(!target.canRead({x: 5, z: 10 + 20.01 * .9144}));
+assert.ok(!target.canRead({x: -14, z: -14}));
 
 const ball = {x: -3, z: 0};
 const pin = {x: 0, z: 0};
@@ -54,5 +66,5 @@ for (const aspect of [.5, 1.5]) {
     assert.ok(wide.eye[1] > close.eye[1], 'Wedges get a wider view of the landing area');
 }
 const player = await readFile(new URL('../daily-challenge/course/play.html', import.meta.url), 'utf8');
-assert.doesNotMatch(player, /ball-to-cup|putt-reference/i);
-console.log('Green View supports target collars across all nine holes and Cross Country; shot views contain no reference line.');
+assert.doesNotMatch(player, /ball-to-cup|putt-reference|id="green-grid"/i);
+console.log('Green View supports lies within 20 yards of the target green edge across all nine holes and Cross Country; shot views contain no reference line.');

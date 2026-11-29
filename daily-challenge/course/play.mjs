@@ -116,7 +116,7 @@ refreshParentWorker();
 const atlas=makeAtlas(course,view);
 const mapCourse={...course,bounds:crossGame?.mapBounds??course.playBounds};
 let renderer,round,heading=0,charge=0,drag=null,keyStarted=null,trail=[],mapTrail=[];
-let eye,target,lastTime=0,accumulator=0,lastTrail=0,tour=null,animationId,frameNumber=0,showGreenGrid=true,windPaused=document.hidden;
+let eye,target,lastTime=0,accumulator=0,lastTrail=0,tour=null,animationId,frameNumber=0,windPaused=document.hidden;
 const active=()=>round&&!resting(round.state.ball);
 const editable=()=>renderer&&round&&!active()&&!tour&&!round.state.complete&&!$('complete').open&&!officialBusy&&!(officialSession&&pendingShot);
 
@@ -239,10 +239,7 @@ function updateHUD(){
     }
     const nearGreen=nearTargetGreen();
     $('putt-readout').hidden=!tour?.greenRead;
-    $('putt-slope-markers').hidden=!tour?.greenRead?.slopes.length||!showGreenGrid;
-    $('green-grid').hidden=!tour?.reading&&!(editable()&&nearGreen);
-    $('green-grid').setAttribute('aria-pressed',String(showGreenGrid));
-    $('green-grid').textContent=showGreenGrid?'Hide green grid':'Show green grid';
+    $('putt-slope-markers').hidden=!tour?.greenRead?.slopes.length;
     const locked=active()||!!tour||officialBusy;
     for(const id of ['club','reset','hole','tee','pin','wind','wind-speed','green-speed','apply'])$(id).disabled=locked||!renderer;
     $('club').disabled=locked||round.state.complete||!renderer;
@@ -407,7 +404,7 @@ function tourView(now){
     if(tour.greenRead){
         const aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight);
         return {...puttingGreenCamera(round.state.ball,round.settings.pin,course.ground,aspect,heading,tour.chipping),
-            greenGrid:showGreenGrid};
+            greenGrid:true};
     }
     tour.start??=now;
     const elapsed=(now-tour.start)/1000;
@@ -420,7 +417,7 @@ function tourView(now){
         tour.reading=true;
         updateHUD();
     }
-    const greenGrid=tour.reading&&showGreenGrid;
+    const greenGrid=tour.reading;
     $('tour-label').hidden=!greenGrid;
     const progress=tour.reading?1:elapsed/tour.duration;
     const camera=flyoverCamera(course,tour.path,progress,canvas.clientWidth/canvas.clientHeight);
@@ -495,7 +492,7 @@ function frame(now){
     renderer.frame({eye,target,ball,pin:round.settings.pin,heading,trail,time:now,
         aim:ready&&!drag?{x:ball.x+Math.cos(heading)*aimLength,z:ball.z+Math.sin(heading)*aimLength,
             y:course.ground(ball.x+Math.cos(heading)*aimLength,ball.z+Math.sin(heading)*aimLength),near}:null,
-        readOpacity:view?.readOpacity??null,greenGrid:view?.greenGrid||showGreenGrid&&ready&&nearTargetGreen(),
+        readOpacity:view?.readOpacity??null,greenGrid:view?.greenGrid,
         gridRegion:openTarget?.gridRegion,flying:active(),drone:Boolean(tour?.drone)});
     drawPrecipitation?.(now,Boolean(tour?.drone));
     if(tour?.drone)drawDrone();
@@ -572,7 +569,6 @@ $('cross-target').onchange=()=>{
     suggestClub();updateHUD();updatePower();
 };
 $('face-pin').onclick=()=>{if(!editable()||drag||turnDrag)return;heading=bearing(round.state.ball,round.settings.pin);updatePower();updateHUD();};
-$('green-grid').onclick=()=>{showGreenGrid=!showGreenGrid;updateHUD();};
 $('club').onchange=()=>{cancel();updateHUD();};
 function holeURL(number){
     if(officialSession)return officialURL(officialSession);

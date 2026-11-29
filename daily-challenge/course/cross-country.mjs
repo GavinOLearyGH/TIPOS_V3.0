@@ -4,6 +4,7 @@ import {holeByNumber} from './catalog.mjs';
 import {createConnectedCourse,makeConnectedView} from './connected-view.mjs';
 
 const yardsPerMetre=1/.9144;
+const greenReadDistance=20/yardsPerMetre;
 
 function onLayer(layers,number,point){
     const {a,b,x,z}=layers.find(layer=>layer.course.number===number).transform;
@@ -58,7 +59,6 @@ export function openPlayTarget(course,view,number){
     const center=pins.find(pin=>pin.id==='center'||pin.id==='middle')??pins[0];
     const pin={...onLayer(view.layers,number,center),id:'hole-'+number};
     const green=geometryPath(shapes.green);
-    const surround=shapes.surround?geometryPath(shapes.surround):[];
     const {a,b,x,z}=layer.transform,unit=plan.metresPerUnit;
     const projected=green.map(path=>path.map(([px,pz])=>onLayer(view.layers,number,{x:px*unit,z:pz*unit})));
     const points=projected.flat(),xs=points.map(point=>point.x),zs=points.map(point=>point.z);
@@ -73,8 +73,18 @@ export function openPlayTarget(course,view,number){
     const contains=(px,pz)=>inArea(green,px,pz);
     const onGreen=({x,z})=>contains(x,z);
     const canRead=({x,z})=>{
-        const lie=course.surface(x,z);
-        return (lie==='green'&&contains(x,z))||(lie==='surround'&&inArea(surround,x,z));
+        if(x<bounds.minX-greenReadDistance||x>bounds.maxX+greenReadDistance
+            ||z<bounds.minZ-greenReadDistance||z>bounds.maxZ+greenReadDistance)return false;
+        if(contains(x,z))return true;
+        const limit=greenReadDistance**2;
+        return projected.some(path=>path.some((start,i)=>{
+            const end=path[(i+1)%path.length];
+            const dx=end.x-start.x,dz=end.z-start.z;
+            const lengthSquared=dx*dx+dz*dz;
+            if(!lengthSquared)return false;
+            const t=Math.max(0,Math.min(1,((x-start.x)*dx+(z-start.z)*dz)/lengthSquared));
+            return (x-start.x-t*dx)**2+(z-start.z-t*dz)**2<=limit;
+        }));
     };
     return {number,pin,outline,gridRegion:{bounds,contains},onGreen,canRead};
 }
