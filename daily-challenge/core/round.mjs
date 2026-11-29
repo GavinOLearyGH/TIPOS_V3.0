@@ -16,8 +16,8 @@ for(const [name,carry,loft,apex,roll] of [
 export const fullBag=['Driver','3 Wood','4 Hybrid','4 Iron','5 Iron','6 Iron','7 Iron','8 Iron','9 Iron','PW','GW','SW','LW','Putter'];
 
 const shortShots={
-    run:{label:'Chip & Run',launchScale:.47,speedScale:.62,spinScale:.35,rollScale:1.85},
-    soft:{label:'Soft Landing',launchScale:1.08,speedScale:.64,spinScale:1.05,rollScale:1.30}
+    run:{label:'Chip & Run',launchScale:.47,speedScale:.62,spinScale:.35,rollScale:1.85,fringeRelease:.59},
+    soft:{label:'Soft Landing',launchScale:1.08,speedScale:.64,spinScale:1.05,rollScale:1.30,landingRelease:.13}
 };
 
 export function canPlayShortShot(club,lie,ball,pin){

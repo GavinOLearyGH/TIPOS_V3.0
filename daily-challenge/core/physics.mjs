@@ -122,7 +122,7 @@ function strike(point,ground,club,power,heading,lie,lieProfile=null,shortShot=nu
     const spin=putt?0:(.44+.018*config.loft)*(.45+.55*power**.8)*(lieProfile?.spin??(fromRough?.52:fromSand?.63:1));
     return {...newBall(point,ground),vx:Math.cos(heading)*speed*Math.cos(loft)*penalty,
         vy:Math.sin(loft)*speed*penalty,vz:Math.sin(heading)*speed*Math.cos(loft)*penalty,
-        putted:putt,lift:(config.lift||0)*(.55+.45*power),spin:spin*(shortShot?.spinScale??1),roll:config.roll*(shortShot?.rollScale??1),grassRelease:config.grassRelease??1,mode:putt?'roll':'air'};
+        putted:putt,shortShot,lift:(config.lift||0)*(.55+.45*power),spin:spin*(shortShot?.spinScale??1),roll:config.roll*(shortShot?.rollScale??1),grassRelease:config.grassRelease??1,mode:putt?'roll':'air'};
 }
 function flagContact(from,to,pin){
     const dx=to.x-from.x,dz=to.z-from.z;
@@ -188,7 +188,10 @@ function landOnGrass(ball,lie,surface,ground,floor,softness){
     const material=surfaces[lie];
     // Iron release is calibrated separately from carry and green checking.
     const release=lie==='fairway'?(ball.grassRelease??1):1;
-    const retained=Math.min(1,material.forward*(ball.roll||1)*mix(.90,.49,check)*release);
+    const firstBounce=ball.firstLie===undefined;
+    const fringeRelease=lie==='surround'?(ball.shortShot?.fringeRelease??1):1;
+    const extraRelease=firstBounce?(ball.shortShot?.landingRelease??0):0;
+    const retained=Math.min(1,material.forward*(ball.roll||1)*mix(.90,.49,check)*release*fringeRelease+extraRelease);
     const rebound=impact*material.bounce*mix(1,.76,check)*(1-.28*softness);
     ball.vx=tx*retained+nx*rebound;
     ball.vz=tz*retained+nz*rebound;
@@ -199,7 +202,8 @@ function landOnGrass(ball,lie,surface,ground,floor,softness){
     if(rebound*normalLength<.48){ball.mode='roll';ball.vy=0;}
 }
 function land(ball,lie,surface,ground,from,floor,wetness){
-    const softness=ball.firstContact?0:wetness;
+    const firstBounce=!ball.firstContact;
+    const softness=firstBounce?wetness:0;
     ball.firstContact??={x:ball.x,y:floor,z:ball.z,vx:ball.vx,vy:ball.vy,vz:ball.vz};
     const material=surfaces[lie]||surfaces.rough;
     const horizontal=Math.hypot(ball.vx,ball.vz);
@@ -229,9 +233,12 @@ function land(ball,lie,surface,ground,from,floor,wetness){
         bounce*=1-.30*check;
         bounce*=1-.28*softness;
         forward*=1-.12*softness;
-        if(firstGreen&&spin>.98&&impactDescent>.90&&horizontal>=2&&horizontal<20){
+        const extraRelease=ball.shortShot?.landingRelease??0;
+        if(firstBounce)forward+=extraRelease*(1-.5*softness);
+        const gripThreshold=extraRelease?1.20:.98;
+        if(firstGreen&&spin>gripThreshold&&impactDescent>.90&&horizontal>=2&&horizontal<20){
             // A steep, high-spin wedge may grip enough to come back a short distance.
-            const grip=ease((spin-.98)/.18)*ease((impactDescent-.90)/.24);
+            const grip=ease((spin-gripThreshold)/.18)*ease((impactDescent-.90)/.24);
             forward=mix(forward,-.10*Math.min(1,12/horizontal),grip);
         }
     }
