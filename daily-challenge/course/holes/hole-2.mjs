@@ -102,6 +102,7 @@ function greenContour(x,z){
     }
     return (.43+height)*edge*.9144;
 }
+const greenAnchor=point(0,0);
 export const hole2={
     id:'springhaven-2',number:2,bearing:177,name:'The Springhaven Club - Hole 2',title:'The barranca',par:5,
     description:'A long par 5. Position your approach to carry the playable barranca and reach a two-tier green guarded by two bunkers.',
@@ -111,7 +112,8 @@ export const hole2={
     airClearance:16,renderStep:.9,pathWidth:1.8,
     tees:[tee('1896','1896 (Black)',550,.7),tee('rawlins','Rawlins (Blue)',540,-16.87),
         tee('butler','Butler (Silver)',467,.68),tee('dixon','Dixon (White)',458,18.6)],
-    pins:[{id:'center',name:'Center',x:1780*k,z:558*k}],
+    greenAnchor,
+    pins:[{id:'center',name:'Lower-left tier',x:greenAnchor.x-6,z:greenAnchor.z-5.5}],
     aimPoints:[route[4],route[8]],
     flyoverPoints:route,
     shapes:{

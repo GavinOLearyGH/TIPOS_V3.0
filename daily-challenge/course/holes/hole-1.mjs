@@ -69,6 +69,7 @@ function fairwayGrade(x){
     const forward=(x-1495)/yardsToPlan;
     return .9144*(-.32+.28*ease((forward+390)/140)+.11*ease((forward+210)/140));
 }
+const greenAnchor={x:1495*k,z:503*k};
 export const hole1={
     id:'springhaven-1',number:1,bearing:0,name:'The Springhaven Club - Hole 1',title:'The opening hole',par:4,
     description:'A long fairway, a bunker on the left and church pews on the right. Finish on a green that slopes back to front.',
@@ -83,7 +84,8 @@ export const hole1={
         tee('butler','Butler (Silver)',353,-12),
         tee('dixon','Dixon (White)',349,-12)
     ],
-    pins:[{id:'center',name:'Center',x:1495*k,z:503*k}],
+    greenAnchor,
+    pins:[{id:'center',name:'Center-right shelf',x:greenAnchor.x+3.5,z:greenAnchor.z+1.5}],
     aimPoints:[route[3],route[5]],
     flyoverPoints:route,
     shapes:{

@@ -98,6 +98,7 @@ function greenComplex(x,z){
     return (teeGrade+mix(lowGround,platform,blend))*.9144;
 }
 
+const greenAnchor=point(...pin);
 export const hole9={
     id:'springhaven-9',number:9,name:'The Springhaven Club - Hole 9',
     title:'The elevated green',par:3,
@@ -110,7 +111,8 @@ export const hole9={
         tee('1896','1896 (Black)',176),tee('rawlins','Rawlins (Blue)',156),
         tee('butler','Butler (Silver)',145),tee('dixon','Dixon (White)',130)
     ],
-    pins:[{id:'center',name:'Center',...point(...pin)}],
+    greenAnchor,
+    pins:[{id:'center',name:'Center-right shelf',x:greenAnchor.x-2.5,z:greenAnchor.z+2.5}],
     shapes:{
         tee:[teePad(156,169,3.7),teePad(114,152,3.7)].join(' '),
         fairway:'M1338 377Q1358 311 1385 291Q1427 259 1508 252Q1558 249 1583 271Q1618 297 1658 279Q1681 265 1708 283Q1742 303 1788 294L1730 350Q1713 362 1681 361Q1663 356 1630 341Q1595 332 1579 343Q1552 358 1544 378Q1536 404 1517 431Q1506 446 1467 462Q1430 483 1392 465Q1344 446 1338 394Z',
