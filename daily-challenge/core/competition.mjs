@@ -1,6 +1,6 @@
 import {createRound,fullBag} from './round.mjs';
 import {createConnectedCourse,courseWindAngle} from '../course/connected-view.mjs';
-import {stepTime} from './physics.mjs';
+import {stepTime,greenStimp} from './physics.mjs';
 import {holeByNumber,playableHoles} from '../course/catalog.mjs';
 import {roundHoles,roundTee} from './series.mjs';
 export const competitionVersion='three-v1';
@@ -46,6 +46,7 @@ export function dayKey(now=new Date()){
  const parts=Object.fromEntries(formatter.formatToParts(now).map(({type,value})=>[type,value]));return parts.year+'-'+parts.month+'-'+parts.day;
 }
 function withWeather(setup,day,weather){
+ setup={...setup,stimp:greenStimp(setup.speed)};
  if(weather?.day!==day)return setup;
  return {...setup,windAngle:String(courseWindAngle(weather.from)),mph:String(Math.min(weather.mph,25)),
   windSeed:'springhaven:'+day,weather,...(weather.gust!==null?{gustMph:String(Math.min(weather.gust,25))}:{})};

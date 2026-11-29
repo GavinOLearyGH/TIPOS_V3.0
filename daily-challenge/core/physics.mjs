@@ -4,10 +4,17 @@ const stepTime = 1 / 240;
 const restSpeed = .023;
 const stimpmeterLaunchSpeed = 1.83;
 // The saved speed values identify presets in existing challenges and URLs.
-const stimpFeetByPreset = new Map([[.8,9],[1,10],[1.24,11]]);
+const greenSpeedPresets = new Map([[.8,[9,'Slow']],[1,[11,'Medium']],[1.24,[13,'Fast']]]);
+function greenStimp(greenSpeed=1){
+    const speed=Number(greenSpeed);
+    return greenSpeedPresets.get(speed)?.[0]??10*speed;
+}
+function greenSpeedLabel(greenSpeed,stimp=greenStimp(greenSpeed)){
+    const label=greenSpeedPresets.get(Number(greenSpeed))?.[1];
+    return [Number.isFinite(stimp)?'Stimp '+stimp:null,label].filter(Boolean).join(' · ');
+}
 function greenRollingResistance(greenSpeed=1){
-    const stimpFeet=stimpFeetByPreset.get(greenSpeed)??10*greenSpeed;
-    return stimpmeterLaunchSpeed**2/(2*.3048*stimpFeet);
+    return stimpmeterLaunchSpeed**2/(2*.3048*greenStimp(greenSpeed));
 }
 const clubs = {
     '3 Iron':{grassRelease:.81,carry:184,loft:14,apex:70,roll:1.10},
@@ -478,4 +485,4 @@ function advance(ball, course, settings, dt=stepTime){
     }
     if((!ball.putted&&ball.time>45)||!insideBounds(ball.x,ball.z)||ball.mode!=='air'&&course.isOutOfBounds?.(ball.x,ball.z))ball.mode='out';
 }
-export {calibrateClub,ballRadius,cupRadius,stepTime,clubs,bag,surfaces,windDirections,windVector,aimStep,powerStep,clamp,mix,ease,newBall,strike,advance,estimatePutt,flightProfile,groundGradient};
+export {calibrateClub,ballRadius,cupRadius,stepTime,clubs,bag,surfaces,windDirections,windVector,aimStep,powerStep,clamp,mix,ease,newBall,strike,advance,estimatePutt,greenStimp,greenSpeedLabel,flightProfile,groundGradient};

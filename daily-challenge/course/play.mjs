@@ -21,7 +21,7 @@ import {createRound,fullBag} from '../core/round.mjs';
 import {precipitationOverlay} from './precipitation.mjs';
 import {turfLabel} from '../core/daily-weather.mjs';
 import {createRenderer,makeAtlas} from '../core/renderer.mjs';
-import {clubs,ballRadius,stepTime,clamp,mix,ease,newBall,estimatePutt} from '../core/physics.mjs';
+import {clubs,ballRadius,stepTime,clamp,mix,ease,newBall,estimatePutt,greenSpeedLabel} from '../core/physics.mjs';
 
 applyClubTheme();
 
@@ -105,6 +105,7 @@ setWindAngle(weatherSetup.windAngle);$('wind-speed').value=weatherSetup.mph;
 if(course.tees.some(tee=>tee.id===requested.get('tee')))$('tee').value=requested.get('tee');
 $('hole-title').textContent=isCrossCountry?'Cross Country Mode':'Hole '+course.number+' · Par '+course.par;
 $('about-copy').textContent=course.about??'Tee names and yardages are confirmed. Terrain, bunker depths, tree positions and green breaks are provisional. All holes share one engine and renderer.';
+for(const option of $('green-speed').options)option.textContent=greenSpeedLabel(option.value);
 if(['.8','1','1.24'].includes(requested.get('speed')))$('green-speed').value=requested.get('speed');
 $('replay').textContent='Replay Hole '+course.number;
 document.title='The Irish Par · '+course.name;
@@ -395,7 +396,7 @@ $('flyover').onclick=()=>{
         tour={start:null,drone:true,from};
     }else if(onTargetGreen()){
         tour={reading:true,puttingRead:puttingRead(round.state.ball,round.settings.pin,course.ground),showReference:false};
-        $('putt-distance').textContent=tour.puttingRead.summary;
+        $('putt-distance').textContent=tour.puttingRead.summary+' · '+greenSpeedLabel(round.settings.greenSpeed);
         $('putt-reference-toggle').setAttribute('aria-pressed','false');
     }else{
         const tee=course.tees.find(t=>t.id===$('tee').value)??course.tees[0];
