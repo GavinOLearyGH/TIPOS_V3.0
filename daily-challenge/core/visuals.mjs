@@ -104,9 +104,9 @@ export function createVisuals({gl,uniform,draw,buffer,mobile,ground,surface,gree
             draw(grid.mesh,0);
             for(const {x,z,dx,dz,period,phase} of grid.streams){
                 const t=(gridTick/period+phase)%1;
-                const span=(t-.5)*1.03,light=Math.sin(Math.PI*t);
+                const span=(t-.5)*.96-.1,light=Math.sin(Math.PI*t);
                 const shade=[mix(.54,.98,light),mix(.67,1,light),mix(.37,.76,light)];
-                greenLine(moving,x+span*dx,z+span*dz,dx*.13,dz*.13,.025,gridRegion ? .05 : .026,shade,gridRegion?gridGround:ground);
+                greenLine(moving,x+span*dx,z+span*dz,dx*.20,dz*.20,.042,gridRegion ? .05 : .026,shade,gridRegion?gridGround:ground);
             }
         }
         const reading=readOpacity!==null;

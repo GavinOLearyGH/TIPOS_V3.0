@@ -55,15 +55,17 @@ const ball = {x: -3, z: 0};
 const pin = {x: 0, z: 0};
 const ground = (x, z) => x * .02 + z * .01;
 const putt = puttingRead(ball, pin, ground);
-const chip = puttingRead(ball, pin, ground, false);
+const onGreen = ({x}) => x >= -2;
+const chip = puttingRead(ball, pin, ground, onGreen);
 assert.equal(putt.slopes.length, 3);
-assert.equal(chip.slopes.length, 0);
+assert.equal(chip.slopes.length, 3);
+assert.equal(chip.slopes[0].label, 'Green entry');
+assert.ok(chip.slopes.every(({at, degrees, downhill}) => onGreen(at) && degrees === '1.3' && downhill));
 assert.equal(chip.summary, putt.summary);
 for (const aspect of [.5, 1.5]) {
     const close = puttingGreenCamera(ball, pin, ground, aspect, 0);
-    const wide = puttingGreenCamera(ball, pin, ground, aspect, 0, true);
-    assert.deepEqual(wide.target, close.target);
-    assert.ok(wide.eye[1] > close.eye[1], 'Wedges get a wider view of the landing area');
+    const wide = puttingGreenCamera({x: -23, z: 0}, pin, ground, aspect, 0);
+    assert.ok(wide.eye[1] > close.eye[1], 'The camera widens as the shot gets longer');
 }
 const player = await readFile(new URL('../daily-challenge/course/play.html', import.meta.url), 'utf8');
 assert.doesNotMatch(player, /ball-to-cup|putt-reference|id="green-grid"/i);

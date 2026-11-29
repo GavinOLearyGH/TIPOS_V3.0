@@ -386,9 +386,9 @@ $('flyover').onclick=()=>{
     if(active()||drag||turnDrag||keyStarted!==null||$('flyover').disabled)return;
     cancel();
     if(nearTargetGreen()){
-        const chipping=$('club').value!=='Putter';
-        const greenRead=puttingRead(round.state.ball,round.settings.pin,course.ground,!chipping);
-        tour={reading:true,greenRead,chipping};
+        const {onGreen} = openTarget??holeTarget;
+        const greenRead=puttingRead(round.state.ball,round.settings.pin,course.ground,onGreen);
+        tour={reading:true,greenRead};
         $('putt-distance').textContent=greenRead.summary+' · '+greenSpeedLabel(round.settings.greenSpeed);
     }else if(openPlay){
         const from=cameraForBall();
@@ -403,7 +403,7 @@ $('flyover').onclick=()=>{
 function tourView(now){
     if(tour.greenRead){
         const aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight);
-        return {...puttingGreenCamera(round.state.ball,round.settings.pin,course.ground,aspect,heading,tour.chipping),
+        return {...puttingGreenCamera(round.state.ball,round.settings.pin,course.ground,aspect,heading),
             greenGrid:true};
     }
     tour.start??=now;

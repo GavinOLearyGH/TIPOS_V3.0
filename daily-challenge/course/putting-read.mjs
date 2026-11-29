@@ -1,6 +1,6 @@
 import {groundGradient,mix} from '../core/physics.mjs';
 
-export function puttingRead(ball,pin,ground,showSlopes=true){
+export function puttingRead(ball,pin,ground,onGreen=()=>true){
     const span=Math.hypot(pin.x-ball.x,pin.z-ball.z);
     const elevation=Math.round((ground(pin.x,pin.z)-ground(ball.x,ball.z))/.0254);
     const elevationLabel=elevation===0?'Cup level':
@@ -9,9 +9,22 @@ export function puttingRead(ball,pin,ground,showSlopes=true){
         const x=mix(ball.x,pin.x,progress),z=mix(ball.z,pin.z,progress);
         return {x,y:ground(x,z),z};
     };
-    const stations=!showSlopes?[]:span<=.9144?[['Mid-putt',.5]]:[['Near the ball',.08],['Mid-putt',.5],['Near the cup',.92]];
+    let start=0;
+    const fromGreen=onGreen(ball);
+    if(!fromGreen){
+        // Follow the final stretch of putting surface back from the cup.
+        const steps=Math.ceil(span/.25);
+        start=1;
+        for(let i=1;i<=steps;i++){
+            const progress=1-i/steps;
+            if(!onGreen(point(progress)))break;
+            start=progress;
+        }
+    }
+    const stations=(1-start)*span<=.9144?[['Near the cup',.5]]:
+        [[fromGreen?'Near the ball':'Green entry',.08],[fromGreen?'Mid-putt':'Mid-green',.5],['Near the cup',.92]];
     const slopes=stations.map(([label,progress])=>{
-        const at=point(progress);
+        const at=point(mix(start,1,progress));
         const grade=groundGradient(ground,at.x,at.z),size=Math.hypot(grade.x,grade.z);
         const degrees=(Math.atan(size)*180/Math.PI).toFixed(1);
         if(degrees==='0.0')return {label,at,degrees};
