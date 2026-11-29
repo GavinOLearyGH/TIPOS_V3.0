@@ -4,7 +4,7 @@ import {holeByNumber} from './catalog.mjs';
 import {createConnectedCourse,makeConnectedView} from './connected-view.mjs';
 
 const yardsPerMetre=1/.9144;
-const greenReadDistance=20/yardsPerMetre;
+
 
 function onLayer(layers,number,point){
     const {a,b,x,z}=layers.find(layer=>layer.course.number===number).transform;
@@ -72,7 +72,8 @@ export function openPlayTarget(course,view,number){
     };
     const contains=(px,pz)=>inArea(green,px,pz);
     const onGreen=({x,z})=>contains(x,z);
-    const canRead=({x,z})=>{
+    const canRead=({x,z},yards=20)=>{
+        const greenReadDistance=yards/yardsPerMetre;
         if(x<bounds.minX-greenReadDistance||x>bounds.maxX+greenReadDistance
             ||z<bounds.minZ-greenReadDistance||z>bounds.maxZ+greenReadDistance)return false;
         if(contains(x,z))return true;

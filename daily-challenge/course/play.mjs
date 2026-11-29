@@ -500,13 +500,14 @@ function frame(now){
     eye=eye?eye.map((v,i)=>mix(v,desired.eye[i],smoothing)):desired.eye;
     target=target?target.map((v,i)=>mix(v,desired.target[i],smoothing)):desired.target;
     const ball=round.state.ball,near=$('club').value==='Putter',ready=editable();
+    const greenTarget=openTarget??holeTarget;
     const aimLength=drag?Math.max(1,(near?5:32)*charge**.82):near?Math.min(8,distance(ball,round.settings.pin)):28;
     renderer.frame({eye,target,ball,pin:round.settings.pin,heading,trail,time:now,
         aim:ready&&!drag?{x:ball.x+Math.cos(heading)*aimLength,z:ball.z+Math.sin(heading)*aimLength,
             y:course.ground(ball.x+Math.cos(heading)*aimLength,ball.z+Math.sin(heading)*aimLength),near}:null,
         readOpacity:view?.readOpacity??null,
-        greenGrid:view?.greenGrid??(ready&&(openTarget??holeTarget).onGreen(ball)),
-        gridRegion:openTarget?.gridRegion,flying:active(),drone:Boolean(tour?.drone)});
+        greenGrid:view?.greenGrid??(ready&&greenTarget.canRead(ball,10)),
+        gridRegion:greenTarget.gridRegion,flying:active(),drone:Boolean(tour?.drone)});
     drawPrecipitation?.(now,Boolean(tour?.drone));
     if(tour?.drone)drawDrone();
     if(tour?.greenRead)drawPuttingRead();

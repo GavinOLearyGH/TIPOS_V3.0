@@ -45,6 +45,10 @@ assert.ok(!destination.canRead(selection.tee));
 const square = {...course, shapes: {...course.shapes, green: 'M 0 0 L 10 0 L 10 10 L 0 10 Z'},
     plan: {...course.plan, metresPerUnit: 1}};
 const target = openPlayTarget(square, {layers: [{course: square, transform: {a: 1, b: 0, x: 0, z: 0}}]}, 1);
+assert.ok(target.canRead({x: -10 * .9144, z: 5}, 10));
+assert.ok(!target.canRead({x: -10.01 * .9144, z: 5}, 10));
+assert.ok(target.canRead({x: -10.01 * .9144, z: 5}));
+assert.ok(!target.canRead({x: -7, z: -7}, 10));
 assert.ok(target.canRead({x: -20 * .9144, z: 5}));
 assert.ok(!target.canRead({x: -20.01 * .9144, z: 5}));
 assert.ok(target.canRead({x: 5, z: 10 + 19.99 * .9144}));
