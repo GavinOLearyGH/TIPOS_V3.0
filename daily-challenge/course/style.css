@@ -51,12 +51,14 @@ dialog{color:var(--ink);background:var(--panel);border:1px solid var(--line);bor
 #map{display:block;width:100%;height:100%}
 .shot-controls{grid-row:5;display:flex;align-items:end;gap:8px;min-width:0}
 .shot-controls label{padding:8px;background:#15231bea;border:1px solid #ffffff30;border-radius:8px;font-size:12px}
+#short-shot-control{margin-left:auto;max-width:46%}
+#short-shot{display:block;width:100%;min-height:44px}
 .shot-controls select{pointer-events:auto;max-width:180px;min-height:40px;padding:5px}
 @media(max-width:650px){
  .game-hud{--edge:8px;--rail:62px;grid-template-rows:auto minmax(80px,196px) 44px minmax(0,1fr) auto;gap:6px}
  .hud{font-size:11px}.hud>span{padding:6px}.hud #slope{font-size:11px}
  .view-tools button{font-size:11px;padding:5px 1px}
- .shot-controls label{padding:6px}.shot-controls select{font-size:12px;width:145px}
+ .shot-controls label{padding:6px;max-width:calc((100% - 8px) / 2)}.shot-controls select{font-size:12px;width:145px;max-width:100%}
  .power-rail{padding:6px 3px;gap:4px;font-size:12px}
  .course-play .brand{font-size:10px}.club-name{font-size:12px}
  .course-play .context{font-size:12px;gap:8px}.course-play #score-label{white-space:nowrap}

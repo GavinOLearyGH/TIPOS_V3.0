@@ -79,7 +79,7 @@ export function applyCompetitionShot(original,shot){
   !Number.isFinite(shot.position)||Math.abs(shot.position)>1||!Number.isSafeInteger(shot.releaseTick)||shot.releaseTick<original.state.windTick||
   shot.releaseTick>original.state.windTick+240*3600*6||original.shots.length>=60*holes.length)throw Error('Invalid official shot');
  const session=copy(original),round=roundFor(session,shot.releaseTick);
- if(!round.hit(shot.club,shot.power,shot.heading,shot.position))throw Error('Shot could not start');
+ if(!round.hit(shot.club,shot.power,shot.heading,shot.position,shot.shotType))throw Error('Shot could not start');
  let steps=0;while(['air','roll','drop'].includes(round.state.ball.mode)&&steps++<240*90)round.step();
  if(steps>=240*90)throw Error('Shot did not settle');
  const result=round.state.history.at(-1);
@@ -127,7 +127,7 @@ function applyAceShot(original,shot){
  if(!fullBag.includes(shot.club)||!Number.isFinite(shot.power)||shot.power<.025||shot.power>1||Math.abs(shot.power*2000-Math.round(shot.power*2000))>1e-6||
  !Number.isFinite(shot.heading)||Math.abs(shot.heading)>Math.PI||!Number.isFinite(shot.position)||Math.abs(shot.position)>1||
  !Number.isSafeInteger(shot.releaseTick)||shot.releaseTick<original.state.windTick||shot.releaseTick>original.state.windTick+240*3600*6)throw Error('Invalid official shot');
- if(!round.hit(shot.club,shot.power,shot.heading,shot.position))throw Error('Shot could not start');
+ if(!round.hit(shot.club,shot.power,shot.heading,shot.position,shot.shotType))throw Error('Shot could not start');
  let count=0;while(['air','roll','drop'].includes(round.state.ball.mode)&&count++<21600)round.step();
  if(count>=21600)throw Error('Shot did not settle');
  const last=round.state.history.at(-1),ace=last.outcome==='holed',inPlay=ace||last.outcome==='rest';

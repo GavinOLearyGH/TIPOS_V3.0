@@ -17,7 +17,7 @@ import {createConnectedCourse,makeConnectedView} from './connected-view.mjs';
 import {flyoverPath,flyoverCamera,puttingGreenCamera} from './flyover.mjs';
 import {puttingRead} from './putting-read.mjs';
 import {crossCountrySelection,createCrossCountryGame,openPlayTarget,droneCamera} from './cross-country.mjs';
-import {createRound,fullBag} from '../core/round.mjs';
+import {createRound,fullBag,canPlayShortShot} from '../core/round.mjs';
 import {precipitationOverlay} from './precipitation.mjs';
 import {turfLabel} from '../core/daily-weather.mjs';
 import {createRenderer,makeAtlas} from '../core/renderer.mjs';
@@ -242,6 +242,11 @@ function updateHUD(){
     $('putt-slope-markers').hidden=!tour?.greenRead?.slopes.length;
     const locked=active()||!!tour||officialBusy;
     for(const id of ['club','reset','hole','tee','pin','wind','wind-speed','green-speed','apply'])$(id).disabled=locked||!renderer;
+    const shortShot=$('short-shot');
+    const available=canPlayShortShot($('club').value,round.getLie(),ball,round.settings.pin);
+    shortShot.closest('label').hidden=locked||round.state.complete||!available;
+    shortShot.disabled=shortShot.closest('label').hidden;
+    if(!available)shortShot.value='';
     $('club').disabled=locked||round.state.complete||!renderer;
     $('reload-build').disabled=active();
     $('face-pin').disabled=!editable()||!!drag||!!turnDrag;
@@ -290,12 +295,13 @@ function shoot(){
     if(officialSession&&officialSession.day!==dayKey()){cancel();$('status').textContent='This daily challenge has closed. Return Home to play today.';return;}
     if(!editable()||charge<.025){cancel();return;}
     const position=strikeStarted===null?0:strikePosition(performance.now()-strikeStarted);
+    const shotType=$('short-shot').disabled?'':$('short-shot').value;
     if(officialSession){
-        pendingShot={hole:course.number,club:$('club').value,power:charge,heading:Math.atan2(Math.sin(heading),Math.cos(heading)),position,releaseTick:round.state.windTick};
+        pendingShot={hole:course.number,club:$('club').value,power:charge,heading:Math.atan2(Math.sin(heading),Math.cos(heading)),position,...(shotType&&{shotType}),releaseTick:round.state.windTick};
         try{write(pendingKey(),{id:officialSession.id,revision:officialSession.revision,shot:pendingShot});}
         catch{$('status').textContent='Allow browser storage before taking an official shot.';pendingShot=null;cancel();return;}
     }
-    const played=round.hit($('club').value,charge,heading,position);
+    const played=round.hit($('club').value,charge,heading,position,shotType);
     cancel();
     if(!played){if(officialSession){pendingShot=null;try{localStorage.removeItem(pendingKey());}catch{}}return;}
     trail=[];mapTrail=[{...round.state.ball}];lastTrail=0;accumulator=0;
@@ -311,7 +317,7 @@ function showLastShot(last,count,saved=false){
     }
     if(!metrics){$('shot-summary-detail').textContent='Hit a shot to see your data.';return;}
     const outcome={out:'Out of bounds · 1 penalty stroke',water:'Water · 1 penalty stroke',holed:'Holed'}[last.outcome];
-    $('shot-summary-detail').textContent=['Shot '+count,metrics.club,Math.round(metrics.power*100)+'%',metrics.contact,
+    $('shot-summary-detail').textContent=['Shot '+count,metrics.club,metrics.shotType,Math.round(metrics.power*100)+'%',metrics.contact,
         'From '+(metrics.startingLieLabel??lieNames[metrics.startingLie]),outcome,saved?'Saved':null].filter(Boolean).join(' · ');
 }
 function finishShot(){
@@ -570,7 +576,7 @@ $('cross-target').onchange=()=>{
     suggestClub();updateHUD();updatePower();
 };
 $('face-pin').onclick=()=>{if(!editable()||drag||turnDrag)return;heading=bearing(round.state.ball,round.settings.pin);updatePower();updateHUD();};
-$('club').onchange=()=>{cancel();updateHUD();};
+$('club').onchange=$('short-shot').onchange=()=>{cancel();updateHUD();};
 function holeURL(number){
     if(officialSession)return officialURL(officialSession);
     const query=new URLSearchParams({hole:number,tee:$('tee').value,...windSetup({...weatherSetup,windAngle:$('wind').value,mph:$('wind-speed').value}),
