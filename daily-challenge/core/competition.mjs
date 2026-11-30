@@ -1,4 +1,4 @@
-import {greenFirmness} from './daily-weather.mjs';
+import {dryGreenWeather} from './daily-weather.mjs';
 import {createRound,fullBag} from './round.mjs';
 import {createConnectedCourse,courseWindAngle} from '../course/connected-view.mjs';
 import {stepTime,greenStimp} from './physics.mjs';
@@ -49,7 +49,8 @@ export function dayKey(now=new Date()){
 function withWeather(setup,day,weather){
  setup={...setup,stimp:greenStimp(setup.speed)};
  if(weather?.day!==day)return setup;
- const speed=greenFirmness(weather)?{'.8':'.9','1':'1.1','1.24':'1.34'}[setup.speed]??setup.speed:setup.speed;
+ const upperEnd=dryGreenWeather(weather)&&Math.floor(Date.parse(day)/86400000)%2!==0;
+ const speed=upperEnd?{'.8':'.9','1':'1.1','1.24':'1.34'}[setup.speed]??setup.speed:setup.speed;
  return {...setup,speed,stimp:greenStimp(speed),windAngle:String(courseWindAngle(weather.from)),mph:String(Math.min(weather.mph,25)),
   windSeed:'springhaven:'+day,weather,...(weather.gust!==null?{gustMph:String(Math.min(weather.gust,25))}:{})};
 }

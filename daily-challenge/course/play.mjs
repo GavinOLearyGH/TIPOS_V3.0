@@ -19,7 +19,7 @@ import {puttingRead} from './putting-read.mjs';
 import {crossCountrySelection,createCrossCountryGame,openPlayTarget,droneCamera} from './cross-country.mjs';
 import {createRound,fullBag,canPlayShortShot,estimateShortCarry} from '../core/round.mjs';
 import {precipitationOverlay} from './precipitation.mjs';
-import {turfLabel} from '../core/daily-weather.mjs';
+import {turfLabel,greenSurfaceLabel} from '../core/daily-weather.mjs';
 import {createRenderer,makeAtlas} from '../core/renderer.mjs';
 import {clubs,ballRadius,stepTime,clamp,mix,ease,newBall,estimatePutt,greenSpeedLabel} from '../core/physics.mjs';
 
@@ -415,7 +415,7 @@ $('flyover').onclick=()=>{
         const {onGreen} = openTarget??holeTarget;
         const greenRead=puttingRead(round.state.ball,round.settings.pin,course.ground,onGreen);
         tour={reading:true,greenRead};
-        $('putt-distance').textContent=greenRead.summary+' · '+greenSpeedLabel(round.settings.greenSpeed);
+        $('putt-distance').textContent=greenRead.summary+' · '+greenSpeedLabel(round.settings.greenSpeed)+' · '+greenSurfaceLabel(dailyWeather);
     }else if(openPlay){
         const from=cameraForBall();
         tour={start:null,drone:true,from};

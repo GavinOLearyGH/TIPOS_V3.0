@@ -18,12 +18,17 @@ export function turfWetness(weather){
     return Math.min(1,Math.max(weather.sky==='rain'?.3:0,recent/15));
 }
 
+export function dryGreenWeather(weather){
+    return Boolean(weather&&weather.sky!=='snow'&&Number.isFinite(weather.recentPrecipMm)&&turfWetness(weather)<.15);
+}
+
 export function greenFirmness(weather){
-    if(!weather||weather.sky==='snow')return 0;
-    const wetness=turfWetness(weather);
-    if(wetness>=.15)return 0;
-    const drying=weather.temperature+Math.min(weather.mph,15)*.4;
-    return weather.temperature>=65&&drying>=76?1:0;
+    return dryGreenWeather(weather)&&weather.recentPrecipMm<=1&&weather.mph>=5?1:0;
+}
+
+export function greenSurfaceLabel(weather){
+    if(turfWetness(weather)>=.15)return 'Receptive';
+    return greenFirmness(weather)?'Firm':'Normal';
 }
 
 export function turfLabel(weather){
