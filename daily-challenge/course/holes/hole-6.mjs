@@ -1,8 +1,51 @@
 import {clamp,mix,ease} from '../../core/physics.mjs';
 const scale=.153,courseWidth=1400*scale,courseDepth=500*scale;
-const tees={back:{x:145.5*scale,z:276*scale},middle:{x:247.5*scale,z:271*scale},forward:{x:504*scale,z:262*scale}};
+const greenReference=[1215,242];
+const yardsToPlan=.9144/scale;
+function tee(name,yards,side){
+    const x=greenReference[0]-Math.sqrt((yards*yardsToPlan)**2-side**2);
+    return {name,yards,x:x*scale,z:(greenReference[1]+side)*scale};
+}
+const tees={
+    back:tee('1896 (Black)',179,34),
+    middle:tee('Rawlins (Blue)',162,29),
+    silver:tee('Butler (Silver)',125,23),
+    forward:tee('Dixon (White)',112,19)
+};
+const breaks=[
+    [-5, 7, -0.00967, 0.03119],
+    [2.7, 5, -0.00741, 0.00693],
+    [7.5, 7, -0.006, 0.00084],
+    [11.7, 5.5, -0.01424, -0.01957],
+    [-5.1, 2.8, -0.02206, 0.03166],
+    [2.9, 1, -0.01485, 0.00478],
+    [7.8, 3, -0.02102, -0.00671],
+    [11.3, 1.3, -0.004, -0.01149],
+    [2.2, -3.7, -0.00696, 0.01192],
+    [7, -1.7, -0.00931, 0.02071],
+    [10, -3.8, -0.01809, 0.00202],
+    [-11, -6.7, -0.00033, -0.00448],
+    [-7.8, -8.4, -0.00163, 0.00809],
+    [-2.7, -6.8, -0.00432, 0.0146],
+    [2.5, -8.2, -0.01066, 0.00482],
+    [7, -6.4, -0.00617, 0.00222],
+    [-7.5, 3.5, -0.02238, 0.01992],
+    [-10.3, -1.3, -0.03204, 0.03309],
+    [-8, -3.5, -0.03335, 0.02876],
+    [-2.8, -1.8, -0.031, 0.02998],
+    [2.6, 10.8, -0.00024, 0.03159]
+];
+function contour(across,forward){
+    let height=.011*forward;
+    for(const [x,z,gx,gz] of breaks){
+        const dx=across-x,dz=forward-z;
+        height+=(gx*dx+gz*dz)*Math.exp(-(dx*dx+dz*dz)/(2*2.15**2));
+    }
+    return height;
+}
+const centerContour=contour(0,0);
 const greenComplex={
-    outline:"M1128 179Q1134 164 1147 161L1198 160Q1219 162 1243 179L1272 191Q1298 204 1303 231Q1308 257 1303 282Q1296 306 1273 317Q1253 324 1217 322Q1185 322 1158 311Q1143 301 1143 274Q1141 252 1129 228Q1117 209 1128 179Z",
+    outline:"M1131 193Q1125 179 1139 164Q1155 148 1178 151Q1207 153 1243 174Q1285 196 1296 221Q1303 236 1303 264Q1304 283 1291 302Q1278 322 1255 329Q1236 334 1211 326Q1170 315 1148 292Q1136 279 1137 260Q1142 241 1137 229Q1129 209 1131 193Z",
     frame:{front:[1122,242],back:[1306,242],width:164},
     center:[1215,242],
     pinLocations:{
@@ -10,16 +53,11 @@ const greenComplex={
         middleLeft:[1214,200],middle:[1226,242],middleRight:[1245,279],
         backLeft:[1255,213],back:[1263,244],backRight:[1278,280]
     },
-    tiers:{datum:-.18,backRise:.24,rightRise:.035,frontLeftFall:.135,
-        ridge:{depth:[.35,.37,.66],rise:.23,width:.22}},
-    // A surveyed green can supply elevations in metres instead of estimated tiers.
-    // Rows run front to back and columns run left to right across the frame.
-    elevations:null
 };
 const pins=Object.fromEntries(Object.entries(greenComplex.pinLocations)
     .map(([name,[x,z]])=>[name,{x:x*scale,z:z*scale}]));
 const greenCenter={x:greenComplex.center[0]*scale,z:greenComplex.center[1]*scale};
-const shapes = {"teeArea": "M120 253Q121 229 151 229L224 230Q252 215 291 216L371 216Q410 209 451 212L523 212Q570 212 586 230Q605 245 605 265L605 302Q602 328 558 335Q445 344 327 337Q231 331 150 312Q113 307 120 253Z", "tee": "M139 254L380 243L381 297L141 309Z M459 239L577 235L581 286L464 290Z", "fairway": "M730 271Q734 228 757 211Q778 199 797 188Q814 179 843 178L934 178Q945 185 954 202L981 235Q996 258 997 291Q997 339 984 366Q976 382 958 380Q895 382 827 367Q776 357 747 331Q724 313 730 271Z", "surround": "M1031 191Q1040 148 1102 129Q1167 113 1210 127Q1274 143 1304 185Q1334 211 1321 281Q1313 318 1273 337L1266 344L1264 374Q1240 399 1189 393Q1156 393 1142 371L1135 344Q1119 327 1117 302Q1112 250 1088 228Q1071 208 1039 202Z", "water": "M943 116Q954 111 965 130Q978 148 988 170Q1000 194 1019 218Q1031 224 1062 223Q1100 225 1112 245Q1118 256 1117 279L1119 313Q1119 333 1104 345Q1095 353 1081 359Q1062 338 1047 310Q1030 281 1011 258Q991 234 976 214Q953 193 948 159Z", "wall": "M1021 222Q1047 221 1063 222Q1098 223 1112 242Q1120 253 1118 279L1120 314Q1120 332 1107 344Q1097 354 1082 359", "green": greenComplex.outline, "sand": "M1147 337Q1151 322 1164 325Q1175 326 1186 337Q1193 347 1207 342Q1223 338 1229 351Q1235 367 1221 378Q1209 386 1180 381Q1155 377 1148 366Q1142 355 1147 337Z"};
+const shapes = {"teeArea": "M120 253Q121 229 151 229L224 230Q252 215 291 216L371 216Q410 209 451 212L523 212Q570 212 586 230Q605 245 605 265L605 302Q602 328 558 335Q445 344 327 337Q231 331 150 312Q113 307 120 253Z", "tee": "M119 254L371 243L372 296L121 309Z M449 242L571 235L575 286L453 290Z", "fairway": "M730 271Q734 228 757 211Q778 199 797 188Q814 179 843 178L925 178Q942 183 953 204Q978 240 981 272Q988 310 977 349Q970 379 950 381Q884 381 827 367Q776 357 747 331Q724 313 730 271Z", "surround": "M1031 191Q1040 148 1102 129Q1167 113 1210 127Q1274 143 1304 185Q1334 211 1321 281Q1313 318 1273 337L1266 344L1264 374Q1240 399 1189 393Q1156 393 1142 371L1135 344Q1119 327 1117 302Q1112 250 1088 228Q1071 208 1039 202Z", "water": "M943 116Q954 111 965 130Q978 148 988 170Q1000 194 1019 218Q1031 224 1062 223Q1100 225 1112 245Q1118 256 1117 279L1119 313Q1119 333 1104 345Q1095 353 1081 359Q1062 338 1047 310Q1030 281 1011 258Q991 234 976 214Q953 193 948 159Z", "wall": "M1021 222Q1047 221 1063 222Q1098 223 1112 242Q1120 253 1118 279L1120 314Q1120 332 1107 344Q1097 354 1082 359", "green": greenComplex.outline, "sand": "M1149 345Q1151 329 1165 331Q1177 333 1188 344Q1195 352 1208 348Q1226 342 1233 356Q1240 372 1225 383Q1212 390 1183 385Q1158 382 1150 371Q1143 359 1149 345Z"};
 function geometryPath(data){
     const tokens=data.match(/[MLQZ]|-?\d+(?:\.\d+)?/g),paths=[];
     let i=0,points;
@@ -85,30 +123,12 @@ function terrainSurface(x,z){
     }
     return 'rough';
 }
-function makeGreenHeight({frame,tiers,elevations}){
-    const {front,back,width}=frame;
-    const dx=back[0]-front[0],dz=back[1]-front[1],length=Math.hypot(dx,dz);
-    const ux=dx/length,uz=dz/length;
-    return (x,z)=>{
-        const px=x/scale-front[0],pz=z/scale-front[1];
-        const depth=clamp((px*ux+pz*uz)/length,0,1);
-        const across=clamp(.5+(pz*ux-px*uz)/width,0,1);
-        if(elevations){
-            const row=depth*(elevations.length-1), column=across*(elevations[0].length-1);
-            const i=Math.min(elevations.length-2,Math.floor(row));
-            const j=Math.min(elevations[0].length-2,Math.floor(column));
-            const low=mix(elevations[i][j],elevations[i][j+1],column-j);
-            const high=mix(elevations[i+1][j],elevations[i+1][j+1],column-j);
-            return mix(low,high,row-i);
-        }
-        const {ridge}=tiers,[left,curve,right]=ridge.depth;
-        const ridgeDepth=mix(mix(left,curve,across),mix(curve,right,across),across);
-        const tierLift=ridge.rise*ease(.5+(depth-ridgeDepth)/ridge.width);
-        const cornerFall=tiers.frontLeftFall*(1-depth)**2*(1-across)**3;
-        return tiers.datum+tiers.backRise*depth+tiers.rightRise*across+tierLift-cornerFall;
-    };
+// The same fitted surface supplies ball physics, Green View and the wall shoulder.
+function greenHeight(x,z){
+    const across=clamp((z/scale-greenReference[1])/yardsToPlan,-23,23);
+    const forward=clamp((x/scale-greenReference[0])/yardsToPlan,-19,19);
+    return -.06+(contour(across,forward)-centerContour)*.9144;
 }
-const greenHeight=makeGreenHeight(greenComplex);
 function bunkerDepth(px,pz){
     let closestSquared=Infinity;
     for(let i=1;i<bunkerEdge.length;i++){
@@ -360,17 +380,31 @@ const trees=[[19,15,7],[31,18,8],[51,13,10],[76,16,8],[88,11,9],[102,14,8],[118,
         [145,13,10],[148,20,11],[154,30,10],[153,41,10],[143,47,8],[129,49,8],[116,50,6],
         [101,47,7],[83,48,8],[65,46,8],[42,49,7],[25,45,8],[15,45,7]].map(([x,z,height])=>({x:x*scale/.115,z:z*scale/.115,height}));
 
+// Right-side property line behind the trees, estimated from the book and aerial.
+const boundary=[[1080,421],[1150,430],[1230,435],[1305,425],[1345,416]];
+function isOutOfBounds(x,z){
+    const px=x/scale,pz=z/scale;
+    if(px<boundary[0][0])return false;
+    for(let i=1;i<boundary.length;i++){
+        const [ax,az]=boundary[i-1],[bx,bz]=boundary[i];
+        if(px<=bx)return pz>mix(az,bz,(px-ax)/(bx-ax));
+    }
+    return pz>boundary.at(-1)[1];
+}
+const boundaryStakes=boundary.map(([x,z])=>({x:x*scale,z:z*scale}));
+
 export const hole6={id:'springhaven-6',number:6,name:'The Springhaven Club - Hole 6',par:3,title:'The pond green',
- description:'The original Hole 6, with its pond, stone wall, bridge and two-tier green.',
+ description:'Carry the pond and stone wall to a 28-yard green. One bunker guards the right side.',
  plan:{width:1400,height:500,metresPerUnit:scale},shapes,connectedTrees:trees,
- tees:Object.entries(tees).map(([id,p])=>({id,name:id[0].toUpperCase()+id.slice(1),...p,yards:Math.round(Math.hypot(p.x-greenCenter.x,p.z-greenCenter.z)/.9144)})),
+ tees:Object.entries(tees).map(([id,p])=>({id,...p})),
+ survey:{depthYards:28,teePadEdges:[[128,169],[94,114]],approachReferenceYards:27},
  bounds:{minX:60*scale,maxX:1345*scale,minZ:59*scale,maxZ:470*scale},
- create(){return {...this,ground,surface,terrainGround,terrainSurface,waterHeight,wall,bridgeHeight,
+ create(){return {...this,ground,surface,terrainGround,terrainSurface,waterHeight,wall,bridgeHeight,isOutOfBounds,boundaryStakes,
  wallBounds:{top:1,minX:1019*scale,maxX:1122*scale,minZ:220*scale,maxZ:360*scale},
  mapFeatures:[{points:bridgeCorners,color:'#b6ad95'}],
  atlasBounds:{minX:0,minZ:0,maxX:courseWidth,maxZ:courseDepth},meshes,
  pins:Object.entries(pins).map(([id,p])=>({id,...p})),paths:[],pathWidth:1.8,
  green:{readRadius:greenComplex.frame.width*scale/2},
- greenBounds:{minX:1120*scale,maxX:1310*scale,minZ:155*scale,maxZ:325*scale},
+ greenBounds:{minX:1120*scale,maxX:1310*scale,minZ:148*scale,maxZ:335*scale},
  aimTarget:(_point,pin)=>pin??pins.middle};}
 };

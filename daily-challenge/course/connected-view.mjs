@@ -197,6 +197,10 @@ function makeWorldCourse(number){
     const world=(x,z)=>toWorld(current.transform,x,z);
     const ground=(x,z)=>{const p=world(x,z);return worldGround(p.x,p.z);};
     const material=(x,z)=>{const p=world(x,z);return materialAt(p.x,p.z);};
+    const bridgeHeight=(x,z)=>{
+        const p=world(x,z),at=toLocal(pond.transform,p.x,p.z);
+        return pond.course.bridgeHeight(at.x,at.z);
+    };
     const propertyBounds=extent(propertyPoints.map(p=>local(p.x,p.z)));
     const bounds={minX:propertyBounds.minX-80,maxX:propertyBounds.maxX+80,minZ:propertyBounds.minZ-80,maxZ:propertyBounds.maxZ+80};
     const trees=sharedTrees.map(tree=>({...tree,...local(tree.x,tree.z)}));
@@ -233,12 +237,13 @@ function makeWorldCourse(number){
         const origin=local(entry.transform.x,entry.transform.z),angle=entry.angle-current.angle;
         return {course:entry.course,foreground:entry===current,transform:{a:Math.cos(angle),b:Math.sin(angle),...origin}};
     });
-    const course={...source,bounds,playBounds:source.bounds,atlasBounds:bounds,scenery,ground,obstacles,obstaclesBetween,wall,
+    const course={...source,bounds,playBounds:source.bounds,atlasBounds:bounds,scenery,
+        ground:(x,z)=>bridgeHeight(x,z)??ground(x,z),obstacles,obstaclesBetween,wall,
         wallBounds:{...extent(wall),top:Math.max(...wall.map(p=>p.top))},waterHeight:pond.course.waterHeight,
         bearing:(current.angle-entries[0].angle)*180/Math.PI,
-        surface:(x,z)=>material(x,z).surface,lieAt:(x,z)=>material(x,z).lie,
-        isOutOfBounds:(x,z)=>{const p=world(x,z);return outside(p.x,p.z);},
-        meshes:undefined,terrainGround:undefined,bridgeHeight:undefined,mapFeatures:[],boundaryStakes:stakes.map(p=>local(p.x,p.z))};
+        surface:(x,z)=>bridgeHeight(x,z)===undefined?material(x,z).surface:'bridge',lieAt:(x,z)=>material(x,z).lie,
+        isOutOfBounds:(x,z)=>{const p=world(x,z);return outside(p.x,p.z)||(number===6&&source.isOutOfBounds(x,z));},
+        meshes:undefined,terrainGround:ground,terrainSurface:(x,z)=>material(x,z).surface,bridgeHeight,mapFeatures:[],boundaryStakes:[...stakes.map(p=>local(p.x,p.z)),...(number===6?source.boundaryStakes:[])]};
     const flags=entries.filter(entry=>entry!==current).map(entry=>{
         const p=toWorld(entry.transform,entry.pin.x,entry.pin.z);
         return local(p.x,p.z);
