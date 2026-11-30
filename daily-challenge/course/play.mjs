@@ -190,7 +190,10 @@ function showSeries(){
     for(const id of ['hole','tee','pin','wind','wind-speed','green-speed','apply'])$(id).disabled=true;
 }
 function strikeClock(now){
-    const rate=$('short-shot').value?1:strikeRate(charge);
+    if(strikeStarted===null)return 0;
+    const shotType=$('short-shot').value;
+    const precision=round.precisionShot($('club').value,shotType);
+    const rate=precision?strikeRate(shotType?0:charge,true,round.getLie().id):shotType?1:strikeRate(charge);
     return strikeElapsed+Math.max(0,now-strikeStarted)*rate;
 }
 function drawStrike(now){
