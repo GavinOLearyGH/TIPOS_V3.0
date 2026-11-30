@@ -230,11 +230,27 @@ function hudScore(){
     if(score){
         const thru=score.results.length;
         const relative=seriesScore(score).relative;
-        return (thru?'THRU '+thru:'HOLE 1')+' · '+(relative===0?'E':formatRelative(relative));
+        return (relative===0?'E':formatRelative(relative))+(thru?' · THRU '+thru:'');
     }
-    const {strokes}=round.state;
-    return strokes+' '+(strokes===1?'stroke':'strokes');
+    if(openPlay)return '—';
+    const relative=round.state.complete?round.state.strokes-course.par:0;
+    return relative===0?'E':formatRelative(relative);
 }
+function caddieMessage(ball,nearGreen){
+    if(active()||tour||round.state.complete)return '';
+    if($('club').value==='Putter'&&course.surface(ball.x,ball.z)==='green'){
+        const sample=.1;
+        const rise=(course.ground(ball.x+Math.cos(heading)*sample,ball.z+Math.sin(heading)*sample)-course.ground(ball.x,ball.z))/sample;
+        const across=(course.ground(ball.x-Math.sin(heading)*sample,ball.z+Math.cos(heading)*sample)-course.ground(ball.x,ball.z))/sample;
+        return Math.abs(rise*100).toFixed(1)+'% '+(rise>=0?'uphill here':'downhill here')+
+            (Math.abs(across)<.002?' · Minimal break':across>0?' · Starts left':' · Starts right');
+    }
+    const first=round.state.history.at(-1)?.metrics.firstContact;
+    if(nearGreen&&first&&course.surface(first.x,first.z)==='surround')return 'Last shot landed on the fringe.';
+    if(nearGreen&&round.settings.firmness>0)return 'Firm green. Leave room for release.';
+    return '';
+}
+
 function updateHUD(){
     if(!round)return;
     const ball=round.state.ball,pin=round.settings.pin,metres=distance(ball,pin);
@@ -247,16 +263,13 @@ function updateHUD(){
     $('score-label').textContent=score;
     $('score-label').setAttribute('aria-label','Score: '+score);
     updateWindDisplay();
-    const putting=$('club').value==='Putter',onGreen=course.surface(ball.x,ball.z)==='green';
-    $('slope').hidden=!putting||!onGreen||active()||!!tour;
-    if(!$('slope').hidden){
-        const sample=.1;
-        const rise=(course.ground(ball.x+Math.cos(heading)*sample,ball.z+Math.sin(heading)*sample)-course.ground(ball.x,ball.z))/sample;
-        const across=(course.ground(ball.x-Math.sin(heading)*sample,ball.z+Math.cos(heading)*sample)-course.ground(ball.x,ball.z))/sample;
-        $('caddie-read').textContent=Math.abs(rise*100).toFixed(1)+'% '+(rise>=0?'uphill here':'downhill here')+
-            (Math.abs(across)<.002?' · Minimal break':across>0?' · Starts left':' · Starts right');
-    }
+    const {strokes,penalties}=round.state;
+    $('hole-strokes').textContent=strokes+' '+(strokes===1?'stroke':'strokes')+
+        (penalties?' · '+penalties+' penalty':'');
     const nearGreen=nearTargetGreen();
+    const message=caddieMessage(ball,nearGreen);
+    $('slope').hidden=!message;
+    $('caddie-read').textContent=message;
     $('putt-readout').hidden=!tour?.greenRead;
     $('putt-slope-markers').hidden=!tour?.greenRead?.slopes.length;
     const locked=active()||!!tour||officialBusy;
