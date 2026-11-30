@@ -1,36 +1,94 @@
-import {geometryPath,sampleGeometryPath} from '../../core/geometry.mjs';
+import {geometryPath,containsPoint,sampleGeometryPath} from '../../core/geometry.mjs';
 import {clamp,ease,mix} from '../../core/physics.mjs';
 
-// Coordinates trace the supplied 2048 × 517 aerial markup.
+// Existing aerial frame registered to the Hole 7 yardage book.
 const pin=[1807,222];
 const k=448*.9144/(pin[0]-78);
 const point=(x,z)=>({x:x*k,z:z*k});
 const tee=(id,name,yards,x,z)=>({id,name,yards,...point(x,z)});
 const boundary='M0 505Q265 502 442 481Q587 451 677 445L922 435Q1050 421 1120 415L1260 414Q1371 401 1459 401Q1531 387 1593 394Q1610 391 1659 378Q1713 364 1777 362Q1844 365 1887 339Q1923 297 1926 239Q1931 160 1968 109L1995 0';
 
-// Trace the left collar from the front approach around the green shoulder.
-const runoffEdge=geometryPath('M1710 230Q1734 229 1744 210Q1748 198 1754 194Q1777 183 1809 193Q1840 198 1854 210Q1867 221 1868 232')[0];
-let edgeSegment=1;
-const runoffLevels=Array.from({length:159},(_,i)=>{
-    const x=1710+i;
-    while(runoffEdge[edgeSegment][0]<x)edgeSegment++;
-    const [x0,z0]=runoffEdge[edgeSegment-1],[x1,z1]=runoffEdge[edgeSegment];
-    return mix(z0,z1,(x-x0)/(x1-x0))-2;
-});
+const yardsToPlan=.9144/k;
+// The book crosshair is the origin. Rectify the grid against the 33-yard depth.
+const onGraph=(x,y)=>[(x-611-(y-577)*.026)*5/103,(577-y)*33/680];
+const survey=(across,forward)=>[pin[0]+forward*yardsToPlan,pin[1]+across*yardsToPlan];
+const trace=path=>path.replace(/(\d+) (\d+)/g,(_,x,y)=>survey(...onGraph(+x,+y)).map(v=>v.toFixed(3)).join(' '));
+const front=onGraph(620,923)[1];
+const green=trace('M538 924 Q491 923 447 894 Q398 862 380 814 Q363 781 369 714 Q371 664 370 605 Q367 552 383 495 Q405 414 451 353 Q485 301 538 276 Q593 249 658 243 Q720 241 777 269 Q834 296 856 363 Q880 419 853 467 Q835 493 817 510 Q779 541 756 582 Q710 653 697 711 Q692 742 687 777 Q674 841 645 882 Q613 927 538 924 Z');
+const surround=trace('M533 946 Q484 945 435 911 Q379 875 357 819 Q342 785 349 711 Q350 659 349 604 Q345 549 363 489 Q385 411 435 343 Q473 286 526 259 Q582 232 657 230 Q725 226 786 257 Q846 286 872 358 Q897 420 866 477 Q850 507 828 522 Q791 555 768 593 Q723 665 712 719 Q706 751 702 783 Q690 850 658 895 Q624 949 533 946 Z');
+const greenOutline=geometryPath(green);
+const leftEdge=geometryPath(trace('M538 924 Q491 923 447 894 Q398 862 380 814 Q363 781 369 714 Q371 664 370 605 Q367 552 383 495 Q405 414 451 353 Q485 301 538 276 Q593 249 658 243'))[0];
 
+// Fitted rise vectors reproduce the interior downhill arrows on the green chart.
+const breaks=[
+    [2.95204, 12.71471, 0.02387, -0.00108],
+    [0.59602, 9.85147, 0.01852, 0.01879],
+    [-4.11592, 7.86176, 0.00706, 0.04567],
+    [7.99738, 10.72500, 0.00374, -0.01498],
+    [5.65146, 8.25000, 0.01241, -0.02650],
+    [9.10117, 6.50294, 0.01494, -0.02447],
+    [0.42000, 4.95000, 0.00751, 0.00739],
+    [-3.95087, 3.00882, -0.00830, 0.05339],
+    [5.37835, 3.34853, 0.00837, -0.02740],
+    [0.91350, -0.33971, 0.00368, 0.01143],
+    [-3.93398, -1.94118, 0.00819, 0.03824],
+    [-7.89320, -4.85294, -0.01240, 0.00410],
+    [0.49602, -5.19265, 0.01811, 0.00328],
+    [-3.58233, -7.08529, -0.00846, 0.05245],
+    [0.62010, -9.75441, -0.01342, 0.00627],
+    [-8.32078, -10.09412, 0.00875, 0.00252],
+    [-3.41981, -12.03529, -0.00428, 0.02513]
+];
+function contour(across,forward){
+    let elevation=.014*forward-.012*across;
+    for(const [x,z,gx,gz] of breaks){
+        const dx=across-x,dz=forward-z;
+        elevation+=(gx*dx+gz*dz)*Math.exp(-(dx*dx+dz*dz)/(2*2.55**2));
+    }
+    return elevation;
+}
+const centerContour=contour(0,0);
 function approachGrade(x,z){
     const crossSlope=-(z-250)*k*.026*ease((x-500)/240);
-    const collar=.28*ease((x-1708)/37);
-    const greenPitch=.025*k*clamp(x-1744,0,126);
-    const greenBlend=ease((z-169)/20)*(1-ease((z-268)/50))*(1-ease((x-1870)/75));
-    return crossSlope+(collar+greenPitch)*greenBlend;
+    return crossSlope+.28*ease((x-1685)/85)*ease((z-157)/45)*(1-ease((z-295)/48));
+}
+function puttingGrade(x,z){
+    return .38+(contour((z-pin[1])/yardsToPlan,(x-pin[0])/yardsToPlan)-centerContour)*.9144;
+}
+function edgeDistance(x,z){
+    if(containsPoint(greenOutline,x,z))return 0;
+    let closest=Infinity;
+    for(const ring of greenOutline)for(let i=1;i<ring.length;i++){
+        const [a,b]=ring[i-1],dx=ring[i][0]-a,dz=ring[i][1]-b;
+        const length=dx*dx+dz*dz;
+        const t=length?clamp(((x-a)*dx+(z-b)*dz)/length,0,1):0;
+        closest=Math.min(closest,Math.hypot(x-a-t*dx,z-b-t*dz));
+    }
+    return closest*k;
+}
+function complexGrade(x,z){
+    const grade=approachGrade(x,z);
+    if(Math.abs(x-pin[0])>180||Math.abs(z-pin[1])>160)return grade;
+    for(let i=1;i<leftEdge.length;i++){
+        const [ax,az]=leftEdge[i-1],[bx,bz]=leftEdge[i];
+        if(x<ax||x>bx||bx===ax)continue;
+        const edge=mix(az,bz,(x-ax)/(bx-ax));
+        if(z>=edge)break;
+        const outward=(edge-z)*k, edgeHeight=puttingGrade(x,edge);
+        const width=mix(6,3.5,ease((x-1742)/40));
+        const bank=edgeHeight-2*.3048*ease(outward/width);
+        const ends=ease((x-leftEdge[0][0])/13)*ease((leftEdge.at(-1)[0]-x)/16);
+        const normal=mix(grade,puttingGrade(x,z),1-ease(edgeDistance(x,z)/5));
+        return mix(normal,bank,ends*(1-ease((outward-width-4)/10)));
+    }
+    return mix(grade,puttingGrade(x,z),1-ease(edgeDistance(x,z)/5));
 }
 
 export const hole7={
     id:'springhaven-7',number:7,name:'The Springhaven Club - Hole 7',
     title:'The rightward slope',par:4,
     description:'Favor the left half of the fairway. The ground feeds right toward sand and out of bounds, which also wraps behind the green.',
-    about:'The tee pads, trees, bunkers and green trace the supplied aerial. Tee markers, grades, bunker depths and the boundary turn behind the green are provisional.',
+    about:'The tee pads, fairway and bunkers follow the supplied aerial and yardage book. The 33-yard green uses the book’s measured breaks.',
     plan:{width:2048,height:517,metresPerUnit:k},
     bounds:{minX:0,maxX:2048*k,minZ:0,maxZ:517*k},
     airClearance:20,renderStep:.75,pathWidth:1.8,
@@ -42,15 +100,19 @@ export const hole7={
     ],
     pins:[{id:'center',name:'Center',...point(...pin)}],
     aimPoints:[point(1140,248)],
+    flyoverPoints:[[750,278],[1050,251],[1410,244],[1685,222]].map(([x,z])=>point(x,z)),
+    survey:{depthYards:33,actualFront:point(...survey(0,front)),
+        carryPoints:[point(1053,349),point(1137,306)],blueFrontEdge:point(204,220),
+        carryYards:[[448,253,275],[431,222,244],[370,180,203],[334,142,164]]},
     shapes:{
-        tee:'M72 207L190 205L193 234L73 233Z M341 332L409 323L415 353L341 358Z M497 234L538 236L539 268L494 267Z',
-        fairway:'M635 308L636 271Q647 247 672 232Q697 216 740 213Q805 203 898 203Q1040 201 1152 204Q1252 209 1350 206Q1450 199 1502 195Q1551 203 1617 196Q1665 200 1691 188Q1716 161 1738 145Q1762 130 1788 125Q1815 122 1837 144Q1848 168 1853 195Q1868 210 1869 233Q1858 248 1843 256Q1815 269 1791 248Q1756 230 1737 241Q1724 244 1717 264Q1715 277 1692 277L1607 277Q1571 271 1533 288Q1503 300 1474 304Q1408 309 1350 309Q1298 315 1282 318Q1250 322 1225 320L1140 321Q1129 315 1114 305Q1097 296 1084 311Q1068 323 1043 325Q1026 325 1005 341Q991 349 955 350Q891 358 852 362Q811 363 758 357Q709 352 670 342Q636 332 635 308Z',
-        surround:'M1726 206Q1728 189 1745 178Q1780 165 1823 181Q1857 189 1876 218Q1883 243 1861 259Q1837 278 1813 267Q1783 246 1745 246Q1727 238 1726 206Z',
-        green:'M1744 218Q1743 201 1754 194Q1777 183 1809 193Q1840 198 1854 210Q1867 221 1866 233Q1864 248 1840 263Q1827 269 1809 253Q1786 237 1763 237Q1742 240 1744 218Z',
+        tee:'M72 207L207 205L210 234L73 233Z M341 332L409 323L415 353L341 358Z M497 234L538 236L539 268L494 267Z',
+        fairway:'M635 308L636 271Q647 247 672 232Q697 216 740 213Q805 203 898 203Q1040 201 1152 204Q1252 209 1350 206Q1450 199 1502 195Q1551 203 1617 196Q1665 200 1691 188Q1716 161 1738 145Q1762 130 1788 125Q1815 122 1837 144Q1848 168 1853 195Q1868 210 1869 233Q1858 248 1843 256Q1815 269 1791 248Q1756 230 1737 241Q1724 244 1717 264Q1715 277 1692 277L1607 277Q1571 271 1533 288Q1503 300 1474 304Q1408 309 1350 309Q1298 315 1282 318Q1250 322 1225 320L1140 321Q1128 307 1110 300Q1092 297 1079 311Q1066 324 1040 327Q1026 325 1005 341Q991 349 955 350Q891 358 852 362Q811 363 758 357Q709 352 670 342Q636 332 635 308Z',
+        surround,
+        green,
         sand:[
-            'M1042 350Q1044 337 1058 330Q1082 325 1092 312Q1103 302 1114 309Q1118 320 1111 337Q1114 351 1109 365Q1100 371 1080 363Q1071 362 1062 371Q1051 383 1045 367Z',
-            'M1714 293Q1717 276 1724 257Q1728 247 1740 244Q1758 238 1780 250Q1778 262 1765 277Q1752 287 1744 303Q1732 320 1721 312Q1713 307 1714 293Z',
-            'M1748 310Q1757 295 1776 275Q1785 266 1794 254Q1808 261 1814 270Q1817 281 1806 288Q1792 296 1788 305Q1779 321 1762 319L1748 317Z'
+            'M1048 349Q1049 334 1067 327Q1090 322 1103 308Q1125 294 1138 306Q1146 316 1134 330Q1121 341 1128 356Q1121 371 1101 365Q1080 359 1069 373Q1057 382 1051 366Z',
+            trace('M789 703 Q817 703 850 725 Q907 768 961 810 Q980 822 991 850 Q1009 876 1070 914 Q1119 940 1134 958 Q1092 980 1010 983 L767 982 Q744 980 750 954 L744 807 Q743 777 760 752 Q774 730 789 703 Z'),
+            trace('M819 626 Q831 605 860 592 Q884 582 902 554 Q919 534 942 526 Q982 518 1007 547 Q1026 563 1030 598 Q1037 622 1075 651 Q1102 675 1133 689 Q1147 700 1150 728 L1150 914 Q1128 900 1103 863 Q1076 823 1037 796 Q998 768 950 740 Q882 704 847 674 Q817 649 819 626 Z')
         ].join(' '),
         outOfBounds:boundary+' L2048 0L2048 517L0 517Z'
     },
@@ -64,23 +126,8 @@ export const hole7={
         [772,114,11],[1024,104,11],[1132,144,10],[1247,146,12],[1386,146,10],[1463,147,11],[1576,135,9],
         [254,295,14],[1285,392,11],[1338,364,10],[1415,376,10],[1465,373,10],[1577,368,13],[1688,402,12],[1790,400,12]
     ].map(([x,z,height])=>({...point(x,z),height}))},
-    terrain:{
-        baseRipple:.045,rippleLength:75,bunkerDepth:.80,bunkerBlend:1.7,
-        elevation(x,z){
-            const grade=approachGrade(x,z);
-            if(x<=1710||x>=1868)return grade;
-            const index=Math.floor(x)-1710;
-            const edge=mix(runoffLevels[index],runoffLevels[index+1],x-Math.floor(x));
-            const outward=edge-z;
-            if(outward<=0)return grade;
-
-            const width=12+14*(1-ease((x-1715)/48));
-            const floor=approachGrade(x,edge)-2*.3048;
-            const bankToFlat=mix(approachGrade(x,edge),floor,ease(outward/width));
-            const ends=ease((x-1710)/48)*(1-ease((x-1840)/28));
-            const blendBack=1-ease((outward-width-19)/52);
-            return mix(grade,bankToFlat,ends*blendBack);
-        }
-    },
-    green:{front:1744,depth:122,center:pin,blend:[96,75],backToFrontRise:0}
+    terrain:{baseRipple:.045,rippleLength:75,bunkerDepth:.80,bunkerBlend:1.7,elevation:complexGrade},
+    green:{front:survey(0,front)[0],depth:33*yardsToPlan,center:pin,blend:[110,100],backToFrontRise:0},
+    provisional:['Rear tee elevation datum (+2)','Bunker depths and boundary stake locations'],
+    sources:['Supplied Springhaven Hole 7 yardage-book pages','Supplied Hole 7 aerial','Prior left runoff playtests']
 };
