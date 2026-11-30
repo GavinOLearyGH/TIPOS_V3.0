@@ -449,8 +449,10 @@ $('flyover').onclick=()=>{
         tour={start:null,drone:true,from};
     }else{
         const tee=course.tees.find(t=>t.id===$('tee').value)??course.tees[0];
-        const path=flyoverPath(course,tee,{direct:Boolean(crossCountry)});
-        tour={start:null,path,duration:clamp(path.length/55,6,10),reading:Boolean(crossCountry)};
+        const fromBall=!round.getLie().teed;
+        const origin=fromBall?round.state.ball:tee;
+        const path=flyoverPath(course,origin,{direct:Boolean(crossCountry)});
+        tour={start:null,path,duration:clamp(path.length/55,3,10),fromBall};
     }
     updateHUD();
 };
@@ -467,14 +469,26 @@ function tourView(now){
         const motion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?1:ease(elapsed/.72);
         return {eye:end.eye.map((v,i)=>mix(tour.from.eye[i],v,motion)),target:end.target.map((v,i)=>mix(tour.from.target[i],v,motion))};
     }
-    if(!tour.reading&&elapsed>=tour.duration){
+    const intro=tour.fromBall?.8:0;
+    const travelTime=Math.max(0,elapsed-intro);
+    if(!tour.reading&&travelTime>=tour.duration){
         tour.reading=true;
         updateHUD();
     }
     const greenGrid=tour.reading;
     $('tour-label').hidden=!greenGrid;
-    const progress=tour.reading?1:elapsed/tour.duration;
+    const progress=tour.reading?1:travelTime/tour.duration;
     const camera=flyoverCamera(course,tour.path,progress,canvas.clientWidth/canvas.clientHeight);
+    if(tour.fromBall&&elapsed<intro+.65){
+        const {x,z}=round.state.ball,base=course.ground(x,z);
+        const ahead=tour.path.at(8),direction=Math.atan2(ahead.z-z,ahead.x-x);
+        const startEye=[x-5*Math.cos(direction),base+7,z-5*Math.sin(direction)];
+        const startTarget=[x,base,z];
+        const blend=ease(travelTime/.65);
+        return {eye:camera.eye.map((value,i)=>mix(startEye[i],value,blend)),
+            target:camera.target.map((value,i)=>mix(startTarget[i],value,blend)),
+            highlightBall:true};
+    }
     return {...camera,greenGrid,readOpacity:tour.reading?1:undefined};
 }
 function clearDrone(){
@@ -553,7 +567,7 @@ function frame(now){
     drawPrecipitation?.(now,Boolean(tour?.drone));
     if(tour?.drone)drawDrone();
     if(tour?.greenRead)drawPuttingRead();
-    const anchor=ready||tour?.greenRead?projectBall(ball):null;
+    const anchor=ready||tour?.greenRead||view?.highlightBall?projectBall(ball):null;
     marker('ball-ring',anchor);
     const ahead=ready&&!drag?{x:ball.x+Math.cos(heading)*aimLength,z:ball.z+Math.sin(heading)*aimLength}:null;
     marker('aim-ring',ahead?renderer.project({...ahead,y:course.ground(ahead.x,ahead.z)+.06}):null);

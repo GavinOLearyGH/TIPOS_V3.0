@@ -211,3 +211,6 @@ dialog{color:var(--ink);background:var(--panel);border:1px solid var(--line);bor
 #practice-settings{margin-bottom:14px}
 #practice-summary{font-size:.85em}
 @media(max-width:650px){.practice-conditions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.course-play{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.course-play :is(input,textarea,[contenteditable]){-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
