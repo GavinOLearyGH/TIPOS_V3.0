@@ -1,3 +1,4 @@
+import {caddieMessage} from './caddie.mjs';
 import {applyClubTheme} from '../core/club-theme.mjs';
 import {drawWindIndicator,drawStrikeMeter,drawShotMap,updatePowerRail} from '../core/shot-hud.mjs';
 import {recommendClub,clubLie} from '../core/club-lie.mjs';
@@ -234,21 +235,6 @@ function hudScore(){
     const relative=round.state.complete?round.state.strokes-course.par:0;
     return relative===0?'E':formatRelative(relative);
 }
-function caddieMessage(ball,nearGreen){
-    if(active()||tour||round.state.complete)return '';
-    if($('club').value==='Putter'&&course.surface(ball.x,ball.z)==='green'){
-        const sample=.1;
-        const rise=(course.ground(ball.x+Math.cos(heading)*sample,ball.z+Math.sin(heading)*sample)-course.ground(ball.x,ball.z))/sample;
-        const across=(course.ground(ball.x-Math.sin(heading)*sample,ball.z+Math.cos(heading)*sample)-course.ground(ball.x,ball.z))/sample;
-        return Math.abs(rise*100).toFixed(1)+'% '+(rise>=0?'uphill here':'downhill here')+
-            (Math.abs(across)<.002?' · Minimal break':across>0?' · Starts left':' · Starts right');
-    }
-    const first=round.state.history.at(-1)?.metrics.firstContact;
-    if(nearGreen&&first&&course.surface(first.x,first.z)==='surround')return 'Last shot landed on the fringe.';
-    if(nearGreen&&round.settings.firmness>0)return 'Firm green. Leave room for release.';
-    return '';
-}
-
 function updateHUD(){
     if(!round)return;
     const ball=round.state.ball,pin=round.settings.pin,metres=distance(ball,pin);
@@ -265,7 +251,10 @@ function updateHUD(){
     $('hole-strokes').textContent=strokes+' '+(strokes===1?'stroke':'strokes')+
         (penalties?' · '+penalties+' penalty':'');
     const nearGreen=nearTargetGreen();
-    const message=caddieMessage(ball,nearGreen);
+    const message=active()||tour||round.state.complete||officialBusy?'':caddieMessage(course,{
+        ball,pin,heading,club:$('club').value,shortShot:$('short-shot').value,
+        firmness:round.settings.firmness,nearGreen,lastShot:round.state.history.at(-1)?.metrics
+    });
     $('slope').hidden=!message;
     $('caddie-read').textContent=message;
     $('putt-readout').hidden=!tour?.greenRead;
