@@ -1,7 +1,7 @@
 import {turfWetness} from './daily-weather.mjs';
 import {createWind} from './wind.mjs';
 import {relativeWind} from './wind-setup.mjs';
-import {resolveExecution} from './execution.mjs';
+import {resolveExecution,perfectTimingWindow} from './execution.mjs';
 import {shotLie,clubLie,contactProfile} from './club-lie.mjs';
 import {clubs,calibrateClub,newBall,strike,advance,stepTime,windVector,flightProfile} from './physics.mjs';
 
@@ -56,10 +56,19 @@ export function createRound(course,{tee=course.tees[0].id,pin=course.pins[0].id,
         fromTeed=lie.teed;state.teed=false;
         const contact=resolveExecution(club,power,position,lie.id);
         state.ball=strike(from,course.ground,club,contact.power,heading+contact.heading,lie.surface,contactProfile(club,lie),shortShot);
+        const window=perfectTimingWindow(club,power,lie.id);
+        const bonus=window?Math.max(0,1-Math.abs(position)/window):0;
+        if(bonus){
+            // A 2.7% launch-speed increase adds approximately 10 yd of calm carry.
+            const speed=1+.027*bonus;
+            state.ball.vx*=speed;
+            state.ball.vy*=speed;
+            state.ball.vz*=speed;
+        }
         state.ball.spin*=contact.spin??1;
         state.ball.lift*=(contact.lift??1)*suitability.lift;
         state.ball.curve=contact.curve??0;
-        measurement={club,power,...(shortShot&&{shotType:shortShot.label}),wind:weather?{...weather.setup,releaseTick:state.windTick,x:settings.wind.x,z:settings.wind.z}:null,contact:contact.label+(suitability.note?' · '+suitability.note:''),startingLie:course.surface(from.x,from.z),
+        measurement={club,power,...(shortShot&&{shotType:shortShot.label}),wind:weather?{...weather.setup,releaseTick:state.windTick,x:settings.wind.x,z:settings.wind.z}:null,contact:(bonus?'Perfect timing':contact.label)+(suitability.note?' · '+suitability.note:''),startingLie:course.surface(from.x,from.z),
             startingLieLabel:profile?profile.featureName+' · '+profile.label:null,
             carry:0,bounceRoll:0,landed:club==='Putter'};
         state.strokes++;

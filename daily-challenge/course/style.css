@@ -195,3 +195,9 @@ dialog{color:var(--ink);background:var(--panel);border:1px solid var(--line);bor
 .round-scorecard td small{display:block;color:var(--muted)}
 .round-scorecard .latest-score{background:var(--club-soft-blue,var(--panel))}
 #complete:has(#series-replay:not([hidden]),#official-result:not([hidden])) #round-score{background:var(--club-gold,var(--gold));color:#18263a}
+
+#strike-perfect{position:absolute;left:50%;top:0;bottom:0;transform:translateX(-50%);background:var(--gold)}
+@media(prefers-reduced-motion:no-preference){
+ #strike-panel.full-power{animation:full-power-pulse 400ms ease-out}
+ @keyframes full-power-pulse{from{box-shadow:0 0 12px 2px #efd58a}to{box-shadow:none}}
+}

@@ -7,7 +7,7 @@ import {challengeShare} from '../core/challenge-share.mjs';
 import {restoreCompetitionRound,dailyAceHole,dailyAceSetup} from '../core/competition.mjs';
 import {turnHeading} from '../core/view-controls.mjs';
 import {randomWindSetup,windSetup,windReading} from '../core/wind.mjs';
-import {executionWindow,strikePosition} from '../core/execution.mjs';
+import {executionWindow,strikePosition,strikeRate,perfectTimingWindow} from '../core/execution.mjs';
 import {newSeries,recordHole,seriesScore,setupKey,roundHoles,roundPar,roundTee,roundModes} from '../core/series.mjs';
 import {refreshParentWorker} from '../core/updates.mjs';
 import {buildId} from '../core/build-info.mjs';
@@ -120,7 +120,7 @@ let eye,target,lastTime=0,accumulator=0,lastTrail=0,tour=null,animationId,frameN
 const active=()=>round&&!resting(round.state.ball);
 const editable=()=>renderer&&round&&!active()&&!tour&&!round.state.complete&&!$('complete').open&&!officialBusy&&!(officialSession&&pendingShot);
 
-let strikeStarted=null,series=null,turnDrag=null;
+let strikeStarted=null,strikeElapsed=0,series=null,turnDrag=null;
 try{series=JSON.parse(sessionStorage.getItem('irish-par-series-'+requested.get('series')));}
 catch{}
 if(officialSession||isCrossCountry)series=null;
@@ -187,12 +187,21 @@ function showSeries(){
     $('series-status').textContent='Practice · '+roundProgress(series,course.number)+' · '+running+' strokes';
     for(const id of ['hole','tee','pin','wind','wind-speed','green-speed','apply'])$(id).disabled=true;
 }
+function strikeClock(now){
+    const rate=$('short-shot').disabled?strikeRate(charge):1;
+    return strikeElapsed+Math.max(0,now-strikeStarted)*rate;
+}
 function drawStrike(now){
     const show=editable()&&strikeStarted!==null&&$('club').value!=='Putter';
     $('strike-panel').hidden=!show;if(!show)return;
     const lie=round.getLie().id;
-    $('strike-zone').style.width=(executionWindow($('club').value,charge,lie)*100)+'%';
-    $('strike-marker').style.left=((strikePosition(now-strikeStarted)+1)*50)+'%';
+    const club=$('club').value;
+    const perfect=perfectTimingWindow(club,charge,lie);
+    $('strike-panel').classList.toggle('full-power',charge===1&&$('short-shot').disabled);
+    $('strike-zone').style.width=(executionWindow(club,charge,lie)*100)+'%';
+    $('strike-perfect').hidden=!perfect;
+    $('strike-perfect').style.width=(perfect*100)+'%';
+    $('strike-marker').style.left=((strikePosition(strikeClock(now))+1)*50)+'%';
 }
 function replaySeries(random=false){
     const id=String(Date.now()),setup={...series.setup};
@@ -272,9 +281,17 @@ function updatePower(){
             (carry/.9144).toFixed(1)+' yd carry at 100%';
     }
 }
-function setPower(value){charge=shotPower(value);updatePower();}
+function setPower(value){
+    if(strikeStarted!==null){
+        const now=performance.now();
+        strikeElapsed=strikeClock(now);
+        strikeStarted=now;
+    }
+    charge=shotPower(value);
+    updatePower();
+}
 function cancel(){
-    drag=null;turnDrag=null;keyStarted=null;strikeStarted=null;$('strike-panel').hidden=true;setPower(0);
+    drag=null;turnDrag=null;keyStarted=null;strikeStarted=null;strikeElapsed=0;$('strike-panel').hidden=true;$('strike-panel').classList.remove('full-power');setPower(0);
     $('ball-ring').classList.remove('grabbed');
     for(const id of ['pull-handle','pull-line','pull-aim'])$(id).hidden=true;
 }
@@ -300,19 +317,23 @@ function startRound(){
 function shoot(){
     if(officialSession&&officialSession.day!==dayKey()){cancel();$('status').textContent='This daily challenge has closed. Return Home to play today.';return;}
     if(!editable()||charge<.025){cancel();return;}
-    const position=strikeStarted===null?0:strikePosition(performance.now()-strikeStarted);
+    const position=strikeStarted===null?0:strikePosition(strikeClock(performance.now()));
     const shotType=$('short-shot').disabled?'':$('short-shot').value;
     if(officialSession){
         pendingShot={hole:course.number,club:$('club').value,power:charge,heading:Math.atan2(Math.sin(heading),Math.cos(heading)),position,...(shotType&&{shotType}),releaseTick:round.state.windTick};
         try{write(pendingKey(),{id:officialSession.id,revision:officialSession.revision,shot:pendingShot});}
         catch{$('status').textContent='Allow browser storage before taking an official shot.';pendingShot=null;cancel();return;}
     }
+    const perfect=Math.abs(position)<perfectTimingWindow($('club').value,charge,round.getLie().id);
     const played=round.hit($('club').value,charge,heading,position,shotType);
     cancel();
     if(!played){if(officialSession){pendingShot=null;try{localStorage.removeItem(pendingKey());}catch{}}return;}
     trail=[];mapTrail=[{...round.state.ball}];lastTrail=0;accumulator=0;
 
-    $('status').textContent='Ball in play.';
+    $('status').textContent=perfect?'Perfect timing · Ball in play.':'Ball in play.';
+    if(perfect&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        $('power').animate([{boxShadow:'0 0 12px 3px #efd58a'},{boxShadow:'none'}],450);
+    }
     updateHUD();
 }
 function showLastShot(last,count,saved=false){

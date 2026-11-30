@@ -6,6 +6,13 @@ export function executionWindow(club,power,lie='fairway'){
     const base=clamp(.48-.25*power**2-(long?.07:0)-(lie==='heavy'?.08:lie==='rough'?.04:0),.10,.48);
     const high=clamp((power-.9)/.1,0,1);return base*(1-.35*high*high*(3-2*high))*clubLie(club,lie).window;
 }
+export function strikeRate(power){
+    const high=clamp((power-.9)/.1,0,1);
+    return 1+.07*high*high*(3-2*high);
+}
+export function perfectTimingWindow(club,power,lie){
+    return club==='Driver'&&power===1&&lie==='teed'?.05:0;
+}
 export function strikePosition(elapsed){return -Math.cos(Math.max(0,elapsed)*Math.PI*2/1400);}
 export function resolveExecution(club,power,position=0,lie='fairway'){
     if(club==='Putter')return {heading:0,power,label:'Putt',error:0};
