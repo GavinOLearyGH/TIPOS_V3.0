@@ -4,12 +4,12 @@ import {aceKey,challengeWeather,dayKey,nineKey,read,threeKey} from '../core/dail
 import {dailyAceSetup,dailySetup} from '../core/competition.mjs';
 import {turfWetness,weatherSummary} from '../core/daily-weather.mjs';
 import {precipitationOverlay} from './precipitation.mjs';
-import {drawShotMap,updatePowerRail} from '../core/shot-hud.mjs';
+import {drawStrikeMeter,drawShotMap,updatePowerRail} from '../core/shot-hud.mjs';
 import {advance,clubs,newBall,strike,stepTime,clamp,mix} from '../core/physics.mjs';
 import {createWind,windReading} from '../core/wind.mjs';
 import {fullBag} from '../core/round.mjs';
 import {clubLie,contactProfile} from '../core/club-lie.mjs';
-import {executionWindow,resolveExecution,strikePosition} from '../core/execution.mjs';
+import {resolveExecution,strikePosition,strikeRate} from '../core/execution.mjs';
 import {dragPower,dragHeading,shotCamera,startBallPull,pullDepth,shotPower,drawShotPullGuide} from '../core/controls.mjs';
 import {turnHeading} from '../core/view-controls.mjs';
 import {createRenderer,makeAtlas} from '../core/renderer.mjs';
@@ -112,9 +112,17 @@ function placeBall(){
     setWeatherControlsDisabled(!todaySetup);
     lastMap=-Infinity;
 }
+function strikeClock(now){
+    return (gesture.elapsed??0)+Math.max(0,now-(gesture.powerAt??gesture.start))*strikeRate(power);
+}
+function setPower(value,now=performance.now()){
+    gesture.elapsed=strikeClock(now);
+    gesture.powerAt=now;
+    power=shotPower(value);
+}
 function fire(now){
     if(!gesture)return;
-    const timing=strikePosition(now-gesture.start);
+    const timing=strikePosition(strikeClock(now));
     gesture=null;
     get('ball-ring').classList.toggle('grabbed',false);
     if(power<.025){power=0;return;}
@@ -123,10 +131,10 @@ function fire(now){
     const contact=resolveExecution(name,power,timing,start.id),suitability=clubLie(name,start);
     shot={start,heading,firstContact:null,carry:0,roll:0,done:false};
     setWeatherControlsDisabled(true);
-    ball=strike(start,ground,name,power,heading+contact.heading,start.surface,contactProfile(name,start));
+    ball=strike(start,ground,name,power,heading+contact.heading,start.surface,contactProfile(name,start),null,contact.speedScale);
     ball.spin*=contact.spin;ball.lift*=contact.lift*suitability.lift;ball.curve=contact.curve;
     power=0;club.disabled=lie.disabled=targetSelect.disabled=true;
-    const feedback=contact.error===0?'Clean strike':timing<0?'Early release · Draw':'Late release · Fade';
+    const feedback=contact.error===0?contact.label:timing<0?'Early release · Draw':'Late release · Fade';
     $('data-detail').textContent=name+' · '+feedback;
     $('data-detail').hidden=false;
     for(const field of ['carry','roll','total'])$(field).textContent='—';
@@ -175,14 +183,9 @@ function frame(now){
     while(accumulator>=stepTime&&active()){step(now);accumulator-=stepTime;}
     if(!active())accumulator=0;
     if(shot?.done&&now>=shot.returnAt)placeBall();
-    if(gesture?.keyboard)power=shotPower((now-gesture.start)/1350);
+    if(gesture?.keyboard)setPower((now-gesture.start)/1350,now);
     updatePowerRail(get,power);
-    get('strike-panel').hidden=!gesture;
-    if(gesture){
-        const zone=executionWindow(club.value,power,rangeLies[lie.value].id);
-        get('strike-zone').style.width=zone*100+'%';
-        get('strike-marker').style.left=(1+strikePosition(now-gesture.start))*50+'%';
-    }
+    drawStrikeMeter(get,Boolean(gesture),club.value,power,rangeLies[lie.value].id,gesture?strikeClock(now):0);
     const caught=shot?.catch;
     const highlighted=caught?.target??selectedTarget;
     const pull=gesture?.keyboard?null:gesture;
@@ -242,7 +245,7 @@ const ready=()=>renderer&&todaySetup&&!shot&&!view&&!conditionsDialog.open;
 function previewPull(event){
     heading=dragHeading(gesture.heading,targetHeading(),event.clientX-gesture.x);
     gesture.depth=pullDepth(gesture,event.clientY);
-    power=shotPower(dragPower(gesture.depth,false));
+    setPower(dragPower(gesture.depth,false));
     updateWindReading();
 }
 canvas.addEventListener('pointerdown',event=>{

@@ -1,5 +1,5 @@
 import {applyClubTheme} from '../core/club-theme.mjs';
-import {drawShotMap,updatePowerRail} from '../core/shot-hud.mjs';
+import {drawStrikeMeter,drawShotMap,updatePowerRail} from '../core/shot-hud.mjs';
 import {recommendClub,clubLie} from '../core/club-lie.mjs';
 import {gameLinks} from '../core/navigation.mjs';
 import {dayKey,read,write,startOfficial,submitOfficialShot,publishThree,officialURL,appRoot,totalScore} from '../core/daily-client.mjs';
@@ -7,7 +7,7 @@ import {challengeShare} from '../core/challenge-share.mjs';
 import {restoreCompetitionRound,dailyAceHole,dailyAceSetup} from '../core/competition.mjs';
 import {turnHeading} from '../core/view-controls.mjs';
 import {randomWindSetup,windSetup,windReading} from '../core/wind.mjs';
-import {executionWindow,strikePosition,strikeRate,perfectTimingWindow} from '../core/execution.mjs';
+import {strikePosition,strikeRate,perfectTimingWindow} from '../core/execution.mjs';
 import {newSeries,recordHole,seriesScore,setupKey,roundHoles,roundPar,roundTee,roundModes} from '../core/series.mjs';
 import {refreshParentWorker} from '../core/updates.mjs';
 import {buildId} from '../core/build-info.mjs';
@@ -188,20 +188,13 @@ function showSeries(){
     for(const id of ['hole','tee','pin','wind','wind-speed','green-speed','apply'])$(id).disabled=true;
 }
 function strikeClock(now){
-    const rate=$('short-shot').disabled?strikeRate(charge):1;
+    const rate=$('short-shot').value?1:strikeRate(charge);
     return strikeElapsed+Math.max(0,now-strikeStarted)*rate;
 }
 function drawStrike(now){
-    const show=editable()&&strikeStarted!==null&&$('club').value!=='Putter';
-    $('strike-panel').hidden=!show;if(!show)return;
-    const lie=round.getLie().id;
     const club=$('club').value;
-    const perfect=perfectTimingWindow(club,charge,lie);
-    $('strike-panel').classList.toggle('full-power',charge===1&&$('short-shot').disabled);
-    $('strike-zone').style.width=(executionWindow(club,charge,lie)*100)+'%';
-    $('strike-perfect').hidden=!perfect;
-    $('strike-perfect').style.width=(perfect*100)+'%';
-    $('strike-marker').style.left=((strikePosition(strikeClock(now))+1)*50)+'%';
+    const show=editable()&&strikeStarted!==null&&club!=='Putter';
+    drawStrikeMeter($,show,club,charge,show?round.getLie().id:null,strikeClock(now),!$('short-shot').value);
 }
 function replaySeries(random=false){
     const id=String(Date.now()),setup={...series.setup};

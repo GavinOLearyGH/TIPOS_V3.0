@@ -8,7 +8,7 @@ export function executionWindow(club,power,lie='fairway'){
 }
 export function strikeRate(power){
     const high=clamp((power-.9)/.1,0,1);
-    return 1+.07*high*high*(3-2*high);
+    return 1+.10*high*high*(3-2*high);
 }
 export function perfectTimingWindow(club,power,lie){
     return club==='Driver'&&power===1&&lie==='teed'?.05:0;
@@ -26,7 +26,10 @@ export function resolveExecution(club,power,position=0,lie='fairway'){
     const effort=(.55+.45*power**2)*clubLie(club,lie).miss;
     const direction=signed*(1+1.25*error)*effort;
     const curvature=signed*(1+1.5*error)*effort;
-    return {heading:direction*.045,power:power*(1-.12*error**1.3),error,
+    const window=perfectTimingWindow(club,power,lie);
+    const bonus=window?Math.max(0,1-Math.abs(position)/window):0;
+    // At the center, 2.7% more launch speed adds about 10 yards of calm carry.
+    return {speedScale:1+.027*bonus,heading:direction*.045,power:power*(1-.12*error**1.3),error,
         curve:curvature*curveScale,spin:1-.4*error,lift:1-.08*error,
-        label:error===0?'Clean strike':(signed<0?'Early · draws left':'Late · fades right')+' · reduced spin'};
+        label:bonus?'Perfect timing':error===0?'Clean strike':(signed<0?'Early · draws left':'Late · fades right')+' · reduced spin'};
 }
