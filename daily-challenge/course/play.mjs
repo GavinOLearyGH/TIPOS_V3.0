@@ -12,7 +12,7 @@ import {newSeries,recordHole,seriesScore,setupKey,roundHoles,roundPar,roundTee,r
 import {refreshParentWorker} from '../core/updates.mjs';
 import {buildId} from '../core/build-info.mjs';
 import {dragPower,dragHeading,shotCamera,startBallPull,pullDepth,shotPower,drawShotPullGuide} from '../core/controls.mjs';
-import {holeByNumber,courseCatalog,playableHoles} from './catalog.mjs';
+import {holeByNumber,playableHoles} from './catalog.mjs';
 import {createConnectedCourse,makeConnectedView} from './connected-view.mjs';
 import {flyoverPath,flyoverCamera,puttingGreenCamera} from './flyover.mjs';
 import {puttingRead} from './putting-read.mjs';
@@ -104,6 +104,7 @@ let weatherSetup=(!requested.has('windAngle')&&!requested.has('wind')&&!requeste
     randomWindSetup():windSetup(Object.fromEntries(requested),'practice-'+Date.now());
 setWindAngle(weatherSetup.windAngle);$('wind-speed').value=weatherSetup.mph;
 if(course.tees.some(tee=>tee.id===requested.get('tee')))$('tee').value=requested.get('tee');
+if(course.pins.some(pin=>pin.id===requested.get('pin')))$('pin').value=requested.get('pin');
 $('hole-title').textContent=isCrossCountry?'Cross Country Mode':'Hole '+course.number+' · Par '+course.par;
 $('about-copy').textContent=course.about??'Tee names and yardages are confirmed. Terrain, bunker depths, tree positions and green breaks are provisional. All holes share one engine and renderer.';
 for(const option of $('green-speed').options)option.textContent=greenSpeedLabel(option.value);
@@ -165,8 +166,8 @@ function roundProgress(session,number){
 }
 function formatRelative(relative){return relative===0?'Even par':(relative>0?'+':'')+relative;}
 function nextHole(){
-    if(isCrossCountry)return;
-    const number=series?roundHoles(series)[seriesIndex+1]:courseCatalog.find(hole=>hole.number>course.number)?.number;
+    if(isCrossCountry||practiceAceDay)return;
+    const number=series?roundHoles(series)[seriesIndex+1]:playableHoles.find(hole=>hole.number>course.number)?.number;
     return number;
 }
 function pendingKey(){return 'irish-par-'+(officialSession?.kind??'three')+'-pending:'+officialSession.day;}
@@ -383,7 +384,7 @@ function finishShot(){
             (crossCountry?' · Estimated par '+crossCountry.par:'')+' · '+(openPlay?'Hole '+openTarget.number+' green':course.name);
         $('status').textContent='Holed out · '+score+'.';
         const next=nextHole();
-        $('next-hole').hidden=!next;if(next){$('next-hole').href=holeURL(next);$('next-hole').textContent='Play Hole '+next;}
+        $('next-hole').hidden=!next;if(next){$('next-hole').href=holeURL(next);$('next-hole').textContent='Play Next Hole';}
         if(series){
             series=recordHole(series,course.number,round.state.strokes,round.state.penalties);series.windTick=round.state.windTick;saveSeries();
             const total=seriesScore(series);
@@ -627,8 +628,12 @@ $('face-pin').onclick=()=>{if(!editable()||drag||turnDrag)return;heading=bearing
 $('club').onchange=$('short-shot').onchange=()=>{updateHUD();cancel();};
 function holeURL(number){
     if(officialSession)return officialURL(officialSession);
-    const query=new URLSearchParams({hole:number,tee:$('tee').value,...windSetup({...weatherSetup,windAngle:$('wind').value,mph:$('wind-speed').value}),
+    const currentTee=$('tee').value;
+    const namedTee={back:'1896',middle:'rawlins',forward:'butler'}[currentTee]??currentTee;
+    const tee=number===course.number?currentTee:roundTee(namedTee,number);
+    const query=new URLSearchParams({hole:number,tee,...windSetup({...weatherSetup,windAngle:$('wind').value,mph:$('wind-speed').value}),
         windTick:round?.state.windTick??holeWindTick,speed:$('green-speed').value,build:buildId});
+    if(number===course.number)query.set('pin',$('pin').value);
     if(series)query.set('series',series.id);
     return links.player+'?'+query;
 }
@@ -642,10 +647,6 @@ $('reset').onclick=$('replay').onclick=()=>{
     if(active()||tour||officialBusy)return;
     if(officialSession){startDailyPractice();return;}
     $('series-replay').hidden=$('series-new').hidden=true;$('series-card').replaceChildren();$('round-score').hidden=true;$('series-best').textContent='';
-    if(!isCrossCountry){
-        $('hole').value=String(course.number);$('hole').onchange();
-        if(series)$('tee').value=roundTee(series.setup.tee,course.number);
-    }
     startRound();canvas.focus({preventScroll:true});
 };
 $('apply').onclick=()=>{
