@@ -213,11 +213,27 @@ function updateWindDisplay(){
     if(!round)return;
     const reading=windReading(round.settings.wind,heading);
     $('wind-arrow').style.transform='rotate('+reading.rotation+'deg)';$('wind-arrow').hidden=reading.calm;
-    $('wind-text').textContent=reading.text;
+    $('wind-text').textContent=reading.text.split(' · ',1)[0];
     $('wind-label').setAttribute('aria-label',reading.text+'; direction the wind blows relative to your aim');
 }
 function nearTargetGreen(){
     return (openTarget??holeTarget).canRead(round.state.ball);
+}
+function hudScore(){
+    if(officialSession?.kind==='ace'){
+        if(officialSession.status!=='completed')return '1 SHOT';
+        if(officialSession.ace)return 'ACE';
+        return officialSession.outcome==='in-play'?(officialSession.mm/304.8).toFixed(1)+' ft':
+            officialSession.outcome==='water'?'WATER':'OUT OF PLAY';
+    }
+    const score=officialSession??series;
+    if(score){
+        const thru=score.results.length;
+        const relative=seriesScore(score).relative;
+        return (thru?'THRU '+thru:'HOLE 1')+' · '+(relative===0?'E':formatRelative(relative));
+    }
+    const {strokes}=round.state;
+    return strokes+' '+(strokes===1?'stroke':'strokes');
 }
 function updateHUD(){
     if(!round)return;
@@ -227,17 +243,18 @@ function updateHUD(){
     const risk=active()?'':clubLie($('club').value,round.getLie()).note;
     $('club-risk').textContent=risk;$('club-risk').hidden=!risk;
     $('lie').textContent=profile?profile.featureName+' · '+profile.label:lieNames[course.surface(ball.x,ball.z)]||ball.mode;
-    $('score-label').textContent=round.state.strokes+' '+(round.state.strokes===1?'stroke':'strokes')+
-        (round.state.penalties?' · '+round.state.penalties+' penalty':'');
+    const score=hudScore();
+    $('score-label').textContent=score;
+    $('score-label').setAttribute('aria-label','Score: '+score);
     updateWindDisplay();
     const putting=$('club').value==='Putter',onGreen=course.surface(ball.x,ball.z)==='green';
     $('slope').hidden=!putting||!onGreen||active()||!!tour;
-    if(putting&&onGreen){
+    if(!$('slope').hidden){
         const sample=.1;
         const rise=(course.ground(ball.x+Math.cos(heading)*sample,ball.z+Math.sin(heading)*sample)-course.ground(ball.x,ball.z))/sample;
         const across=(course.ground(ball.x-Math.sin(heading)*sample,ball.z+Math.cos(heading)*sample)-course.ground(ball.x,ball.z))/sample;
-        $('slope').textContent='At the ball · '+Math.abs(rise*100).toFixed(1)+'% '+(rise>=0?'uphill':'downhill')+
-            (Math.abs(across)<.002?' · Minimal break':across>0?' · breaks left':' · breaks right');
+        $('caddie-read').textContent=Math.abs(rise*100).toFixed(1)+'% '+(rise>=0?'uphill here':'downhill here')+
+            (Math.abs(across)<.002?' · Minimal break':across>0?' · Starts left':' · Starts right');
     }
     const nearGreen=nearTargetGreen();
     $('putt-readout').hidden=!tour?.greenRead;

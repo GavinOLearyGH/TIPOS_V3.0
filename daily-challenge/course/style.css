@@ -201,3 +201,6 @@ dialog{color:var(--ink);background:var(--panel);border:1px solid var(--line);bor
  #strike-panel.full-power{animation:full-power-pulse 400ms ease-out}
  @keyframes full-power-pulse{from{box-shadow:0 0 12px 2px #efd58a}to{box-shadow:none}}
 }
+
+.hud #score-label{margin-inline-start:auto;color:var(--gold);font-weight:700;white-space:nowrap}
+.hud #slope strong{color:var(--gold);margin-inline-end:.4em}
