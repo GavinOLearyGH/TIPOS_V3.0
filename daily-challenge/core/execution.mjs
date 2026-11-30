@@ -1,10 +1,12 @@
 import {clamp,clubs} from './physics.mjs';
 import {clubLie} from './club-lie.mjs';
-// Target full-power contact windows in milliseconds on a clean lie.
+// Full-power window targets before compressing the range of bar widths.
 const fullPowerWindows={
     '3 Wood':72,'4 Hybrid':75,'3 Iron':73,'4 Iron':78,'5 Iron':84,'6 Iron':92,
     '7 Iron':100,'8 Iron':100,'9 Iron':93,PW:88,GW:82,SW:76,LW:70
 };
+// Pull ordinary windows toward a 22% bar while preserving their ordering.
+const compressWindow=width=>.22+(width-.22)*.62;
 const middleIrons=new Set(['7 Iron','8 Iron']);
 const smoothStep=t=>t*t*(3-2*t);
 const powerRamp=(power,start,end)=>smoothStep(clamp((power-start)/(end-start),0,1));
@@ -16,19 +18,21 @@ export function executionWindow(club,power,lie='fairway',precision=false){
     const base=clamp(.48-.25*power**2-(long?.07:0)-liePenalty,.10,.48);
     const high=powerRamp(power,.9,1);
     const legacy=base*(1-.35*high)*clubLie(club,lie).window;
-    if(precision)return legacy*.53*.95;
+    if(precision)return compressWindow(legacy*.53*.95);
+    if(club==='Driver')return legacy;
 
     const target=fullPowerWindows[club];
-    if(!target)return legacy;
+    if(!target)return compressWindow(legacy);
     const fullWidth=Math.sin(target*Math.PI*strikeRate(1)/1400);
-    const fullLieScale=(lie==='heavy'?.8:lie==='rough'?.9:1)*clubLie(club,lie).window;
+    const fullLieScale=lie==='heavy'?.8:lie==='rough'?.9:1;
     const middleBonus=middleIrons.has(club)?.012+.009*powerRamp(power,.75,.9):0;
     const blend=powerRamp(power,.9,1);
-    return (base+middleBonus)*clubLie(club,lie).window*(1-blend)+fullWidth*fullLieScale*blend;
+    const width=(base+middleBonus)*(1-blend)+fullWidth*fullLieScale*blend;
+    return compressWindow(width)*clubLie(club,lie).window;
 }
 export function strikeRate(power,precision=false,lie='fairway'){
     const stockRate=1+.10*powerRamp(power,.9,1);
-    return precision&&lie!=='heavy'?stockRate*1.12:stockRate;
+    return precision?stockRate*(lie==='heavy'?1.06:1.12):stockRate;
 }
 export function perfectTimingWindow(club,power,lie){
     return club==='Driver'&&power===1&&lie==='teed'?.05:0;
