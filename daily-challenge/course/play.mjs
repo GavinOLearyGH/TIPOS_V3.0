@@ -1,12 +1,12 @@
 import {applyClubTheme} from '../core/club-theme.mjs';
-import {drawStrikeMeter,drawShotMap,updatePowerRail} from '../core/shot-hud.mjs';
+import {drawWindIndicator,drawStrikeMeter,drawShotMap,updatePowerRail} from '../core/shot-hud.mjs';
 import {recommendClub,clubLie} from '../core/club-lie.mjs';
 import {gameLinks} from '../core/navigation.mjs';
 import {dayKey,read,write,startOfficial,submitOfficialShot,publishThree,officialURL,appRoot,totalScore} from '../core/daily-client.mjs';
 import {challengeShare} from '../core/challenge-share.mjs';
 import {restoreCompetitionRound,dailyAceHole,dailyAceSetup} from '../core/competition.mjs';
 import {turnHeading} from '../core/view-controls.mjs';
-import {randomWindSetup,windSetup,windReading} from '../core/wind.mjs';
+import {randomWindSetup,windSetup} from '../core/wind.mjs';
 import {strikePosition,strikeRate,perfectTimingWindow} from '../core/execution.mjs';
 import {newSeries,recordHole,seriesScore,setupKey,roundHoles,roundPar,roundTee,roundModes} from '../core/series.mjs';
 import {refreshParentWorker} from '../core/updates.mjs';
@@ -211,10 +211,7 @@ function suggestClub(){
 }
 function updateWindDisplay(){
     if(!round)return;
-    const reading=windReading(round.settings.wind,heading);
-    $('wind-arrow').style.transform='rotate('+reading.rotation+'deg)';$('wind-arrow').hidden=reading.calm;
-    $('wind-text').textContent=reading.text.split(' · ',1)[0];
-    $('wind-label').setAttribute('aria-label',reading.text+'; direction the wind blows relative to your aim');
+    drawWindIndicator($('wind-arrow'),$('wind-text'),round.settings.wind,heading);
 }
 function nearTargetGreen(){
     return (openTarget??holeTarget).canRead(round.state.ball);

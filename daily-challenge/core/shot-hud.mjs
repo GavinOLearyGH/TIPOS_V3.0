@@ -1,5 +1,14 @@
+import {windReading} from './wind.mjs';
 import {executionWindow,perfectTimingWindow,strikePosition} from './execution.mjs';
 import {powerHeight} from './view-controls.mjs';
+
+export function drawWindIndicator(arrow,label,wind,heading){
+    const reading=windReading(wind,heading);
+    arrow.hidden=reading.calm;
+    arrow.style.transform='rotate('+reading.rotation+'deg)';
+    label.textContent=reading.text.split(' · ',1)[0];
+    label.setAttribute('aria-label',reading.text);
+}
 
 export function updatePowerRail(get,power){
     get('power').setAttribute('aria-valuenow',String(Math.round(power*100)));

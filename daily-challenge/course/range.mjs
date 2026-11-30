@@ -4,9 +4,9 @@ import {aceKey,challengeWeather,dayKey,nineKey,read,threeKey} from '../core/dail
 import {dailyAceSetup,dailySetup} from '../core/competition.mjs';
 import {turfWetness,weatherSummary} from '../core/daily-weather.mjs';
 import {precipitationOverlay} from './precipitation.mjs';
-import {drawStrikeMeter,drawShotMap,updatePowerRail} from '../core/shot-hud.mjs';
+import {drawWindIndicator,drawStrikeMeter,drawShotMap,updatePowerRail} from '../core/shot-hud.mjs';
 import {advance,clubs,newBall,strike,stepTime,clamp,mix} from '../core/physics.mjs';
-import {createWind,windReading} from '../core/wind.mjs';
+import {createWind} from '../core/wind.mjs';
 import {fullBag} from '../core/round.mjs';
 import {clubLie,contactProfile} from '../core/club-lie.mjs';
 import {resolveExecution,strikePosition,strikeRate} from '../core/execution.mjs';
@@ -49,10 +49,7 @@ let selectedTarget=null,ball,trail=[],lastMap=-Infinity,gesture=null,turnDrag=nu
 const active=()=>shot&&!shot.done;
 let todaySetup,isCustom=false,wind,drawPrecipitation,windTime=0;
 function updateWindReading(){
-    const reading=windReading(settings.wind,heading),arrow=$('wind-arrow');
-    arrow.hidden=reading.calm;
-    arrow.style.transform='rotate('+reading.rotation+'deg)';
-    $('wind-reading').textContent='Shot wind: '+(reading.calm?'Calm':reading.text);
+    drawWindIndicator($('wind-arrow'),$('wind-reading'),settings.wind,heading);
 }
 function applyWeather(){
     const setup=isCustom?{mph:windSpeed.value,windAngle:windDirection.value,windSeed:'range-custom',weather:{sky:sky.value}}:todaySetup;
@@ -319,6 +316,12 @@ windSpeed.onchange=windDirection.onchange=sky.onchange=()=>{
 changeConditions.onclick=()=>{cancelAim();conditionsDialog.showModal();};
 restoreConditions.onclick=()=>{cancelAim();restoreToday();changeConditions.focus();};
 lie.onchange=placeBall;
+club.onchange=()=>{
+    if(club.value==='Driver'&&lie.value==='Mat'){
+        lie.value='Tee';
+        placeBall();
+    }
+};
 overview.onclick=()=>{
     view=!view;cancelAim();
     $('stage').classList.toggle('range-overview',view);
