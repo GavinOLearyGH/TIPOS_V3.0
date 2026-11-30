@@ -18,6 +18,14 @@ export function turfWetness(weather){
     return Math.min(1,Math.max(weather.sky==='rain'?.3:0,recent/15));
 }
 
+export function greenFirmness(weather){
+    if(!weather||weather.sky==='snow')return 0;
+    const wetness=turfWetness(weather);
+    if(wetness>=.15)return 0;
+    const drying=weather.temperature+Math.min(weather.mph,15)*.4;
+    return weather.temperature>=65&&drying>=76?1:0;
+}
+
 export function turfLabel(weather){
     const wetness=turfWetness(weather);
     return wetness>=.65?'Wet turf':wetness>=.15?'Damp turf':'';

@@ -1,4 +1,4 @@
-import {turfWetness} from './daily-weather.mjs';
+import {turfWetness,greenFirmness} from './daily-weather.mjs';
 import {createWind} from './wind.mjs';
 import {relativeWind} from './wind-setup.mjs';
 import {resolveExecution} from './execution.mjs';
@@ -17,7 +17,7 @@ export const fullBag=['Driver','3 Wood','4 Hybrid','4 Iron','5 Iron','6 Iron','7
 
 const shortShots={
     run:{label:'Chip & Run',launchScale:.47,speedScale:.62,spinScale:.35,rollScale:1.85,fringeRelease:.59},
-    soft:{label:'Soft Landing',launchScale:1.08,speedScale:.64,spinScale:1.05,rollScale:1.30,landingRelease:.13}
+    soft:{label:'Soft Landing',launchScale:1.08,speedScale:.64,spinScale:1.05,rollScale:1.30,landingRelease:.28}
 };
 
 export function canPlayShortShot(club,lie,ball,pin){
@@ -39,7 +39,7 @@ export function createRound(course,{tee=course.tees[0].id,pin=course.pins[0].id,
     if(!startingTee||!startingPin)throw Error('Unknown tee or pin');
     const weather=windProfile?createWind(windProfile):null;
     greenSpeed=Number.isFinite(Number(greenSpeed))&&Number(greenSpeed)>0?Number(greenSpeed):1;
-    const settings={pin:{...startingPin},wind:relativeWind(windDirection,windMph,course.bearing??0),greenSpeed,wetness:turfWetness(dailyWeather)};
+    const settings={pin:{...startingPin},wind:relativeWind(windDirection,windMph,course.bearing??0),greenSpeed,wetness:turfWetness(dailyWeather),firmness:greenFirmness(dailyWeather)};
     const initialWindTick=Number(windTick);
     const state={teed:true,ball:newBall(startingTee,course.ground),strokes:0,penalties:0,history:[],complete:false,windTick:Number.isFinite(initialWindTick)?Math.max(0,Math.floor(initialWindTick)):0};
     if(weather)settings.wind=weather.sample(state.windTick*stepTime,course.bearing??0);

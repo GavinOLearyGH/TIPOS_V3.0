@@ -23,7 +23,7 @@ function settle(course, ball, greenSpeed) {
     assert.equal(ball.mode, 'rest');
 }
 
-for (const [speed, stimp, label] of presets) {
+for (const [speed, stimp, label] of [...presets, [.9, 10, 'Slow'], [1.1, 12, 'Medium'], [1.34, 14, 'Fast']]) {
     assert.equal(greenSpeedLabel(String(speed)), `Stimp ${stimp} · ${label}`);
     const ball = strike({x: 0, z: 0}, flat.ground, 'Putter', power, 0, 'green');
     settle(flat, ball, speed);
@@ -90,4 +90,4 @@ for (let hole = 1; hole <= 9; hole++) {
     assert.ok(Math.hypot(ball.x - pin.x, ball.z - pin.z) <= 1.25 * foot,
         `Hole ${hole} three-foot downhill leave at Stimp 13`);
 }
-console.log('Stimp 9 / 11 / 13 flat calibration and Stimp 13 short downhill checks passed.');
+console.log('Stimp 9–14 flat calibration and Stimp 13 short downhill checks passed.');

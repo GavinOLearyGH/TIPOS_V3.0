@@ -107,7 +107,7 @@ if(course.tees.some(tee=>tee.id===requested.get('tee')))$('tee').value=requested
 $('hole-title').textContent=isCrossCountry?'Cross Country Mode':'Hole '+course.number+' · Par '+course.par;
 $('about-copy').textContent=course.about??'Tee names and yardages are confirmed. Terrain, bunker depths, tree positions and green breaks are provisional. All holes share one engine and renderer.';
 for(const option of $('green-speed').options)option.textContent=greenSpeedLabel(option.value);
-if(['.8','1','1.24'].includes(requested.get('speed')))$('green-speed').value=requested.get('speed');
+if(['.8','.9','1','1.1','1.24','1.34'].includes(requested.get('speed')))$('green-speed').value=requested.get('speed');
 $('replay').textContent='Replay Hole '+course.number;
 document.title='The Irish Par · '+course.name;
 $('build-version').textContent='Build '+buildId;
@@ -133,7 +133,7 @@ if(series){
 }
 if(officialSession){
     weatherSetup=windSetup(officialSession.setup);setWindAngle(weatherSetup.windAngle);$('wind-speed').value=weatherSetup.mph;
-    $('tee').value=roundTee(officialSession.setup.tee,course.number);$('pin').value=officialSession.setup.pin??course.pins[0].id;$('green-speed').value=Number(officialSession.setup.speed)===.8?'.8':String(Number(officialSession.setup.speed));
+    $('tee').value=roundTee(officialSession.setup.tee,course.number);$('pin').value=officialSession.setup.pin??course.pins[0].id;$('green-speed').value=String(Number(officialSession.setup.speed)).replace(/^0\./,'.');
     $('round-settings').hidden=true;$('reset').textContent='Home';
     const pending=read(pendingKey());
     if(pending?.id===officialSession.id&&pending.revision===officialSession.revision)pendingShot=pending.shot;
@@ -147,7 +147,7 @@ const drawPrecipitation=precipitationOverlay($('weather-effects'),dailyWeather?.
 function applyPracticeAceSetup(){
     const setup=practiceAceSetup;
     weatherSetup=windSetup(setup);setWindAngle(weatherSetup.windAngle);$('wind-speed').value=weatherSetup.mph;
-    $('tee').value=setup.tee;$('green-speed').value=Number(setup.speed)===.8?'.8':String(Number(setup.speed));
+    $('tee').value=setup.tee;$('green-speed').value=String(Number(setup.speed)).replace(/^0\./,'.');
     if(setup.cup){if(!course.pins.some(pin=>pin.id==='daily'))course.pins.push({id:'daily',...setup.cup});if(![...$('pin').options].some(option=>option.value==='daily'))$('pin').add(new Option('Daily pin','daily'));}
     $('pin').value=setup.cup?'daily':setup.pin;
 }
@@ -266,7 +266,7 @@ function updatePower(){
     if(!editable())return;
     const club=$('club').value,shortShot=$('short-shot');
     if(club==='Putter'&&charge>=.025){
-        $('putt-roll').textContent='Flat roll · '+feet(estimatePutt(charge,round.settings.greenSpeed))+' ft';
+        $('putt-roll').textContent=feet(estimatePutt(charge,1))+' ft flat · Stimp 11';
     }else if(!shortShot.disabled&&(shortShot.value||charge>=.025)){
         const pulling=charge>=.025;
         const carry=estimateShortCarry(club,pulling?charge:1,round.getLie(),shortShot.value);

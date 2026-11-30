@@ -4,7 +4,7 @@ const stepTime = 1 / 240;
 const restSpeed = .023;
 const stimpmeterLaunchSpeed = 1.83;
 // The saved speed values identify presets in existing challenges and URLs.
-const greenSpeedPresets = new Map([[.8,[9,'Slow']],[1,[11,'Medium']],[1.24,[13,'Fast']]]);
+const greenSpeedPresets = new Map([[.8,[9,'Slow']],[.9,[10,'Slow']],[1,[11,'Medium']],[1.1,[12,'Medium']],[1.24,[13,'Fast']],[1.34,[14,'Fast']]]);
 function greenStimp(greenSpeed=1){
     const speed=Number(greenSpeed);
     return greenSpeedPresets.get(speed)?.[0]??10*speed;
@@ -187,10 +187,10 @@ function landOnGrass(ball,lie,surface,ground,floor,softness){
     const check=steep*clamp(.42+.45*spin,0,1);
     const material=surfaces[lie];
     // Iron release is calibrated separately from carry and green checking.
-    const release=lie==='fairway'?(ball.grassRelease??1):1;
+    const release=lie==='fairway'?(ball.grassRelease??1)*(ball.shortShot?.fringeRelease?1-.65*softness:1):1;
     const firstBounce=ball.firstLie===undefined;
     const fringeRelease=lie==='surround'?(ball.shortShot?.fringeRelease??1):1;
-    const extraRelease=firstBounce?(ball.shortShot?.landingRelease??0):0;
+    const extraRelease=firstBounce?(ball.shortShot?.landingRelease??0)*(lie==='surround'?.55:1):0;
     const retained=Math.min(1,material.forward*(ball.roll||1)*mix(.90,.49,check)*release*fringeRelease+extraRelease);
     const rebound=impact*material.bounce*mix(1,.76,check)*(1-.28*softness);
     ball.vx=tx*retained+nx*rebound;
@@ -201,7 +201,7 @@ function landOnGrass(ball,lie,surface,ground,floor,softness){
     ball.spin=spin*.60;
     if(rebound*normalLength<.48){ball.mode='roll';ball.vy=0;}
 }
-function land(ball,lie,surface,ground,from,floor,wetness){
+function land(ball,lie,surface,ground,from,floor,wetness,firmness){
     const firstBounce=!ball.firstContact;
     const softness=firstBounce?wetness:0;
     ball.firstContact??={x:ball.x,y:floor,z:ball.z,vx:ball.vx,vy:ball.vy,vz:ball.vz};
@@ -234,7 +234,11 @@ function land(ball,lie,surface,ground,from,floor,wetness){
         bounce*=1-.28*softness;
         forward*=1-.12*softness;
         const extraRelease=ball.shortShot?.landingRelease??0;
-        if(firstBounce)forward+=extraRelease*(1-.5*softness);
+        if(firstBounce){
+            forward+=extraRelease*(1-.5*softness);
+            forward*=1+.08*firmness;
+            bounce*=1+.12*firmness;
+        }
         const gripThreshold=extraRelease?1.20:.98;
         if(firstGreen&&spin>gripThreshold&&impactDescent>.90&&horizontal>=2&&horizontal<20){
             // A steep, high-spin wedge may grip enough to come back a short distance.
@@ -334,7 +338,7 @@ function advance(ball, course, settings, dt=stepTime){
     const {ground,surface,wall=[],waterHeight=-Infinity,bridgeHeight,terrainGround,terrainSurface}=course;
     const bounds=course.bounds;
     const insideBounds=(x,z)=>x>=bounds.minX&&x<=bounds.maxX&&z>=bounds.minZ&&z<=bounds.maxZ;
-    const {pin,wind,greenSpeed,wetness=0}=settings;
+    const {pin,wind,greenSpeed,wetness=0,firmness=0}=settings;
     const from={x:ball.x,y:ball.y,z:ball.z};
     const deckBefore=bridgeHeight?.(from.x,from.z);
     const rollsUnderDeck=ball.mode==='roll'&&deckBefore!==undefined&&from.y-ballRadius<deckBefore-.025;
@@ -360,7 +364,7 @@ function advance(ball, course, settings, dt=stepTime){
         rollingLie=(rollsUnderDeck?terrainSurface:surface)(ball.x,ball.z);
         const base=(surfaces[rollingLie]||surfaces.rough).brake*(rollingLie==='fairway'&&!ball.putted?1+.30*wetness:1);
         const brake=rollingLie==='green'?
-            (ball.putted?greenRollingResistance(greenSpeed):base/greenSpeed):base;
+            (ball.putted?greenRollingResistance(greenSpeed):base*11/greenStimp(greenSpeed)):base;
         const remaining=Math.max(0,pace-brake*dt);
         if(remaining<restSpeed&&(!ball.putted||Math.hypot(downhillX,downhillZ)<=brake)){
             ball.vx=ball.vz=0;
@@ -452,7 +456,7 @@ function advance(ball, course, settings, dt=stepTime){
         ball.vz*=surfaces[lie].entry;
     }
     if(ball.mode==='air'&&ball.y<=floor+ballRadius){
-        land(ball,lie,lieAt,groundAt,from,floor,wetness);
+        land(ball,lie,lieAt,groundAt,from,floor,wetness,firmness);
     }
     ball.cupCooldown-=dt;
     if(pin&&ball.putted&&ball.cupExitPending&&
