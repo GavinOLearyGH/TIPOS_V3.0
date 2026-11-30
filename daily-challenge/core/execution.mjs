@@ -7,6 +7,10 @@ const fullPowerWindows={
 };
 // Pull ordinary windows toward a 22% bar while preserving their ordering.
 const compressWindow=width=>.22+(width-.22)*.62;
+function trimWideWindow(width){
+    const trim=clamp((width-.24)/.14,0,1)*.10;
+    return width*(1-trim);
+}
 const middleIrons=new Set(['7 Iron','8 Iron']);
 const smoothStep=t=>t*t*(3-2*t);
 const powerRamp=(power,start,end)=>smoothStep(clamp((power-start)/(end-start),0,1));
@@ -18,17 +22,17 @@ export function executionWindow(club,power,lie='fairway',precision=false){
     const base=clamp(.48-.25*power**2-(long?.07:0)-liePenalty,.10,.48);
     const high=powerRamp(power,.9,1);
     const legacy=base*(1-.35*high)*clubLie(club,lie).window;
-    if(precision)return compressWindow(legacy*.53*.95);
+    if(precision)return trimWideWindow(compressWindow(legacy*.53*.95));
     if(club==='Driver')return legacy;
 
     const target=fullPowerWindows[club];
-    if(!target)return compressWindow(legacy);
+    if(!target)return trimWideWindow(compressWindow(legacy));
     const fullWidth=Math.sin(target*Math.PI*strikeRate(1)/1400);
     const fullLieScale=lie==='heavy'?.8:lie==='rough'?.9:1;
     const middleBonus=middleIrons.has(club)?.012+.009*powerRamp(power,.75,.9):0;
     const blend=powerRamp(power,.9,1);
     const width=(base+middleBonus)*(1-blend)+fullWidth*fullLieScale*blend;
-    return compressWindow(width)*clubLie(club,lie).window;
+    return trimWideWindow(compressWindow(width)*clubLie(club,lie).window);
 }
 export function strikeRate(power,precision=false,lie='fairway'){
     const stockRate=1+.10*powerRamp(power,.9,1);
