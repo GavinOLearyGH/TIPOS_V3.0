@@ -1,4 +1,4 @@
-// Traced from the supplied Hole 4 markup. All engine coordinates are metres.
+// Registered to the supplied aerial and Hole 4 yardage book. Engine coordinates are metres.
 import {geometryPath,sampleGeometryPath} from '../../core/geometry.mjs';
 import {ease} from '../../core/physics.mjs';
 
@@ -7,36 +7,44 @@ const k=420*.9144/Math.hypot(greenCenter[0]-190,greenCenter[1]-237);
 const point=(x,z)=>({x:x*k,z:z*k});
 const tee=(id,name,yards,z)=>({id,name,yards,...point(
     greenCenter[0]-Math.sqrt((yards*.9144/k)**2-(greenCenter[1]-z)**2),z)});
-const outOfBounds='M105 346L365 351Q640 363 1018 405Q1130 418 1250 418L1650 417Q1790 416 1859 377Q1971 322 2034 308';
+// Register the aerial at the rear tee and green center in the existing course frame.
+const aerial=(x,y)=>[190+(x-175)*1680/1520,237+(y-533)*1680/1520];
+const trace=path=>path.replace(/(\d+) (\d+)/g,(_,x,y)=>aerial(+x,+y).map(v=>v.toFixed(2)).join(' '));
+const outOfBounds=trace('M106 705 Q361 725 630 731 Q1000 788 1340 749 Q1620 711 1756 629 Q1807 587 1841 564');
+// The letters mark specific points at bunker edges, not the bunker centers.
+const carryMarkers=[
+    ['A',934,437],['B',962,568],['C',1133,542],['D',1140,429],['E',1229,427]
+].map(([id,x,y])=>({id,...point(...aerial(x,y))}));
 
 export const hole4={
     id:'springhaven-4',number:4,name:'The Springhaven Club - Hole 4',
     title:'The downhill dogleg',par:4,
     description:'Carry the left-side bunkers for an open approach or play right and face a blind downhill shot. Out of bounds runs along the right.',
-    about:'The layout follows the supplied overhead. Tee positions, overall elevations, green contours and bunker depths are provisional.',
-    plan:{width:2034,height:478,metresPerUnit:k},
-    bounds:{minX:100*k,maxX:2034*k,minZ:0,maxZ:478*k},
+    about:'The tees, dogleg and hazards follow the yardage book and aerial. The putting contours and bunker depths use the existing playtested terrain model.',
+    plan:{width:2034,height:550,metresPerUnit:k},
+    bounds:{minX:100*k,maxX:2034*k,minZ:-25*k,maxZ:550*k},
     airClearance:20,renderStep:.75,pathWidth:1.8,
     tees:[tee('1896','1896 (Black)',420,237),tee('rawlins','Rawlins (Blue)',400,235),
         tee('butler','Butler (Silver)',380,228),tee('dixon','Dixon (White)',324,267)],
     pins:[{id:'center',name:'Center',...point(...greenCenter)}],
-    aimPoints:[point(1170,132)],
+    aimPoints:[point(...aerial(1060,445))],
+    flyoverPoints:[[790,526],[1050,427],[1300,507],[1535,548]].map(([x,y])=>point(...aerial(x,y))),
+    carryMarkers,
     shapes:{
-        tee:'M179 221L358 205L364 248L179 258Z M559 258L618 244L626 281L566 293Z',
-        fairway:'M751 249Q760 205 799 174Q838 140 884 122Q901 118 930 145Q968 173 1014 158Q1061 143 1053 81Q1044 44 1068 25Q1129 12 1174 24Q1239 31 1252 65L1270 113Q1303 126 1314 148Q1318 164 1352 162Q1429 137 1494 160Q1561 180 1596 207Q1650 221 1690 213Q1752 199 1797 189Q1805 209 1848 221L1856 272Q1838 309 1792 305Q1740 302 1711 288Q1683 277 1669 302Q1654 325 1607 326Q1475 328 1364 285Q1322 271 1269 232Q1239 205 1198 218Q1150 218 1132 241Q1097 253 1051 292Q1026 319 932 315Q855 316 805 301Q757 286 751 249Z',
-        surround:'M1789 234Q1806 220 1853 216Q1898 202 1926 213Q1944 234 1930 272Q1917 302 1881 308Q1833 309 1808 285Q1789 267 1789 234Z',
-        green:'M1806 248Q1812 234 1854 225Q1901 212 1918 223Q1927 238 1923 269Q1920 291 1891 295Q1856 295 1830 281Q1814 269 1806 248Z',
+        tee:trace('M164 512 L334 501 L339 549 L167 557 Z M513 542 L569 531 L578 576 L523 589 Z'),
+        fairway:trace('M683 543 Q684 509 729 469 Q783 414 826 426 Q845 443 873 453 Q912 478 939 450 Q955 431 950 392 Q944 349 978 337 Q1031 326 1079 353 Q1115 370 1127 414 Q1141 441 1172 431 Q1204 426 1235 446 Q1269 468 1308 458 Q1374 444 1425 480 Q1476 508 1523 516 Q1574 519 1617 502 Q1644 495 1678 517 L1685 567 Q1659 594 1619 593 Q1586 586 1563 582 Q1537 572 1507 589 Q1460 611 1393 598 Q1280 584 1202 550 Q1158 532 1139 516 Q1115 496 1079 512 Q1040 523 1014 550 Q972 592 921 597 Q828 606 759 595 Q698 586 683 543 Z'),
+        surround:trace('M1624 527 Q1645 510 1689 504 Q1735 496 1750 521 Q1765 548 1745 577 Q1725 605 1689 602 Q1653 596 1633 574 Q1621 552 1624 527 Z'),
+        green:trace('M1647 536 Q1664 522 1699 517 Q1730 512 1740 530 Q1749 553 1731 574 Q1716 591 1694 591 Q1676 587 1660 576 Q1646 563 1647 536 Z'),
         sand:[
-            'M939 145Q935 130 959 123Q972 119 978 109Q993 98 1006 110Q1011 121 1019 135Q1024 148 1001 155Q976 171 949 155Z',
-            'M1280 108Q1275 101 1287 90Q1296 81 1306 89Q1319 98 1322 88Q1335 85 1353 101Q1379 120 1373 137Q1365 151 1345 157Q1323 169 1316 142Q1313 129 1293 122Z',
-            'M1083 285Q1087 267 1125 248Q1135 233 1153 225Q1169 214 1172 230Q1173 248 1154 276Q1138 303 1105 303Q1083 301 1083 285Z',
-            'M1183 252Q1188 233 1198 226Q1214 217 1233 224Q1249 231 1257 249Q1264 261 1243 263Q1226 265 1213 257Q1207 257 1198 264Q1186 267 1183 252Z',
-            'M1669 325Q1665 311 1680 302Q1687 280 1702 282Q1717 283 1728 297Q1729 305 1714 311Q1710 328 1697 335Q1678 343 1669 325Z',
-            'M1773 318Q1769 306 1788 302Q1823 301 1848 309Q1861 315 1850 331Q1840 338 1821 333Q1801 345 1780 340Q1773 334 1773 318Z',
-            'M1815 200Q1810 182 1826 179Q1841 184 1856 180Q1878 175 1875 193Q1872 204 1878 212Q1875 224 1847 222Q1824 220 1815 200Z',
-            'M1923 219Q1918 209 1927 199Q1936 187 1945 200Q1951 208 1944 219Q1950 222 1958 230Q1964 241 1949 252Q1935 258 1928 244Q1921 235 1923 219Z'
-        ].join(' '),
-        road:'M1720 478Q1880 423 2034 343L2034 382Q1890 459 1820 478Z'
+            'M856 447 Q852 434 868 430 Q880 426 891 418 Q905 407 915 418 Q920 427 924 437 Q938 447 924 457 Q907 464 885 466 Q860 464 856 447 Z',
+            'M989 568 Q999 553 1023 543 Q1039 535 1046 526 Q1060 511 1064 530 Q1064 543 1056 561 Q1044 583 1018 592 Q994 600 986 585 Q982 576 989 568 Z',
+            'M1079 549 Q1081 530 1097 519 Q1111 512 1126 522 Q1140 529 1144 546 Q1145 557 1128 558 Q1115 556 1104 552 Q1093 553 1086 559 Q1077 559 1079 549 Z',
+            'M1163 420 Q1158 409 1170 401 Q1180 394 1190 402 Q1202 411 1210 405 Q1221 398 1231 411 Q1247 426 1247 443 Q1247 453 1235 456 Q1227 459 1221 467 Q1206 474 1198 453 Q1193 436 1180 433 Q1168 430 1163 420 Z',
+            'M1516 606 Q1512 596 1524 590 Q1531 575 1541 575 Q1556 574 1565 588 Q1572 598 1559 605 Q1552 608 1549 618 Q1537 628 1525 623 Q1517 619 1516 606 Z',
+            'M1610 613 Q1609 600 1625 596 Q1647 589 1663 597 Q1681 599 1685 609 Q1686 621 1670 623 Q1657 618 1644 624 Q1624 635 1614 626 Q1609 621 1610 613 Z',
+            'M1648 497 Q1647 484 1659 483 Q1670 482 1677 489 Q1686 491 1692 486 Q1704 485 1703 501 Q1705 515 1691 519 Q1671 522 1659 515 Q1649 510 1648 497 Z',
+            'M1745 510 Q1740 500 1750 497 Q1761 496 1765 506 Q1767 512 1763 519 Q1776 524 1773 534 Q1771 544 1760 548 Q1751 551 1751 538 Q1748 531 1745 526 Q1743 517 1745 510 Z'
+        ].map(trace).join(' ')
     },
     paths:[
         'M146 0Q145 88 143 185Q137 255 124 322L112 414',
@@ -47,11 +55,11 @@ export const hole4={
     boundaryStakes:sampleGeometryPath(geometryPath(outOfBounds)[0],32).map(({x,z})=>point(x,z)),
     scenery:{
         trees:[
-            [224,82,10],[413,142,7],[590,124,10],[770,90,9],[980,33,8],[1472,75,10],[1652,52,10],[1754,116,11],
-            [1168,346,10],[1235,317,11],[1370,335,9],[1494,348,10],[1598,392,10],[1718,399,11],
-            [917,399,10],[1020,435,12],[1185,452,11],[1340,450,11],[1773,366,10],[1893,340,11],[1977,254,10]
-        ].map(([x,z,height])=>({...point(x,z),height})),
-        buildings:[{...point(266,353),width:38,height:6,depth:20}]
+            [413,456,8],[292,317,9],[533,205,10],[785,333,9],[1049,273,10],
+            [1233,248,11],[1385,267,10],[1448,352,12],[1572,402,10],
+            [882,648,10],[936,668,11],[1128,604,10],[1177,688,11],
+            [1389,688,10],[1492,693,11],[1578,679,10],[1697,626,10],[1792,584,10]
+        ].map(([x,y,height])=>({...point(...aerial(x,y)),height}))
     },
     terrain:{
         baseRipple:.06,rippleLength:65,bunkerDepth:.78,bunkerBlend:1.6,
@@ -82,6 +90,6 @@ export const hole4={
             return rise-back*(.16+(257-z)*.003);
         }
     },
-    provisional:['Tee marker locations and bunker carries','Right-side mound and exact downhill contour','Green contours','Left greenside bank and bunker-face shape','Exact boundary stakes'],
-    sources:['User supplied Hole 4 markup, approximate 15 ft approach descent and 12 ft greenside rise','Springhaven published hole guide']
+    provisional:['Exact stake line beside Chester Road','Elevation datum for printed offsets','Green slope survey and bunker-floor depths'],
+    sources:['Supplied Springhaven Hole 4 yardage-book pages','Supplied Hole 4 aerial','Prior playtest terrain adjustments']
 };
