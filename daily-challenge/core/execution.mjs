@@ -4,7 +4,7 @@ export function executionWindow(club,power,lie='fairway',precision=false){
     if(club==='Putter')return 1;
     const long=(clubs[club]?.carry??100)>170;
     const base=clamp(.48-.25*power**2-(long?.07:0)-(lie==='heavy'?.08:lie==='rough'?.04:0),.10,.48);
-    const high=clamp((power-.9)/.1,0,1);return base*(1-.35*high*high*(3-2*high))*clubLie(club,lie).window*(precision?.75:1);
+    const high=clamp((power-.9)/.1,0,1);return base*(1-.35*high*high*(3-2*high))*clubLie(club,lie).window*(precision?.53:1);
 }
 export function strikeRate(power){
     const high=clamp((power-.9)/.1,0,1);
