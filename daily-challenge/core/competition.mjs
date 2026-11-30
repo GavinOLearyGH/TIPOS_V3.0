@@ -1,3 +1,4 @@
+import {windModel} from './wind.mjs';
 import {dryGreenWeather} from './daily-weather.mjs';
 import {createRound,fullBag} from './round.mjs';
 import {createConnectedCourse,courseWindAngle} from '../course/connected-view.mjs';
@@ -57,7 +58,7 @@ function withWeather(setup,day,weather){
 export function dailySetup(day,kind='three',weather){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(Date.parse(day)))throw Error('Invalid challenge day');
  let seed=2166136261;for(const c of day)seed=Math.imul(seed^c.charCodeAt(0),16777619)>>>0;
- return withWeather({tee:kind==='nine'?'rawlins':['1896','rawlins','butler','dixon'][seed%4],speed:['.8','1','1.24'][(seed>>>4)%3],windModel:'clock-v1',
+ return withWeather({tee:kind==='nine'?'rawlins':['1896','rawlins','butler','dixon'][seed%4],speed:['.8','1','1.24'][(seed>>>4)%3],windModel,
   windAngle:String((seed>>>8)%12*30),mph:String(4+(seed>>>12)%9),windSeed:(kind==='nine'?'nine-v1':competitionVersion)+':'+day},day,weather);
 }
 const copy=value=>JSON.parse(JSON.stringify(value));
@@ -112,7 +113,7 @@ export function dailyAceSetup(day,weather){
  const [pondTee,pondPin,dir,mph,speed,x,z]=options[index],hole=dailyAceHole(day);
  const tee=hole===6?pondTee:['dixon','rawlins','butler','1896'][index];
  const pin=hole===6?pondPin:holeByNumber(hole).pins[0].id;
- return withWeather({tee,pin,speed:speed===.8?'.8':String(speed),windModel:'clock-v1',windAngle:String(dir*45),mph:String(mph),windSeed:'ace-v2:'+day,...(hole===6&&x!==undefined?{cup:{x,z}}:{})},day,weather);
+ return withWeather({tee,pin,speed:speed===.8?'.8':String(speed),windModel,windAngle:String(dir*45),mph:String(mph),windSeed:'ace-v2:'+day,...(hole===6&&x!==undefined?{cup:{x,z}}:{})},day,weather);
 }
 function newAceCompetition(day,build,id,weather){
  const hole=dailyAceHole(day),setup=dailyAceSetup(day,weather);

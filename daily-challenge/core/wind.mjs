@@ -1,13 +1,13 @@
-// Course wind v1. Angles are clockwise from Hole 1's playing direction.
+// Course wind. Angles are clockwise from Hole 1's playing direction.
 // Legacy 0–7 direction indices remain supported by wind-setup.mjs and migration.
-export const windModel='clock-v1';
+export const windModel='gust-v2';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const wrap=angle=>((angle%360)+360)%360;
 const number=(value,fallback)=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value))?Number(value):fallback;
 export function windSetup(input={},seed='practice'){
     const angle=number(input.windAngle,number(input.wind,0)*45);
     const mph=clamp(number(input.mph,0),0,25),gust=number(input.gustMph,null);
-    return {windModel,windAngle:String(wrap(angle)),mph:String(mph),
+    return {windModel:input.windModel==='clock-v1'?'clock-v1':windModel,windAngle:String(wrap(angle)),mph:String(mph),
         ...(gust!==null?{gustMph:String(clamp(gust,mph,25))}:{}),
         windSeed:String(input.windSeed??seed).slice(0,128)};
 }
@@ -20,11 +20,33 @@ function phases(seed){
     for(const char of String(seed))hash=Math.imul(hash^char.charCodeAt(0),16777619)>>>0;
     return [0,1,2,3].map(()=>{hash=(Math.imul(hash,1664525)+1013904223)>>>0;return hash/4294967296*Math.PI*2;});
 }
+// Jitter the anchor times and hold each value before easing into the next.
+function gustNoise(time,period,seed){
+    const random=(index,salt)=>{
+        let hash=Math.imul(index^seed,0x45d9f3b)^salt;
+        hash=Math.imul(hash^(hash>>>16),0x45d9f3b);
+        return ((hash^(hash>>>16))>>>0)/4294967296;
+    };
+    const anchor=index=>(index+.45*random(index,11))*period;
+    let index=Math.floor(time/period);
+    if(time<anchor(index))index--;
+    const progress=clamp((time-anchor(index))/(anchor(index+1)-anchor(index))/.75,0,1);
+    const blend=progress*progress*(3-2*progress);
+    const a=random(index,37),b=random(index+1,37);
+    return a+(b-a)*blend;
+}
 export function createWind(input={}){
-    if(input.windModel&&input.windModel!==windModel)throw Error('Unsupported wind pattern version');
+    if(input.windModel&&input.windModel!==windModel&&input.windModel!=='clock-v1')throw Error('Unsupported wind pattern version');
     const setup=windSetup(input),baseAngle=Number(setup.windAngle),baseMph=Number(setup.mph),p=phases(setup.windSeed);
     function values(time){
         const t=Math.max(0,number(time,0));
+        if(setup.windModel===windModel){
+            const speed=gustNoise(t,7,Math.floor(p[2]*1e8));
+            const turn=gustNoise(t,11,Math.floor(p[0]*1e8));
+            const peak=Number(setup.gustMph??baseMph*1.25);
+            const offset=speed<.2?-baseMph*.16*(1-speed/.2):(peak-baseMph)*(speed-.2)/.8;
+            return {angle:baseAngle+(turn*2-1)*19,mph:clamp(baseMph+offset,0,25)};
+        }
         const angle=baseAngle+15*(.65*Math.sin(t*Math.PI*2/27+p[0])+.35*Math.sin(t*Math.PI*2/41+p[1]));
         const pulse=.7*Math.sin(t*Math.PI*2/19+p[2])+.3*Math.sin(t*Math.PI*2/31+p[3]);
         const mph=setup.gustMph===undefined?
