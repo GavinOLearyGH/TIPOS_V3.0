@@ -141,8 +141,8 @@ if(officialSession){
 }
 const practiceAceSetup=practiceAceDay?(savedAcePractice?.setup??dailyAceSetup(practiceAceDay)):null;
 const previewSky=requested.get('weather');
-const weatherPreview=!officialSession&&!series&&!practiceAceDay&&!isCrossCountry&&location.hostname.endsWith('.github.io')&&
-    ['rain','snow'].includes(previewSky)?{sky:previewSky,recentPrecipMm:previewSky==='rain'?12:0}:null;
+const weatherPreview=!officialSession&&!series&&!practiceAceDay&&!isCrossCountry&&
+    ['clear','partly cloudy','overcast','rain','fog','snow'].includes(previewSky)?{sky:previewSky,recentPrecipMm:previewSky==='rain'?12:0}:null;
 const dailyWeather=(officialSession?.setup??series?.setup??practiceAceSetup)?.weather??weatherPreview;
 const drawPrecipitation=precipitationOverlay($('weather-effects'),dailyWeather?.sky);
 function applyPracticeAceSetup(){
@@ -633,6 +633,7 @@ function holeURL(number){
     const tee=number===course.number?currentTee:roundTee(namedTee,number);
     const query=new URLSearchParams({hole:number,tee,...windSetup({...weatherSetup,windAngle:$('wind').value,mph:$('wind-speed').value}),
         windTick:round?.state.windTick??holeWindTick,speed:$('green-speed').value,build:buildId});
+    if(weatherPreview)query.set('weather',weatherPreview.sky);
     if(number===course.number)query.set('pin',$('pin').value);
     if(series)query.set('series',series.id);
     return links.player+'?'+query;

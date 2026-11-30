@@ -204,3 +204,10 @@ dialog{color:var(--ink);background:var(--panel);border:1px solid var(--line);bor
 
 .hud #score-label{margin-inline-start:auto;color:var(--gold);font-weight:700;white-space:nowrap}
 .hud #slope strong{color:var(--gold);margin-inline-end:.4em}
+
+.practice-conditions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0}
+.practice-conditions :is(select,input){width:100%;min-width:0;height:44px;padding:0 8px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;font:inherit}
+.practice-conditions select:disabled{opacity:.55}
+#practice-settings{margin-bottom:14px}
+#practice-summary{font-size:.85em}
+@media(max-width:650px){.practice-conditions{grid-template-columns:repeat(2,minmax(0,1fr))}}

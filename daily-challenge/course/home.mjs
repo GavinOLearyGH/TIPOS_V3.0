@@ -3,7 +3,7 @@ import {applyClubTheme} from '../core/club-theme.mjs';
 import {gameLinks} from '../core/navigation.mjs';
 import {buildId} from '../core/build-info.mjs';
 import {refreshParentWorker} from '../core/updates.mjs';
-import {createConnectedCourse} from './connected-view.mjs';
+import {createConnectedCourse,courseWindAngle} from './connected-view.mjs';
 import {playableHoles as courseCatalog} from './catalog.mjs';
 import {surfaceColors} from '../core/renderer.mjs';
 
@@ -13,12 +13,23 @@ document.getElementById('daily-home').href=links.home;
 refreshParentWorker();
 document.getElementById('build-version').textContent='Build '+buildId;
 const wind=document.getElementById('practice-wind'),mph=document.getElementById('practice-mph'),speed=document.getElementById('practice-speed');
-for(let i=0;i<12;i++)wind.add(new Option((i||12)+' o’clock',i*30));
+const weather=document.getElementById('practice-weather');
+const compass=['N','NE','E','SE','S','SW','W','NW'];
+for(const [index,direction] of compass.entries())wind.add(new Option(direction,index*45));
 for(const value of ['.8','.9','1','1.1','1.24','1.34'])speed.add(new Option(greenSpeedLabel(value),value));
 speed.value='1';
 const settings=document.getElementById('practice-settings');
 const updateLinks=[];
-settings.addEventListener('input',()=>{settings.dataset.custom='true';for(const update of updateLinks)update();});
+const windMph=()=>Math.max(0,Math.min(25,Math.round(Number(mph.value)||0)));
+function updateSettings(){
+    const velocity=windMph();
+    wind.disabled=velocity===0;
+    const windText=velocity?'From '+compass[Number(wind.value)/45]+' '+velocity+' mph':'Calm';
+    document.getElementById('practice-summary').textContent=' · '+weather.selectedOptions[0].text+' · '+windText+' · '+greenSpeedLabel(speed.value).split(' · ')[0];
+    for(const update of updateLinks)update();
+}
+settings.addEventListener('input',updateSettings);
+updateSettings();
 const ns='http://www.w3.org/2000/svg';
 for(const hole of courseCatalog){
     const card=document.getElementById('hole-template').content.cloneNode(true),article=card.querySelector('article');
@@ -36,9 +47,10 @@ for(const hole of courseCatalog){
     pin.closest('label').hidden=pins.length===1;
     function updateLink(){
         const query=new URLSearchParams({hole:hole.number,tee:select.value,pin:pin.value,build:buildId});
-        if(settings.dataset.custom==='true')for(const [key,value] of Object.entries({
-            windAngle:wind.value,mph:String(Math.max(0,Math.min(25,Number(mph.value)||0))),speed:speed.value
-        }))query.set(key,value);
+        query.set('windAngle',String(courseWindAngle(Number(wind.value))));
+        query.set('mph',String(windMph()));
+        query.set('speed',speed.value);
+        query.set('weather',weather.value);
         play.href=links.player+'?'+query;
     }
     select.onchange=pin.onchange=updateLink;

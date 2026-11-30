@@ -9,12 +9,13 @@
     const theme=clubTheme();
     if(globalThis.document?.documentElement)document.documentElement.dataset.clubTheme=theme;
     try{globalThis.sessionStorage.setItem(key,theme);}catch{}
-})();})();</script><meta name="course-build" content="0.3.0-a7d809529b"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>The Irish Par · Practice</title><link rel="stylesheet" href="./releases/0.3.0-a7d809529b/course/style.css"></head>
+})();})();</script><meta name="course-build" content="0.3.0-a7c4378b12"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>The Irish Par · Practice</title><link rel="stylesheet" href="./releases/0.3.0-a7c4378b12/course/style.css"></head>
 <body><main class="home"><header><div class="brand"><span class="irish-par-wordmark">THE IRISH PAR</span><span class="springhaven-wordmark">THE SPRINGHAVEN CLUB</span></div><a id="daily-home" href="../daily-challenge/">Home</a></header>
 <section class="intro"><p class="brand">PRACTICE</p><h1>The Springhaven Club</h1><p class="muted">Choose a hole and your tee, then play every shot through to the cup. Practice as often as you like.</p></section>
-<details id="practice-settings"><summary>Practice Settings</summary>
-<div class="setup">
-<label>Wind direction<select id="practice-wind"></select></label>
+<details id="practice-settings"><summary>Practice Settings <span id="practice-summary" class="muted"></span></summary>
+<div class="practice-conditions">
+<label>Weather<select id="practice-weather"><option value="clear">Sunny</option><option value="partly cloudy">Partly cloudy</option><option value="overcast">Overcast</option><option value="rain">Rain</option><option value="fog">Fog</option><option value="snow">Snow</option></select></label>
+<label>Wind from<select id="practice-wind"></select></label>
 <label>Wind speed (mph)<input id="practice-mph" type="number" min="0" max="25" value="0"></label>
 <label>Green speed<select id="practice-speed"></select></label>
 </div></details>
@@ -25,4 +26,4 @@
 </div></article></template>
 <p class="muted">Course prototype · Green contours and terrain details are being refined.</p>
 <p class="build-line" id="build-version"></p></main>
-<script type="module" src="./releases/0.3.0-a7d809529b/course/home.mjs"></script></body></html>
+<script type="module" src="./releases/0.3.0-a7c4378b12/course/home.mjs"></script></body></html>
