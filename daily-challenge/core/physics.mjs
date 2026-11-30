@@ -240,11 +240,15 @@ function land(ball,lie,surface,ground,from,floor,wetness,firmness){
             bounce*=1+.12*firmness;
         }
         const gripThreshold=extraRelease?1.20:.98;
-        if(firstGreen&&spin>gripThreshold&&impactDescent>.90&&horizontal>=2&&horizontal<20){
+        const precisionMiss=firstBounce?(ball.releaseMiss??0):0;
+        const gripSpin=firstBounce?(ball.cleanSpin??spin):spin;
+        if(firstGreen&&gripSpin>gripThreshold&&impactDescent>.90&&horizontal>=2&&horizontal<20){
             // A steep, high-spin wedge may grip enough to come back a short distance.
-            const grip=ease((spin-gripThreshold)/.18)*ease((impactDescent-.90)/.24);
+            const grip=ease((gripSpin-gripThreshold)/.18)*ease((impactDescent-.90)/.24)*(1-precisionMiss);
             forward=mix(forward,-.10*Math.min(1,12/horizontal),grip);
         }
+        // Missed precision contact releases forward on the first green bounce.
+        forward+=.42*precisionMiss;
     }
     const fromSand=surface(from.x,from.z)==='sand';
     let hitBunkerLip=false;

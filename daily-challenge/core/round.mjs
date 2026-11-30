@@ -45,6 +45,8 @@ export function createRound(course,{tee=course.tees[0].id,pin=course.pins[0].id,
     if(weather)settings.wind=weather.sample(state.windTick*stepTime,course.bearing??0);
     let from,measurement,fromTeed;
     const getLie=()=>shotLie(course,state,startingTee);
+    const precisionShot=(club,shotType)=>club==='LW'&&shotType!=='run'&&!getLie().teed&&
+        Math.hypot(state.ball.x-settings.pin.x,state.ball.z-settings.pin.z)<=50*.9144;
     function hit(club,power,heading,position=0,shotType=''){
         if(!Number.isFinite(position)||Math.abs(position)>1)return false;
         if(state.complete||!['rest'].includes(state.ball.mode))return false;
@@ -53,9 +55,14 @@ export function createRound(course,{tee=course.tees[0].id,pin=course.pins[0].id,
         const lie=getLie(),profile=lie.profile,suitability=clubLie(club,lie);
         const shortShot=Object.hasOwn(shortShots,shotType)?shortShots[shotType]:null;
         if(shotType!==''&&(!shortShot||!canPlayShortShot(club,lie,state.ball,settings.pin)))return false;
+        const precision=precisionShot(club,shotType);
         fromTeed=lie.teed;state.teed=false;
-        const contact=resolveExecution(club,power,position,lie.id);
+        const contact=resolveExecution(club,power,position,lie.id,precision);
         state.ball=strike(from,course.ground,club,contact.power,heading+contact.heading,lie.surface,contactProfile(club,lie),shortShot,contact.speedScale);
+        if(precision){
+            state.ball.cleanSpin=state.ball.spin;
+            state.ball.releaseMiss=contact.releaseMiss;
+        }
         state.ball.spin*=contact.spin??1;
         state.ball.lift*=(contact.lift??1)*suitability.lift;
         state.ball.curve=contact.curve??0;
@@ -93,5 +100,5 @@ export function createRound(course,{tee=course.tees[0].id,pin=course.pins[0].id,
             state.teed=fromTeed&&Math.hypot(relief.x-from.x,relief.z-from.z)<.05;
         }
     }
-    return {state,settings,hit,step,getLie};
+    return {state,settings,hit,step,getLie,precisionShot};
 }

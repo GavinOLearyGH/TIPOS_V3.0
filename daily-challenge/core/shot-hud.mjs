@@ -16,13 +16,13 @@ export function updatePowerRail(get,power){
     get('power-label').textContent=Math.round(power*100)+'%';
 }
 
-export function drawStrikeMeter(get,show,club,power,lie,elapsed,regular=true){
+export function drawStrikeMeter(get,show,club,power,lie,elapsed,regular=true,precision=false){
     const panel=get('strike-panel');
     panel.hidden=!show;
     panel.classList.toggle('full-power',show&&regular&&power===1);
     if(!show)return;
     const perfect=perfectTimingWindow(club,power,lie);
-    get('strike-zone').style.width=executionWindow(club,power,lie)*100+'%';
+    get('strike-zone').style.width=executionWindow(club,power,lie,precision)*100+'%';
     get('strike-perfect').hidden=!perfect;
     get('strike-perfect').style.width=perfect*100+'%';
     get('strike-marker').style.left=(1+strikePosition(elapsed))*50+'%';

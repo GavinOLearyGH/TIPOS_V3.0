@@ -196,7 +196,8 @@ function strikeClock(now){
 function drawStrike(now){
     const club=$('club').value;
     const show=editable()&&strikeStarted!==null&&club!=='Putter';
-    drawStrikeMeter($,show,club,charge,show?round.getLie().id:null,strikeClock(now),!$('short-shot').value);
+    drawStrikeMeter($,show,club,charge,show?round.getLie().id:null,strikeClock(now),!$('short-shot').value,
+        show&&round.precisionShot(club,$('short-shot').value));
 }
 function replaySeries(random=false){
     const id=String(Date.now()),setup={...series.setup};
