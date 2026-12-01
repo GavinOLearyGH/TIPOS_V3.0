@@ -22,23 +22,26 @@ function readPutt(course,ball,pin){
     if(length<.61)return pace;
 
     const alongX=dx/length,alongZ=dz/length;
-    const crossGrade=progress=>{
+    const crossGrades=[];
+    for(const progress of [.1,.25,.4,.55,.7,.85,.95]){
         const x=ball.x+dx*progress,z=ball.z+dz*progress;
-        if(course.surface(x,z)!=='green')return 0;
+        if(course.surface(x,z)!=='green')return pace;
         const slope=groundGradient(course.ground,x,z);
-        return -slope.x*alongZ+slope.z*alongX;
+        crossGrades.push(-slope.x*alongZ+slope.z*alongX);
+    }
+    const average=grades=>grades.reduce((sum,value)=>sum+value,0)/grades.length;
+    const clearDirection=(grades,minimum)=>{
+        const mean=average(grades);
+        if(Math.abs(mean)<.004)return 0;
+        const direction=Math.sign(mean);
+        return grades.filter(grade=>grade*direction>=readableGrade).length>=minimum?direction:0;
     };
-    const breakDirection=stations=>{
-        const grades=stations.map(crossGrade);
-        if(grades.every(value=>value>=readableGrade))return -1;
-        if(grades.every(value=>value<=-readableGrade))return 1;
-        return 0;
-    };
-    const early=breakDirection([.08,.18,.28]);
-    if(!early)return pace;
-    const late=breakDirection([.58,.70,.82]);
-    if(late===-early)return pace+' · Changes break';
-    return pace+(early<0?' · Breaks left early':' · Breaks right early');
+    const first=clearDirection(crossGrades.slice(0,3),3);
+    const last=clearDirection(crossGrades.slice(-3),3);
+    if(first&&last===-first)return pace+' · Double breaker';
+
+    const overall=clearDirection(crossGrades,5);
+    return overall?pace+(overall>0?' · Right to left':' · Left to right'):pace;
 }
 
 export function caddieMessage(course,{ball,pin,club,firmness,nearGreen,lastShot,shortShot}){
