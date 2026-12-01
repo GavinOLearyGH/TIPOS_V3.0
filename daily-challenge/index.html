@@ -9,7 +9,7 @@
     const theme=clubTheme();
     if(globalThis.document?.documentElement)document.documentElement.dataset.clubTheme=theme;
     try{globalThis.sessionStorage.setItem(key,theme);}catch{}
-})();})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>The Irish Par · Daily Challenge</title><meta name="description" content="Take one tee shot on a rotating par 3, play a rotating three-hole round, or play the front nine."><meta name="theme-color" content="#111d17"><link rel="stylesheet" href="./course/releases/0.3.0-938c8eda2d/daily/style.css"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./install-icons/icon-180.png"><meta name="apple-mobile-web-app-title" content="Irish Par Golf"></head>
+})();})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>The Irish Par · Daily Challenge</title><meta name="description" content="Take one tee shot on a rotating par 3, play a rotating three-hole round, or play the front nine."><meta name="theme-color" content="#111d17"><link rel="stylesheet" href="./daily/style.css?v=leaders-1"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./install-icons/icon-180.png"><meta name="apple-mobile-web-app-title" content="Irish Par Golf"></head>
 <body><main class="daily-home">
 <header class="daily-header">
     <div><div class="brand">The Irish Par</div><h1>Daily Challenge</h1></div>
@@ -25,15 +25,15 @@
 <p id="friend-status" class="muted" role="status"></p>
 </section>
 <section id="today-conditions" class="conditions-card" aria-labelledby="conditions-title" hidden><time id="today"></time><h2 id="conditions-title">Today’s Playing Conditions</h2><p id="conditions-summary" role="status"></p><p id="conditions-source"></p></section>
-<section class="winners-card" id="yesterday-winners" aria-labelledby="winners-title" hidden>
-    <h2 id="winners-title">Yesterday’s Winners</h2>
-    <p class="muted">Sample results for this preview</p>
-    <dl id="winners-list"></dl>
-    <p id="winners-empty" hidden>No scores were posted yesterday.</p>
-    <nav class="winners-links" aria-label="Standings by day">
-        <a id="jump-yesterday" href="#leaderboards">Yesterday’s Standings</a>
-        <span aria-hidden="true">|</span>
-        <a id="jump-today" href="#leaderboards">Today’s Standings</a>
+<section class="winners-card" aria-label="Challenge leaders">
+    <div class="winners-tabs" role="group" aria-label="Standings day">
+        <button id="summary-yesterday" type="button" aria-pressed="true" aria-controls="winners-list">Yesterday’s Winners</button>
+        <button id="summary-today" type="button" aria-pressed="false" aria-controls="winners-list">Today’s Leaders</button>
+    </div>
+    <p id="winners-source" class="muted" hidden></p>
+    <dl id="winners-list" aria-live="polite"></dl>
+    <nav class="winners-links" aria-label="Full standings">
+        <a id="jump-standings" href="#leaderboards">View full standings</a>
     </nav>
 </section>
 <div id="home-cta" class="home-cta">
@@ -71,4 +71,4 @@
     <p>Contact me at <a href="https://www.theirishpar.com/">Website</a> / <a href="https://www.instagram.com/theirishpar/">Instagram</a></p>
 </footer>
 <p class="build-line daily-footer" id="build-version"></p>
-</main><script type="module" src="./course/releases/0.3.0-938c8eda2d/daily/home.mjs"></script></body></html>
+</main><script type="module" src="./daily/home.mjs?v=leaders-1"></script></body></html>
