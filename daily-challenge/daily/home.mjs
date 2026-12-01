@@ -14,7 +14,7 @@ const $=id=>document.getElementById(id),day=dayKey(),types=['ace','three','nine'
 const yesterday=new Date(Date.parse(day+'T00:00:00Z')-86400000).toISOString().slice(0,10);
 const displayDate=date=>new Date(date+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',timeZone:'America/New_York'});
 const aceBand=row=>row.ace?0:row.mm<914.4?1:row.mm<3048?2:row.mm<7620?3:4;
-let boardPeriod='today',summaryPeriod='yesterday',yesterdayBoards=null;
+let boardPeriod='today',summaryPeriod='today',yesterdayBoards=null;
 const params=new URLSearchParams(location.search),invitation=readChallengeInvite(params);
 const requestedBoard=params.get('board');
 let selected=types.includes(requestedBoard)?requestedBoard:'ace',boards={},sources={},refreshing=false,weather=null;

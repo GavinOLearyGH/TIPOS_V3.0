@@ -33,7 +33,8 @@
 .conditions-card h2{font-size:22px;color:var(--gold)}
 .conditions-card time{display:block;margin-bottom:4px;font:600 13px/1.4 system-ui,sans-serif;color:var(--muted)}
 .winners-card{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:14px 20px;margin:0 0 20px}
-.winners-tabs{display:flex;flex-wrap:wrap;gap:0 16px}
+.winners-tabs{display:flex;align-items:center;flex-wrap:wrap;gap:0 8px}
+.winners-divider{color:var(--muted)}
 .winners-tabs button{min-height:44px;padding:0 2px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--muted);font:inherit;font-weight:600}
 .winners-tabs button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--gold)}
 .winners-card p{margin:3px 0 0}
