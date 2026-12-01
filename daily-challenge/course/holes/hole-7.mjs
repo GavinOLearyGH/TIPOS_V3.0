@@ -121,8 +121,9 @@ export const hole7={
         green,
         sand:[
             'M1048 349Q1049 334 1067 327Q1090 322 1103 308Q1125 294 1138 306Q1146 316 1134 330Q1121 341 1128 356Q1121 371 1101 365Q1080 359 1069 373Q1057 382 1051 366Z',
-            trace('M789 703 Q817 703 850 725 Q907 768 961 810 Q980 822 991 850 Q1009 876 1070 914 Q1119 940 1134 958 Q1092 980 1010 983 L767 982 Q744 980 750 954 L744 807 Q743 777 760 752 Q774 730 789 703 Z'),
-            trace('M819 626 Q831 605 860 592 Q884 582 902 554 Q919 534 942 526 Q982 518 1007 547 Q1026 563 1030 598 Q1037 622 1075 651 Q1102 675 1133 689 Q1147 700 1150 728 L1150 914 Q1128 900 1103 863 Q1076 823 1037 796 Q998 768 950 740 Q882 704 847 674 Q817 649 819 626 Z')
+            // Restore the rounded greenside outlines from the aerial trace.
+            'M1714 293Q1717 276 1724 257Q1728 247 1740 244Q1758 238 1780 250Q1778 262 1765 277Q1752 287 1744 303Q1732 320 1721 312Q1713 307 1714 293Z',
+            'M1748 310Q1757 295 1776 275Q1785 266 1794 254Q1808 261 1814 270Q1817 281 1806 288Q1792 296 1788 305Q1779 321 1762 319L1748 317Z'
         ].join(' '),
         outOfBounds:boundary+' L2048 0L2048 517L0 517Z'
     },
@@ -132,14 +133,17 @@ export const hole7={
     ],
     boundaryStakes:sampleGeometryPath(geometryPath(boundary)[0],39).map(({x,z})=>point(x,z)),
     scenery:{trees:[
-        [65,160,12,'maple'],[237,164,12,'oak'],[346,130,9,'maple'],[420,127,8,'dogwood'],[553,127,11,'tuliptree'],[600,178,9,'maple'],
+        [65,160,12,'maple'],[237,164,12,'oak',1.15],[346,130,9,'tuliptree',1.22],[420,127,8,'dogwood',.70],[553,127,11,'tuliptree',1.13],[600,178,9,'maple'],
         [772,114,11,'oak'],[1024,104,11,'maple'],[1132,144,10,'tuliptree'],[1247,146,12,'oak'],[1386,146,10,'maple'],[1463,147,11,'maple'],[1576,135,9,'dogwood'],
-        [254,295,14,'oak'],[1285,392,11,'maple'],[1338,364,10,'maple'],[1415,376,10,'pine'],[1465,373,10,'maple'],[1577,368,13,'tuliptree'],[1688,402,12,'sycamore'],[1790,400,12,'oak']
-    ].map(([x,z,height,profile],i)=>({...point(x,z),height,profile,
-        visualScale:[.97,1.02,.91,1.06,1][i%5],tint:[1,.95,1.04,.98,1.02][i%5]}))},
-    // Sparse background groups along the outside of the property behind and
-    // to the right of the green. They are scenery, outside the playing area.
+        [254,295,14,'oak',1.16],[1285,392,11,'maple'],[1338,364,10,'maple'],[1415,376,10,'pine'],[1465,373,10,'maple'],[1577,368,13,'tuliptree'],[1688,402,12,'sycamore'],[1790,400,12,'oak']
+    ].map(([x,z,height,profile,visualScale],i)=>({...point(x,z),height,profile,
+        visualScale:visualScale??[.88,.95,1,1.06,1.11][i%5],tint:[1,.93,1.08,.96,1.04][i%5]}))},
+    // Sparse background groups outside the property, along the right skyline
+    // and behind the green. They are scenery, outside the playing area.
     backdropTrees:[
+        [430,764,14,'oak'],[462,782,18,'tuliptree'],[492,800,11,'maple'],
+        [635,735,15,'oak'],[672,754,11,'maple'],[705,767,17,'tuliptree'],
+        [877,724,15,'pine'],[913,745,12,'maple'],[940,728,14,'oak'],
         [1500,570,14,'tuliptree'],[1535,579,10,'maple'],[1615,556,15,'oak'],[1640,600,12,'pine'],
         [1720,513,11,'maple'],[1752,552,17,'tuliptree'],[1785,530,13,'oak'],
         [1820,462,12,'maple'],[1842,439,14,'oak'],[1866,477,10,'pine'],
