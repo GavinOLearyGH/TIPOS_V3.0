@@ -132,10 +132,20 @@ export const hole7={
     ],
     boundaryStakes:sampleGeometryPath(geometryPath(boundary)[0],39).map(({x,z})=>point(x,z)),
     scenery:{trees:[
-        [65,160,12],[237,164,12],[346,130,9],[420,127,8],[553,127,11],[600,178,9],
-        [772,114,11],[1024,104,11],[1132,144,10],[1247,146,12],[1386,146,10],[1463,147,11],[1576,135,9],
-        [254,295,14],[1285,392,11],[1338,364,10],[1415,376,10],[1465,373,10],[1577,368,13],[1688,402,12],[1790,400,12]
-    ].map(([x,z,height])=>({...point(x,z),height}))},
+        [65,160,12,'maple'],[237,164,12,'oak'],[346,130,9,'maple'],[420,127,8,'dogwood'],[553,127,11,'tuliptree'],[600,178,9,'maple'],
+        [772,114,11,'oak'],[1024,104,11,'maple'],[1132,144,10,'tuliptree'],[1247,146,12,'oak'],[1386,146,10,'maple'],[1463,147,11,'maple'],[1576,135,9,'dogwood'],
+        [254,295,14,'oak'],[1285,392,11,'maple'],[1338,364,10,'maple'],[1415,376,10,'pine'],[1465,373,10,'maple'],[1577,368,13,'tuliptree'],[1688,402,12,'sycamore'],[1790,400,12,'oak']
+    ].map(([x,z,height,profile],i)=>({...point(x,z),height,profile,
+        visualScale:[.97,1.02,.91,1.06,1][i%5],tint:[1,.95,1.04,.98,1.02][i%5]}))},
+    // Sparse background groups along the outside of the property behind and
+    // to the right of the green. They are scenery, outside the playing area.
+    backdropTrees:[
+        [1500,570,14,'tuliptree'],[1535,579,10,'maple'],[1615,556,15,'oak'],[1640,600,12,'pine'],
+        [1720,513,11,'maple'],[1752,552,17,'tuliptree'],[1785,530,13,'oak'],
+        [1820,462,12,'maple'],[1842,439,14,'oak'],[1866,477,10,'pine'],
+        [1944,389,14,'oak'],[1969,423,11,'maple'],[2005,325,17,'tuliptree'],
+        [2031,349,13,'maple'],[2055,313,12,'pine']
+    ].map(([x,z,height,profile])=>({...point(x,z),height,profile,backdrop:true})),
     terrain:{baseRipple:.045,rippleLength:75,bunkerDepth:.80,bunkerBlend:1.7,elevation:complexGrade},
     green:{front:survey(0,front)[0],depth:33*yardsToPlan,center:pin,blend:[110,100],backToFrontRise:0},
     provisional:['Rear tee elevation datum (+2)','Bunker depths and boundary stake locations'],

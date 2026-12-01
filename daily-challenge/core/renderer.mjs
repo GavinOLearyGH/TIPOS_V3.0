@@ -2,6 +2,17 @@ import {ballRadius,clamp,ease} from './physics.mjs';
 import {createVisuals} from './visuals.mjs';
 import {sampleTerrain,meshTerrain,terrainVisible,terrainWallSeam} from './terrain-tiles.mjs';
 
+// Crown dimensions are relative to the existing tree height. These profiles
+// affect the scenery mesh; the course retains its original obstacle shapes.
+const treeProfiles={
+    oak:{crown:[.34,.33,.31],center:.68,trunk:.56,bark:[.31,.24,.15],leaf:[.29,.43,.22],lobe:[-.15,.05,.08]},
+    maple:{crown:[.27,.36,.25],center:.68,trunk:.50,bark:[.31,.24,.15],leaf:[.34,.48,.26]},
+    tuliptree:{crown:[.20,.36,.19],center:.79,trunk:.68,bark:[.34,.28,.20],leaf:[.35,.49,.26]},
+    sycamore:{crown:[.34,.31,.30],center:.67,trunk:.55,bark:[.47,.45,.38],leaf:[.36,.49,.25],lobe:[.14,.05,-.09]},
+    pine:{crown:[.23,.33,.21],center:.67,trunk:.53,bark:[.31,.24,.15],leaf:[.23,.37,.23],lobe:[0,.19,0]},
+    dogwood:{crown:[.32,.26,.29],center:.54,trunk:.42,bark:[.35,.27,.18],leaf:[.37,.50,.27]}
+};
+
 export const surfaceColors={rough:'#4e6c40',tee:'#78a66b',fairway:'#7da65c',
     bridge:'#a69677',water:'#356a7e',teeArea:'#577b46',surround:'#668a4f',green:'#92b864',sand:'#d7be88',path:'#98998a',road:'#777875'};
 
@@ -248,8 +259,26 @@ export function createRenderer(canvas,course,atlas,view,weather){
         }
         return vertices;
     }
-    for(const tree of sceneryLayout?.trees??[]){
-        const y=sceneryGround(tree.x,tree.z),h=tree.height;
+    const sceneryTrees=sceneryLayout?.trees??[];
+    for(const tree of view?.backdropTrees?.length?[...sceneryTrees,...view.backdropTrees]:sceneryTrees){
+        const profile=treeProfiles[tree.profile];
+        const y=(tree.backdrop?renderGround:sceneryGround)(tree.x,tree.z),h=tree.height;
+        if(profile){
+            const {x,z}=tree,scale=tree.visualScale??1,size=h*scale;
+            const [rx,ry,rz]=profile.crown.map(value=>value*size);
+            const center=y+profile.center*size;
+            const width=.38*(tree.profile==='oak'||tree.profile==='sycamore'?1.4:scale);
+            const tint=tree.tint??1,leaf=profile.leaf.map(channel=>channel*tint);
+            const slices=tree.backdrop?6:8,rings=tree.backdrop?4:5;
+            box(scenery,x,y,z,width,size*profile.trunk,width,profile.bark);
+            sphere(scenery,x,center,z,rx,ry,rz,leaf,slices,rings);
+            if(profile.lobe){
+                const [dx,dy,dz]=profile.lobe.map(value=>value*size);
+                sphere(scenery,x+dx,center+dy,z+dz,rx*.72,ry*.74,rz*.72,
+                    leaf.map(channel=>channel*1.06),slices,rings);
+            }
+            continue;
+        }
         box(scenery,tree.x,y,tree.z,.38,h*.55,.38,[.31,.24,.15]);
         if(tree.conifer){
             for(let tier=0;tier<4;tier++){

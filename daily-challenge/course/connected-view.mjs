@@ -62,7 +62,7 @@ const entries=playableHoles.map(definition=>{
     const areas=playingKinds.map(kind=>shapes[kind]?geometryPath(shapes[kind]):[]);
     const ground=course.terrainGround??course.ground;
     const bounds=extent(corners(course.bounds).map(([x,z])=>toWorld(transform,x,z)));
-    return {course,pin,transform,angle,route,unit,areas,ground,bounds,sandIslands};
+    return {course,pin,transform,angle,route,unit,areas,ground,bounds,sandIslands,backdropTrees:definition.backdropTrees??[]};
 });
 // The reference aerial is north-up. The wind engine takes the direction air travels.
 export function courseWindAngle(from){
@@ -257,7 +257,13 @@ function makeWorldCourse(number){
         const p=world(x,z),coarse=coarseGround(p.x,p.z);
         return blend===1?coarse:ground(x,z)*(1-blend)+coarse*blend;
     };
-    return {course,view:{bounds,ground:renderHeight,layers,scenery,flags,wall,pond:pondLayer,world}};
+    const backdropTrees=current.backdropTrees.filter(tree=>{
+        const p=world(tree.x,tree.z);
+        return outside(p.x,p.z)&&materialAt(p.x,p.z).surface==='rough'&&
+            distanceFromBounds(bounds,tree.x,tree.z)===0&&
+            sharedTrees.every(other=>Math.hypot(p.x-other.x,p.z-other.z)>=6);
+    });
+    return {course,view:{bounds,ground:renderHeight,layers,scenery,backdropTrees,flags,wall,pond:pondLayer,world}};
 }
 
 function getWorldCourse(number){
