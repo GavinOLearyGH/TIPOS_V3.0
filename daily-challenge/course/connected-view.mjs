@@ -177,6 +177,22 @@ function coarseGround(x,z){
     return near+(far-near)*(dz-j);
 }
 
+const tallTreeProfiles=['oak','tuliptree','maple','oak','sycamore','tuliptree','maple','pine'];
+const middleTreeProfiles=['maple','oak','maple','tuliptree','maple','pine','oak','maple'];
+const smallTreeProfiles=['dogwood','maple','dogwood','maple','dogwood','pine','maple','oak'];
+
+function treeAppearance(tree,number){
+    if(tree.profile)return tree;
+    // Use the original survey point so the same tree keeps its appearance
+    // from every hole, even if the connected course is registered again.
+    const seed=(Math.imul(Math.round(tree.x*100),73856093)^
+        Math.imul(Math.round(tree.z*100),19349663)^Math.imul(number,83492791))>>>0;
+    const profiles=tree.height>=12?tallTreeProfiles:tree.height<=8?smallTreeProfiles:middleTreeProfiles;
+    return {...tree,profile:profiles[seed%profiles.length],
+        visualScale:[.88,.95,1,1.06,1.12][(seed>>>8)%5],
+        tint:[.93,.97,1,1.04,1.08][(seed>>>16)%5]};
+}
+
 const sharedTrees=[];
 for(const source of entries){
     for(const tree of source.course.scenery.trees){
@@ -186,8 +202,43 @@ for(const source of entries){
             return area<=2||other.entry!==source&&area<=5;
         });
         if(crossesPlay||sharedTrees.some(other=>Math.hypot(p.x-other.x,p.z-other.z)<4))continue;
-        sharedTrees.push({...tree,...p,y:worldGround(p.x,p.z)});
+        sharedTrees.push({...treeAppearance(tree,source.course.number),...p,y:worldGround(p.x,p.z)});
     }
+}
+
+// Small groups in aerial-map coordinates along the outer woodland edges.
+// Use gaps between groups so the perimeter does not read as a uniform hedge.
+const perimeterGroups=[
+    [[153,37],[143,57],[157,69],[132,83],[145,99]],
+    [[204,-19],[225,-24],[241,-13],[260,-30],[278,-18]],
+    [[397,-22],[424,-17],[445,-6],[458,10],[442,22]],
+    [[481,122],[492,137],[505,158],[489,175],[503,195]],
+    [[485,340],[477,361],[490,378],[478,396]],
+    [[645,508],[656,527],[644,547],[667,559],[643,579]],
+    [[603,640],[578,667],[564,681],[581,694]],
+    [[443,806],[422,829],[402,842],[413,859],[382,874]],
+    [[355,878],[337,903],[307,925],[284,927]],
+    [[210,893],[191,869],[195,846],[171,830],[175,808]],
+    [[105,716],[121,739],[112,763],[135,775]],
+    [[85,609],[92,631],[76,646],[100,664]],
+    [[9,463],[1,485],[19,511],[10,532]],
+    [[37,332],[25,353],[37,373],[18,392],[24,416]]
+];
+const backdropProfiles=['oak','maple','tuliptree','maple','pine'];
+const perimeterCandidates=[
+    ...entries.flatMap(entry=>entry.backdropTrees.map(tree=>({...tree,...toWorld(entry.transform,tree.x,tree.z)}))),
+    ...perimeterGroups.flatMap((group,i)=>group.map((coordinate,j)=>({
+        ...point(coordinate),height:[14,10,17,12,13][(i+2*j)%5],
+        profile:backdropProfiles[(i+j)%backdropProfiles.length],backdrop:true
+    })))
+];
+const sharedBackdrop=[];
+for(const tree of perimeterCandidates){
+    const {x,z}=tree;
+    if(!outside(x,z)||materialAt(x,z).surface!=='rough')continue;
+    if(sharedTrees.some(other=>Math.hypot(x-other.x,z-other.z)<6)||
+        sharedBackdrop.some(other=>Math.hypot(x-other.x,z-other.z)<5))continue;
+    sharedBackdrop.push(tree);
 }
 
 const views=new Map();
@@ -257,12 +308,8 @@ function makeWorldCourse(number){
         const p=world(x,z),coarse=coarseGround(p.x,p.z);
         return blend===1?coarse:ground(x,z)*(1-blend)+coarse*blend;
     };
-    const backdropTrees=current.backdropTrees.filter(tree=>{
-        const p=world(tree.x,tree.z);
-        return outside(p.x,p.z)&&materialAt(p.x,p.z).surface==='rough'&&
-            distanceFromBounds(bounds,tree.x,tree.z)===0&&
-            sharedTrees.every(other=>Math.hypot(p.x-other.x,p.z-other.z)>=6);
-    });
+    const backdropTrees=sharedBackdrop.map(tree=>({...tree,...local(tree.x,tree.z)}))
+        .filter(tree=>distanceFromBounds(bounds,tree.x,tree.z)===0);
     return {course,view:{bounds,ground:renderHeight,layers,scenery,backdropTrees,flags,wall,pond:pondLayer,world}};
 }
 
