@@ -1,6 +1,6 @@
 import {createCourse} from '../core/course.mjs';
 import {geometryPath,containsPoint} from '../core/geometry.mjs';
-import {clamp,ease} from '../core/physics.mjs';
+import {clamp,ease,mix} from '../core/physics.mjs';
 import {playableHoles} from './catalog.mjs';
 import {coarseWorld} from './world-heights.mjs';
 
@@ -107,7 +107,7 @@ function materialAt(x,z){
     return {surface:best?playingKinds[best.area]:'rough',lie:null};
 }
 
-function worldGround(x,z){
+function blendedGround(x,z){
     const nearby=candidates(x,z);
     let total=0,weight=0,coverage=0,featureHeight=0,featureWeight=0,featureCoverage=0;
     for(const p of nearby){
@@ -158,6 +158,51 @@ for(const entry of entries){
         entry.protectedAreas.push({bounds:{minX:(x-width*3)*unit,maxX:(x+spacing*(count-1)+width*3)*unit,
             minZ:(z-length/2)*unit,maxZ:(z+length/2)*unit},fade:5,strength:1});
     }
+}
+
+// Spread the grade through the shared rough while matching the existing
+// elevation and cross slope at both fairway edges.
+const seventh=entries.find(entry=>entry.course.number===7);
+const second=entries.find(entry=>entry.course.number===2);
+const roughStart=800*seventh.unit,roughEnd=1400*seventh.unit;
+const roughSections=Math.ceil((roughEnd-roughStart)/1.5);
+const fairwayInSeven=entry=>entry.areas[5].map(ring=>ring.map(([x,z])=>{
+    const p=toWorld(entry.transform,x*entry.unit,z*entry.unit);
+    return toLocal(seventh.transform,p.x,p.z);
+}));
+function fairwayEdge(rings,x,pick){
+    const crossings=[];
+    for(const ring of rings)for(let i=1;i<ring.length;i++){
+        const a=ring[i-1],b=ring[i];
+        if((a.x<=x)===(b.x<=x))continue;
+        crossings.push(mix(a.z,b.z,(x-a.x)/(b.x-a.x)));
+    }
+    return crossings.length?pick(...crossings):NaN;
+}
+const secondFairway=fairwayInSeven(second),seventhFairway=fairwayInSeven(seventh);
+const roughProfiles=Array.from({length:roughSections+1},(_,i)=>{
+    const x=mix(roughStart,roughEnd,i/roughSections);
+    const left=fairwayEdge(secondFairway,x,Math.max),right=fairwayEdge(seventhFairway,x,Math.min);
+    if(!(right-left>10))return null;
+    const at=z=>{const p=toWorld(seventh.transform,x,z);return blendedGround(p.x,p.z);};
+    return [left,right,at(left),at(right),(at(left)-at(left-.15))/.15,(at(right+.15)-at(right))/.15];
+});
+
+function worldGround(x,z){
+    const original=blendedGround(x,z);
+    const p=toLocal(seventh.transform,x,z);
+    if(p.x<=roughStart||p.x>=roughEnd)return original;
+    const station=(p.x-roughStart)/(roughEnd-roughStart)*roughSections,i=Math.floor(station);
+    const a=roughProfiles[i],b=roughProfiles[i+1];
+    if(!a||!b)return original;
+    const [left,right,high,low,leftSlope,rightSlope]=a.map((value,index)=>mix(value,b[index],station-i));
+    if(p.z<=left||p.z>=right||materialAt(x,z).surface!=='rough')return original;
+    const t=(p.z-left)/(right-left),grade=ease(t),width=right-left;
+    const slope=(low-high)/width;
+    const bound=m=>clamp(m,Math.min(0,2*slope),Math.max(0,2*slope));
+    const smooth=mix(high,low,grade)+width*t*(1-t)*((1-t)*bound(leftSlope)-t*bound(rightSlope));
+    const fade=ease((p.x-roughStart)/22)*ease((roughEnd-p.x)/22);
+    return mix(original,smooth,fade);
 }
 
 // Only distant render vertices use the baked height grid. Shot physics keeps
