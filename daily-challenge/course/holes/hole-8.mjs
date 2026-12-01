@@ -1,5 +1,5 @@
 import {geometryPath,containsPoint} from '../../core/geometry.mjs';
-import {clamp,ease,mix} from '../../core/physics.mjs';
+import {clamp,ease} from '../../core/physics.mjs';
 import {hole1} from './hole-1.mjs';
 import {hole2} from './hole-2.mjs';
 
@@ -21,9 +21,7 @@ const trace=path=>path.replace(/(\d+) (\d+)/g,(_,x,y)=>survey(...graph(+x,+y)).m
 const front=graph(692,923)[1];
 const greenShape=trace('M692 921 Q604 925 508 917 Q447 913 429 883 Q403 833 389 767 Q369 679 373 590 Q374 499 372 430 Q360 343 367 289 Q380 217 443 183 Q482 161 509 169 Q592 167 668 174 Q720 182 770 177 Q843 171 882 211 Q907 233 914 292 Q915 350 945 390 Q973 433 986 495 Q1002 553 982 590 Q945 670 911 720 Q883 760 871 816 Q857 875 825 897 Q784 922 692 921 Z');
 const collar=trace('M693 944 Q595 949 504 939 Q433 936 411 898 Q384 843 369 774 Q348 684 352 591 Q353 498 351 431 Q339 343 347 284 Q360 204 431 164 Q477 140 508 149 Q598 147 672 153 Q721 161 770 156 Q851 148 897 194 Q927 220 935 290 Q937 341 963 380 Q995 427 1007 491 Q1024 555 1002 599 Q965 680 930 732 Q904 770 893 823 Q875 897 838 916 Q789 944 693 944 Z');
-const leftSand=trace('M30 652 Q22 609 47 578 Q74 532 96 478 Q128 408 190 358 Q241 318 283 320 Q323 318 336 335 Q346 357 337 402 Q327 468 330 558 Q337 631 341 713 Q346 780 369 821 Q404 857 419 902 Q438 946 420 980 Q402 1011 355 1000 Q267 989 228 956 Q172 904 101 902 Q52 912 17 879 Q0 860 4 821 Q10 766 22 730 Q36 685 30 652 Z');
 const rightSand=trace('M943 339 Q949 313 990 298 Q1021 285 1044 334 Q1072 380 1082 421 Q1094 450 1123 473 Q1150 488 1147 538 Q1143 604 1125 656 Q1112 697 1100 721 Q1097 737 1111 762 Q1132 803 1138 851 Q1148 898 1118 917 Q1077 949 998 945 Q934 942 908 927 Q882 905 887 854 Q888 834 916 822 Q944 806 961 759 Q987 704 998 652 Q1014 589 1008 531 Q1004 456 978 411 Q953 368 943 339 Z');
-const island=trace('M142 606 Q155 585 182 586 Q209 586 222 620 Q232 642 217 666 Q197 703 205 737 Q219 766 198 781 Q173 800 148 781 Q116 759 115 732 Q112 717 134 696 Q156 673 148 653 Q134 635 142 606 Z');
 const outline=geometryPath(greenShape);
 
 // Fitted rise vectors reproduce the printed arrows, with narrower edge samples.
@@ -70,22 +68,22 @@ function greenGrade(x,z){
     if(Math.abs(across)>39||Math.abs(forward)>42)return 0;
     const grade=(contour(across,forward)-centerHeight)*.9144;
     if(containsPoint(outline,x,z))return grade;
-    let nearest=Infinity,edgeX=x,edgeZ=z;
+    let nearest=Infinity;
     for(const ring of outline)for(let i=1;i<ring.length;i++){
         const [ax,az]=ring[i-1],sx=ring[i][0]-ax,sz=ring[i][1]-az;
         const length=sx*sx+sz*sz;
         const t=length?clamp(((x-ax)*sx+(z-az)*sz)/length,0,1):0;
-        const ex=ax+t*sx,ez=az+t*sz,distance=Math.hypot(x-ex,z-ez);
-        if(distance<nearest){nearest=distance;edgeX=ex;edgeZ=ez;}
+        nearest=Math.min(nearest,Math.hypot(x-ax-t*sx,z-az-t*sz));
     }
-    const distance=nearest*k,ex=(edgeX-pin[0])/yardsToPlan,ez=(edgeZ-pin[1])/yardsToPlan;
-    const edgeAcross=-fz*ex+fx*ez,edgeForward=fx*ex+fz*ez;
-    const edgeGrade=(contour(edgeAcross,edgeForward)-centerHeight)*.9144;
-    const leftShelf=across<edgeAcross&&edgeAcross<-4&&edgeForward>front+1;
-    const frontRight=edgeForward<front+4&&edgeAcross>0;
-    if(leftShelf)return (edgeGrade-.10*ease((distance-.4572)/2.7))*(1-ease((distance-2)/5));
-    if(frontRight)return (edgeGrade-.11*ease(distance/2.6))*(1-ease((distance-2.6)/5));
-    return edgeGrade*(1-ease(distance/5));
+    const distance=nearest*k;
+    // Fade into each recovery slope across the approach and keep height continuous.
+    const leftShelf=(1-ease((across+7)/4))*ease((forward-front-1)/4);
+    const frontRight=ease((across+.8)/3.5)*(1-ease((forward-front-1)/4));
+    const shelfDrop=.10*ease((distance-.4572)/2.7);
+    const runOffDrop=.11*ease(distance/2.6);
+    const runoff=grade-shelfDrop*leftShelf-runOffDrop*frontRight;
+    const taper=5+2*leftShelf+2.6*frontRight;
+    return runoff*(1-ease(distance/taper));
 }
 
 export const hole8={
@@ -123,9 +121,9 @@ export const hole8={
         green:greenShape,
         sand:[
             'M1645 357Q1652 348 1668 345Q1684 335 1694 342Q1705 348 1701 360Q1697 369 1681 374Q1663 383 1652 381Q1639 376 1645 357Z',
-            leftSand,rightSand
-        ].join(' '),
-        sandIsland:island
+            // The left bunker and island are supplied by Hole 2 in the connected course.
+            rightSand
+        ].join(' ')
     },
     // Use the established Hole 1 relief and Hole 2 recovery model at their aerial positions in this view.
     pews:{...hole1.pews,x:818,z:450,spacing:21,length:68,width:7},
