@@ -39,11 +39,21 @@ const breaks=[
     [-8.32078, -10.09412, 0.00875, 0.00252],
     [-3.41981, -12.03529, -0.00428, 0.02513]
 ];
+// The left-shoulder hatches give grade but no arrow. Keep the local fall
+// of the existing contour and raise the grade in the two marked areas.
+const shoulderBreaks=[
+    [-8.29414, 4.93878, -0.01973, 0.02392],
+    [-9.15104, -0.40408, -0.01662, 0.01272],
+];
 function contour(across,forward){
     let elevation=.014*forward-.012*across;
     for(const [x,z,gx,gz] of breaks){
         const dx=across-x,dz=forward-z;
         elevation+=(gx*dx+gz*dz)*Math.exp(-(dx*dx+dz*dz)/(2*2.55**2));
+    }
+    for(const [x,z,gx,gz] of shoulderBreaks){
+        const dx=across-x,dz=forward-z;
+        elevation+=(gx*dx+gz*dz)*Math.exp(-(dx*dx+dz*dz)/(2*1.55**2));
     }
     return elevation;
 }
