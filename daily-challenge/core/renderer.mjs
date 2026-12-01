@@ -1,6 +1,6 @@
 import {ballRadius,clamp,ease} from './physics.mjs';
 import {createVisuals} from './visuals.mjs';
-import {sampleTerrain,meshTerrain,terrainVisible} from './terrain-tiles.mjs';
+import {sampleTerrain,meshTerrain,terrainVisible,terrainWallSeam} from './terrain-tiles.mjs';
 
 export const surfaceColors={rough:'#4e6c40',tee:'#78a66b',fairway:'#7da65c',
     bridge:'#a69677',water:'#356a7e',teeArea:'#577b46',surround:'#668a4f',green:'#92b864',sand:'#d7be88',path:'#98998a',road:'#777875'};
@@ -189,7 +189,13 @@ export function createRenderer(canvas,course,atlas,view,weather){
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
     const unit=course.renderStep??1.15;
     const renderGround=view?.ground??course.renderGround??course.ground;
-    const terrainField=view&&sampleTerrain(b,course.playBounds,unit,renderGround,6,view.detailBounds);
+    const wall=view?.wall;
+    const wallDetail=wall?.length>1?{
+        minX:Math.min(...wall.map(p=>p.x))-3,maxX:Math.max(...wall.map(p=>p.x))+3,
+        minZ:Math.min(...wall.map(p=>p.z))-3,maxZ:Math.max(...wall.map(p=>p.z))+3
+    }:undefined;
+    const terrainField=view&&sampleTerrain(b,course.playBounds,unit,renderGround,6,view.detailBounds,wallDetail);
+    const wallSeam=wall?.length>1&&terrainWallSeam(terrainField,wall,course.waterHeight,unit);
     const ballPosition=ball=>bunkerBallPosition(ball,course,terrainField?.height);
     const visuals=createVisuals({gl,uniform:uniforms,draw,buffer:upload,mobile:()=>mobile,
         ground:course.ground,surface:course.surface,greenBounds:course.greenBounds??course.bounds,
@@ -278,7 +284,7 @@ export function createRenderer(canvas,course,atlas,view,weather){
     const highlights=decoration?.highlights&&new Map(
         [...decoration.highlights].map(([key,vertices])=>[key,upload(vertices)])
     );
-    let water;
+    let water,wallBank,wallShore;
     if(view?.pond){
         const {course:pond,transform:{a,b,x,z}}=view.pond,box=pond.bounds;
         const point=(u,v)=>[a*u-b*v+x,course.waterHeight,b*u+a*v+z];
@@ -286,6 +292,12 @@ export function createRenderer(canvas,course,atlas,view,weather){
         quad(surface,point(box.minX,box.minZ),point(box.maxX,box.minZ),
             point(box.maxX,box.maxZ),point(box.minX,box.maxZ),[1,1,1]);
         water=upload(surface);
+        if(wallSeam){
+            const bank=[],shore=[];
+            for(const corners of wallSeam.bank)quad(bank,...corners,[.97,.97,.97]);
+            for(const corners of wallSeam.shore)quad(shore,...corners,[1,1,1]);
+            wallBank=upload(bank);wallShore=upload(shore);
+        }
         for(let i=1;i<view.wall.length;i++){
             const p=view.wall[i-1],q=view.wall[i];
             for(let layer=0;layer<5;layer++){
@@ -295,11 +307,11 @@ export function createRenderer(canvas,course,atlas,view,weather){
             }
         }
     }
-    const tiles=terrainField&&Array.from(meshTerrain(terrainField),({vertices,indices,center,radius})=>{
+    const tiles=terrainField&&Array.from(meshTerrain(terrainField,wallSeam?.cuts),({vertices,indices,repaired,center,radius})=>{
         const handle=upload(vertices).handle,elements=gl.createBuffer();
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,elements);
         gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
-        return {handle,elements,count:indices.length,center,radius};
+        return {handle,elements,count:indices.length,repair:repaired.length?upload(repaired):null,center,radius};
     });
     const flagBases=view?.flags.map(flag=>({...flag,y:course.ground(flag.x,flag.z)}));
     const groundBuffer=!tiles&&!customBuffers&&upload(lightTerrain(terrain));
@@ -332,10 +344,15 @@ export function createRenderer(canvas,course,atlas,view,weather){
         gl.uniform1f(uniforms.droneView,Number(drone));
         gl.uniform1f(uniforms.depthScale,drone?1.00007:view?1.0002:1.0003);
         gl.clearColor(...sky,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-        if(tiles){for(const tile of tiles)if(terrainVisible(tile,camera))draw(tile,1);}
+        if(tiles){for(const tile of tiles)if(terrainVisible(tile,camera)){
+            draw(tile,1);
+            if(tile.repair)draw(tile.repair,1);
+        }}
         else if(customBuffers){for(const item of customBuffers)draw(item.buffer,item.kind);}
         else draw(groundBuffer,1);
         if(water)draw(water,2);
+        if(wallShore)draw(wallShore,3);
+        if(wallBank)draw(wallBank,4);
         draw(sceneryBuffer,0);
         if(flagBases?.length){
             const flags=[];
