@@ -57,7 +57,7 @@ export function createRound(course,{tee=course.tees[0].id,pin=course.pins[0].id,
         if(shotType!==''&&(!shortShot||!canPlayShortShot(club,lie,state.ball,settings.pin)))return false;
         const precision=precisionShot(club,shotType);
         fromTeed=lie.teed;state.teed=false;
-        const contact=resolveExecution(club,power,position,lie.id,precision);
+        const contact=resolveExecution(club,power,position,lie.id,precision,!shortShot);
         state.ball=strike(from,course.ground,club,contact.power,heading+contact.heading,lie.surface,contactProfile(club,lie),shortShot,contact.speedScale);
         if(precision){
             state.ball.cleanSpin=state.ball.spin;

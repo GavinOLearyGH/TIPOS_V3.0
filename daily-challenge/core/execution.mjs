@@ -15,7 +15,7 @@ const middleIrons=new Set(['7 Iron','8 Iron']);
 const smoothStep=t=>t*t*(3-2*t);
 const powerRamp=(power,start,end)=>smoothStep(clamp((power-start)/(end-start),0,1));
 
-export function executionWindow(club,power,lie='fairway',precision=false){
+function originalWindow(club,power,lie,precision=false){
     if(club==='Putter')return 1;
     const long=(clubs[club]?.carry??100)>170;
     const liePenalty=lie==='heavy'?.08:lie==='rough'?.04:0;
@@ -34,6 +34,16 @@ export function executionWindow(club,power,lie='fairway',precision=false){
     const width=(base+middleBonus)*(1-blend)+fullWidth*fullLieScale*blend;
     return trimWideWindow(compressWindow(width)*clubLie(club,lie).window);
 }
+export function executionWindow(club,power,lie='fairway',precision=false,regular=true){
+    const existing=originalWindow(club,power,lie,precision);
+    if(!regular||precision||power<=.75||!Object.hasOwn(fullPowerWindows,club))return existing;
+
+    // Blend from the controlled-swing window into the tighter full-power window.
+    const blend=powerRamp(power,.75,1);
+    const controlled=originalWindow(club,.75,lie);
+    const fullPower=originalWindow(club,1,lie)*.73;
+    return Math.min(existing,controlled+(fullPower-controlled)*blend);
+}
 export function strikeRate(power,precision=false,lie='fairway'){
     const stockRate=1+.10*powerRamp(power,.9,1);
     return precision?stockRate*(lie==='heavy'?1.06:1.12):stockRate;
@@ -42,9 +52,10 @@ export function perfectTimingWindow(club,power,lie){
     return club==='Driver'&&power===1&&lie==='teed'?.05:0;
 }
 export function strikePosition(elapsed){return -Math.cos(Math.max(0,elapsed)*Math.PI*2/1400);}
-export function resolveExecution(club,power,position=0,lie='fairway',precision=false){
+export function resolveExecution(club,power,position=0,lie='fairway',precision=false,regular=true){
     if(club==='Putter')return {heading:0,power,label:'Putt',error:0};
-    const zone=executionWindow(club,power,lie),signed=Math.sign(position)*clamp((Math.abs(position)-zone)/(1-zone),0,1);
+    const zone=executionWindow(club,power,lie,false,regular&&!precision);
+    const signed=Math.sign(position)*clamp((Math.abs(position)-zone)/(1-zone),0,1);
     const error=Math.abs(signed);
     const miss=precision?clamp((Math.abs(position)-executionWindow(club,power,lie,true))/.45,0,1):0;
     const releaseMiss=miss*miss*(3-2*miss);
