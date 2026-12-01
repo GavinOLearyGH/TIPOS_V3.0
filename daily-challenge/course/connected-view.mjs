@@ -140,7 +140,9 @@ function worldGround(x,z){
 for(const entry of entries){
     const {course,unit,areas}=entry;
     const footprint=(outline,fade,strength)=>{
-        const points=outline.filter((_,index)=>index%10===0||index===outline.length-1).map(([x,z])=>({x:x*unit,z:z*unit}));
+        // Short rings already describe each corner, including straight-sided tee pads.
+        const sampled=outline.length<=10?outline:outline.filter((_,index)=>index%10===0||index===outline.length-1);
+        const points=sampled.map(([x,z])=>({x:x*unit,z:z*unit}));
         return {bounds:extent(points),fade,strength,edge:(x,z)=>{
             if(containsPoint([outline],x/unit,z/unit))return 0;
             return distanceToRoute(points,x,z);
