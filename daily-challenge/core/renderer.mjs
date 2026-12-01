@@ -148,22 +148,33 @@ export function bunkerBallPosition(ball,course,renderHeight){
 }
 
 export function createRenderer(canvas,course,atlas,view,weather){
-    let sky;
     const gl=canvas.getContext('webgl',{antialias:true,alpha:false});
     if(!gl)throw Error('This browser could not start 3D graphics. Enable graphics acceleration and reload.');
     const b=view?.bounds??course.atlasBounds??course.bounds;
     const vertex=`
         attribute vec3 a,c;uniform vec3 eye,right,up,forward;
-        uniform float ratio,depthScale;varying vec3 world,color;varying float depth;
+        uniform float ratio,depthScale,kind;varying vec3 world,color;varying float depth;
         void main(){
+            if(kind>4.5){
+                gl_Position=vec4(a.xy,0.,1.);
+                world=a;color=c;depth=0.;
+                return;
+            }
             vec3 d=a-eye;float z=dot(d,forward);
             gl_Position=vec4(dot(d,right)*1.72/ratio,dot(d,up)*1.72,z*depthScale-.14,z);
             world=a;color=c;depth=z;
         }`;
     const fragment=`
         precision highp float;varying vec3 world,color;varying float depth;
-        uniform sampler2D atlas;uniform float kind,opacity,droneView;uniform vec3 haze;uniform float daylight;
+        uniform sampler2D atlas;uniform float kind,opacity,droneView;uniform vec3 haze,skyHorizon,skyZenith,right,up,forward;uniform float daylight,ratio;
         void main(){
+            if(kind>4.5){
+                // Use the camera ray so the fade stays with the horizon as the camera tilts.
+                vec3 ray=normalize(forward+(world.x*ratio*right+world.y*up)/1.72);
+                float gradient=smoothstep(-.03,.48,ray.y);
+                gl_FragColor=vec4(mix(skyHorizon,skyZenith,gradient),1.);
+                return;
+            }
             vec3 ink=color;
             if(kind>.5){
                 vec2 uv=(world.xz-vec2(${b.minX.toFixed(5)},${b.minZ.toFixed(5)}))/vec2(${(b.maxX-b.minX).toFixed(5)},${(b.maxZ-b.minZ).toFixed(5)});
@@ -184,10 +195,11 @@ export function createRenderer(canvas,course,atlas,view,weather){
     gl.linkProgram(program);
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
-    const uniforms=Object.fromEntries(['eye','right','up','forward','ratio','depthScale','droneView','kind','opacity','haze','daylight'].map(name=>[name,gl.getUniformLocation(program,name)]));
+    const uniforms=Object.fromEntries(['eye','right','up','forward','ratio','depthScale','droneView','kind','opacity','haze','daylight','skyHorizon','skyZenith'].map(name=>[name,gl.getUniformLocation(program,name)]));
     function setWeather(weather){
         const [background,haze,light]=dailySkies[weather?.sky]??defaultSky;
-        sky=background;
+        gl.uniform3fv(uniforms.skyHorizon,background.map((channel,i)=>channel+(haze[i]-channel)*.72));
+        gl.uniform3fv(uniforms.skyZenith,background.map((channel,i)=>channel*[.88,.94,.98][i]));
         gl.uniform3fv(uniforms.haze,haze);gl.uniform1f(uniforms.daylight,light);
     }
     setWeather(weather);
@@ -352,6 +364,7 @@ export function createRenderer(canvas,course,atlas,view,weather){
     const flagBases=view?.flags.map(flag=>({...flag,y:course.ground(flag.x,flag.z)}));
     const groundBuffer=!tiles&&!customBuffers&&upload(lightTerrain(terrain));
     const sceneryBuffer=upload(scenery),mobile=gl.createBuffer();
+    const skyBuffer=upload([-1,-1,0,0,0,0, 3,-1,0,0,0,0, -1,3,0,0,0,0]);
     lightSamples.clear();
     const dot=(a,b)=>a.reduce((s,n,i)=>s+n*b[i],0);
     const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -379,7 +392,10 @@ export function createRenderer(canvas,course,atlas,view,weather){
         gl.uniform1f(uniforms.ratio,camera.ratio);
         gl.uniform1f(uniforms.droneView,Number(drone));
         gl.uniform1f(uniforms.depthScale,drone?1.00007:view?1.0002:1.0003);
-        gl.clearColor(...sky,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+        gl.clear(gl.DEPTH_BUFFER_BIT);
+        gl.disable(gl.DEPTH_TEST);
+        draw(skyBuffer,5);
+        gl.enable(gl.DEPTH_TEST);
         if(tiles){for(const tile of tiles)if(terrainVisible(tile,camera)){
             draw(tile,1);
             if(tile.repair)draw(tile.repair,1);
