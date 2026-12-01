@@ -256,7 +256,7 @@ function updateHUD(){
         (penalties?' · '+penalties+' penalty':'');
     const nearGreen=nearTargetGreen();
     const message=active()||tour||round.state.complete||officialBusy?'':caddieMessage(course,{
-        ball,pin,heading,club:$('club').value,shortShot:$('short-shot').value,
+        ball,pin,club:$('club').value,shortShot:$('short-shot').value,
         firmness:round.settings.firmness,nearGreen,lastShot:round.state.history.at(-1)?.metrics
     });
     $('slope').hidden=!message;
@@ -287,7 +287,7 @@ function updatePower(){
     if(!editable())return;
     const club=$('club').value,shortShot=$('short-shot');
     if(club==='Putter'&&charge>=.025){
-        $('putt-roll').textContent=feet(estimatePutt(charge,1))+' ft flat · Stimp 11';
+        $('putt-roll').textContent=feet(estimatePutt(charge,1))+' ft flat';
     }else if(!shortShot.disabled&&(shortShot.value||charge>=.025)){
         const pulling=charge>=.025;
         const carry=estimateShortCarry(club,pulling?charge:1,round.getLie(),shortShot.value);

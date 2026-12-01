@@ -1,4 +1,4 @@
-import {clubs} from '../core/physics.mjs';
+import {clubs,groundGradient} from '../core/physics.mjs';
 
 function clearRunUp(course,ball,pin,distance){
     if(course.number!==9||ball.x>=course.greenBounds.minX)return false;
@@ -13,18 +13,37 @@ function clearRunUp(course,ball,pin,distance){
     return false;
 }
 
-export function caddieMessage(course,{ball,pin,club,heading,firmness,nearGreen,lastShot,shortShot}){
+const readableGrade=.002;
+function readPutt(course,ball,pin){
+    const dx=pin.x-ball.x,dz=pin.z-ball.z,length=Math.hypot(dx,dz);
+    if(length<.07)return 'Mostly level';
+    const grade=(course.ground(pin.x,pin.z)-course.ground(ball.x,ball.z))/length;
+    const pace=Math.abs(grade)<readableGrade?'Mostly level':grade>0?'Uphill':'Downhill';
+    if(length<.61)return pace;
+
+    const alongX=dx/length,alongZ=dz/length;
+    const crossGrade=progress=>{
+        const x=ball.x+dx*progress,z=ball.z+dz*progress;
+        if(course.surface(x,z)!=='green')return 0;
+        const slope=groundGradient(course.ground,x,z);
+        return -slope.x*alongZ+slope.z*alongX;
+    };
+    const breakDirection=stations=>{
+        const grades=stations.map(crossGrade);
+        if(grades.every(value=>value>=readableGrade))return -1;
+        if(grades.every(value=>value<=-readableGrade))return 1;
+        return 0;
+    };
+    const early=breakDirection([.08,.18,.28]);
+    if(!early)return pace;
+    const late=breakDirection([.58,.70,.82]);
+    if(late===-early)return pace+' · Changes break';
+    return pace+(early<0?' · Breaks left early':' · Breaks right early');
+}
+
+export function caddieMessage(course,{ball,pin,club,firmness,nearGreen,lastShot,shortShot}){
     const lie=course.surface(ball.x,ball.z);
-    if(club==='Putter'){
-        if(lie!=='green')return '';
-        const sample=.1,dx=Math.cos(heading)*sample,dz=Math.sin(heading)*sample;
-        const height=course.ground(ball.x,ball.z);
-        const rise=(course.ground(ball.x+dx,ball.z+dz)-height)/sample;
-        const across=(course.ground(ball.x-dz,ball.z+dx)-height)/sample;
-        const grade=Math.abs(rise*100).toFixed(1);
-        const pace=grade==='0.0'?'Level here':grade+'% '+(rise>0?'uphill':'downhill');
-        return pace+(Math.abs(across)<.002?' · Minimal break':across>0?' · Starts left':' · Starts right');
-    }
+    if(club==='Putter')return lie==='green'?readPutt(course,ball,pin):'';
     const distance=Math.hypot(pin.x-ball.x,pin.z-ball.z);
     if(nearGreen&&shortShot==='run'&&(lie==='fairway'||lie==='surround')&&clearRunUp(course,ball,pin,distance)){
         return 'Play the run-up between the bunkers.';
