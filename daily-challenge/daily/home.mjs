@@ -129,16 +129,18 @@ function personal(){
      describeSetup(ace?.setup??dailyAceSetup(day,weather),ace?.build);
  $('ace-state').textContent=pendingSave?'Official shot awaiting save':ace?.status==='in-progress'?'Official shot ready · Resume today’s attempt':
      aceComplete?'Official result · '+(ace.outcome==='in-play'?nameOf(ace):ace.outcome==='water'?'Water':'Out of play'):'Not played today';
- $('play-ace').textContent=pendingSave?'Resume saving your shot':ace?.status==='in-progress'?'Resume official shot':ace?'Review today’s result':'Play Hole-in-One';$('play-ace').href='./course/play.html?hole='+aceHole+'&ace='+day+'&build='+buildId;
+ $('play-ace').textContent=pendingSave?'Resume saving your shot':ace?.status==='in-progress'?'Resume official shot':ace?'Review today’s result':'Play 1';$('play-ace').href='./course/play.html?hole='+aceHole+'&ace='+day+'&build='+buildId;
  $('three-lineup').textContent='Holes '+lineup('three').join(' → ');
- for(const [kind,{label,par}] of Object.entries(roundModes)){
+ for(const [kind,{par}] of Object.entries(roundModes)){
   const round=savedRound(kind),setup=conditions(kind),complete=round?.status==='completed';
+  const playLabel=kind==='three'?'Play 3':'Play 9';
+  $(kind+'-card-par').textContent='Par '+par;
   $('practice-'+kind).hidden=!complete;
   $('warmup-'+kind).hidden=complete||round?.revision>0;
   $(kind+'-setup').textContent=describeSetup(setup,round?.build);
   $(kind+'-state').textContent=complete?'Official result · '+scoreOf(totalScore(round),par):
       round?'Round in progress · Hole '+round.hole+' · '+totalScore(round)+' strokes':'Not played today';
-  $('play-'+kind).textContent=complete?'Review today’s result':round?'Resume '+label:kind==='nine'?label:'Play '+label;
+  $('play-'+kind).textContent=complete?'Review today’s result':round?'Resume '+playLabel:playLabel;
  }
 }
 function cellRow(values,tag='td'){const row=document.createElement('tr');for(const value of values){const cell=document.createElement(tag);cell.textContent=value;row.append(cell);}return row;}
