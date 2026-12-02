@@ -217,6 +217,10 @@ dialog{color:var(--ink);background:var(--panel);border:1px solid var(--line);bor
 .course-play{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .course-play :is(input,textarea,[contenteditable]){-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 
+/* WebKit can extend a fixed element's background into the browser bars.
+   Use the page color so that tint is correct even if Safari retains it after exit. */
+body.course-play {background:var(--bg)}
+
 /* The scene and its controls share the fullscreen surface. */
 .course-play .stage {
  --screen-top:0px;
@@ -244,7 +248,7 @@ dialog{color:var(--ink);background:var(--panel);border:1px solid var(--line);bor
  --screen-right:env(safe-area-inset-right,0px);
  --screen-bottom:env(safe-area-inset-bottom,0px);
  position:fixed;inset:0;z-index:10;width:100%;height:100%;height:100dvh;
- border:0;border-radius:0;
+ border:0;border-radius:0;background:var(--bg);
 }
 body:has(.stage.is-expanded) {overflow:hidden}
 .course-play .is-expanded #scene {height:100%;min-height:0}
