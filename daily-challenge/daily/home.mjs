@@ -1,13 +1,13 @@
-import {applyClubTheme} from '../course/releases/0.3.0-0f0bd1179a/core/club-theme.mjs';
-import {dailyAceHole,dailyAceSetup,dailySetup,dailyLineup,rankedThree} from '../course/releases/0.3.0-0f0bd1179a/core/competition.mjs';
-import {buildId} from '../course/releases/0.3.0-0f0bd1179a/core/build-info.mjs';
-import {dayKey,read,write,threeKey,nineKey,aceKey,startOfficial,officialURL,localOnly,appRoot,totalScore,streak,challengeWeather} from '../course/releases/0.3.0-0f0bd1179a/core/daily-client.mjs';
-import {newSeries,roundHoles,roundModes,roundTee} from '../course/releases/0.3.0-0f0bd1179a/core/series.mjs';
-import {readChallengeInvite,describeChallenge} from '../course/releases/0.3.0-0f0bd1179a/core/challenge-share.mjs';
-import {weatherSummary} from '../course/releases/0.3.0-0f0bd1179a/core/daily-weather.mjs';
-import {refreshParentWorker} from '../course/releases/0.3.0-0f0bd1179a/core/updates.mjs';
-import {greenSurfaceLabel} from '../course/releases/0.3.0-0f0bd1179a/core/daily-weather.mjs';
-import {greenSpeedLabel} from '../course/releases/0.3.0-0f0bd1179a/core/physics.mjs';
+import {applyClubTheme} from '../course/releases/0.3.0-48b47711f1/core/club-theme.mjs';
+import {dailyAceHole,dailyAceSetup,dailySetup,dailyLineup,rankedThree} from '../course/releases/0.3.0-48b47711f1/core/competition.mjs';
+import {buildId} from '../course/releases/0.3.0-48b47711f1/core/build-info.mjs';
+import {dayKey,read,write,threeKey,nineKey,aceKey,startOfficial,officialURL,localOnly,appRoot,totalScore,streak,challengeWeather} from '../course/releases/0.3.0-48b47711f1/core/daily-client.mjs';
+import {newSeries,roundHoles,roundModes,roundTee} from '../course/releases/0.3.0-48b47711f1/core/series.mjs';
+import {readChallengeInvite,describeChallenge} from '../course/releases/0.3.0-48b47711f1/core/challenge-share.mjs';
+import {weatherSummary} from '../course/releases/0.3.0-48b47711f1/core/daily-weather.mjs';
+import {refreshParentWorker} from '../course/releases/0.3.0-48b47711f1/core/updates.mjs';
+import {greenSurfaceLabel} from '../course/releases/0.3.0-48b47711f1/core/daily-weather.mjs';
+import {greenSpeedLabel} from '../course/releases/0.3.0-48b47711f1/core/physics.mjs';
 
 applyClubTheme();
 const $=id=>document.getElementById(id),day=dayKey(),types=['ace','three','nine'];
@@ -16,7 +16,7 @@ const displayDate=date=>new Date(date+'T12:00:00Z').toLocaleDateString('en-US',{
 const aceBand=row=>row.ace?0:row.mm<914.4?1:row.mm<3048?2:row.mm<7620?3:4;
 let boardPeriod='today',summaryPeriod='today',yesterdayBoards=null;
 const params=new URLSearchParams(location.search),invitation=readChallengeInvite(params);
-const announcementKey='irish-par-whats-new:springhaven-front-nine';
+const announcementKey='irish-par-whats-new:springhaven-front-nine-v2';
 const announcement=$('whats-new');
 if(location.hostname.endsWith('.github.io')&&!read(announcementKey)){
  announcement.hidden=false;
