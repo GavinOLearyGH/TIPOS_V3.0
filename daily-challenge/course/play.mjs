@@ -666,7 +666,14 @@ window.addEventListener('keyup',event=>{
 window.addEventListener('blur',()=>{windPaused=true;lastTime=0;cancel();});
 window.addEventListener('focus',()=>{windPaused=document.hidden;lastTime=0;});
 document.addEventListener('visibilitychange',()=>{windPaused=document.hidden;accumulator=0;if(document.hidden)cancel();lastTime=0;});
-$('next-hole').addEventListener('click',()=>{if(officialSession)return;const next=nextHole();if(next)$('next-hole').href=holeURL(next);});
+$('next-hole').addEventListener('click',()=>{
+    const link=$('next-hole');
+    const next=officialSession?null:nextHole();
+    const url=new URL(next?holeURL(next):link.href,location.href);
+    if(stage.classList.contains('is-expanded'))url.searchParams.set('expanded','1');
+    else url.searchParams.delete('expanded');
+    link.href=url.href;
+});
 $('cross-target').onchange=()=>{
     if(!openPlay||active()||tour||$('complete').open)return;
     const number=Number($('cross-target').value);
@@ -875,6 +882,13 @@ canvas.addEventListener('webglcontextlost',event=>{
 try{
     renderer=createRenderer(canvas,course,atlas,view,dailyWeather);
     startRound();
+    // Native fullscreen ends at document navigation. Carry the expanded viewport into the next hole.
+    if(requested.get('expanded')==='1'){
+        setExpanded(true);
+        const url=new URL(location.href);
+        url.searchParams.delete('expanded');
+        history.replaceState(history.state,'',url.href);
+    }
     if(officialSession){
         $('reset').onclick=()=>{if(!active()&&!officialBusy)location.href=appRoot().href;};
         if(officialSession.status==='completed')showOfficialDialog();
