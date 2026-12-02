@@ -1,3 +1,4 @@
+import {attachGameFullscreen,fitExpandedPull} from './game-fullscreen.mjs';
 import {caddieMessage} from './caddie.mjs';
 import {applyClubTheme} from '../core/club-theme.mjs';
 import {drawWindIndicator,drawStrikeMeter,drawShotMap,updatePowerRail} from '../core/shot-hud.mjs';
@@ -84,48 +85,10 @@ if(isCrossCountry){
     for(const id of ['hole-setting','tee-setting','pin-setting'])$(id).hidden=true;
 }
 const canvas=$('scene'),minimap=$('map'),stage=$('stage');
-const expandButton=$('expand-course');
 stage.append($('complete'));
-let nativeFullscreen=false;
-function setExpanded(expanded){
+const {setExpanded,exitFallback}=attachGameFullscreen(stage,canvas,$('expand-course'),()=>{
     if(drag||turnDrag||keyStarted!==null)cancel();
-    stage.classList.toggle('is-expanded',expanded);
-    expandButton.setAttribute('aria-pressed',String(expanded));
-    const label=expanded?'Exit fullscreen':'Fullscreen';
-    expandButton.setAttribute('aria-label',label);
-    expandButton.title=label;
-}
-expandButton.onclick=async()=>{
-    if(document.fullscreenElement===stage){
-        await document.exitFullscreen().catch(()=>{});
-        return;
-    }
-    if(stage.classList.contains('is-expanded')){
-        setExpanded(false);
-        return;
-    }
-    if(document.fullscreenEnabled&&stage.requestFullscreen){
-        expandButton.disabled=true;
-        try{
-            await stage.requestFullscreen();
-            return;
-        }catch{/* Use the available browser viewport. */}
-        finally{expandButton.disabled=false;}
-    }
-    setExpanded(true);
-};
-document.addEventListener('fullscreenchange',()=>{
-    if(document.fullscreenElement===stage){
-        nativeFullscreen=true;
-        setExpanded(true);
-    }else if(nativeFullscreen){
-        nativeFullscreen=false;
-        setExpanded(false);
-    }
 });
-new ResizeObserver(()=>{
-    if(stage.classList.contains('is-expanded')&&(drag||turnDrag||keyStarted!==null))cancel();
-}).observe(canvas);
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const yards=metres=>Math.round(metres/.9144);
 const feet=metres=>(metres/.3048).toFixed(1);
@@ -624,10 +587,7 @@ canvas.addEventListener('pointerdown',event=>{
     if(!editable()||drag||turnDrag||keyStarted!==null||event.button>0||event.isPrimary===false)return;
     const rect=canvas.getBoundingClientRect();
     const pull=startBallPull(event,rect,projectBall(round.state.ball),window.visualViewport?.height||innerHeight,heading);
-    if(pull&&stage.classList.contains('is-expanded')){
-        // Keep a full pull reachable on short screens without changing the normal power curve.
-        pull.travel=Math.min(pull.travel,Math.max(24,rect.bottom-event.clientY-20));
-    }
+    fitExpandedPull(stage,pull,rect,event.clientY);
     if(!pull){
         event.preventDefault();canvas.setPointerCapture(event.pointerId);
         turnDrag={id:event.pointerId,x:event.clientX,heading};return;
@@ -650,8 +610,7 @@ window.addEventListener('keydown',event=>{
         if($('complete').open)return;
         if(tour)stopTour();
         else if(drag||turnDrag||keyStarted!==null)cancel();
-        else if(stage.classList.contains('is-expanded')&&!nativeFullscreen)setExpanded(false);
-        else cancel();
+        else if(!exitFallback())cancel();
         return;
     }
     if(event.target.matches('input,select,button,a')||!editable())return;

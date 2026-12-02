@@ -1,3 +1,4 @@
+import {attachGameFullscreen,fitExpandedPull} from './game-fullscreen.mjs';
 import {applyClubTheme,themedURL} from '../core/club-theme.mjs';
 import {gameRoot} from '../core/navigation.mjs';
 import {aceKey,challengeWeather,dayKey,nineKey,read,threeKey} from '../core/daily-client.mjs';
@@ -28,6 +29,7 @@ if(warmupCard){
     $('home').textContent='Back to today’s challenge';
 }
 const canvas=get('scene'),club=$('club'),lie=$('lie'),result=$('result'),overview=get('flyover');
+const stage=$('stage');
 const minimap=get('map'),targetSelect=$('target'),targetMarker=$('target-marker');
 for(const {yards} of rangeTargets)targetSelect.add(new Option(yards+' yd',yards));
 const weatherControls=$('weather-controls');
@@ -47,6 +49,9 @@ catch(error){result.textContent=error.message;club.disabled=lie.disabled=overvie
 const ground=rangeCourse.ground,settings={greenSpeed:1,wind:{x:0,z:0}};
 let selectedTarget=null,ball,trail=[],lastMap=-Infinity,gesture=null,turnDrag=null,shot=null,power=0,heading=0,view=false,lastTime=0,accumulator=0;
 const active=()=>shot&&!shot.done;
+const {exitFallback}=attachGameFullscreen(stage,canvas,get('expand-course'),()=>{
+    if(gesture||turnDrag)cancelAim();
+});
 let todaySetup,isCustom=false,wind,drawPrecipitation,windTime=0;
 function updateWindReading(){
     drawWindIndicator($('wind-arrow'),$('wind-reading'),settings.wind,heading);
@@ -247,7 +252,9 @@ function previewPull(event){
 }
 canvas.addEventListener('pointerdown',event=>{
     if(!ready()||gesture||turnDrag||event.button>0||event.isPrimary===false)return;
-    const pull=startBallPull(event,canvas.getBoundingClientRect(),projectBall(),window.visualViewport?.height||innerHeight,heading);
+    const rect=canvas.getBoundingClientRect();
+    const pull=startBallPull(event,rect,projectBall(),window.visualViewport?.height||innerHeight,heading);
+    fitExpandedPull(stage,pull,rect,event.clientY);
     event.preventDefault();canvas.setPointerCapture(event.pointerId);
     if(!pull){turnDrag={id:event.pointerId,x:event.clientX,heading};return;}
     canvas.focus({preventScroll:true});
@@ -284,7 +291,7 @@ window.addEventListener('keydown',event=>{
     if(conditionsDialog.open)return;
     if(event.code==='Escape'){
         if(view)overview.click();
-        else cancelAim();
+        else if(gesture||turnDrag||!exitFallback())cancelAim();
         return;
     }
     if(event.target.matches('input,select,button,a,textarea')||!ready())return;
@@ -324,7 +331,7 @@ club.onchange=()=>{
 };
 overview.onclick=()=>{
     view=!view;cancelAim();
-    $('stage').classList.toggle('range-overview',view);
+    stage.classList.toggle('range-overview',view);
     overview.textContent=view?'Back to shot':'Overview';
     overview.setAttribute('aria-label',view?'Back to shot':'Range overview');
 };
