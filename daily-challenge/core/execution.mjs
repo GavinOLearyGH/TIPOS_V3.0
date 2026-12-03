@@ -34,7 +34,7 @@ function originalWindow(club,power,lie,precision=false){
     const width=(base+middleBonus)*(1-blend)+fullWidth*fullLieScale*blend;
     return trimWideWindow(compressWindow(width)*clubLie(club,lie).window);
 }
-export function executionWindow(club,power,lie='fairway',precision=false,regular=true){
+function baselineExecutionWindow(club,power,lie='fairway',precision=false,regular=true){
     const existing=originalWindow(club,power,lie,precision);
     if(!regular||precision||power<=.75||!Object.hasOwn(fullPowerWindows,club))return existing;
 
@@ -43,6 +43,10 @@ export function executionWindow(club,power,lie='fairway',precision=false,regular
     const controlled=originalWindow(club,.75,lie);
     const fullPower=originalWindow(club,1,lie)*.73;
     return Math.min(existing,controlled+(fullPower-controlled)*blend);
+}
+export function executionWindow(club,power,lie='fairway',precision=false,regular=true){
+    const width=baselineExecutionWindow(club,power,lie,precision,regular);
+    return regular&&!precision&&club!=='Putter'?width*0.94:width;
 }
 export function strikeRate(power,precision=false,lie='fairway'){
     const stockRate=1+.10*powerRamp(power,.9,1);
@@ -65,8 +69,9 @@ export function resolveExecution(club,power,position=0,lie='fairway',precision=f
     // amplify direction and curvature. Controlled swings reduce both effects.
     // Keep contact power/spin/lift penalties independent of this lateral ramp.
     const effort=(.55+.45*power**2)*clubLie(club,lie).miss;
-    const direction=signed*(1+1.25*error)*effort;
-    const curvature=signed*(1+1.5*error)*effort;
+    const lateral=regular&&!precision?1.1:1;
+    const direction=lateral*signed*(1+1.25*error)*effort;
+    const curvature=lateral*signed*(1+1.5*error)*effort;
     const window=perfectTimingWindow(club,power,lie);
     const bonus=window?Math.max(0,1-Math.abs(position)/window):0;
     // At the center, 2.7% more launch speed adds about 10 yards of calm carry.
