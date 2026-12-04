@@ -77,8 +77,12 @@ export function createCourse(definition){
             y+=pews.height*Math.exp(-(((px-pews.x-i*pews.spacing)/pews.width)**2))*ends;
         }
         if(contains('sand',x,z)&&surface(x,z)==='sand'){
-            const edge=Math.min(distanceToLines(paths.sand,px,pz),distanceToLines(paths.sandIsland??[],px,pz));
-            y-=terrain.bunkerDepth*ease(edge/terrain.bunkerBlend);
+            // A custom-graded bunker can supply its full profile in elevation.
+            const depth=terrain.bunkerDepthAt?.(px,pz)??terrain.bunkerDepth;
+            if(depth){
+                const edge=Math.min(distanceToLines(paths.sand,px,pz),distanceToLines(paths.sandIsland??[],px,pz));
+                y-=depth*ease(edge/terrain.bunkerBlend);
+            }
         }
         return y;
     }

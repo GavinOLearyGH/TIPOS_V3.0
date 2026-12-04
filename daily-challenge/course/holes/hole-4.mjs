@@ -19,6 +19,9 @@ const carryMarkers=[
 
 const greenShape=trace('M1647 536 Q1664 522 1699 517 Q1730 512 1740 530 Q1749 553 1731 574 Q1716 591 1694 591 Q1676 587 1660 576 Q1646 563 1647 536 Z');
 const greenRings=geometryPath(greenShape);
+// Keep the existing sand outline and the collar along its green-facing lip.
+const leftGreensideSand='M1648 497 Q1647 484 1659 483 Q1670 482 1677 489 Q1686 491 1692 486 Q1704 485 1703 501 Q1705 511 1691 514 Q1671 517 1659 511 Q1649 507 1648 497 Z';
+const leftSandRings=geometryPath(trace(leftGreensideSand));
 const yardsToPlan=.9144/k;
 const samplePlan=(across,forward)=>[greenCenter[0]+forward*yardsToPlan,greenCenter[1]+across*yardsToPlan];
 
@@ -53,10 +56,13 @@ function baseContour(x,z){
     const back=ease((x-1863)/60);
     return rise-back*(.16+(257-z)*.003);
 }
+function greenOffset(x,z){
+    const nearGreen=Math.exp(-(((x-1870)/95)**4+((z-257)/71)**4));
+    return .06*Math.sin(x*k/65)+nearGreen*baseContour(x,z);
+}
 function grassHeight(across,forward){
     const [x,z]=samplePlan(across,forward);
-    const nearGreen=Math.exp(-(((x-1870)/95)**4+((z-257)/71)**4));
-    return .06*Math.sin(x*k/65)+baseElevation(x,z)+nearGreen*baseContour(x,z);
+    return baseElevation(x,z)+greenOffset(x,z);
 }
 // Read directions as viewed from the approach, with positive across to the
 // right and positive forward toward the back. Bank fall lines are inferred;
@@ -95,10 +101,22 @@ function greenDistance(x,z){
 }
 function courseElevation(x,z){
     const base=baseElevation(x,z);
-    if(Math.abs(x-1870)>87||Math.abs(z-257)>72)return base;
     const across=(z-257)/yardsToPlan,forward=(x-1870)/yardsToPlan;
-    const blend=1-ease(greenDistance(x,z)/4.25);
-    return base+(slopeCorrection(across,forward)-centerCorrection)*blend*.9144;
+    const bunkerBlend=ease((forward+20)/9)*(1-ease((forward-2)/11))
+        *ease((-across-5.5)/4)*(1-ease((-across-17)/14));
+    const nearGreen=Math.abs(x-1870)<=87&&Math.abs(z-257)<=72;
+    if(!nearGreen&&!bunkerBlend)return base;
+    const distance=greenDistance(x,z);
+    const blend=1-ease(distance/4.25);
+    const grass=base+(slopeCorrection(across,forward)-centerCorrection)*blend*.9144;
+    if(!bunkerBlend||!distance)return grass;
+    // A connected collar-to-floor ramp removes the old bank's narrow crease.
+    // Let it follow the existing collar first, then meet the broad sand bench.
+    const floor=-5.65+.012*(forward+6)+.16*ease((-across-16)/3.8);
+    const rim=-4.36+.012*(forward+4);
+    const section=floor+(rim-floor)*(1-ease(distance/4.7));
+    const flatten=bunkerBlend*ease(distance/1.35);
+    return grass+(section-greenOffset(x,z)-grass)*flatten;
 }
 
 export const hole4={
@@ -127,8 +145,7 @@ export const hole4={
             'M1163 420 Q1158 409 1170 401 Q1180 394 1190 402 Q1202 411 1210 405 Q1221 398 1231 411 Q1247 426 1247 443 Q1247 453 1235 456 Q1227 459 1221 467 Q1206 474 1198 453 Q1193 436 1180 433 Q1168 430 1163 420 Z',
             'M1516 606 Q1512 596 1524 590 Q1531 575 1541 575 Q1556 574 1565 588 Q1572 598 1559 605 Q1552 608 1549 618 Q1537 628 1525 623 Q1517 619 1516 606 Z',
             'M1610 613 Q1609 600 1625 596 Q1647 589 1663 597 Q1681 599 1685 609 Q1686 621 1670 623 Q1657 618 1644 624 Q1624 635 1614 626 Q1609 621 1610 613 Z',
-            // Leave a narrow collar between the green-facing lip and the putting surface.
-            'M1648 497 Q1647 484 1659 483 Q1670 482 1677 489 Q1686 491 1692 486 Q1704 485 1703 501 Q1705 511 1691 514 Q1671 517 1659 511 Q1649 507 1648 497 Z',
+            leftGreensideSand,
             'M1745 510 Q1740 500 1750 497 Q1761 496 1765 506 Q1767 512 1763 519 Q1776 524 1773 534 Q1771 544 1760 548 Q1751 551 1751 538 Q1748 531 1745 526 Q1743 517 1745 510 Z'
         ].map(trace).join(' ')
     },
@@ -149,6 +166,7 @@ export const hole4={
     },
     terrain:{
         baseRipple:.06,rippleLength:65,bunkerDepth:.78,bunkerBlend:1.6,
+        bunkerDepthAt:(x,z)=>containsPoint(leftSandRings,x,z)?0:undefined,
         elevation:courseElevation
     },
     green:{
