@@ -1,4 +1,5 @@
 import {ease, mix} from '../../core/physics.mjs';
+import {createPuttingContours, createTerrainRidges} from '../terrain-profile.mjs';
 
 const anchor=[1680,505],back=[170,463];
 const unit=191*.9144/Math.hypot(anchor[0]-back[0],anchor[1]-back[1]);
@@ -21,31 +22,56 @@ const surround=trace('M856 595 Q868 538 888 480 Q915 407 877 350 Q846 312 751 31
 const leftSand=trace('M479 842 Q506 828 528 812 Q556 786 609 785 Q671 790 720 806 Q762 818 754 854 Q743 887 688 908 Q647 923 615 899 Q589 875 557 900 Q520 943 445 943 Q368 947 323 909 Q282 875 291 848 Q307 824 351 829 Q406 835 445 834 Q466 834 479 842 Z');
 const rightSand=trace('M450 319 Q453 275 510 241 Q559 211 596 210 Q611 205 608 192 Q652 148 706 142 Q743 137 767 159 Q778 169 789 156 Q826 145 841 182 Q854 220 834 259 Q816 296 768 300 Q702 303 669 349 Q633 400 548 400 Q468 398 441 351 Q430 332 450 319 Z');
 
-// A broad back-to-front fall with the local cross-breaks and steeper shoulders.
-const breaks=[
-    [-6,14,2.8,-.013,.011],[0,12,2.8,-.012,.008],[7,12,2.8,.010,.006],
-    [-7,6,3,-.012,-.002],[4,6,2.8,.005,-.010],[8,7,2.8,.012,.002],
-    [-4,0,3,-.009,-.005],[4,0,3,-.011,.007],[5,-6,3,-.012,.007],
-    [-4,-6,3,-.007,.004],[0,-12,3,0,-.009],
-    [-9,-15,2.7,.012,.024],[8,-16,2.6,-.010,.046],[-8,17,2.6,-.010,.037]
+// Upright chart coordinates measured from the crosshair on the 191-yard
+// tee line. +x is right and +y is toward the approach on the chart.
+const chart=(x,y)=>[(x-534-(y-552)*.018)*5/103,(552-y)*40/786];
+const arrows=[
+    [381,321,3.2,-.57,-1],[453,365,1.2,-.59,1],[530,329,2.4,-.82,1],
+    [593,274,2.4,-.50,1],[652,354,1.1,.58,-1],[703,321,1.4,.86,1],
+    [720,408,2.2,.52,1],[376,418,1.6,-.67,1],[449,457,1.6,-1,.02],
+    [643,447,1.1,-.47,1],[368,514,1.3,-.72,1],[448,554,1.2,-.57,1],
+    [545,513,2.3,-.61,1],[623,550,2.6,-.75,1],[546,616,1.7,-.48,1],
+    [452,656,1.8,-.65,1],[558,714,2.7,-.52,1],[642,754,2.8,-.54,1],
+    [454,764,.8,-.36,1],[561,829,1.0,-.13,1]
 ];
-function puttingGrade(across,forward){
-    let height=.019*forward;
-    for(const [x,z,width,gx,gz] of breaks){
-        const dx=across-x,dz=forward-z;
-        height+=(gx*dx+gz*dz)*Math.exp(-(dx*dx+dz*dz)/(2*width*width));
-    }
-    return height*.9144;
-}
+// Sample the faces along their hatch bands. Directions for the numbered
+// bands without arrows follow the adjacent breaks and shoulder geometry.
+const bands=[
+    [5.8,[[364,241,.40,1],[389,262,.48,1]]],
+    [3.8,[[439,259,0,1],[461,279,-.24,1]]],
+    [4.1,[[515,242,-.11,1],[548,265,-.32,1]]],
+    [4.0,[[505,397,-1,.35],[531,422,-1,.39]]],
+    [3.1,[[653,608,-1,.67],[661,645,-1,.62],[678,684,-1,.61]]],
+    [3.5,[[405,825,.40,1],[463,888,.06,1],[519,904,-.12,1]]],
+    [5.8,[[623,905,-.16,1],[699,895,-.27,1],[749,844,-.47,1]]]
+];
+const readings=[...arrows,...bands.flatMap(([degrees,band])=>
+    band.map(([x,y,dx,dy])=>[x,y,degrees,dx,dy]))];
+const puttingGrade=createPuttingContours(readings.map(([x,y,degrees,dx,dy])=>{
+    const [across,forward]=chart(x,y);
+    const grade=Math.tan(degrees*Math.PI/180)/Math.hypot(dx,dy);
+    return [across,forward,-dx*grade,dy*grade];
+}),2.35,Math.tan(1.5*Math.PI/180));
 const centerGrade=puttingGrade(0,0);
+
+// The short bunker has a grass bank on its green side. A separate bank
+// outside the back collar keeps the rear green break from turning into a cliff.
+const collarRelief=createTerrainRidges(unit,[
+    [1490,482,.98,5,3,.19],
+    [1492,528,.24,4,3,.14],
+    [1525,565,.78,6.5,3.6,.12],
+    [1846,469,1.42,8,3.5,.12]
+]);
 function elevation(x,z){
     const dx=(x-anchor[0])/yardsToPlan,dz=(z-anchor[1])/yardsToPlan;
     const across=-dx*sin+dz*cos,forward=dx*cos+dz*sin;
     const apron=.35*ease((x-1060)/420);
     const teeRise=(1-ease((x-420)/700))*(.90+.55*ease((z-520)/125)*(1-ease((x-410)/150)));
     const edge=Math.max((Math.abs(across)-15)/8,(Math.abs(forward)-21)/10);
-    if(edge>=1)return apron+teeRise;
-    return mix(apron+teeRise,.57+puttingGrade(across,forward)-centerGrade,1-ease(edge));
+    const greenWeight=1-ease(edge);
+    const base=apron+teeRise+collarRelief(x,z);
+    const grade=.57+(puttingGrade(across,forward)-centerGrade)*.9144;
+    return mix(base,grade,greenWeight);
 }
 
 const greenAnchor=point(...anchor);
@@ -53,7 +79,7 @@ export const hole13={
     id:'springhaven-13',number:13,name:'The Springhaven Club - Hole 13',
     title:'The hourglass green',par:3,
     description:'Three bunkers frame a deep hourglass green. A broad apron gives a short miss somewhere to finish.',
-    about:'The tee yardages and 40-yard green follow the Springhaven yardage book. Bunker depths, terrain away from the green and the connection to Hole 12 are first-pass estimates.',
+    about:'The tee yardages, 40-yard green and numbered slope readings follow the yardage book. Bunker and collar elevations are estimates.',
     plan:{width:1920,height:1087,metresPerUnit:unit},
     bounds:{minX:100*unit,maxX:1920*unit,minZ:245*unit,maxZ:850*unit},
     airClearance:18,renderStep:.58,pathWidth:0,
