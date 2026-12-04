@@ -14,9 +14,11 @@ const aerial=[
     // The Hole 10 transform places the left bunker over Hole 3’s existing right sand.
     [[11.19,458.97],[225.29,806.15]],
     // Match the fork shared with 18 across the Hole 10 and 11 aerials.
-    [[168.67,750.04],[-196.42,986.00]]
+    [[168.67,750.04],[-196.42,986.00]],
+    // Register the return corridor against the adjacent 11th green.
+    [[-253.20,1052.81],[168.51,797.25]]
 ];
-const property=geometryPath('M27 451 L66 322 L186 6 L416 3 L474 162 L448 407 L433 473 L625 487 L625 570 L537 685 L367 850 L280 900 L204 904 L130 928 L-35 986 L-201 1040 L-249 1033 L-257 978 L-232 934 L-161 865 L-97 794 L-30 718 L-2 568 L-20 492 L-8 444 Z');
+const property=geometryPath('M27 451 L66 322 L186 6 L416 3 L474 162 L448 407 L433 473 L625 487 L625 570 L537 685 L367 850 L280 900 L217 969 L85 1065 L-22 1110 L-115 1110 L-230 1094 L-284 1068 L-266 1030 L-257 978 L-232 934 L-161 865 L-97 794 L-30 718 L-2 568 L-20 492 L-8 444 Z');
 const heading=(from,to)=>Math.atan2(to.z-from.z,to.x-from.x);
 const point=([x,z])=>({x:x*metresPerPixel,z:z*metresPerPixel});
 const toWorld=({a,b,x:tx,z:tz},x,z)=>({x:a*x-b*z+tx,z:b*x+a*z+tz});
@@ -295,7 +297,7 @@ function makeWorldCourse(number){
     const current=entries.find(entry=>entry.course.number===number);
     if(!current)throw Error('This hole is not available yet.');
     const source=current.course;
-    const localBoundary=[6,10,11].includes(number);
+    const localBoundary=[6,10,11,12].includes(number);
     const local=(x,z)=>toLocal(current.transform,x,z);
     const world=(x,z)=>toWorld(current.transform,x,z);
     const ground=(x,z)=>{const p=world(x,z);return worldGround(p.x,p.z);};
