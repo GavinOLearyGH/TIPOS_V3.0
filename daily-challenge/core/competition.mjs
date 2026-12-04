@@ -21,7 +21,7 @@ function shuffle(items,seed){
  return result;
 }
 const legacyLineups=shuffle([1,4,5,7].flatMap(four=>[2,8].flatMap(five=>[3,6,9].map(three=>[four,five,three]))),4169);
-const holesOfPar=par=>playableHoles.filter(hole=>hole.par===par).map(hole=>hole.number).sort((a,b)=>a-b);
+const holesOfPar=par=>playableHoles.filter(hole=>frontNine.includes(hole.number)&&hole.par===par).map(hole=>hole.number).sort((a,b)=>a-b);
 const parThrees=shuffle(holesOfPar(3),4169);
 const openingPairs=holesOfPar(4).flatMap(four=>holesOfPar(5).map(five=>[four,five]));
 // Interleave a shuffled set of opening pairs for each closing par 3.

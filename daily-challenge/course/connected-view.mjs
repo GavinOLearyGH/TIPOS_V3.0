@@ -4,15 +4,17 @@ import {clamp,ease,mix} from '../core/physics.mjs';
 import {playableHoles} from './catalog.mjs';
 import {coarseWorld} from './world-heights.mjs';
 
-// Tee headings and green anchors traced from the annotated front-nine aerial.
+// Tee headings and green anchors registered against the course aerials.
 // Registration is rigid. Yardages and individual green contours stay in metres.
 const metresPerPixel=.955;
 const aerial=[
     [[98,421],[252,49]], [[380,62],[238,569]], [[270,574],[229,700]],
     [[270,855],[556,587]], [[593,511],[305,725]], [[283,674],[322,503]],
-    [[286,522],[412,104]], [[312,49],[198,564]], [[199,618],[114,468]]
+    [[286,522],[412,104]], [[312,49],[198,564]], [[199,618],[114,468]],
+    // The Hole 10 transform places the left bunker over Hole 3’s existing right sand.
+    [[11.19,458.97],[225.29,806.15]]
 ];
-const property=geometryPath('M27 451 L66 322 L186 6 L416 3 L474 162 L448 407 L433 473 L625 487 L625 570 L537 685 L367 850 L280 900 L223 871 L172 737 L121 646 L41 544 Z');
+const property=geometryPath('M27 451 L66 322 L186 6 L416 3 L474 162 L448 407 L433 473 L625 487 L625 570 L537 685 L367 850 L280 900 L204 904 L177 909 L107 866 L59 732 L-2 568 L-20 492 L-8 444 Z');
 const heading=(from,to)=>Math.atan2(to.z-from.z,to.x-from.x);
 const point=([x,z])=>({x:x*metresPerPixel,z:z*metresPerPixel});
 const toWorld=({a,b,x:tx,z:tz},x,z)=>({x:a*x-b*z+tx,z:b*x+a*z+tz});
@@ -340,8 +342,8 @@ function makeWorldCourse(number){
         wallBounds:{...extent(wall),top:Math.max(...wall.map(p=>p.top))},waterHeight:pond.course.waterHeight,
         bearing:(current.angle-entries[0].angle)*180/Math.PI,
         surface:(x,z)=>bridgeHeight(x,z)===undefined?material(x,z).surface:'bridge',lieAt:(x,z)=>material(x,z).lie,
-        isOutOfBounds:(x,z)=>{const p=world(x,z);return outside(p.x,p.z)||(number===6&&source.isOutOfBounds(x,z));},
-        meshes:undefined,terrainGround:ground,terrainSurface:(x,z)=>material(x,z).surface,bridgeHeight,mapFeatures:[],boundaryStakes:[...stakes.map(p=>local(p.x,p.z)),...(number===6?source.boundaryStakes:[])]};
+        isOutOfBounds:(x,z)=>{const p=world(x,z);return outside(p.x,p.z)||((number===6||number===10)&&source.isOutOfBounds(x,z));},
+        meshes:undefined,terrainGround:ground,terrainSurface:(x,z)=>material(x,z).surface,bridgeHeight,mapFeatures:[],boundaryStakes:[...stakes.map(p=>local(p.x,p.z)),...((number===6||number===10)?source.boundaryStakes:[])]};
     const flags=entries.filter(entry=>entry!==current).map(entry=>{
         const p=toWorld(entry.transform,entry.pin.x,entry.pin.z);
         return local(p.x,p.z);
