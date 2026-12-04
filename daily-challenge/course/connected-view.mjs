@@ -12,9 +12,11 @@ const aerial=[
     [[270,855],[556,587]], [[593,511],[305,725]], [[283,674],[322,503]],
     [[286,522],[412,104]], [[312,49],[198,564]], [[199,618],[114,468]],
     // The Hole 10 transform places the left bunker over Hole 3’s existing right sand.
-    [[11.19,458.97],[225.29,806.15]]
+    [[11.19,458.97],[225.29,806.15]],
+    // Match the fork shared with 18 across the Hole 10 and 11 aerials.
+    [[168.67,750.04],[-196.42,986.00]]
 ];
-const property=geometryPath('M27 451 L66 322 L186 6 L416 3 L474 162 L448 407 L433 473 L625 487 L625 570 L537 685 L367 850 L280 900 L204 904 L177 909 L107 866 L59 732 L-2 568 L-20 492 L-8 444 Z');
+const property=geometryPath('M27 451 L66 322 L186 6 L416 3 L474 162 L448 407 L433 473 L625 487 L625 570 L537 685 L367 850 L280 900 L204 904 L130 928 L-35 986 L-201 1040 L-249 1033 L-257 978 L-232 934 L-161 865 L-97 794 L-30 718 L-2 568 L-20 492 L-8 444 Z');
 const heading=(from,to)=>Math.atan2(to.z-from.z,to.x-from.x);
 const point=([x,z])=>({x:x*metresPerPixel,z:z*metresPerPixel});
 const toWorld=({a,b,x:tx,z:tz},x,z)=>({x:a*x-b*z+tx,z:b*x+a*z+tz});
@@ -293,6 +295,7 @@ function makeWorldCourse(number){
     const current=entries.find(entry=>entry.course.number===number);
     if(!current)throw Error('This hole is not available yet.');
     const source=current.course;
+    const localBoundary=[6,10,11].includes(number);
     const local=(x,z)=>toLocal(current.transform,x,z);
     const world=(x,z)=>toWorld(current.transform,x,z);
     const ground=(x,z)=>{const p=world(x,z);return worldGround(p.x,p.z);};
@@ -342,8 +345,8 @@ function makeWorldCourse(number){
         wallBounds:{...extent(wall),top:Math.max(...wall.map(p=>p.top))},waterHeight:pond.course.waterHeight,
         bearing:(current.angle-entries[0].angle)*180/Math.PI,
         surface:(x,z)=>bridgeHeight(x,z)===undefined?material(x,z).surface:'bridge',lieAt:(x,z)=>material(x,z).lie,
-        isOutOfBounds:(x,z)=>{const p=world(x,z);return outside(p.x,p.z)||((number===6||number===10)&&source.isOutOfBounds(x,z));},
-        meshes:undefined,terrainGround:ground,terrainSurface:(x,z)=>material(x,z).surface,bridgeHeight,mapFeatures:[],boundaryStakes:[...stakes.map(p=>local(p.x,p.z)),...((number===6||number===10)?source.boundaryStakes:[])]};
+        isOutOfBounds:(x,z)=>{const p=world(x,z);return outside(p.x,p.z)||(localBoundary&&source.isOutOfBounds(x,z));},
+        meshes:undefined,terrainGround:ground,terrainSurface:(x,z)=>material(x,z).surface,bridgeHeight,mapFeatures:[],boundaryStakes:[...stakes.map(p=>local(p.x,p.z)),...(localBoundary?source.boundaryStakes:[])]};
     const flags=entries.filter(entry=>entry!==current).map(entry=>{
         const p=toWorld(entry.transform,entry.pin.x,entry.pin.z);
         return local(p.x,p.z);

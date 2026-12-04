@@ -9,7 +9,8 @@ import {hole8} from './holes/hole-8.mjs';
 import {hole9} from './holes/hole-9.mjs';
 
 import {hole10} from './holes/hole-10.mjs';
+import {hole11} from './holes/hole-11.mjs';
 
 export const courseCatalog=[hole1,hole2,hole3];
-export const playableHoles=[...courseCatalog,hole4,hole5,hole6,hole7,hole8,hole9,hole10];
+export const playableHoles=[...courseCatalog,hole4,hole5,hole6,hole7,hole8,hole9,hole10,hole11];
 export function holeByNumber(number){return playableHoles.find(hole=>hole.number===Number(number));}
