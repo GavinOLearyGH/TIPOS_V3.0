@@ -16,9 +16,11 @@ const aerial=[
     // Match the fork shared with 18 across the Hole 10 and 11 aerials.
     [[168.67,750.04],[-196.42,986.00]],
     // Register the return corridor against the adjacent 11th green.
-    [[-253.20,1052.81],[168.51,797.25]]
+    [[-253.20,1052.81],[168.51,797.25]],
+    // Pick up the long tee beside the 12th green and turn toward the 13th.
+    [[180.15,836.17],[207.60,1016.98]]
 ];
-const property=geometryPath('M27 451 L66 322 L186 6 L416 3 L474 162 L448 407 L433 473 L625 487 L625 570 L537 685 L367 850 L280 900 L217 969 L85 1065 L-22 1110 L-115 1110 L-230 1094 L-284 1068 L-266 1030 L-257 978 L-232 934 L-161 865 L-97 794 L-30 718 L-2 568 L-20 492 L-8 444 Z');
+const property=geometryPath('M27 451 L66 322 L186 6 L416 3 L474 162 L448 407 L433 473 L625 487 L625 570 L537 685 L367 850 L280 900 L275 985 L249 1080 L171 1127 L85 1114 L-22 1110 L-115 1110 L-230 1094 L-284 1068 L-266 1030 L-257 978 L-232 934 L-161 865 L-97 794 L-30 718 L-2 568 L-20 492 L-8 444 Z');
 const heading=(from,to)=>Math.atan2(to.z-from.z,to.x-from.x);
 const point=([x,z])=>({x:x*metresPerPixel,z:z*metresPerPixel});
 const toWorld=({a,b,x:tx,z:tz},x,z)=>({x:a*x-b*z+tx,z:b*x+a*z+tz});
