@@ -1,3 +1,5 @@
+import {ease} from '../core/physics.mjs';
+
 // Interpolate regularly ordered terrain stations without creating new peaks
 // between surveyed points. Additional columns share the same station positions.
 export function createTerrainProfile(stations){
@@ -70,6 +72,25 @@ export function createPuttingContours(samples,width,baseGrade){
             const dx=x-samples[i][0],dz=z-samples[i][1];
             height+=(coefficients[2*i]*dx+coefficients[2*i+1]*dz)*
                 Math.exp(-(dx*dx+dz*dz)*invVariance/2);
+        }
+        return height;
+    };
+}
+
+// Ridges use half-length and cross-section width in metres. The falloff
+// reaches zero smoothly so adjoining terrain can share the same surface.
+export function createTerrainRidges(unit,stations){
+    const ridges=stations.map(([x,z,angle,length,width,height])=>({
+        x,z,c:Math.cos(angle),s:Math.sin(angle),length,width,height
+    }));
+    return (x,z)=>{
+        let height=0;
+        for(const ridge of ridges){
+            const dx=(x-ridge.x)*unit,dz=(z-ridge.z)*unit;
+            const along=(dx*ridge.c+dz*ridge.s)/ridge.length;
+            const across=(-dx*ridge.s+dz*ridge.c)/ridge.width;
+            const distance=along*along+across*across;
+            if(distance<9)height+=ridge.height*Math.exp(-distance/2)*(1-ease((distance-5)/4));
         }
         return height;
     };

@@ -1,6 +1,6 @@
 import {geometryPath, sampleGeometryPath} from '../../core/geometry.mjs';
 import {clamp, ease, mix} from '../../core/physics.mjs';
-import {createPuttingContours, createTerrainProfile} from '../terrain-profile.mjs';
+import {createPuttingContours, createTerrainProfile, createTerrainRidges} from '../terrain-profile.mjs';
 
 // Hole 10 aerial coordinates. The scale keeps the 426-yard back marker and
 // the book's measurements in the same metre-based world as the front nine.
@@ -58,24 +58,13 @@ const centerGrade=greenGrade(0,0);
 
 // Plan position, crest bearing, half-length and cross-section width in metres,
 // and height in metres. The unnumbered fairway marks constrain the shape.
-const fairwayRidges=[
+const fairwayRelief=createTerrainRidges(unit,[
     [849,467,.98,9,6,.22],     // Opening fairway
     [1071,445,1.48,8.5,5.5,.23], // Beyond 167/164
     [1301,470,1.15,8,5.5,.20], // 99/95 crosshair beside the shared bunker
     [1500,489,1.97,8,5,.22],   // 47/45
     [1582,527,1.79,9,4.8,.20]  // Approach mouth beyond 23/22
-].map(([x,z,angle,length,width,height])=>({x,z,c:Math.cos(angle),s:Math.sin(angle),length,width,height}));
-function fairwayRelief(x,z){
-    let height=0;
-    for(const ridge of fairwayRidges){
-        const dx=(x-ridge.x)*unit,dz=(z-ridge.z)*unit;
-        const along=(dx*ridge.c+dz*ridge.s)/ridge.length;
-        const across=(-dx*ridge.s+dz*ridge.c)/ridge.width;
-        const distance=along*along+across*across;
-        if(distance<9)height+=ridge.height*Math.exp(-distance/2)*(1-ease((distance-5)/4));
-    }
-    return height;
-}
+]);
 // Plan x and center z, then elevation in metres at the left shoulder,
 // center and right shoulder. The shoulders are 85 plan units from center.
 // ArcGIS Terrain3D samples were aligned to the clubhouse and bunker
