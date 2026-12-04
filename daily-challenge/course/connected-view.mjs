@@ -26,9 +26,11 @@ const aerial=[
     // The 16th tees line the path beside the 15th green.
     [[209.50,1111.74],[370.55,1141.23]],
     // Turn back along the fence from the 16th green.
-    [[396.14,1163.38],[323.27,792.26]]
+    [[396.14,1163.38],[323.27,792.26]],
+    // Register the closing hole at the lower arm of the 11th tee fork.
+    [[169.97,747.40],[-172.32,881.60]]
 ];
-const property=geometryPath('M27 451 L66 322 L186 6 L416 3 L474 162 L448 407 L433 473 L625 487 L625 570 L537 685 L392 804 L373 889 L372 978 L407 1050 L444 1130 L425 1178 L325 1204 L190 1193 L55 1172 L-40 1148 L-115 1122 L-230 1094 L-284 1068 L-266 1030 L-257 978 L-232 934 L-161 865 L-97 794 L-30 718 L-2 568 L-20 492 L-8 444 Z');
+const property=geometryPath('M27 451 L66 322 L186 6 L416 3 L474 162 L448 407 L433 473 L625 487 L625 570 L537 685 L392 804 L373 889 L372 978 L407 1050 L444 1130 L425 1178 L325 1204 L190 1193 L55 1172 L-40 1148 L-115 1122 L-230 1094 L-284 1068 L-266 1030 L-257 978 L-232 934 L-224 911 L-207 875 L-192 851 L-163 822 L-133 800 L-97 794 L-30 718 L-2 568 L-20 492 L-8 444 Z');
 const heading=(from,to)=>Math.atan2(to.z-from.z,to.x-from.x);
 const point=([x,z])=>({x:x*metresPerPixel,z:z*metresPerPixel});
 const toWorld=({a,b,x:tx,z:tz},x,z)=>({x:a*x-b*z+tx,z:b*x+a*z+tz});
@@ -60,6 +62,7 @@ function distanceToRoute(route,x,z){
 const entries=playableHoles.map(definition=>{
     const {road,bridge,wall,...shapes}=definition.shapes;
     if(definition.mainFairway)shapes.fairway=definition.mainFairway;
+    if(definition.connectedTee)shapes.tee=definition.connectedTee;
     const course=createCourse({...definition,shapes,paths:[],pathWidth:0,
         pews:definition.number===8?undefined:definition.pews,
         landforms:definition.number===8?[]:definition.landforms,
@@ -308,7 +311,7 @@ function makeWorldCourse(number){
     const current=entries.find(entry=>entry.course.number===number);
     if(!current)throw Error('This hole is not available yet.');
     const source=current.course;
-    const localBoundary=[6,10,11,12,14,15,16,17].includes(number);
+    const localBoundary=[6,10,11,12,14,15,16,17,18].includes(number);
     const local=(x,z)=>toLocal(current.transform,x,z);
     const world=(x,z)=>toWorld(current.transform,x,z);
     const ground=(x,z)=>{const p=world(x,z);return worldGround(p.x,p.z);};
