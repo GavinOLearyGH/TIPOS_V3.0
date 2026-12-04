@@ -53,7 +53,10 @@ const {waterHeight,waterBounds,pondGrade}=createPond(water,unit,-.52,{reach:27,d
 function elevation(x,z){
     const dx=(x-anchor[0])/yardsToPlan,dz=(z-anchor[1])/yardsToPlan;
     const across=-dx*sin+dz*cos,forward=dx*cos+dz*sin;
-    const apron=.14+.25*ease((x-1430)/155);
+    // The forward tee sits on a lower pad beyond the left bunker on 15.
+    const forwardTeeFall=.30*ease((x-690)/132)*(1-ease((x-943)/190))
+        *(1-ease((Math.abs(z-506)-50)/145));
+    const apron=.14-forwardTeeFall+.25*ease((x-1430)/155);
     const edge=Math.max((Math.abs(across)-13)/8,(Math.abs(forward)-15)/10);
     if(edge>=1)return pondGrade(x,z,apron);
     return mix(pondGrade(x,z,apron),.56+puttingGrade(across,forward)-centerGrade,1-ease(edge));

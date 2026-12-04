@@ -47,8 +47,8 @@ const puttingGrade=createPuttingContours([...arrows,...frontLeftBank].map(([x,y,
 }),2.55,Math.tan(.9*Math.PI/180));
 const centerGrade=puttingGrade(0,0);
 
-// Aerial-aligned elevation samples at -58, 0 and +58 plan units from
-// the corridor center. Use the datum shared with Hole 14.
+// Cross sections at -58, 0 and +58 plan units from the corridor center.
+// The closing stretch ties into the adjacent tee ground and green surround.
 const elevationProfile=createTerrainProfile([
     [185,556,36.53,36.74,36.53],[245,556,36.30,36.35,36.19],
     [300,550,36.02,35.88,35.65],[455,507,35.30,35.25,35.19],
@@ -56,13 +56,13 @@ const elevationProfile=createTerrainProfile([
     [680,455,34.27,34.17,34.13],[760,450,33.96,33.80,33.70],
     [840,437,34.11,33.82,33.52],[950,431,34.49,34.39,34.27],
     [1030,432,34.76,34.70,34.66],[1120,439,34.92,34.87,34.98],
-    [1220,451,34.89,34.83,34.83],[1310,501,34.80,34.76,34.71],
-    [1400,521,34.71,34.62,34.50],[1490,539,34.47,34.34,34.32],
-    [1580,545,34.05,33.88,34.32],[1640,548,33.79,33.63,33.73],
-    [1713,563,33.31,33.30,33.31]
+    [1220,451,35.08,35.03,35.07],[1310,501,35.34,35.31,35.30],
+    [1400,521,35.57,35.53,35.52],[1490,539,35.70,35.67,35.66],
+    [1580,545,35.66,35.60,35.66],[1640,548,35.59,35.54,35.60],
+    [1713,563,35.65,35.57,35.64]
 ]);
 const elevationDatum=35.36;
-const greenHeight=33.30-elevationDatum;
+const greenHeight=.42;
 const fairwayRelief=createTerrainRidges(unit,[
     [719,470,1.42,10,6,.18],  // Opening bank beyond the pond
     [807,478,.83,8,5,.21],    // Right half before 193/195
@@ -72,8 +72,8 @@ const fairwayRelief=createTerrainRidges(unit,[
     [1234,487,.88,8,5,.19],   // Right bank near 100/101
     [1298,472,1.02,8,5,.18],  // Short of 76
     [1398,493,1.47,9,5,.19],  // Between 76 and 48
-    [1483,529,.88,8,4.5,.20], // Diagonal below D
-    [1574,567,.86,6,3.8,.15]  // Right-side bank near 23
+    [1483,529,.88,8,4.5,.09], // Diagonal below D
+    [1574,567,.86,6,3.8,.06]  // Right-side bank near 23
 ]);
 
 const water='M535 491 Q554 478 575 499 Q589 515 586 548 Q589 578 602 599 Q615 622 595 636 Q575 652 545 643 Q512 638 508 611 Q503 591 513 566 Q526 542 524 521 Q521 501 535 491 Z';
@@ -87,9 +87,9 @@ function elevation(x,z){
     const fairway=pondGrade(x,z,(mid+crossGrade-elevationDatum)*coverage+fairwayRelief(x,z));
     const dx=(x-anchor[0])/yardsToPlan,dz=(z-anchor[1])/yardsToPlan;
     const across=-dx*sin+dz*cos,forward=dx*cos+dz*sin;
-    const edge=Math.max((Math.abs(across)-14)/9,(Math.abs(forward)-14)/10);
+    const edge=Math.max((Math.abs(across)-14)/9,(-forward-14)/10,(forward-14)/16);
     if(edge>=1)return fairway;
-    const grade=greenHeight+(puttingGrade(across,forward)-centerGrade)*.9144;
+    const grade=greenHeight+(puttingGrade(across,Math.min(forward,14))-centerGrade)*.9144;
     return mix(fairway,grade,1-ease(edge));
 }
 
@@ -97,9 +97,9 @@ const road='M0 541 Q310 629 560 657 Q871 662 1190 653 Q1630 644 1940 642';
 const greenAnchor=point(...anchor);
 export const hole15={
     id:'springhaven-15',number:15,name:'The Springhaven Club - Hole 15',
-    title:'The downhill approach',par:4,
-    description:'Find the wide landing area beyond the pond. The fairway narrows past three left bunkers and descends to a small green.',
-    about:'The tee distances, bunker references and 26-yard green follow the Springhaven yardage book. The broad fairway grade follows elevation data. Unnumbered ridge heights, bunker depths and pond level are estimates.',
+    title:'The narrow approach',par:4,
+    description:'Find the wide landing area beyond the pond. The fairway narrows past three left bunkers on a gently rolling approach to a small green.',
+    about:'The tee distances, bunker references and 26-yard green follow the Springhaven yardage book. The opening fairway grade follows elevation data, with the approach and surrounds adjusted to fit the adjoining ground. Unnumbered ridge heights, bunker depths and pond level are estimates.',
     plan:{width:1920,height:1087,metresPerUnit:unit},
     bounds:{minX:90*unit,maxX:1850*unit,minZ:285*unit,maxZ:710*unit},
     airClearance:18,renderStep:.66,pathWidth:0,
