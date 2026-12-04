@@ -213,8 +213,51 @@ const roughProfiles=Array.from({length:roughSections+1},(_,i)=>{
     return [left,right,at(left),at(right),(at(left)-at(left-.15))/.15,(at(right+.15)-at(right))/.15];
 });
 
+// Bridge the grade through the rough from 17's putting complex to 18's
+// back tee. Bend the shelf clear of 11's tee pads and retain their own grade.
+const [eleventh,seventeenth,eighteenth]=[11,17,18].map(number=>entries[number-1]);
+const finishStart=toWorld(seventeenth.transform,seventeenth.pin.x,seventeenth.pin.z);
+const finishTee=eighteenth.course.tees[0];
+const finishEnd=toWorld(eighteenth.transform,finishTee.x,finishTee.z);
+const finishSpan=Math.hypot(finishEnd.x-finishStart.x,finishEnd.z-finishStart.z);
+const finishAxis={x:(finishEnd.x-finishStart.x)/finishSpan,z:(finishEnd.z-finishStart.z)/finishSpan};
+const finishLevel=seventeenth.ground(seventeenth.pin.x,seventeenth.pin.z);
+const teeFootprint=(entry,ring)=>{
+    const points=ring.map(([x,z])=>toWorld(entry.transform,x*entry.unit,z*entry.unit));
+    return {bounds:extent(points),points,rings:[points.map(({x,z})=>[x,z])]};
+};
+// Two forward markers on 11 and the back pads on 18 use overlapping ground.
+// Level that shared teeing ground together, leaving 11's rear tee untouched.
+const finishPads=[
+    ...eighteenth.areas[2].map(ring=>teeFootprint(eighteenth,ring)),
+    ...eleventh.areas[2].slice(1).map(ring=>teeFootprint(eleventh,ring))
+];
+const lowerPad=teeFootprint(eleventh,eleventh.areas[2][0]);
+const distanceToPad=({bounds,points,rings},x,z,fade)=>{
+    if(distanceFromBounds(bounds,x,z)>=fade)return fade;
+    return containsPoint(rings,x,z)?0:distanceToRoute(points,x,z);
+};
+const finishBounds=extent([finishStart,finishEnd,...finishPads.flatMap(pad=>pad.points)]);
+function finishingShelf(original,x,z){
+    if(x<finishBounds.minX-26||x>finishBounds.maxX+26||z<finishBounds.minZ-26||z>finishBounds.maxZ+26)return original;
+    let pads=0;
+    for(const pad of finishPads)pads=Math.max(pads,1-ease(distanceToPad(pad,x,z,9)/9));
+    const dx=x-finishStart.x,dz=z-finishStart.z;
+    const along=dx*finishAxis.x+dz*finishAxis.z;
+    const across=dx*finishAxis.z-dz*finishAxis.x;
+    let shoulder=0;
+    if(along>9&&along<finishSpan+15&&Math.abs(across)<26){
+        const bend=8*ease((along-14)/14)*(1-ease((along-45)/14));
+        const shelf=ease((along-9)/9)*(1-ease((along-finishSpan-1)/14))
+            *(1-ease((Math.abs(across-bend)-2.5)/14));
+        shoulder=shelf*ease(distanceToPad(lowerPad,x,z,6)/6);
+    }
+    const aboveRough=mix(original,Math.max(original,finishLevel-.08),shoulder);
+    return mix(aboveRough,finishLevel,pads);
+}
+
 function worldGround(x,z){
-    const original=blendedGround(x,z);
+    const original=finishingShelf(blendedGround(x,z),x,z);
     const p=toLocal(seventh.transform,x,z);
     if(p.x<=roughStart||p.x>=roughEnd)return original;
     const station=(p.x-roughStart)/(roughEnd-roughStart)*roughSections,i=Math.floor(station);

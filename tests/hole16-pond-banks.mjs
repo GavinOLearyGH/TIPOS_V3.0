@@ -13,7 +13,7 @@ const [black,blue,silver,forward]=course.tees;
 assert(Math.abs(h(black)-h(blue))<.005&&h(black)>h(silver)+.27&&h(silver)>h(forward)+.55,
     'The back and middle tee pads are defined, with the forward tee on lower ground');
 assert(h(black)>h(plan(470,560))+.20,'The raised tee grades out into the turf before the next pad');
-assert(Math.abs(h(pin)-.56)<.001,'The putting surface was not raised');
+assert(Math.abs(h(pin)-1.72)<.001,'The platform is higher while its putting breaks are retained');
 for(const [a,f,across,along] of [[0,0,.002649,.021161],[-5,-11,-.007246,.010905],
     [5,9,.005280,.011934],[-6,4,-.014812,.004876],[4,-4,-.001579,.004628]]){
     const p=at(a,f),g=groundGradient(course.ground,p.x,p.z);
@@ -37,7 +37,10 @@ for(const tee of course.tees){
         assert(Math.abs(level+.52)<.001&&h(point)<level,'The original pond remains a live water hazard');
         sightline(tee,point,level);
     }
-    for(const target of [pin,at(-6,-12)])sightline(tee,target,h(target));
+    sightline(tee,at(-6,-12),h(at(-6,-12)));
+    // The higher apron can screen a sliver of turf at the cup from the low
+    // tees, but it does not hide the flagstick from the playing camera.
+    sightline(tee,pin,h(pin)+.15);
 }
 
 for(const a of [-7,-6,-5]){

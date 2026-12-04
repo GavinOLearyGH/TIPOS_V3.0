@@ -1,7 +1,7 @@
 import {geometryPath, sampleGeometryPath} from '../../core/geometry.mjs';
 import {ease, mix} from '../../core/physics.mjs';
 import {createPond} from '../pond-terrain.mjs';
-import {createPuttingContours, createTerrainRidges} from '../terrain-profile.mjs';
+import {createPuttingContours, createTerrainProfile, createTerrainRidges} from '../terrain-profile.mjs';
 
 // Register the tee end against the 16th green and pond.
 const anchor=[1710,538],back=[192,557];
@@ -64,8 +64,8 @@ const fairwayRelief=createTerrainRidges(unit,[
     [935,407,2.10,11,5.5,.20], // Right shoulder near A
     [1089,371,2.28,10,5,.16], // Inside the turn
     [1247,391,2.32,10,5,.18], // Right edge around 114/D
-    [1388,402,1.18,10,5.5,.21], // Cross-fairway roll near 66/67
-    [1577,492,1.49,8,5,.11]   // Low roll before the bunker opening
+    [1388,402,1.18,10,5.5,.13], // Cross-fairway roll near 66/67
+    [1577,492,1.49,8,5,.035]   // Low roll before the bunker opening
 ]);
 
 const fence='M116 657 Q232 737 384 665 Q588 616 818 551 Q973 486 1100 435 Q1235 482 1375 536 Q1562 606 1735 653 Q1813 659 1925 646';
@@ -108,16 +108,19 @@ function backTeePad(x,z){
     return .19*(1-ease((Math.abs(along)-5.8)/2.4))
         *(1-ease((Math.abs(across)-3.9)/2.3));
 }
+// Start low, then climb through the corner and up to the putting complex.
+const risingFairway=createTerrainProfile([
+    [680,0],[760,.09],[815,.20],[930,.43],[1050,.69],
+    [1170,.86],[1310,.97],[1440,1.055],[1570,1.09],[1700,1.18],[1900,1.32]
+]);
 function elevation(x,z){
     const dx=(x-anchor[0])/yardsToPlan,dz=(z-anchor[1])/yardsToPlan;
     const across=-dx*sin+dz*cos,forward=dx*cos+dz*sin;
-    const approach=.12*ease((forward+38)/19)*(1-ease((forward+15)/8))
-        *(1-ease((Math.abs(across+3)-4)/8));
-    const fairway=.8*ease((x-600)/650)+.23*ease((x-1420)/230)+fairwayRelief(x,z)-approach+backTeePad(x,z);
+    const fairway=risingFairway(x)[0]+fairwayRelief(x,z)*.63+backTeePad(x,z);
     const edge=Math.max((Math.abs(across)-14)/12,(-forward-18)/10,(forward-16)/14);
     const terrain=pondGrade(x,z,fairway);
     if(edge>=1)return terrain;
-    return mix(terrain,1.27+(puttingGrade(across,forward)-centerGrade)*.9144,1-ease(edge));
+    return mix(terrain,1.79+(puttingGrade(across,forward)-centerGrade)*.9144,1-ease(edge));
 }
 
 const greenAnchor=point(...anchor);

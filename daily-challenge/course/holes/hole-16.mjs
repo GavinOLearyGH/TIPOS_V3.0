@@ -62,6 +62,15 @@ function pondApproach(x,z){
     const cross=ease((z-414)/68)*(1-ease((z-798)/64));
     return -.592*ease((before+15)/22)*(1-ease((before-47)/208))*cross;
 }
+// Broad climb measured from the foot of the open apron. The full lift starts
+// before the point of the green, so its contours are translated, not tilted.
+const apronRise=createTerrainProfile([
+    [-45,0],[-41,.025],[-36,.17],[-32,.34],[-27,.60],[-22,.89],[-18,1.12],[-16,1.16]
+]);
+function apronLift(across,forward){
+    return apronRise(forward)[0]*(1-ease((Math.abs(across)-21)/14))
+        *(1-ease((forward-21)/18));
+}
 function platformGrade(x,z){
     const dx=(x-anchor[0])/yardsToPlan,dz=(z-anchor[1])/yardsToPlan;
     const across=-dx*sin+dz*cos,forward=dx*cos+dz*sin;
@@ -77,8 +86,8 @@ function platformGrade(x,z){
         *(1-ease((Math.abs(z-533)-68)/80));
     const base=pondGrade(x,z,.14+backPad+middlePad-forwardTeeFall+farApron+pondApproach(x,z));
     const edge=Math.max((Math.abs(across)-13)/8,(Math.abs(forward)-15)/10);
-    if(edge>=1)return base;
-    return mix(base,.56+puttingGrade(across,forward)-centerGrade,1-ease(edge));
+    const lift=apronLift(across,forward);
+    return {grade:edge>=1?base+lift:mix(base,.56+puttingGrade(across,forward)-centerGrade,1-ease(edge))+lift,lift};
 }
 
 function bunkerProfile(i,x0,z0,heading,floor,reach,stations){
@@ -136,7 +145,7 @@ function rimDistance(rings,x,z){
     return Math.sqrt(best)*unit;
 }
 function elevation(x,z){
-    let grade=platformGrade(x,z);
+    let {grade,lift}=platformGrade(x,z);
     if(x<1440||x>1895)return grade;
     let bank=0,cut=null;
     for(const [i,bunker] of bunkers.entries()){
@@ -147,7 +156,7 @@ function elevation(x,z){
     }
     if(bank&&!containsPoint(greenRings,x,z))grade+=bank*ease(rimDistance(greenRings,x,z)/1.25);
     // Round into the turf at each rim while leaving broad, gently graded sand.
-    return cut?mix(grade,cut.floor,ease(rimDistance(cut.bunker.rings,x,z)/cut.width)):grade;
+    return cut?mix(grade,cut.floor+lift,ease(rimDistance(cut.bunker.rings,x,z)/cut.width)):grade;
 }
 const road='M710 1080 Q960 1005 1213 919 Q1470 823 1930 729';
 const greenAnchor=point(...anchor);
@@ -171,6 +180,14 @@ export const hole16={
         fairway:'M1371 529 Q1383 484 1428 465 Q1490 431 1540 444 Q1576 447 1606 484 Q1627 510 1602 547 Q1564 562 1548 596 Q1518 638 1466 640 Q1410 643 1386 611 Q1366 585 1371 529 Z',
         surround,green,sand:sand.join(' '),water,
         outOfBounds:road+' L2110 729 L2110 1500 L710 1500 Z'
+    },
+    // Only the closely mown ramp releases freely under fast, firm conditions.
+    // The engine applies normal braking as soon as the ball reaches the rough.
+    firmApronRoll(x,z){
+        const dx=(x-greenAnchor.x)/.9144,dz=(z-greenAnchor.z)/.9144;
+        const across=-dx*sin+dz*cos,forward=dx*cos+dz*sin;
+        return ease((forward+40)/5)*(1-ease((forward+16)/4))
+            *(1-ease((Math.abs(across+4)-7)/4));
     },
     waterHeight,waterBounds,
     boundaryStakes:sampleGeometryPath(geometryPath(road)[0],22).map(({x,z})=>point(x,z)),

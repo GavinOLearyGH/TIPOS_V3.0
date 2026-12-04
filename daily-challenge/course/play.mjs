@@ -150,6 +150,7 @@ const previewSky=requested.get('weather');
 const weatherPreview=!officialSession&&!series&&!practiceAceDay&&!isCrossCountry&&
     ['clear','partly cloudy','overcast','rain','fog','snow'].includes(previewSky)?{sky:previewSky,recentPrecipMm:previewSky==='rain'?12:0}:null;
 const dailyWeather=(officialSession?.setup??series?.setup??practiceAceSetup)?.weather??weatherPreview;
+const roundWeather=()=>dailyWeather&&dailyWeather===weatherPreview?{...weatherPreview,mph:weatherSetup.mph}:dailyWeather;
 const drawPrecipitation=precipitationOverlay($('weather-effects'),dailyWeather?.sky);
 function applyPracticeAceSetup(){
     const setup=practiceAceSetup;
@@ -321,7 +322,7 @@ function startRound(){
     if($('complete').open)$('complete').close();
     if(!officialSession&&!practiceAceDay&&!series?.practiceDay)weatherSetup=windSetup({...weatherSetup,windAngle:$('wind').value,mph:$('wind-speed').value});
     round=officialSession?restoreCompetitionRound(officialSession):createRound(course,{tee:$('tee').value,pin:$('pin').value,windProfile:weatherSetup,windTick:holeWindTick,
-        greenSpeed:Number($('green-speed').value),dailyWeather});
+        greenSpeed:Number($('green-speed').value),dailyWeather:roundWeather()});
     const tee=course.tees.find(item=>item.id===$('tee').value);
     $('setup-label').textContent=openPlay?'Hole 1 · '+tee.name+' tee':crossCountry?crossCountry.name+' · '+tee.name+' · '+crossCountry.yards+' yd':
         tee.name+' · '+yards(distance(tee,round.settings.pin))+' yd · '+round.settings.pin.id+' pin';
@@ -441,7 +442,7 @@ $('flyover').onclick=()=>{
         const {onGreen} = openTarget??holeTarget;
         const greenRead=puttingRead(round.state.ball,round.settings.pin,course.ground,onGreen);
         tour={reading:true,greenRead};
-        $('putt-distance').textContent=greenRead.summary+' · '+greenSpeedLabel(round.settings.greenSpeed)+' · '+greenSurfaceLabel(dailyWeather);
+        $('putt-distance').textContent=greenRead.summary+' · '+greenSpeedLabel(round.settings.greenSpeed)+' · '+greenSurfaceLabel(roundWeather());
     }else if(openPlay){
         const from=cameraForBall();
         tour={start:null,drone:true,from};

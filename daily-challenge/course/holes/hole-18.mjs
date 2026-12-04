@@ -64,7 +64,10 @@ const fairwayRelief=createTerrainRidges(unit,[
 function elevation(x,z){
     const dx=(x-anchor[0])/yardsToPlan,dz=(z-anchor[1])/yardsToPlan;
     const across=-dx*sin+dz*cos,forward=dx*cos+dz*sin;
-    const fairway=.65*ease((x-560)/690)+.85*ease((x-1260)/420)+fairwayRelief(x,z);
+    // Continue the adjoining 17th green's high ground under the tee pads,
+    // then feather it out before the lower part of 18's own fairway.
+    const teeShelf=1.79*(1-ease((x-439)/171))*(1-ease((Math.abs(z-537)-88)/140));
+    const fairway=teeShelf+.65*ease((x-560)/690)+.85*ease((x-1260)/420)+fairwayRelief(x,z);
     const edge=Math.max((Math.abs(across)-15)/8,(-forward-19)/13,(forward-19)/10);
     if(edge>=1)return fairway;
     return mix(fairway,1.72+(puttingGrade(across,forward)-centerGrade)*.9144,1-ease(edge));

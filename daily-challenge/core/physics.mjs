@@ -366,16 +366,19 @@ function advance(ball, course, settings, dt=stepTime){
         ball.vz+=downhillZ*dt;
         const pace=Math.hypot(ball.vx,ball.vz);
         rollingLie=(rollsUnderDeck?terrainSurface:surface)(ball.x,ball.z);
-        const base=(surfaces[rollingLie]||surfaces.rough).brake*(rollingLie==='fairway'&&!ball.putted?1+.30*wetness:1);
+        let base=(surfaces[rollingLie]||surfaces.rough).brake*(rollingLie==='fairway'&&!ball.putted?1+.30*wetness:1);
+        const firmApron=firmness>0&&course.firmApronRoll&&(rollingLie==='fairway'||rollingLie==='surround')?
+            course.firmApronRoll(ball.x,ball.z)*ease((greenStimp(greenSpeed)-11)/2)*firmness*(1-ease(wetness/.18)):0;
+        if(firmApron)base=mix(base,.32,firmApron);
         const brake=rollingLie==='green'?
             (ball.putted?greenRollingResistance(greenSpeed):base*11/greenStimp(greenSpeed)):base;
         const remaining=Math.max(0,pace-brake*dt);
-        if(remaining<restSpeed&&(!ball.putted||Math.hypot(downhillX,downhillZ)<=brake)){
+        if(remaining<restSpeed&&(!(ball.putted||firmApron)||Math.hypot(downhillX,downhillZ)<=brake)){
             ball.vx=ball.vz=0;
             ball.mode='rest';
             return;
         }
-        // When a putt turns uphill to downhill, zero speed can last one step.
+        // When an uphill roll turns downhill, zero speed can last one step.
         // On a steep grade, the next step must let gravity restart the roll.
         const retained=pace>0?remaining/pace:0;
         ball.vx*=retained;
