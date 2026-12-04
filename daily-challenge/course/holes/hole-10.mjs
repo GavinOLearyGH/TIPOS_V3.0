@@ -1,5 +1,6 @@
 import {geometryPath, sampleGeometryPath} from '../../core/geometry.mjs';
-import {ease, mix} from '../../core/physics.mjs';
+import {clamp, ease, mix} from '../../core/physics.mjs';
+import {createTerrainProfile} from '../terrain-profile.mjs';
 
 // Hole 10 aerial coordinates. The scale keeps the 426-yard back marker and
 // the book's measurements in the same metre-based world as the front nine.
@@ -49,12 +50,33 @@ function greenGrade(across,forward){
     return height*.9144;
 }
 const centerGrade=greenGrade(0,0);
+// Plan x and center z, then elevation in metres at the left shoulder,
+// center and right shoulder. The shoulders are 85 plan units from center.
+// ArcGIS Terrain3D samples were aligned to the clubhouse and bunker
+// outlines and checked against Tilezen elevation tiles. The green retains its book fit.
+const elevationProfile=createTerrainProfile([
+    [185,574,40.08,39.48,39.22],[290,550,39.79,39.58,38.97],
+    [510,514,37.88,37.93,37.91],[620,490,36.88,37.32,37.48],
+    [720,474,36.36,36.69,37.05],[830,457,35.63,36.18,36.56],
+    [940,447,35.06,35.79,36.18],[1050,447,34.81,35.41,35.91],
+    [1160,452,35.08,35.23,35.64],[1270,463,35.26,35.22,35.50],
+    [1380,479,34.75,35.13,35.26],[1480,488,34.48,34.80,34.94],
+    [1570,514,34.33,34.43,34.58],[1640,539,34.35,34.39,34.42],
+    [1707,563,34.62,34.39,34.26]
+]);
+const greenHeight=.55;
+const elevationDatum=34.39-greenHeight;
 function terrainGrade(x,z){
-    // The unmeasured approach rises gently into the putting surface.
-    const approach=.36*ease((x-1510)/135);
+    const [center,left,mid,right]=elevationProfile(x);
+    const offset=z-center;
+    const acrossFairway=clamp(offset/85,-1,1);
+    const lateral=(right-left)*acrossFairway/2+(right+left-2*mid)*acrossFairway**2/2;
+    const coverage=(1-ease((Math.abs(offset)-85)/91))*
+        (1-ease((x-1707)/130));
+    const approach=mix(.36*ease((x-1510)/135),mid+lateral-elevationDatum,coverage);
     const dx=(x-pin[0])/yardsToPlan,dz=(z-pin[1])/yardsToPlan;
     const across=-sin*dx+cos*dz,forward=cos*dx+sin*dz;
-    const grade=.55+greenGrade(across,forward)-centerGrade;
+    const grade=greenHeight+greenGrade(across,forward)-centerGrade;
     const edge=Math.max((Math.abs(across-1)-15)/8,(Math.abs(forward)-17)/9);
     return mix(approach,grade,1-ease(edge));
 }
@@ -63,8 +85,8 @@ const greenAnchor=point(...pin);
 export const hole10={
     id:'springhaven-10',number:10,name:'The Springhaven Club - Hole 10',
     title:'The turn',par:4,
-    description:'A narrow dogleg right from beside the clubhouse, with a shared left bunker and a green that slopes back toward the approach.',
-    about:'Four tee yardages and a 33-yard green follow the Springhaven yardage book. The left fairway bunker is shared with Hole 3. Grades away from the green and bunker depths are estimated.',
+    description:'A downhill dogleg right from beside the clubhouse. The fairway feeds toward the left bunker, and the green slopes back toward the approach.',
+    about:'The fairway grade follows elevation data aligned to the aerial. The 33-yard green follows the yardage book, and the left fairway bunker is shared with Hole 3.',
     plan:{width:1920,height:1087,metresPerUnit:unit},
     bounds:{minX:100*unit,maxX:1890*unit,minZ:330*unit,maxZ:730*unit},
     airClearance:20,renderStep:.72,pathWidth:0,

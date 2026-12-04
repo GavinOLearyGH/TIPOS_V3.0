@@ -253,6 +253,10 @@ export function createRenderer(canvas,course,atlas,view,weather){
     }
     const lightSamples=new Map();
     const sample=1.15, ground=course.terrainGround??renderGround;
+    // Project one world-space light onto the local terrain axes of each hole.
+    const origin=view?.world?.(0,0),east=view?.world?.(1,0);
+    const eastX=east?east.x-origin.x:1,eastZ=east?east.z-origin.z:0;
+    const lightX=.84*eastX+.54*eastZ,lightZ=.54*eastX-.84*eastZ;
     function lightTerrain(vertices){
         for(let i=0;i<vertices.length;i+=6){
             const x=vertices[i],z=vertices[i+2],key=x+':'+z;
@@ -260,9 +264,9 @@ export function createRenderer(canvas,course,atlas,view,weather){
             if(shade===undefined){
                 const riseX=(ground(x+sample,z)-ground(x-sample,z))/(2*sample);
                 const riseZ=(ground(x,z+sample)-ground(x,z-sample))/(2*sample);
-                // Lighting stays fixed in course coordinates when the camera turns.
-                const facing=(riseX*.84+riseZ*.54)/Math.hypot(1,riseX,riseZ);
-                shade=clamp(1+facing*1.6,.69,1.18);
+                const facing=(riseX*lightX+riseZ*lightZ)/Math.hypot(1,riseX,riseZ);
+                // Give shallow grades more contrast while keeping bunker faces soft.
+                shade=1+.25*Math.tanh(facing*11);
                 lightSamples.set(key,shade);
             }
             vertices[i+3]=shade;
