@@ -1,4 +1,4 @@
-import {geometryPath, sampleGeometryPath} from '../../core/geometry.mjs';
+import {containsPoint, geometryPath, sampleGeometryPath} from '../../core/geometry.mjs';
 import {clamp, ease, mix} from '../../core/physics.mjs';
 import {createPuttingContours, createTerrainProfile, createTerrainRidges} from '../terrain-profile.mjs';
 
@@ -61,11 +61,11 @@ const elevationProfile=createTerrainProfile([
     [1050,590,36.90,36.58,36.23],[1140,594,36.84,36.47,36.05],
     [1230,595,36.89,36.46,36.20],[1320,596,36.90,36.51,36.16],
     [1410,590,36.94,36.70,36.40],[1490,575,36.77,36.64,36.50],
-    [1560,556,36.51,36.44,36.28],[1635,522,36.22,36.22,36.09],
-    [1717,522,35.70,35.59,35.49]
+    [1560,556,36.74,36.65,36.54],[1635,522,36.74,36.66,36.56],
+    [1717,522,36.77,36.75,36.62]
 ]);
 const elevationDatum=35.36;
-const greenHeight=35.59-elevationDatum;
+const greenHeight=36.75-elevationDatum;
 const fairwayRelief=createTerrainRidges(unit,[
     [746,624,.50,8,5.4,.20],     // Opening right bank, short of A
     [875,569,1.42,8,5,.21],      // Inside of the A bunker
@@ -76,9 +76,9 @@ const fairwayRelief=createTerrainRidges(unit,[
     [1300,572,.91,9,5.4,.18],    // Below the upper crosshair
     [1460,535,.90,8,5,.20],      // Left shoulder above the crosshair
     [1557,579,1.20,8,5.4,.21],   // Right approach bank
-    [1628,520,1.37,6,3.8,.17]    // Entrance between greenside bunkers
+    [1628,520,1.37,6,3.8,.045]   // Low shoulder at the open entrance
 ]);
-function terrainGrade(x,z){
+function baseGrade(x,z){
     const [center,left,mid,right]=elevationProfile(x);
     const offset=z-center;
     const lateral=clamp(offset/70,-1,1);
@@ -100,12 +100,67 @@ const fairwayBunkers=[
     'M980 634 Q981 619 992 616 Q1002 612 1012 620 Q1019 625 1018 635 Q1026 637 1037 640 Q1043 645 1037 652 Q1029 660 1015 652 Q1009 653 1004 660 Q996 667 985 660 Q976 653 980 634 Z',
     'M1079 530 Q1085 516 1098 518 Q1113 519 1114 533 Q1115 542 1119 550 Q1124 559 1115 565 Q1103 575 1092 565 Q1083 559 1081 546 Z'
 ];
+const leftGreenSand='M1644 479 Q1641 470 1653 465 Q1665 458 1680 462 Q1691 462 1702 458 Q1715 458 1720 466 Q1721 474 1708 474 Q1692 473 1685 479 Q1675 487 1660 489 Q1649 489 1644 479 Z';
+const rightGreenSand='M1644 543 Q1647 532 1660 537 Q1675 539 1684 551 Q1690 560 1699 566 Q1706 576 1692 580 Q1677 582 1669 575 Q1664 568 1652 568 Q1640 564 1644 543 Z';
+const rightGreenSandRings=geometryPath(rightGreenSand),greenRings=geometryPath(green);
+
+// Rear edge stations are transverse position, along-line edge, and bank rise.
+// The crest stays on the grass, just above the sand face. A broad outer slope
+// carries the bank into the fairway or surround without raising the entry lip.
+function rearBank(x0,z0,angle,stations,backWidth){
+    const c=Math.cos(angle),s=Math.sin(angle),shape=createTerrainProfile(stations);
+    return (x,z)=>{
+        if(Math.abs(x-x0)>85||Math.abs(z-z0)>65)return 0;
+        const dx=x-x0,dz=z-z0,across=-dx*s+dz*c;
+        if(across<=stations[0][0]||across>=stations.at(-1)[0])return 0;
+        const [edge,rise]=shape(across),distance=(dx*c+dz*s-edge)*unit;
+        const crest=.48;
+        return rise*ease((distance+1.65)/(1.65+crest))*(1-ease((distance-crest)/backWidth));
+    };
+}
+const rightFairwayBank=rearBank(1006,638,-.09,[
+    [-23,0,0],[-18,6.9,.54],[-12,11.5,.67],[-6,12.6,.48],
+    [0,17.6,.60],[6,31.8,.75],[11,33.1,.58],[16,30.5,.64],[20,24,0]
+],5.8);
+const leftFairwayBank=rearBank(1102,542,.08,[
+    [-23,1,0],[-18,8.1,.34],[-11,11.1,.49],[-4,12.8,.37],
+    [3,15.6,.46],[11,19.7,.52],[18,18.4,.41],[24,12.4,.23],[28,3,0]
+],5.3);
+const rightGreensideBank=rearBank(1671,556,-.55,[
+    [-28,-6,0],[-21,1.7,.14],[-14,7.9,.22],[-7,11.6,.24],
+    [0,13.4,.34],[7,14.1,.48],[14,15.4,.36],[22,18.1,.43],[28,18.2,.24],[32.5,14,0]
+],4.8);
+
+function rimDistance(rings,x,z){
+    let best=Infinity;
+    for(const ring of rings)for(let i=1;i<ring.length;i++){
+        const [ax,az]=ring[i-1],dx=ring[i][0]-ax,dz=ring[i][1]-az;
+        const span=dx*dx+dz*dz;
+        const t=span?clamp(((x-ax)*dx+(z-az)*dz)/span,0,1):0;
+        best=Math.min(best,(x-ax-t*dx)**2+(z-az-t*dz)**2);
+    }
+    return Math.sqrt(best)*unit;
+}
+function inRightGreenSand(x,z){
+    return x>1640&&x<1707&&z>531&&z<583&&containsPoint(rightGreenSandRings,x,z);
+}
+function terrainGrade(x,z){
+    const base=baseGrade(x,z)+rightFairwayBank(x,z)+leftFairwayBank(x,z);
+    const bank=rightGreensideBank(x,z);
+    const clearance=bank?(containsPoint(greenRings,x,z)?0:ease(rimDistance(greenRings,x,z)/1.8)):0;
+    const grade=base+bank*clearance;
+    if(!inRightGreenSand(x,z))return grade;
+    // The raised shoulder wraps to a broad sand floor rather than tipping the
+    // entire bunker toward the green. The lower approach-side entry remains.
+    const floor=.46+(x-1668)*unit*.008+(z-553)*unit*.005;
+    return mix(grade,floor,ease(rimDistance(rightGreenSandRings,x,z)/2.35));
+}
 
 export const hole12={
     id:'springhaven-12',number:12,name:'The Springhaven Club - Hole 12',
     title:'The staggered bunkers',par:5,
     description:'Three staggered fairway bunkers set up a choice between going for the green in two and laying up for a wedge. Two bunkers guard a shallow, wide green.',
-    about:'The tee distances, bunker references and 25-yard green follow the Springhaven yardage book. The broad fairway grade follows elevation data. The unnumbered ridge heights and bunker depths are estimated.',
+    about:'The tee distances, bunker references and 25-yard green follow the Springhaven yardage book. Photo references guide the fairway bunker banks and the rise onto the green.',
     plan:{width:1920,height:1087,metresPerUnit:unit},
     bounds:{minX:115*unit,maxX:1860*unit,minZ:450*unit,maxZ:730*unit},
     airClearance:20,renderStep:.72,pathWidth:0,
@@ -125,10 +180,7 @@ export const hole12={
         tee:'M169 521 L201 521 L199 545 L169 545 Z M202 531 L275 535 L273 573 L201 568 Z M360 575 L421 576 L420 601 L359 598 Z',
         fairway:'M545 589 Q553 550 610 534 Q713 516 782 533 Q806 538 823 554 Q840 575 870 558 Q935 534 994 543 Q1048 542 1074 554 Q1101 578 1122 551 Q1169 536 1250 533 Q1353 532 1471 500 Q1540 479 1608 473 Q1662 472 1701 486 Q1742 511 1729 546 Q1712 567 1676 562 Q1642 552 1617 581 Q1574 619 1492 633 Q1411 653 1332 657 Q1205 669 1119 667 Q1064 666 1034 652 Q1011 629 983 650 Q946 669 896 664 Q835 657 769 645 Q657 656 601 636 Q552 623 545 589 Z',
         green,surround,
-        sand:[...fairwayBunkers,
-            'M1644 479 Q1641 470 1653 465 Q1665 458 1680 462 Q1691 462 1702 458 Q1715 458 1720 466 Q1721 474 1708 474 Q1692 473 1685 479 Q1675 487 1660 489 Q1649 489 1644 479 Z',
-            'M1644 543 Q1647 532 1660 537 Q1675 539 1684 551 Q1690 560 1699 566 Q1706 576 1692 580 Q1677 582 1669 575 Q1664 568 1652 568 Q1640 564 1644 543 Z'
-        ].join(' '),
+        sand:[...fairwayBunkers,leftGreenSand,rightGreenSand].join(' '),
         outOfBounds:roadBoundary+' L720 1450 L-100 1450 L-100 489 Z'
     },
     boundaryStakes:sampleGeometryPath(geometryPath(roadBoundary)[0],24).map(({x,z})=>point(x,z)),
@@ -140,6 +192,7 @@ export const hole12={
         [1019,728,10],[1157,706,11],[1247,705,13],[1369,687,9],[1463,683,11],
         [1561,659,12],[1683,616,10]
     ].map(([x,z,height])=>({...point(x,z),height}))},
-    terrain:{baseRipple:0,rippleLength:90,bunkerDepth:1.10,bunkerBlend:2.1,elevation:terrainGrade},
+    terrain:{baseRipple:0,rippleLength:90,bunkerDepth:1.10,bunkerBlend:2.1,elevation:terrainGrade,
+        bunkerDepthAt:(x,z)=>inRightGreenSand(x,z)?0:undefined},
     green:{front:onGreen(0,front)[0],depth:25*yardsToPlan,center:pin,blend:[125,120],backToFrontRise:0}
 };
