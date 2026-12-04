@@ -25,40 +25,16 @@ const green=trace('M354 544 Q301 525 278 497 Q260 474 247 415 Q235 378 232 337 Q
 const surround=trace('M352 564 Q291 548 262 513 Q241 487 224 422 Q210 371 209 332 Q204 278 232 242 Q286 180 351 180 Q406 182 446 205 Q479 225 489 276 Q500 339 502 386 Q508 461 490 499 Q468 540 408 559 Q377 570 352 564 Z');
 const greenFront=book(354,544)[1];
 
-// The updated chart is registered at the crosshair and the front and back
-// depth marks. The five-yard grid gives the horizontal scale.
-const chart=(x,y)=>[(x-532)*5/121,(578-y)*28/646];
-const arrows=[
-    [549,342,2.6,0,1],[440,402,1.7,-.35,1],[656,400,1.4,-.35,1],
-    [573,445,2.6,-.45,1],[429,513,.6,-.62,1],[655,515,2.3,0,1],
-    [576,555,2.1,-.54,1],[448,631,2.3,.91,1],[658,627,3,-.47,1],
-    [575,674,1.7,-.23,1],[460,758,2,.86,1],[673,746,1.6,-.50,1],
-    [586,806,1.3,.65,1]
-];
-// The 5.1° mark belongs to a continuous left shoulder. The adjacent
-// downhill arrows give its inward, forward fall where it meets the green.
-const leftShoulder=[
-    [390,649,4.2,.98,1],[403,703,5.1,1,.71],[409,750,5.1,1,.59],
-    [415,797,5.1,1,.74],[435,835,4.2,1,1]
-];
-const puttingGrade=createPuttingContours([...arrows,...leftShoulder].map(([x,y,degrees,dx,dy])=>{
-    const [across,forward]=chart(x,y);
-    const grade=Math.tan(degrees*Math.PI/180)/Math.hypot(dx,dy);
-    return [across,forward,-dx*grade,dy*grade];
-}),2.5,Math.tan(2.1*Math.PI/180));
-const centerGrade=puttingGrade(0,0);
-
 // Plan x and center z, followed by elevations at left edge, center and
-// right edge. The two elevation datasets agree on the rise and the fall
-// into the green. Reference the pad shared with Hole 18 to zero.
+// right edge. Keep a rise but soften the crown that hides the green after a drive.
 const elevationProfile=createTerrainProfile([
     [179,548,35.43,35.36,35.37],[253,548,35.69,35.64,35.55],
     [353,554,35.97,36.10,35.98],[510,558,36.59,36.61,36.59],
     [610,560,36.94,36.94,36.99],[720,562,37.24,37.29,37.34],
     [830,565,37.41,37.53,37.56],[940,568,37.25,37.39,37.71],
-    [1050,569,37.19,37.47,37.64],[1160,570,37.52,37.77,37.93],
-    [1270,570,37.65,38.57,38.47],[1380,569,37.70,38.83,38.80],
-    [1490,568,37.73,38.21,38.11],[1590,550,37.62,37.64,37.62],
+    [1050,569,37.19,37.47,37.64],[1160,570,37.50,37.65,37.77],
+    [1270,570,37.55,37.86,37.95],[1380,569,37.61,37.98,38.02],
+    [1490,568,37.63,37.79,37.87],[1590,550,37.50,37.48,37.53],
     [1708,538,37.77,37.29,37.08]
 ]);
 const elevationDatum=35.36;
@@ -69,25 +45,63 @@ const fairwayRelief=createTerrainRidges(unit,[
     [1114,555,.92,9,5.5,.19],    // The diagonal at 162
     [1280,577,1.05,10,6,.22]     // Around the 93–117 markings
 ]);
-const surroundRelief=createTerrainRidges(unit,[
-    [256,718,-.48,11,4,.34],   // Left surround
-    [561,210,1.09,10,4,.30],   // Back bank
-    [849,612,.34,7,4.8,.24],   // Range-side mound
-    [866,919,1.10,6,4.7,.20]   // Short-right mound
-].map(([x,y,...ridge])=>[...onGreen(...chart(x,y)),...ridge]));
-function terrainGrade(x,z){
+// The contours are raised landforms. Build them continuously across the
+// mow line instead of multiplying the mounds by an inverse green mask.
+const sideMounds=createTerrainRidges(unit,[
+    [-11.1,-6.2,angle+.08,6.4,3.1,.47], // Front-left shoulder spills onto green
+    [13.2,-.9,angle,3.6,3.0,.40],       // Rounded middle-right mound
+    [13.1,-14.1,angle-.1,3.0,2.45,.29]  // Separate short-right mound
+].map(([across,forward,...ridge])=>[...onGreen(across,forward),...ridge]));
+const greenProfile=createTerrainProfile([
+    [-40,greenHeight+.29],[-29,greenHeight-.02],[-19,greenHeight-.42],
+    [-15,greenHeight-.49],[-10,greenHeight-.335],[0,greenHeight],
+    [15,greenHeight+.50],[20,greenHeight+.54],[30,greenHeight+.30]
+]);
+function greenCoords(x,z){
+    const dx=(x-pin[0])/yardsToPlan,dz=(z-pin[1])/yardsToPlan;
+    return [-sin*dx+cos*dz,cos*dx+sin*dz];
+}
+function foundation(x,z,across,forward){
     const [center,left,mid,right]=elevationProfile(x);
     const offset=z-center;
     const lateral=clamp(offset/80,-1,1);
     const crossGrade=(right-left)*lateral/2+(right+left-2*mid)*lateral**2/2;
     const coverage=(1-ease((Math.abs(offset)-74)/89))*(1-ease((x-1740)/132));
     const fairwayGrade=(mid+crossGrade-elevationDatum)*coverage+fairwayRelief(x,z);
-    const dx=(x-pin[0])/yardsToPlan,dz=(z-pin[1])/yardsToPlan;
-    const across=-sin*dx+cos*dz,forward=cos*dx+sin*dz;
-    const edge=Math.max((Math.abs(across)-9.5)/8,(Math.abs(forward+1)-14)/10);
-    const greenWeight=1-ease(edge);
-    const grade=greenHeight+(puttingGrade(across,forward)-centerGrade)*.9144;
-    return mix(fairwayGrade,grade,greenWeight)+surroundRelief(x,z)*(1-greenWeight);
+    const aroundGreen=(1-ease((Math.abs(across)-17)/10))
+        *ease((forward+37)/21)*(1-ease((forward-18)/13));
+    if(!aroundGreen)return fairwayGrade;
+    const [grade]=greenProfile(forward);
+    const crest=20.0-.036*across*across;
+    const rearMound=.38*Math.exp(-.5*((forward-crest)/3.1)**2)
+        *(1-ease((Math.abs(across)-8.5)/6))*(1-ease((forward-25)/6));
+    return mix(fairwayGrade,grade,aroundGreen)+sideMounds(x,z)+rearMound;
+}
+
+// Register the new photo to the crosshair, five-yard grid and 28-yard depth.
+const chart=(x,y)=>[(x-549-(y-563)*.02)*5/95,(563-y)*28/524];
+const arrows=[
+    [556,359,2.6,0,1],[466,420,1.7,-.35,1],[645,412,1.4,-.35,1],
+    [576,456,2.6,-.45,1],[458,509,.6,-.62,1],[648,514,2.3,0,1],
+    [580,544,2.1,-.54,1],[481,607,2.3,.91,1],[649,600,3,-.47,1],
+    [583,640,1.7,-.23,1],[497,704,2,.86,1],[660,695,1.6,-.50,1],
+    [594,739,1.3,.65,1],
+    [433,695,5.1,1,.32] // Inward face of the left mound where it enters the green
+];
+const foundationAt=(a,f)=>foundation(...onGreen(a,f),a,f);
+const correction=createPuttingContours(arrows.map(([x,y,degrees,da,dt])=>{
+    const [a,f]=chart(x,y);
+    const grade=Math.tan(degrees*Math.PI/180)/Math.hypot(da,dt);
+    const d=.008,span=2*d*.9144;
+    const ga=(foundationAt(a+d,f)-foundationAt(a-d,f))/span;
+    const gf=(foundationAt(a,f+d)-foundationAt(a,f-d))/span;
+    return [a,f,-da*grade-ga,dt*grade-gf];
+}),2.35,0);
+const gradeOffset=correction(0,0)+(foundationAt(0,0)-greenHeight)/.9144;
+function terrainGrade(x,z){
+    const [a,f]=greenCoords(x,z),grade=foundation(x,z,a,f);
+    const fade=(1-ease((Math.abs(a)-9.5)/3.25))*(1-ease((Math.abs(f)-15)/5));
+    return fade?grade+(correction(a,f)-gradeOffset)*.9144*fade:grade;
 }
 
 const rangeBoundary='M1510 724 Q1615 690 1700 650 Q1770 615 1805 569 Q1850 516 1935 499 L2080 490';
@@ -96,7 +110,7 @@ export const hole11={
     id:'springhaven-11',number:11,name:'The Springhaven Club - Hole 11',
     title:'The long straightaway',par:4,
     description:'A long, narrow par 4 with an open run-up to a sloping green. The practice-range boundary wraps around the right side of the approach.',
-    about:'Four tee yardages and a 28-yard green follow the Springhaven yardage book. The fairway follows the elevation profile and marked rises in the yardage book. The green and its left shoulder use the book’s slope angles.',
+    about:'Four tee yardages and a 28-yard green follow the Springhaven yardage book. The fairway still rises but its crown is softened to open the view from the drive zone. The green uses the book’s slope angles and the surround hatches mark separate raised mounds.',
     plan:{width:1920,height:1087,metresPerUnit:unit},
     bounds:{minX:112*unit,maxX:1940*unit,minZ:434*unit,maxZ:728*unit},
     airClearance:18,renderStep:.72,pathWidth:0,
