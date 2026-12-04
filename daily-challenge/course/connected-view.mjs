@@ -18,13 +18,15 @@ const aerial=[
     [[178,730],[-206.32,528.20]], // 11
     [[-235.15,558.84],[126.28,743.73]], // 12
     [[98.67,786.26],[-10.09,915.24]],  // 13
-    [[-16,867],[-244.24,611.96]], // 14
-    [[-237.88,675.31],[-47.29,969.79]], // 15, matched to the pond
+    [[24,841],[-244.24,611.96]], // 14, tee tied to the inland side of the seam
+    [[-236,676],[-47.29,969.79]], // 15, tee and pond on the road-side corridor
     [[-20,947],[11,1059.85]], // 16
     [[42,1058.44],[170.93,768.06]], // 17
     [[143,709],[-76.63,517.95]]  // 18
 ];
-const property=geometryPath('M27 451 L66 322 L186 6 L416 3 L474 162 L448 407 L433 473 L625 487 L625 570 L537 685 L392 804 L330 868 L282 885 L230 840 L181 799 L149 848 L123 911 L86 974 L81 1012 L65 1068 L32 1094 L-1 1054 L-41 986 L-92 907 L-148 817 L-191 755 L-233 692 L-254 659 L-255 607 L-265 535 L-275 490 L-241 484 L-196 471 L-124 463 L-60 455 Z');
+// The west property edge follows Providence Road beyond 14's green and
+// around 15. Both stakes and rulings use this same exterior outline.
+const property=geometryPath('M27 451 L66 322 L186 6 L416 3 L474 162 L448 407 L433 473 L625 487 L625 570 L537 685 L392 804 L330 868 L282 885 L230 840 L181 799 L149 848 L123 911 L86 974 L81 1012 L65 1068 L32 1094 L-1 1054 L-29 1027 L-54 994 L-77 962 L-102 930 L-129 894 L-165 847 L-198 800 L-220 763 L-236 725 L-249 687 L-258 650 L-265 609 L-273 548 L-275 490 L-241 484 L-196 471 L-124 463 L-60 455 Z');
 const heading=(from,to)=>Math.atan2(to.z-from.z,to.x-from.x);
 const point=([x,z])=>({x:x*metresPerPixel,z:z*metresPerPixel});
 const toWorld=({a,b,x:tx,z:tz},x,z)=>({x:a*x-b*z+tx,z:b*x+a*z+tz});
@@ -314,7 +316,7 @@ function makeWorldCourse(number){
     const current=entries.find(entry=>entry.course.number===number);
     if(!current)throw Error('This hole is not available yet.');
     const source=current.course;
-    const localBoundary=[6,10,11,12,14,15,16,17,18].includes(number);
+    const localBoundary=[6,10,11,12,16,17,18].includes(number);
     const local=(x,z)=>toLocal(current.transform,x,z);
     const world=(x,z)=>toWorld(current.transform,x,z);
     const ground=(x,z)=>{const p=world(x,z);return worldGround(p.x,p.z);};

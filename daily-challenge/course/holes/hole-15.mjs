@@ -1,4 +1,3 @@
-import {geometryPath, sampleGeometryPath} from '../../core/geometry.mjs';
 import {clamp, ease, mix} from '../../core/physics.mjs';
 import {createPuttingContours, createTerrainProfile, createTerrainRidges} from '../terrain-profile.mjs';
 import {createPond} from '../pond-terrain.mjs';
@@ -76,7 +75,9 @@ const fairwayRelief=createTerrainRidges(unit,[
     [1574,567,.86,6,3.8,.06]  // Right-side bank near 23
 ]);
 
-const water='M535 491 Q554 478 575 499 Q589 515 586 548 Q589 578 602 599 Q615 622 595 636 Q575 652 545 643 Q512 638 508 611 Q503 591 513 566 Q526 542 524 521 Q521 501 535 491 Z';
+// Keep the pond on the road side of the tee corridor, with its low bank
+// and water penalty following the same footprint as the visible water.
+const water='M527 529 Q546 516 567 537 Q581 553 578 586 Q581 616 594 637 Q607 660 587 674 Q567 690 537 681 Q504 676 500 649 Q495 629 505 604 Q518 580 516 559 Q513 539 527 529 Z';
 const {waterHeight,waterBounds,pondGrade}=createPond(water,unit,34.79-elevationDatum);
 function elevation(x,z){
     const [center,left,mid,right]=elevationProfile(x);
@@ -93,7 +94,6 @@ function elevation(x,z){
     return mix(fairway,grade,1-ease(edge));
 }
 
-const road='M0 541 Q310 629 560 657 Q871 662 1190 653 Q1630 644 1940 642';
 const greenAnchor=point(...anchor);
 export const hole15={
     id:'springhaven-15',number:15,name:'The Springhaven Club - Hole 15',
@@ -114,18 +114,17 @@ export const hole15={
         referenceYards:[[387,238,259,277,339],[360,203,224,242,304],[321,173,194,211,275]]},
     shapes:{
         tee:'M159 550 Q176 524 220 518 Q288 503 308 533 Q325 554 314 580 Q307 599 274 597 Q220 591 179 574 Q166 568 159 550 Z M427 489 L478 485 L480 525 L430 529 Z',
-        fairway:'M652 455 Q669 391 751 380 Q851 354 972 361 Q1058 358 1120 381 Q1144 399 1174 381 Q1211 380 1232 408 Q1268 436 1312 447 Q1402 471 1471 482 Q1515 494 1543 491 Q1586 485 1624 511 Q1660 530 1681 539 Q1702 562 1670 582 Q1639 595 1587 592 Q1471 588 1378 568 Q1282 546 1175 518 Q1072 492 987 495 Q907 500 837 518 Q772 539 720 532 Q667 526 652 455 Z',
+        // The neighbour-facing shoulder holds a strip of rough against 14.
+        fairway:'M652 455 Q680 401 751 391 Q851 369 972 374 Q1058 373 1120 387 Q1144 399 1174 381 Q1211 380 1232 408 Q1268 436 1312 447 Q1402 471 1471 482 Q1515 494 1543 491 Q1586 485 1624 511 Q1660 530 1681 539 Q1702 562 1670 582 Q1639 595 1587 592 Q1471 588 1378 568 Q1282 546 1175 518 Q1072 492 987 495 Q907 500 837 518 Q772 539 720 532 Q667 526 652 455 Z',
         green,surround,water,
         sand:[
             'M1117 359 Q1123 348 1138 353 Q1150 356 1158 344 Q1170 332 1180 341 Q1192 350 1182 367 Q1174 374 1173 382 Q1168 392 1154 389 Q1139 389 1137 378 Q1136 370 1126 370 Q1118 368 1117 359 Z',
             'M1214 416 Q1216 406 1229 409 Q1240 411 1247 419 Q1263 421 1257 433 Q1250 442 1235 448 Q1222 453 1219 443 Q1219 436 1221 431 Q1218 428 1214 416 Z',
             'M1543 467 Q1545 453 1559 455 Q1572 455 1579 465 Q1593 456 1601 465 Q1610 475 1597 488 Q1590 501 1576 502 Q1566 503 1561 493 Q1546 487 1543 467 Z',
             leftGreenSand,rightGreenSand
-        ].join(' '),
-        outOfBounds:road+' L2050 642 L2050 1250 L0 1250 Z'
+        ].join(' ')
     },
     waterHeight,waterBounds,
-    boundaryStakes:sampleGeometryPath(geometryPath(road)[0],24).map(({x,z})=>point(x,z)),
     scenery:{trees:[
         [127,484,12],[304,444,11],[403,435,12],[542,402,13],[626,357,10],[755,322,11],
         [940,288,13],[1031,311,14],[1331,384,12],[1820,544,11],

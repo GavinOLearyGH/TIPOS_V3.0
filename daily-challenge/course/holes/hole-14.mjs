@@ -1,4 +1,4 @@
-import {containsPoint, geometryPath, sampleGeometryPath} from '../../core/geometry.mjs';
+import {containsPoint, geometryPath} from '../../core/geometry.mjs';
 import {clamp, ease, mix} from '../../core/physics.mjs';
 import {createPuttingContours, createTerrainProfile, createTerrainRidges} from '../terrain-profile.mjs';
 
@@ -144,7 +144,6 @@ function elevation(x,z){
     return mix(grass,floor,ease(rimDistance(rings,x,z)/2.6));
 }
 
-const road='M765 0 Q1100 88 1339 233 Q1608 410 1950 563';
 const greenAnchor=point(...anchor);
 export const hole14={
     id:'springhaven-14',number:14,name:'The Springhaven Club - Hole 14',
@@ -166,14 +165,13 @@ export const hole14={
         referenceYards:[[368,211,261,329],[343,189,236,309],[330,166,216,286]],gradeNote:'+1'},
     shapes:{
         tee:'M105 724 L132 714 L155 784 L127 794 Z M181 537 Q180 507 206 502 Q259 490 273 512 Q294 526 291 546 Q283 570 247 568 Q207 572 193 562 Q181 554 181 537 Z',
-        fairway:'M513 600 Q534 555 591 535 Q671 506 780 533 Q882 549 1000 512 Q1135 471 1269 468 Q1426 468 1543 490 Q1612 497 1678 516 Q1697 538 1680 564 Q1654 581 1587 583 Q1479 589 1399 596 Q1303 611 1190 639 Q1033 659 899 679 Q763 694 673 691 Q573 693 531 653 Q508 629 513 600 Z',
-        green,surround,sand:[leftSand,rightSand].join(' '),
-        outOfBounds:road+' L2100 563 L2100 -125 L765 -125 Z'
+        // Inland edge of the tree-lined separation from 15's landing area.
+        fairway:'M513 600 Q543 571 597 553 Q681 542 780 561 Q882 576 1002 541 Q1125 494 1269 468 Q1426 468 1543 490 Q1612 497 1678 516 Q1697 538 1680 564 Q1654 581 1587 583 Q1479 589 1399 596 Q1303 611 1190 639 Q1033 659 899 679 Q763 694 673 691 Q573 693 531 653 Q508 629 513 600 Z',
+        green,surround,sand:[leftSand,rightSand].join(' ')
     },
-    boundaryStakes:sampleGeometryPath(geometryPath(road)[0],22).map(({x,z})=>point(x,z)),
     scenery:{trees:[
-        [303,450,11],[471,438,14],[638,423,11],[850,493,12],[965,472,13],[1060,447,12],
-        [1223,433,12],[1320,435,9],[1425,445,13],[1520,457,12],[1633,460,13],[1900,587,11],
+        [303,450,11],[471,438,14],[638,423,11],[850,521,12],[965,498,13],[1060,489,12],
+        [1223,461,12],[1320,450,9],[1425,454,13],[1520,457,12],[1633,460,13],[1900,587,11],
         [259,658,9],[623,744,11],[690,721,9],[868,735,12],[1032,706,10],[1150,714,11],
         [1285,673,12],[1390,639,15],[1545,631,10],[1710,661,12],[1805,655,11]
     ].map(([x,z,height])=>({...point(x,z),height}))},
