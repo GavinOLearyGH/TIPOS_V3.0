@@ -1,5 +1,6 @@
 import {clamp,ease,mix} from '../../core/physics.mjs';
 import {geometryPath,containsPoint} from '../../core/geometry.mjs';
+import {createPuttingContours} from '../terrain-profile.mjs';
 
 // Preserve the registered aerial axis. The book measures from the green crosshair.
 const pin=[1790,563],back=[250,612];
@@ -56,6 +57,29 @@ function contour(across,forward){
     }
     return height;
 }
+// Register the review photo on the crosshair and approach axis. Photo y
+// increases toward the tee. For the hatched banks, only steepness is marked,
+// so retain an inward fall consistent with the surrounding reads.
+const revisedReads=[
+    [577,564,3.4,-1,0],[580,673,1.2,-1,0],
+    [684,510,4.0,-.99,.12],[403,607,4.0,.97,.24],
+    [448,256,4.8,.55,.83],[716,265,3.9,-.45,.89],
+    [581,360,.7,-.20,.98],[579,263,1.2,-.10,.99]
+];
+const correction=createPuttingContours([
+    ...revisedReads.map(([x,y,degrees,downAcross,downTowardTee])=>{
+        const across=(x-556-(y-474)*.015)*5/105;
+        const forward=(474-y)*28/595;
+        const grade=Math.tan(degrees*Math.PI/180)/Math.hypot(downAcross,downTowardTee);
+        const delta=.005;
+        const currentAcross=(contour(across+delta,forward)-contour(across-delta,forward))/(2*delta);
+        const currentForward=(contour(across,forward+delta)-contour(across,forward-delta))/(2*delta);
+        return [across,forward,-downAcross*grade-currentAcross,downTowardTee*grade-currentForward];
+    }),
+    // Keep the existing reads at the cups when strengthening nearby banks.
+    [0,0,0,0],[1,-8,0,0],[0,9,0,0]
+],2.25,0);
+const centerCorrection=correction(0,0);
 const outline=geometryPath(green);
 function edgeDistance(x,z){
     if(containsPoint(outline,x,z))return 0;
@@ -79,7 +103,11 @@ function greenComplex(x,z){
     const distance=edgeDistance(x,z);
     const entrance=Math.exp(-((across/4.6)**4))*ease((front+2-forward)/2);
     const blend=1-ease((distance-.15)/(5.5+8*entrance));
-    return (teeGrade+mix(0,1+contour(across,forward)-centerContour,blend))*.9144;
+    // Fade locally into the collar, but keep the tee-to-front profile and
+    // the playable center apron exactly as they were.
+    const correctionBlend=ease((forward-front)/2.8)*(1-ease(distance/3.2));
+    return (teeGrade+mix(0,1+contour(across,forward)-centerContour,blend)
+        +(correction(across,forward)-centerCorrection)*correctionBlend)*.9144;
 }
 const greenAnchor=point(...pin);
 export const hole3={
