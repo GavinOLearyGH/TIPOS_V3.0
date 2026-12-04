@@ -1,5 +1,6 @@
-import {containsPoint, geometryPath, sampleGeometryPath} from '../../core/geometry.mjs';
-import {clamp, ease, mix} from '../../core/physics.mjs';
+import {geometryPath, sampleGeometryPath} from '../../core/geometry.mjs';
+import {ease, mix} from '../../core/physics.mjs';
+import {createPond} from '../pond-terrain.mjs';
 
 // Match the cropped 14th green at the west end of the aerial.
 const anchor=[1713,563],back=[185,556];
@@ -42,21 +43,7 @@ function puttingGrade(across,forward){
 }
 
 const water='M535 491 Q554 478 575 499 Q589 515 586 548 Q589 578 602 599 Q615 622 595 636 Q575 652 545 643 Q512 638 508 611 Q503 591 513 566 Q526 542 524 521 Q521 501 535 491 Z';
-const shore=geometryPath(water)[0];
-const waterHeight=-.36;
-const waterBounds={minX:shore.minX*unit,maxX:shore.maxX*unit,minZ:shore.minZ*unit,maxZ:shore.maxZ*unit};
-function pondGrade(x,z,grade){
-    const reach=17;
-    if(x<shore.minX-reach||x>shore.maxX+reach||z<shore.minZ-reach||z>shore.maxZ+reach)return grade;
-    let distance=Infinity;
-    for(let i=1;i<shore.length;i++){
-        const [ax,az]=shore[i-1],dx=shore[i][0]-ax,dz=shore[i][1]-az;
-        const t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);
-        distance=Math.min(distance,Math.hypot(x-ax-t*dx,z-az-t*dz));
-    }
-    const edge=waterHeight-.04;
-    return containsPoint([shore],x,z)?edge-.7*ease(distance/18):mix(edge,grade,ease(distance/reach));
-}
+const {waterHeight,waterBounds,pondGrade}=createPond(water,unit,-.36);
 const centerGrade=puttingGrade(0,0);
 function elevation(x,z){
     const dx=(x-anchor[0])/yardsToPlan,dz=(z-anchor[1])/yardsToPlan;

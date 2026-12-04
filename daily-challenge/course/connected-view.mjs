@@ -22,9 +22,11 @@ const aerial=[
     // Align Hole 14 with the adjacent Hole 12 fairway.
     [[172.71,901.24],[-140.28,1063.06]],
     // Hole 15 turns back from the 14th green and follows the road.
-    [[-101.41,1100.52],[265.39,1153.12]]
+    [[-101.41,1100.52],[265.39,1153.12]],
+    // The 16th tees line the path beside the 15th green.
+    [[209.50,1111.74],[370.55,1141.23]]
 ];
-const property=geometryPath('M27 451 L66 322 L186 6 L416 3 L474 162 L448 407 L433 473 L625 487 L625 570 L537 685 L367 850 L280 900 L275 985 L249 1050 L338 1114 L325 1204 L190 1193 L55 1172 L-40 1148 L-115 1122 L-230 1094 L-284 1068 L-266 1030 L-257 978 L-232 934 L-161 865 L-97 794 L-30 718 L-2 568 L-20 492 L-8 444 Z');
+const property=geometryPath('M27 451 L66 322 L186 6 L416 3 L474 162 L448 407 L433 473 L625 487 L625 570 L537 685 L367 850 L280 900 L275 985 L249 1050 L338 1091 L419 1107 L425 1178 L325 1204 L190 1193 L55 1172 L-40 1148 L-115 1122 L-230 1094 L-284 1068 L-266 1030 L-257 978 L-232 934 L-161 865 L-97 794 L-30 718 L-2 568 L-20 492 L-8 444 Z');
 const heading=(from,to)=>Math.atan2(to.z-from.z,to.x-from.x);
 const point=([x,z])=>({x:x*metresPerPixel,z:z*metresPerPixel});
 const toWorld=({a,b,x:tx,z:tz},x,z)=>({x:a*x-b*z+tx,z:b*x+a*z+tz});
@@ -304,7 +306,7 @@ function makeWorldCourse(number){
     const current=entries.find(entry=>entry.course.number===number);
     if(!current)throw Error('This hole is not available yet.');
     const source=current.course;
-    const localBoundary=[6,10,11,12,14,15].includes(number);
+    const localBoundary=[6,10,11,12,14,15,16].includes(number);
     const local=(x,z)=>toLocal(current.transform,x,z);
     const world=(x,z)=>toWorld(current.transform,x,z);
     const ground=(x,z)=>{const p=world(x,z);return worldGround(p.x,p.z);};
