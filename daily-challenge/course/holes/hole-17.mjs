@@ -1,6 +1,7 @@
 import {geometryPath, sampleGeometryPath} from '../../core/geometry.mjs';
 import {ease, mix} from '../../core/physics.mjs';
 import {createPond} from '../pond-terrain.mjs';
+import {createPuttingContours, createTerrainRidges} from '../terrain-profile.mjs';
 
 // Register the tee end against the 16th green and pond.
 const anchor=[1710,538],back=[192,557];
@@ -25,25 +26,47 @@ const sand=[
     'M713 598 Q745 573 782 580 Q826 587 855 592 Q905 598 931 637 Q950 669 942 714 Q935 762 906 786 Q876 808 824 797 Q782 793 739 765 Q695 739 684 702 Q673 671 690 632 Q699 610 713 598 Z'
 ].map(trace).join(' ');
 
-// Integrate a short, steep front band so its transition into the green is smooth.
-const ramp=x=>.8*Math.log1p(Math.exp(x/.8));
-const breaks=[
-    [-4,10,2.4,-.008,-.003],[-.5,9,2.3,-.006,-.006],[4,8,2.4,.016,-.010],
-    [7,10,2.3,-.010,.020],[-5,6,2.4,.006,-.002],[-8,4,2.4,-.013,-.008],
-    [0,5,2.4,-.011,.001],[5,3,2.4,.009,-.017],[8,4,2.3,.006,-.021],
-    [-5,2,2.4,-.011,-.003],[-9,0,2.3,-.015,.003],[-1,0,2.4,.011,-.003],
-    [4,-1.5,2.3,.020,-.016],[7,-.5,2.3,0,-.012],[-5,-2,2.4,-.021,.009],
-    [-1,-4,2.5,.009,.006],[-5,-7,2.4,-.014,.007],[-9,-7,2.3,-.015,.026]
+// Register the chart at the center crosshair and scale to the 33-yard depth.
+// Vectors point downhill on the page, with positive page y toward the tee.
+const greenArrows=[
+    [260,153,1.6,.55,.83],[287,175,1.1,.70,.70],
+    [234,192,1.6,-.56,.83],[334,197,1.6,-1,0],[383,181,2,.76,-.65],
+    [199,225,1.3,1,.1],[286,223,1.8,.56,.83],[385,222,.9,-.71,-.71],
+    [232,247,1.5,.66,.75],[336,247,.8,-.76,-.65],
+    [190,277,2,.75,.66],[281,275,1.4,-.71,.71],[368,276,.4,0,1],
+    [227,298,3.2,.55,.83],[336,300,2.1,-1,-.36],
+    [277,328,2,-.54,.84],[226,352,1.6,.61,.79]
 ];
-function puttingGrade(across,forward){
-    let height=.014*forward+.048*(ramp(forward+17)-ramp(forward+8));
-    for(const [x,z,width,gx,gz] of breaks){
-        const dx=across-x,dz=forward-z;
-        height+=(gx*dx+gz*dz)*Math.exp(-(dx*dx+dz*dz)/(2*width*width));
-    }
-    return height*.9144;
-}
+// The numbered hatching marks steeper bands. The vectors here follow the
+// shape of each band and the adjacent arrow readings.
+const greenBanks=[
+    [328,151,4.7,0,1],
+    [177,330,5.6,.88,.47],[185,375,4,.98,.19],[274,373,3.6,-.48,.88],
+    [181,410,5.7,0,1],[222,433,5.4,0,1],[276,408,7.8,.14,.99]
+];
+// Integrate the rise through the front bank before fitting the local breaks.
+const ramp=x=>Math.max(x,0)+.9*Math.log1p(Math.exp(-Math.abs(x)/.9));
+const rampSlope=x=>1/(1+Math.exp(-x/.9));
+const frontBand=.055;
+const contourGrade=createPuttingContours([...greenArrows,...greenBanks].map(([x,y,degrees,dx,dy])=>{
+    const grade=Math.tan(degrees*Math.PI/180)/Math.hypot(dx,dy);
+    const forward=(281-y)*.092;
+    const bandGrade=frontBand*(rampSlope(forward+17)-rampSlope(forward+9));
+    return [(x-289)*.09,forward,-dx*grade,dy*grade-bandGrade];
+}),2.65,Math.tan(.8*Math.PI/180));
+const puttingGrade=(across,forward)=>contourGrade(across,forward)
+    +frontBand*(ramp(forward+17)-ramp(forward+9));
 const centerGrade=puttingGrade(0,0);
+
+// Unnumbered fairway hatching locates the rolls. Heights are estimates.
+const fairwayRelief=createTerrainRidges(unit,[
+    [821,458,1.25,12,6,.17],   // Right shoulder below A
+    [935,407,2.10,11,5.5,.20], // Right shoulder near A
+    [1089,371,2.28,10,5,.16], // Inside the turn
+    [1247,391,2.32,10,5,.18], // Right edge around 114/D
+    [1388,402,1.18,10,5.5,.21], // Cross-fairway roll near 66/67
+    [1577,492,1.49,8,5,.11]   // Low roll before the bunker opening
+]);
 
 // Follow the visible drainage corridor inside the separately marked fence.
 const water='M1008 410 Q1040 399 1086 383 Q1111 377 1145 389 L1186 408 Q1222 405 1256 419 Q1273 428 1290 431 Q1326 431 1362 452 Q1381 466 1399 477 Q1434 487 1463 492 Q1492 490 1509 505 Q1511 515 1497 519 Q1459 512 1430 510 Q1396 503 1374 485 Q1350 466 1324 464 Q1294 455 1278 444 Q1253 443 1235 432 Q1213 422 1185 425 Q1168 423 1147 411 Q1118 396 1094 402 Q1050 419 1020 423 Q1007 426 1008 410 Z';
@@ -51,11 +74,13 @@ const {waterHeight,waterBounds,pondGrade}=createPond(water,unit,-.49,{reach:22,d
 function elevation(x,z){
     const dx=(x-anchor[0])/yardsToPlan,dz=(z-anchor[1])/yardsToPlan;
     const across=-dx*sin+dz*cos,forward=dx*cos+dz*sin;
-    const fairway=.8*ease((x-600)/650)+.23*ease((x-1420)/230);
-    const edge=Math.max((Math.abs(across)-14)/8,(Math.abs(forward)-18)/10);
+    const approach=.12*ease((forward+38)/19)*(1-ease((forward+15)/8))
+        *(1-ease((Math.abs(across+3)-4)/8));
+    const fairway=.8*ease((x-600)/650)+.23*ease((x-1420)/230)+fairwayRelief(x,z)-approach;
+    const edge=Math.max((Math.abs(across)-14)/12,(-forward-18)/10,(forward-16)/14);
     const terrain=pondGrade(x,z,fairway);
     if(edge>=1)return terrain;
-    return mix(terrain,1.27+puttingGrade(across,forward)-centerGrade,1-ease(edge));
+    return mix(terrain,1.27+(puttingGrade(across,forward)-centerGrade)*.9144,1-ease(edge));
 }
 
 const fence='M116 657 Q232 737 384 665 Q588 616 818 551 Q973 486 1100 435 Q1235 482 1375 536 Q1562 606 1735 653 Q1813 659 1925 646';
@@ -63,8 +88,8 @@ const greenAnchor=point(...anchor);
 export const hole17={
     id:'springhaven-17',number:17,name:'The Springhaven Club - Hole 17',
     title:'Around the corner',par:4,
-    description:'An uphill dogleg right with a creek inside the turn and a boundary fence beyond it. The two greenside bunkers flank a steep entrance.',
-    about:'The tee yardages and 33-yard green follow the Springhaven yardage book. The creek limits and off-green elevations are first-pass estimates from the aerial.',
+    description:'An uphill dogleg right with a creek inside the turn and a boundary fence beyond it. Two greenside bunkers flank the entrance, with a steep band just inside the front of the green.',
+    about:'The tee yardages and 33-yard green follow the Springhaven yardage book. The green slopes follow the book’s arrows and numbered banks. Fairway roll heights and creek limits are estimates.',
     plan:{width:1920,height:1087,metresPerUnit:unit},
     bounds:{minX:120*unit,maxX:1905*unit,minZ:190*unit,maxZ:720*unit},
     airClearance:20,renderStep:.63,pathWidth:0,
