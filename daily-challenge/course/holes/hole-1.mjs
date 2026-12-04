@@ -1,4 +1,5 @@
 import {ease} from '../../core/physics.mjs';
+import {createTerrainRidges} from '../terrain-profile.mjs';
 
 // Keep the existing engine scale and register the new overhead to the back tee
 // and center of the green. Distances in the yardage book are in yards.
@@ -62,12 +63,29 @@ function greenContour(x,z){
         const dx=across-side,dz=forward-along;
         height+=(riseAcross*dx+riseForward*dz)*Math.exp(-(dx*dx+dz*dz)/21.125);
     }
+    // The 3.1° arrow runs mainly downhill with a little left break. Keep
+    // this correction local so the 2.8° lane just inside it stays straighter.
+    const dx=across-8.88,dz=forward+3.55;
+    height+=(.0040*dx+.0095*dz)*Math.exp(-(dx*dx+dz*dz)/(2*2.35**2));
     return height*edge*.9144;
 }
 
-function fairwayGrade(x){
+// Register the unnumbered hatch bands by yards to the front (13 yd ahead of
+// the center reference). Relief is estimated; the hatches don't give heights.
+const fairwayRelief=createTerrainRidges(k,[
+    [...plan(-25,-178),.16,18,5.8,.19],   // Long band beside and below the left bunker
+    [...plan(-17,-106),-.69,6.8,4.4,.14]  // Short diagonal above the landing area
+]);
+function fairwayGrade(x,z){
     const forward=(x-1495)/yardsToPlan;
-    return .9144*(-.32+.28*ease((forward+390)/140)+.11*ease((forward+210)/140));
+    const across=(z-503)/yardsToPlan;
+    const side=ease((Math.abs(across)-3)/5);
+    const width=1-ease((Math.abs(across)-9)/5);
+    // Spread the rise through the mown approach. The shoulders are a little
+    // fuller between the bunkers, but the center is still an open run-up.
+    const apron=(.042+.027*side)*width*ease((forward+30)/8)*(1-ease((forward+22)/9));
+    return .9144*(-.32+.28*ease((forward+390)/140)+.11*ease((forward+210)/140))
+        +fairwayRelief(x,z)+apron;
 }
 const greenAnchor={x:1495*k,z:503*k};
 export const hole1={
