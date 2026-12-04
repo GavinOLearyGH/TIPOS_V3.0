@@ -69,7 +69,7 @@ export function createCourse(definition){
         for(const feature of landforms){
             if(!containsPoint(feature.outline,px,pz))continue;
             const edge=distanceToLines(feature.outline,px,pz);
-            y-=feature.depth*ease(edge/feature.bankWidth);
+            y-=(feature.depthAt?.(px,pz)??feature.depth)*ease(edge/feature.bankWidth);
         }
         const {pews}=definition;
         const ends=pews?ease((pz-pews.z+pews.length/2)/pews.width)*ease((pews.z+pews.length/2-pz)/pews.width):0;

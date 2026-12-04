@@ -190,6 +190,7 @@ export const hole16={
             *(1-ease((Math.abs(across+4)-7)/4));
     },
     waterHeight,waterBounds,
+    boundaryEdge:road,
     boundaryStakes:sampleGeometryPath(geometryPath(road)[0],22).map(({x,z})=>point(x,z)),
     scenery:{trees:[[154,637,10],[243,641,10],[642,358,12],[817,290,11],[1283,359,10],[1394,353,12],[1577,795,11],[1751,755,10]]
         .map(([x,z,height])=>({...point(x,z),height}))},

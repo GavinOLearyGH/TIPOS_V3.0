@@ -329,6 +329,26 @@ export function createRenderer(canvas,course,atlas,view,weather){
         quad(scenery,corners[0],corners[1],right,left,[.31,.32,.29]);
         quad(scenery,left,right,corners[2],corners[3],[.39,.39,.34]);
     }
+    // Drain outlets are scenery only. Draw the mouth against the turf bank,
+    // without adding a penalty area or an invisible collision surface.
+    for(const {x,z,heading,radius:r} of sceneryLayout?.culverts??[]){
+        const f=[Math.cos(heading),Math.sin(heading)],right=[-f[1],f[0]];
+        const y=sceneryGround(x,z)+r+.035;
+        const rimPoint=(angle,radius,face)=>{
+            const across=Math.cos(angle)*radius;
+            return [x+right[0]*across+f[0]*face,y+Math.sin(angle)*radius,z+right[1]*across+f[1]*face];
+        };
+        const center=[x-f[0]*.026,y,z-f[1]*.026],rim=[.46,.47,.43],shade=[.058,.066,.053];
+        for(let i=0;i<12;i++){
+            const a=i*Math.PI/6,b=(i+1)*Math.PI/6;
+            const frontA=rimPoint(a,r+.045,.04),frontB=rimPoint(b,r+.045,.04);
+            const innerA=rimPoint(a,r,.025),innerB=rimPoint(b,r,.025);
+            const backA=rimPoint(a,r*.96,-.025),backB=rimPoint(b,r*.96,-.025);
+            quad(scenery,frontA,frontB,innerB,innerA,rim);
+            quad(scenery,innerA,innerB,backB,backA,[.19,.21,.16]);
+            triangle(scenery,backA,backB,center,shade);
+        }
+    }
     for(const stake of course.boundaryStakes??[])box(scenery,stake.x,course.ground(stake.x,stake.z),stake.z,.1,.7,.1,[.94,.94,.84]);
     const customBuffers=custom?.map(mesh=>({buffer:upload(mesh.kind===1?lightTerrain(mesh.vertices):mesh.vertices),kind:mesh.kind}));
     const decoration=course.decorate?.({box,quad,disk,ellipsoid:sphere});

@@ -1,5 +1,5 @@
 import {createCourse} from '../core/course.mjs';
-import {geometryPath,containsPoint} from '../core/geometry.mjs';
+import {geometryPath,containsPoint,sampleGeometryPath} from '../core/geometry.mjs';
 import {clamp,ease,mix} from '../core/physics.mjs';
 import {playableHoles} from './catalog.mjs';
 import {coarseWorld} from './world-heights.mjs';
@@ -24,9 +24,10 @@ const aerial=[
     [[42,1058.44],[170.93,768.06]], // 17
     [[143,709],[-76.63,517.95]]  // 18
 ];
-// The west property edge follows Providence Road beyond 14's green and
-// around 15. Both stakes and rulings use this same exterior outline.
-const property=geometryPath('M27 451 L66 322 L186 6 L416 3 L474 162 L448 407 L433 473 L625 487 L625 570 L537 685 L392 804 L330 868 L282 885 L230 840 L181 799 L149 848 L123 911 L86 974 L81 1012 L65 1068 L32 1094 L-1 1054 L-29 1027 L-54 994 L-77 962 L-102 930 L-129 894 L-165 847 L-198 800 L-220 763 L-236 725 L-249 687 L-258 650 L-265 609 L-273 548 L-275 490 L-241 484 L-196 471 L-124 463 L-60 455 Z');
+// Atlas sections outside the 16/17 seam. At the seam itself, the road
+// and fence from the hole plans supply the shared exterior.
+const perimeterHead='M27 451 L66 322 L186 6 L416 3 L474 162 L448 407 L433 473 L625 487 L625 570 L537 685 L392 804 L330 868 L282 885 L230 840 L181 799';
+const perimeterTail='M-54 994 L-77 962 L-102 930 L-129 894 L-165 847 L-198 800 L-220 763 L-236 725 L-249 687 L-258 650 L-265 609 L-273 548 L-275 490 L-241 484 L-196 471 L-124 463 L-60 455 L27 451';
 const heading=(from,to)=>Math.atan2(to.z-from.z,to.x-from.x);
 const point=([x,z])=>({x:x*metresPerPixel,z:z*metresPerPixel});
 const toWorld=({a,b,x:tx,z:tz},x,z)=>({x:a*x-b*z+tx,z:b*x+a*z+tz});
@@ -38,14 +39,7 @@ const extent=points=>({minX:Math.min(...points.map(p=>p.x)),maxX:Math.max(...poi
     minZ:Math.min(...points.map(p=>p.z)),maxZ:Math.max(...points.map(p=>p.z))});
 const corners=({minX,maxX,minZ,maxZ})=>[[minX,minZ],[minX,maxZ],[maxX,minZ],[maxX,maxZ]];
 const distanceFromBounds=(b,x,z)=>Math.hypot(x-clamp(x,b.minX,b.maxX),z-clamp(z,b.minZ,b.maxZ));
-const outside=(x,z)=>!containsPoint(property,x/metresPerPixel,z/metresPerPixel);
 const playingKinds=['water','green','tee','sand','surround','fairway'];
-const propertyPoints=property[0].map(point);
-const mapBounds=extent(propertyPoints);
-const stakes=propertyPoints.slice(1).flatMap((b,index)=>{
-    const a=propertyPoints[index],count=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/24);
-    return Array.from({length:count},(_,i)=>({x:a.x+(b.x-a.x)*i/count,z:a.z+(b.z-a.z)*i/count}));
-});
 
 function distanceToRoute(route,x,z){
     let distance=Infinity;
@@ -65,7 +59,7 @@ const entries=playableHoles.map(definition=>{
     const course=createCourse({...definition,shapes,paths:[],pathWidth:0,
         pews:definition.number===8?undefined:definition.pews,
         landforms:definition.number===8?[]:definition.landforms,
-        scenery:{trees:definition.scenery?.trees??definition.connectedTrees??[],buildings:[]}});
+        scenery:{trees:definition.scenery?.trees??definition.connectedTrees??[],culverts:definition.scenery?.culverts??[],buildings:[]}});
     const pin=course.pins.find(p=>p.id==='center'||p.id==='middle')??course.pins[0];
     const tee=course.tees.reduce((back,marker)=>marker.yards>back.yards?marker:back);
     const [teeReference,greenReference]=aerial[course.number-1].map(point);
@@ -88,6 +82,35 @@ const entries=playableHoles.map(definition=>{
     const bounds=extent(corners(course.bounds).map(([x,z])=>toWorld(transform,x,z)));
     return {course,pin,transform,atlasScale,angle,route,unit,areas,ground,bounds,sandIslands,backdropTrees:definition.backdropTrees??[]};
 });
+function perimeterEdge(number,through=Infinity){
+    const entry=entries[number-1];
+    return geometryPath(entry.course.boundaryEdge)[0].filter(([x])=>x<=through)
+        .map(([x,z])=>toWorld(entry.transform,x*entry.unit,z*entry.unit)).reverse();
+}
+// North of the ditch the atlas continues around 10. Use the 17th fence
+// through the whole ditch, but join the atlas before it doubles back.
+const fenceEnd=1585;
+const fence=perimeterEdge(17,fenceEnd),road=perimeterEdge(16);
+const head=geometryPath(perimeterHead)[0].map(point);
+const tail=geometryPath(perimeterTail)[0].map(point);
+const bend=point([32,1094]);
+const propertyPoints=[...head,...fence,bend,...road,...tail];
+const mapBounds=extent(propertyPoints);
+const property=[Object.assign(propertyPoints.map(({x,z})=>[x,z]),mapBounds)];
+const outside=(x,z)=>!containsPoint(property,x,z);
+function perimeterStakes(points){
+    return points.slice(1).flatMap((b,index)=>{
+        const a=points[index],count=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/24);
+        return Array.from({length:count},(_,i)=>({x:mix(a.x,b.x,i/count),z:mix(a.z,b.z,i/count)}));
+    });
+}
+const sampleEdge=(edge,count)=>sampleGeometryPath(edge.map(({x,z})=>[x,z]),count).slice(0,-1);
+const stakes=[
+    ...perimeterStakes([...head,fence[0]]),...sampleEdge(fence,23),
+    ...perimeterStakes([fence.at(-1),bend,road[0]]),...sampleEdge(road,22),
+    ...perimeterStakes([road.at(-1),...tail])
+];
+
 // The reference aerial is north-up. The wind engine takes the direction air travels.
 export function courseWindAngle(from){
     return ((from+90-entries[0].angle*180/Math.PI)%360+360)%360;
@@ -359,7 +382,7 @@ function makeWorldCourse(number){
     const current=entries.find(entry=>entry.course.number===number);
     if(!current)throw Error('This hole is not available yet.');
     const source=current.course;
-    const localBoundary=[6,10,11,12,16,17,18].includes(number);
+    const localBoundary=[6,10,11,12,17,18].includes(number);
     const local=(x,z)=>toLocal(current.transform,x,z);
     const world=(x,z)=>toWorld(current.transform,x,z);
     const ground=(x,z)=>{const p=world(x,z);return worldGround(p.x,p.z);};
@@ -379,7 +402,12 @@ function makeWorldCourse(number){
     const propertyBounds=extent(propertyPoints.map(p=>local(p.x,p.z)));
     const bounds={minX:propertyBounds.minX-80,maxX:propertyBounds.maxX+80,minZ:propertyBounds.minZ-80,maxZ:propertyBounds.maxZ+80};
     const trees=sharedTrees.map(tree=>({...tree,...local(tree.x,tree.z)}));
-    const scenery={trees,buildings:[]};
+    const culverts=entries.flatMap(entry=>entry.course.scenery.culverts.map(({x,z,radius,heading})=>{
+        const p=toWorld(entry.transform,x,z);
+        return {...local(p.x,p.z),radius:radius*entry.atlasScale/current.atlasScale,
+            heading:heading+entry.angle-current.angle};
+    }));
+    const scenery={trees,culverts,buildings:[]};
     const obstacles=trees.flatMap(({x,z,y,height:h})=>[
         {kind:'tree trunk',center:{x,y:y+h*.275,z},radii:{x:.25,y:h*.275,z:.25},restitution:.35,retention:.65},
         {kind:'tree canopy',center:{x,y:y+h*.69,z},radii:{x:h*.28,y:h*.4,z:h*.26},restitution:.05,retention:.48}
@@ -414,13 +442,19 @@ function makeWorldCourse(number){
         return {course:entry.course,foreground:entry===current,
             transform:{a:scale*Math.cos(angle),b:scale*Math.sin(angle),...origin}};
     });
+    // The rest of 17's local fence is separate from the exterior where it
+    // approaches the neighboring hole. Only add those non-shared posts.
+    const localStakes=number===17?source.boundaryStakes.filter(stake=>{
+        const p=world(stake.x,stake.z);
+        return stake.x>fenceEnd*current.unit&&distanceToRoute(propertyPoints,p.x,p.z)>2;
+    }):localBoundary?source.boundaryStakes:[];
     const course={...source,bounds,playBounds:source.bounds,atlasBounds:bounds,scenery,
         ground:(x,z)=>bridgeHeight(x,z)??ground(x,z),obstacles,obstaclesBetween,wall,
         wallBounds:{...extent(wall),top:Math.max(...wall.map(p=>p.top))},waterHeight:pond.course.waterHeight,waterLevelAt,
         bearing:(current.angle-entries[0].angle)*180/Math.PI,
         surface:(x,z)=>bridgeHeight(x,z)===undefined?material(x,z).surface:'bridge',lieAt:(x,z)=>material(x,z).lie,
         isOutOfBounds:(x,z)=>{const p=world(x,z);return outside(p.x,p.z)||(localBoundary&&source.isOutOfBounds(x,z));},
-        meshes:undefined,terrainGround:ground,terrainSurface:(x,z)=>material(x,z).surface,bridgeHeight,mapFeatures:[],boundaryStakes:[...stakes.map(p=>local(p.x,p.z)),...(localBoundary?source.boundaryStakes:[])]};
+        meshes:undefined,terrainGround:ground,terrainSurface:(x,z)=>material(x,z).surface,bridgeHeight,mapFeatures:[],boundaryStakes:[...stakes.map(p=>local(p.x,p.z)),...localStakes]};
     const flags=entries.filter(entry=>entry!==current).map(entry=>{
         const p=toWorld(entry.transform,entry.pin.x,entry.pin.z);
         return local(p.x,p.z);

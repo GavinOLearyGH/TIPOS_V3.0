@@ -1,5 +1,5 @@
-import {geometryPath, sampleGeometryPath} from '../../core/geometry.mjs';
-import {ease, mix} from '../../core/physics.mjs';
+import {containsPoint,geometryPath,sampleGeometryPath} from '../../core/geometry.mjs';
+import {clamp,ease,mix} from '../../core/physics.mjs';
 import {createPond} from '../pond-terrain.mjs';
 import {createPuttingContours, createTerrainProfile, createTerrainRidges} from '../terrain-profile.mjs';
 
@@ -21,10 +21,50 @@ function onGreen(across,forward){
 const trace=path=>path.replace(/(\d+) (\d+)/g,(_,x,y)=>onGreen(...book(+x,+y)).map(v=>v.toFixed(3)).join(' '));
 const green=trace('M505 814 Q451 814 419 786 Q391 760 394 730 Q398 672 396 615 Q398 559 385 526 Q367 488 374 440 Q383 382 420 315 Q446 266 492 224 Q547 176 596 167 Q640 162 694 180 Q751 196 802 223 Q851 247 873 276 Q891 301 878 349 Q866 395 839 448 Q819 489 795 508 Q758 521 729 538 Q690 565 673 600 Q655 633 654 685 Q655 733 642 764 Q620 797 566 808 Q530 816 505 814 Z');
 const surround=trace('M505 831 Q446 831 407 799 Q375 772 377 728 Q381 671 380 615 Q382 562 370 532 Q350 492 357 438 Q367 376 405 307 Q433 254 482 212 Q541 159 592 151 Q640 146 699 164 Q761 181 810 209 Q865 235 887 267 Q910 299 894 353 Q881 403 854 455 Q833 499 804 523 Q769 535 738 551 Q704 575 688 608 Q672 639 670 686 Q672 738 657 771 Q632 809 570 825 Q529 834 505 831 Z');
-const sand=[
+const sandShapes=[
     'M241 632 Q258 590 286 587 Q324 576 346 592 Q360 609 361 649 Q365 700 357 746 Q351 790 329 801 Q303 817 268 806 Q241 797 234 767 Q225 738 232 686 Q235 654 241 632 Z',
     'M713 598 Q745 573 782 580 Q826 587 855 592 Q905 598 931 637 Q950 669 942 714 Q935 762 906 786 Q876 808 824 797 Q782 793 739 765 Q695 739 684 702 Q673 671 690 632 Q699 610 713 598 Z'
-].map(trace).join(' ');
+].map(trace);
+const sand=sandShapes.join(' '),sandRings=sandShapes.map(geometryPath),greenRings=geometryPath(green);
+
+function rimDistance(rings,x,z){
+    let closest=Infinity;
+    for(const ring of rings)for(let i=1;i<ring.length;i++){
+        const [ax,az]=ring[i-1],dx=ring[i][0]-ax,dz=ring[i][1]-az;
+        const t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);
+        closest=Math.min(closest,Math.hypot(x-ax-t*dx,z-az-t*dz)*unit);
+    }
+    return closest;
+}
+// Each rear lip follows the bunker edge. Keep a broad sand floor and a
+// low front sill, with the grass bank rounding back into the surround.
+const bunkerBanks=[
+    {floor:.91,width:1.35,stations:[
+        [-20.33,-12,0],[-20,-9.81,.09],[-19,-6.94,.17],[-18,-6.05,.22],
+        [-17,-5.76,.24],[-16,-5.63,.23],[-15,-5.76,.18],[-14,-6.65,.10],[-13.55,-9,0]
+    ]},
+    {floor:.96,width:1.45,stations:[
+        [2.47,-10,0],[3,-8.21,.07],[4,-6.61,.14],[5,-5.90,.19],[7,-5.42,.23],
+        [9,-5.71,.18],[11,-6.04,.22],[13,-6.53,.18],[14,-7.11,.15],[15,-8.12,.08],[15.84,-11,0]
+    ]}
+].map(({stations,...bank},i)=>({...bank,rings:sandRings[i],lip:createTerrainProfile(stations),
+    min:stations[0][0],max:stations.at(-1)[0]}));
+
+function bunkerGrade(grade,x,z,across,forward){
+    if(forward<-19||forward>0||across<-21||across>16)return grade;
+    for(const {rings,floor,width,lip,min,max} of bunkerBanks){
+        if(across<=min||across>=max)continue;
+        const [crest,rise]=lip(across),offset=(forward-crest)*.9144;
+        const bank=rise*ease((offset+1.0)/1.35)*(1-ease((offset-.35)/2.5));
+        const inSand=containsPoint(rings,x,z);
+        if(bank&&!containsPoint(greenRings,x,z))grade+=bank*ease(rimDistance(greenRings,x,z)/1.35);
+        if(inSand){
+            const sandBed=floor+.021*(forward+12)+.005*(across-(across<0?-17:9));
+            return mix(grade,sandBed,ease(rimDistance(rings,x,z)/width));
+        }
+    }
+    return grade;
+}
 
 // Register the chart at the center crosshair and scale to the 33-yard depth.
 // Vectors point downhill on the page, with positive page y toward the tee.
@@ -70,6 +110,16 @@ const fairwayRelief=createTerrainRidges(unit,[
 
 const fence='M116 657 Q232 737 384 665 Q588 616 818 551 Q973 486 1100 435 Q1235 482 1375 536 Q1562 606 1735 653 Q1813 659 1925 646';
 const fenceLine=geometryPath(fence)[0];
+function fenceStation(x){
+    const i=fenceLine.findIndex(([next])=>next>=x);
+    const [ax,az]=fenceLine[i-1],[bx,bz]=fenceLine[i];
+    const dx=bx-ax,dz=bz-az,length=Math.hypot(dx,dz);
+    return {x,z:mix(az,bz,(x-ax)/dx),nx:dz/length,nz:-dx/length};
+}
+function boundaryTree(x,height){
+    const {z,nx,nz}=fenceStation(x),offset=.55/unit;
+    return {...point(x-offset*nx,z-offset*nz),height,boundaryTree:true};
+}
 const drainageStations=fenceLine.flatMap(([x,z],i)=>{
     if(x<840||x>1600)return [];
     const [fromX,fromZ]=fenceLine[i-1], [toX,toZ]=fenceLine[i+1];
@@ -93,6 +143,14 @@ const water=drainageRibbon(925,1558,creekInner,creekSetback);
 const ditchOuter=x=>creekInner(x)+3.6576;
 const ditchInner=x=>ditchOuter(x)+3.1*ease((x-850)/72)*(1-ease((x-1455)/79));
 const ditch=drainageRibbon(850,1534,ditchInner,ditchOuter);
+const drainagePockets=[[1300,.13],[1417,.16]];
+function ditchDepth(x){
+    return .36+drainagePockets.reduce((depth,[station,drop])=>depth+drop*(1-ease(Math.abs(x-station)/22)),0);
+}
+function ditchCulvert(station){
+    const {x,z,nx,nz}=fenceStation(station),offset=(ditchInner(x)-1.03)/unit;
+    return {...point(x+nx*offset,z+nz*offset),heading:Math.atan2(-nz,-nx),radius:.22};
+}
 const fairwayExtension=drainageRibbon(840,1600,()=>26,x=>{
     const taper=ease((x-840)/100)*(1-ease((x-1545)/55));
     return mix(26,creekInner(x),taper);
@@ -119,8 +177,8 @@ function elevation(x,z){
     const fairway=risingFairway(x)[0]+fairwayRelief(x,z)*.63+backTeePad(x,z);
     const edge=Math.max((Math.abs(across)-14)/12,(-forward-18)/10,(forward-16)/14);
     const terrain=pondGrade(x,z,fairway);
-    if(edge>=1)return terrain;
-    return mix(terrain,1.79+(puttingGrade(across,forward)-centerGrade)*.9144,1-ease(edge));
+    const grade=edge>=1?terrain:mix(terrain,1.79+(puttingGrade(across,forward)-centerGrade)*.9144,1-ease(edge));
+    return bunkerGrade(grade,x,z,across,forward);
 }
 
 const greenAnchor=point(...anchor);
@@ -148,19 +206,22 @@ export const hole17={
         outOfBounds:fence+' L2060 646 L2060 1550 L116 1550 Z'
     },
     landforms:[{
-        id:'drainage-ditch',name:'Shallow ditch',shape:ditch,depth:.38,bankWidth:1.3,
+        id:'drainage-ditch',name:'Shallow ditch',shape:ditch,depth:.36,depthAt:ditchDepth,bankWidth:1.05,
         lies:{cellSize:3.5,seed:217,profiles:[
             {id:'short-grass',label:'Short grass',material:'fairway',speed:.97,spin:.94,launch:0,color:'#718f52'},
             {id:'grass-bank',label:'Grassy bank',material:'rough',speed:.87,spin:.78,launch:.5,color:'#6b874d'}
         ]}
     }],
     waterHeight,waterBounds,
+    boundaryEdge:fence,
     boundaryStakes:sampleGeometryPath(geometryPath(fence)[0],28).map(({x,z})=>point(x,z)),
     scenery:{trees:[
-        [396,619,9],[511,577,10],[620,545,11],[733,536,10],[865,516,10],[995,477,11],
+        ...[[396,9],[511,10],[620,11],[733,10],[865,10]].map(([x,height])=>boundaryTree(x,height)),
+        ...[[995,477,11],
         [1101,455,12],[1260,517,10],[1455,565,12],[1604,604,11],[1685,632,12],
         [700,297,13],[809,283,14],[1008,211,12],[1406,275,12],[1534,319,13],[1695,386,10]
-    ].map(([x,z,height])=>({...point(x,z),height}))},
-    terrain:{baseRipple:0,rippleLength:90,bunkerDepth:1.05,bunkerBlend:1.9,elevation},
+    ].map(([x,z,height])=>({...point(x,z),height}))],
+        culverts:drainagePockets.map(([station])=>ditchCulvert(station))},
+    terrain:{baseRipple:0,rippleLength:90,bunkerDepth:0,bunkerBlend:1.9,elevation},
     green:{front:onGreen(0,book(505,814)[1])[0],depth:33*yardsToPlan,center:anchor,blend:[165,150],backToFrontRise:0}
 };
