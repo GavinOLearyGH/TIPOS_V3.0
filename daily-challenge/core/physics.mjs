@@ -451,7 +451,7 @@ function advance(ball, course, settings, dt=stepTime){
     const groundAt=underDeck?terrainGround:ground;
     const lie=lieAt(ball.x,ball.z);
     const floor=groundAt(ball.x,ball.z);
-    if(lie==='water'&&ball.y-ballRadius<=waterHeight){
+    if(lie==='water'&&ball.y-ballRadius<=(course.waterLevelAt?.(ball.x,ball.z)??waterHeight)){
         ball.mode='water';
         return;
     }

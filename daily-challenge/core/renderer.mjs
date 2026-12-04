@@ -182,7 +182,7 @@ export function createRenderer(canvas,course,atlas,view,weather){
                 vec3 sampleColor=texture2D(atlas,uv).rgb;
                 bool pond=sampleColor.b>sampleColor.g+.035&&sampleColor.b>sampleColor.r+.12;
                 if(kind>1.5&&kind<3.5){if(kind<2.5&&!pond)discard;float ripple=sin(world.x*5.4+sin(world.z*3.6))*sin(world.z*5.4)*.035;ink=vec3(.22,.45,.53)+ripple;}
-                else{if(${course.meshes||view?.pond?'true':'false'}&&kind<1.5&&pond)discard;if(pond)sampleColor=vec3(.36,.49,.30);ink=sampleColor*color*(.95+grain);}
+                else{if(${course.meshes||view?.waterLayers?.length?'true':'false'}&&kind<1.5&&pond)discard;if(pond)sampleColor=vec3(.36,.49,.30);ink=sampleColor*color*(.95+grain);}
             }
             gl_FragColor=vec4(mix(ink*(kind>.5?daylight:1.),haze,clamp((depth-115.)/180.,0.,.48)*(1.-droneView*.85)),opacity);
         }`;
@@ -333,12 +333,14 @@ export function createRenderer(canvas,course,atlas,view,weather){
         [...decoration.highlights].map(([key,vertices])=>[key,upload(vertices)])
     );
     let water,wallBank,wallShore;
-    if(view?.pond){
-        const {course:pond,transform:{a,b,x,z}}=view.pond,box=pond.bounds;
-        const point=(u,v)=>[a*u-b*v+x,course.waterHeight,b*u+a*v+z];
+    if(view?.waterLayers?.length){
         const surface=[];
-        quad(surface,point(box.minX,box.minZ),point(box.maxX,box.minZ),
-            point(box.maxX,box.maxZ),point(box.minX,box.maxZ),[1,1,1]);
+        for(const {course:pond,transform:{a,b,x,z}} of view.waterLayers){
+            const box=pond.waterBounds??pond.bounds;
+            const point=(u,v)=>[a*u-b*v+x,pond.waterHeight,b*u+a*v+z];
+            quad(surface,point(box.minX,box.minZ),point(box.maxX,box.minZ),
+                point(box.maxX,box.maxZ),point(box.minX,box.maxZ),[1,1,1]);
+        }
         water=upload(surface);
         if(wallSeam){
             const bank=[],shore=[];

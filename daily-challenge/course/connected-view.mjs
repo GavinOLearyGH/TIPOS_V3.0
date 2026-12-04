@@ -20,9 +20,11 @@ const aerial=[
     // Pick up the long tee beside the 12th green and turn toward the 13th.
     [[180.15,836.17],[207.60,1016.98]],
     // Align Hole 14 with the adjacent Hole 12 fairway.
-    [[172.71,901.24],[-140.28,1063.06]]
+    [[172.71,901.24],[-140.28,1063.06]],
+    // Hole 15 turns back from the 14th green and follows the road.
+    [[-101.41,1100.52],[265.39,1153.12]]
 ];
-const property=geometryPath('M27 451 L66 322 L186 6 L416 3 L474 162 L448 407 L433 473 L625 487 L625 570 L537 685 L367 850 L280 900 L275 985 L249 1080 L171 1127 L85 1114 L-22 1110 L-115 1110 L-230 1094 L-284 1068 L-266 1030 L-257 978 L-232 934 L-161 865 L-97 794 L-30 718 L-2 568 L-20 492 L-8 444 Z');
+const property=geometryPath('M27 451 L66 322 L186 6 L416 3 L474 162 L448 407 L433 473 L625 487 L625 570 L537 685 L367 850 L280 900 L275 985 L249 1050 L338 1114 L325 1204 L190 1193 L55 1172 L-40 1148 L-115 1122 L-230 1094 L-284 1068 L-266 1030 L-257 978 L-232 934 L-161 865 L-97 794 L-30 718 L-2 568 L-20 492 L-8 444 Z');
 const heading=(from,to)=>Math.atan2(to.z-from.z,to.x-from.x);
 const point=([x,z])=>({x:x*metresPerPixel,z:z*metresPerPixel});
 const toWorld=({a,b,x:tx,z:tz},x,z)=>({x:a*x-b*z+tx,z:b*x+a*z+tz});
@@ -79,6 +81,7 @@ export function courseWindAngle(from){
     return ((from+90-entries[0].angle*180/Math.PI)%360+360)%360;
 }
 const pond=entries.find(entry=>entry.course.number===6);
+const waterEntries=entries.filter(entry=>entry.areas[0].length);
 const worldWall=pond.course.wall.map(p=>({...p,...toWorld(pond.transform,p.x,p.z)}));
 
 function areaAt(entry,x,z,kinds=entry.areas.length){
@@ -301,11 +304,19 @@ function makeWorldCourse(number){
     const current=entries.find(entry=>entry.course.number===number);
     if(!current)throw Error('This hole is not available yet.');
     const source=current.course;
-    const localBoundary=[6,10,11,12,14].includes(number);
+    const localBoundary=[6,10,11,12,14,15].includes(number);
     const local=(x,z)=>toLocal(current.transform,x,z);
     const world=(x,z)=>toWorld(current.transform,x,z);
     const ground=(x,z)=>{const p=world(x,z);return worldGround(p.x,p.z);};
     const material=(x,z)=>{const p=world(x,z);return materialAt(p.x,p.z);};
+    const waterLevelAt=(x,z)=>{
+        const p=world(x,z);
+        for(const entry of waterEntries){
+            const localPoint=toLocal(entry.transform,p.x,p.z);
+            if(areaAt(entry,localPoint.x,localPoint.z,1)===0)return entry.course.waterHeight;
+        }
+        return -Infinity;
+    };
     const bridgeHeight=(x,z)=>{
         const p=world(x,z),at=toLocal(pond.transform,p.x,p.z);
         return pond.course.bridgeHeight(at.x,at.z);
@@ -348,7 +359,7 @@ function makeWorldCourse(number){
     });
     const course={...source,bounds,playBounds:source.bounds,atlasBounds:bounds,scenery,
         ground:(x,z)=>bridgeHeight(x,z)??ground(x,z),obstacles,obstaclesBetween,wall,
-        wallBounds:{...extent(wall),top:Math.max(...wall.map(p=>p.top))},waterHeight:pond.course.waterHeight,
+        wallBounds:{...extent(wall),top:Math.max(...wall.map(p=>p.top))},waterHeight:pond.course.waterHeight,waterLevelAt,
         bearing:(current.angle-entries[0].angle)*180/Math.PI,
         surface:(x,z)=>bridgeHeight(x,z)===undefined?material(x,z).surface:'bridge',lieAt:(x,z)=>material(x,z).lie,
         isOutOfBounds:(x,z)=>{const p=world(x,z);return outside(p.x,p.z)||(localBoundary&&source.isOutOfBounds(x,z));},
@@ -357,7 +368,7 @@ function makeWorldCourse(number){
         const p=toWorld(entry.transform,entry.pin.x,entry.pin.z);
         return local(p.x,p.z);
     });
-    const pondLayer=layers.find(layer=>layer.course.number===6);
+    const waterLayers=layers.filter(layer=>layer.course.shapes.water);
     const renderHeight=(x,z)=>{
         const blend=ease(distanceFromBounds(source.bounds,x,z)/24);
         if(!blend)return ground(x,z);
@@ -366,7 +377,7 @@ function makeWorldCourse(number){
     };
     const backdropTrees=sharedBackdrop.map(tree=>({...tree,...local(tree.x,tree.z)}))
         .filter(tree=>distanceFromBounds(bounds,tree.x,tree.z)===0);
-    return {course,view:{bounds,ground:renderHeight,layers,scenery,backdropTrees,flags,wall,pond:pondLayer,world}};
+    return {course,view:{bounds,ground:renderHeight,layers,scenery,backdropTrees,flags,wall,waterLayers,world}};
 }
 
 function getWorldCourse(number){

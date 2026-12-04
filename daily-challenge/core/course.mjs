@@ -91,5 +91,5 @@ export function createCourse(definition){
                 radii:{x:h*.28,y:h*.4,z:h*.26},restitution:.05,retention:.48}
         ];
     });
-    return {...definition,greenBounds,ground,surface,lieAt,aimTarget,isOutOfBounds,obstacles,wall:[],waterHeight:-Infinity};
+    return {...definition,greenBounds,ground,surface,lieAt,aimTarget,isOutOfBounds,obstacles,wall:[],waterHeight:definition.waterHeight??-Infinity};
 }
