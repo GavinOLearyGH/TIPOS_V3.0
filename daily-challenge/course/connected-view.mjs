@@ -5,7 +5,7 @@ import {playableHoles} from './catalog.mjs';
 import {coarseWorld} from './world-heights.mjs';
 
 // Tee headings and green anchors registered against the course aerials.
-// Registration is rigid. Yardages and individual green contours stay in metres.
+// Each hole still plays in its own plan metres, including the book yardages.
 const metresPerPixel=.955;
 const aerial=[
     [[98,421],[252,49]], [[380,62],[238,569]], [[270,574],[229,700]],
@@ -13,28 +13,25 @@ const aerial=[
     [[286,522],[412,104]], [[312,49],[198,564]], [[199,618],[114,468]],
     // The Hole 10 transform places the left bunker over Hole 3’s existing right sand.
     [[11.19,458.97],[225.29,806.15]],
-    // Match the fork shared with 18 across the Hole 10 and 11 aerials.
-    [[168.67,750.04],[-196.42,986.00]],
-    // Register the return corridor against the adjacent 11th green.
-    [[-253.20,1052.81],[168.51,797.25]],
-    // Pick up the long tee beside the 12th green and turn toward the 13th.
-    [[180.15,836.17],[207.60,1016.98]],
-    // Align Hole 14 with the adjacent Hole 12 fairway.
-    [[172.71,901.24],[-140.28,1063.06]],
-    // Hole 15 turns back from the 14th green and follows the road.
-    [[-101.41,1100.52],[265.39,1153.12]],
-    // The 16th tees line the path beside the 15th green.
-    [[209.50,1111.74],[370.55,1141.23]],
-    // Turn back along the fence from the 16th green.
-    [[396.14,1163.38],[323.27,792.26]],
-    // Register the closing hole at the lower arm of the 11th tee fork.
-    [[169.97,747.40],[-172.32,881.60]]
+    // Western back nine registered from the club's numbered layout and
+    // aerial landmarks, using the visible 4 and 17 greens as shared anchors.
+    [[178,730],[-206.32,528.20]], // 11
+    [[-235.15,558.84],[126.28,743.73]], // 12
+    [[98.67,786.26],[-10.09,915.24]],  // 13
+    [[-16,867],[-244.24,611.96]], // 14
+    [[-237.88,675.31],[-47.29,969.79]], // 15, matched to the pond
+    [[-20,947],[11,1059.85]], // 16
+    [[42,1058.44],[170.93,768.06]], // 17
+    [[143,709],[-76.63,517.95]]  // 18
 ];
-const property=geometryPath('M27 451 L66 322 L186 6 L416 3 L474 162 L448 407 L433 473 L625 487 L625 570 L537 685 L392 804 L373 889 L372 978 L407 1050 L444 1130 L425 1178 L325 1204 L190 1193 L55 1172 L-40 1148 L-115 1122 L-230 1094 L-284 1068 L-266 1030 L-257 978 L-232 934 L-224 911 L-207 875 L-192 851 L-163 822 L-133 800 L-97 794 L-30 718 L-2 568 L-20 492 L-8 444 Z');
+const property=geometryPath('M27 451 L66 322 L186 6 L416 3 L474 162 L448 407 L433 473 L625 487 L625 570 L537 685 L392 804 L330 868 L282 885 L230 840 L181 799 L149 848 L123 911 L86 974 L81 1012 L65 1068 L32 1094 L-1 1054 L-41 986 L-92 907 L-148 817 L-191 755 L-233 692 L-254 659 L-255 607 L-265 535 L-275 490 L-241 484 L-196 471 L-124 463 L-60 455 Z');
 const heading=(from,to)=>Math.atan2(to.z-from.z,to.x-from.x);
 const point=([x,z])=>({x:x*metresPerPixel,z:z*metresPerPixel});
 const toWorld=({a,b,x:tx,z:tz},x,z)=>({x:a*x-b*z+tx,z:b*x+a*z+tz});
-const toLocal=({a,b,x:tx,z:tz},x,z)=>({x:a*(x-tx)+b*(z-tz),z:-b*(x-tx)+a*(z-tz)});
+const toLocal=({a,b,x:tx,z:tz},x,z)=>{
+    const determinant=a*a+b*b;
+    return {x:(a*(x-tx)+b*(z-tz))/determinant,z:(-b*(x-tx)+a*(z-tz))/determinant};
+};
 const extent=points=>({minX:Math.min(...points.map(p=>p.x)),maxX:Math.max(...points.map(p=>p.x)),
     minZ:Math.min(...points.map(p=>p.z)),maxZ:Math.max(...points.map(p=>p.z))});
 const corners=({minX,maxX,minZ,maxZ})=>[[minX,minZ],[minX,maxZ],[maxX,minZ],[maxX,maxZ]];
@@ -73,7 +70,13 @@ const entries=playableHoles.map(definition=>{
     // Keep course registration and terrain blending tied to the aerial reference.
     const greenAnchor=course.greenAnchor??pin;
     const angle=heading(teeReference,greenReference)-heading(tee,greenAnchor);
-    const a=Math.cos(angle),b=Math.sin(angle);
+    // Fit the western anchors without shrinking the active hole's playing
+    // yardages. Cross-hole view and geometry queries use the same transform.
+    const atlasScale=course.number>=11
+        ?Math.hypot(greenReference.x-teeReference.x,greenReference.z-teeReference.z)
+            /Math.hypot(greenAnchor.x-tee.x,greenAnchor.z-tee.z)
+        :1;
+    const a=atlasScale*Math.cos(angle),b=atlasScale*Math.sin(angle);
     const transform={a,b,x:greenReference.x-a*greenAnchor.x+b*greenAnchor.z,z:greenReference.z-b*greenAnchor.x-a*greenAnchor.z};
     const route=[tee,...(course.flyoverPoints??course.aimPoints??[]),greenAnchor];
     const unit=course.plan.metresPerUnit;
@@ -81,7 +84,7 @@ const entries=playableHoles.map(definition=>{
     const areas=playingKinds.map(kind=>shapes[kind]?geometryPath(shapes[kind]):[]);
     const ground=course.terrainGround??course.ground;
     const bounds=extent(corners(course.bounds).map(([x,z])=>toWorld(transform,x,z)));
-    return {course,pin,transform,angle,route,unit,areas,ground,bounds,sandIslands,backdropTrees:definition.backdropTrees??[]};
+    return {course,pin,transform,atlasScale,angle,route,unit,areas,ground,bounds,sandIslands,backdropTrees:definition.backdropTrees??[]};
 });
 // The reference aerial is north-up. The wind engine takes the direction air travels.
 export function courseWindAngle(from){
@@ -362,7 +365,9 @@ function makeWorldCourse(number){
     const wall=worldWall.map(p=>({...p,...local(p.x,p.z)}));
     const layers=[...entries.filter(entry=>entry!==current),current].map(entry=>{
         const origin=local(entry.transform.x,entry.transform.z),angle=entry.angle-current.angle;
-        return {course:entry.course,foreground:entry===current,transform:{a:Math.cos(angle),b:Math.sin(angle),...origin}};
+        const scale=entry.atlasScale/current.atlasScale;
+        return {course:entry.course,foreground:entry===current,
+            transform:{a:scale*Math.cos(angle),b:scale*Math.sin(angle),...origin}};
     });
     const course={...source,bounds,playBounds:source.bounds,atlasBounds:bounds,scenery,
         ground:(x,z)=>bridgeHeight(x,z)??ground(x,z),obstacles,obstaclesBetween,wall,
