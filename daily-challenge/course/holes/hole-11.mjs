@@ -101,7 +101,12 @@ const gradeOffset=correction(0,0)+(foundationAt(0,0)-greenHeight)/.9144;
 function terrainGrade(x,z){
     const [a,f]=greenCoords(x,z),grade=foundation(x,z,a,f);
     const fade=(1-ease((Math.abs(a)-9.5)/3.25))*(1-ease((Math.abs(f)-15)/5));
-    return fade?grade+(correction(a,f)-gradeOffset)*.9144*fade:grade;
+    // Ease the unmarked front band without changing the chart readings or
+    // the inward face of the left mound. Carry the fill through the collar
+    // and taper it into the run-up so there is no abrupt change at the mow line.
+    const frontFill=.087*ease((-f-9.45)/5.15)*(1-ease((-f-16.5)/6))
+        *(1-ease((Math.abs(a)-5.75)/6));
+    return grade+(fade?(correction(a,f)-gradeOffset)*.9144*fade:0)+frontFill;
 }
 
 const rangeBoundary='M1510 724 Q1615 690 1700 650 Q1770 615 1805 569 Q1850 516 1935 499 L2080 490';
