@@ -1,5 +1,6 @@
 import {geometryPath, sampleGeometryPath} from '../../core/geometry.mjs';
-import {ease, mix} from '../../core/physics.mjs';
+import {clamp, ease, mix} from '../../core/physics.mjs';
+import {createPuttingContours, createTerrainProfile, createTerrainRidges} from '../terrain-profile.mjs';
 import {createPond} from '../pond-terrain.mjs';
 
 // Match the cropped 14th green at the west end of the aerial.
@@ -25,33 +26,71 @@ const leftGreenSand=trace('M260 930 Q271 880 303 836 Q320 812 347 826 Q378 844 4
 const rightGreenSand=trace('M430 261 Q469 223 528 222 Q576 233 617 227 Q669 216 708 228 Q743 243 774 275 Q798 300 778 323 Q754 349 699 362 Q653 373 620 353 Q605 338 593 347 Q572 358 541 345 Q491 322 448 306 Q405 290 430 261 Z',35);
 const front=book(786,601)[1];
 
-// Preserve the contrasting local breaks and the steeper front-left shoulder.
-const breaks=[
-    [-4,6,2.7,-.008,.005],[0,10,2.7,.011,.009],[8,8,2.5,-.005,-.007],
-    [-5,2,2.3,.008,-.012],[2,5,2.5,-.008,-.008],[-5,-2,2.6,.007,.018],
-    [1,0,2.6,-.005,.012],[-8,0,2.3,-.010,.011],[-8,-3,2.5,.015,-.012],
-    [-8,-7,2.5,.006,-.029],[.5,-7,2.7,.001,.013],[-5,-8,2.5,.008,-.010],
-    [4,-5,2.3,-.013,.001],[-7,-9,2.2,.032,.023]
+// Upright chart arrows. Positive x points right and positive y points
+// toward the entrance. The chart's 4.8° hatching traces the front-left bank.
+const arrows=[
+    [471,328,1.7,-.17,1],[537,344,.8,-.25,1],[648,303,1.4,-.71,1],
+    [733,339,.4,-.59,1],[648,399,.9,-.64,1],[456,399,1,-.74,1],
+    [405,450,1.4,-.52,1],[533,444,1.3,-.13,1],[731,445,.9,-.62,-1],
+    [447,506,2.8,-.83,1],[676,508,.7,-.64,1],[388,554,3.1,-1,-.05],
+    [532,557,2.9,-.19,1],[448,610,1.1,-1,.05],[647,610,1.2,-1,.05],
+    [529,668,1.4,-.68,-1]
 ];
-function puttingGrade(across,forward){
-    let height=.009*forward;
-    for(const [x,z,width,gx,gz] of breaks){
-        const dx=across-x,dz=forward-z;
-        height+=(gx*dx+gz*dz)*Math.exp(-(dx*dx+dz*dz)/(2*width*width));
-    }
-    return height*.9144;
-}
+const frontLeftBank=[
+    [337,610,4.8,-.87,.50],[357,642,4.8,-.86,.51],
+    [377,668,4.8,-.79,.62],[396,695,4.8,-.72,.65]
+];
+const puttingGrade=createPuttingContours([...arrows,...frontLeftBank].map(([x,y,degrees,dx,dy])=>{
+    const [across,forward]=book(y,1151-x);
+    const grade=Math.tan(degrees*Math.PI/180)/Math.hypot(dx,dy);
+    return [across,forward,-dx*grade,dy*grade];
+}),2.55,Math.tan(.9*Math.PI/180));
+const centerGrade=puttingGrade(0,0);
+
+// Aerial-aligned elevation samples at -58, 0 and +58 plan units from
+// the corridor center. Use the datum shared with Hole 14.
+const elevationProfile=createTerrainProfile([
+    [185,556,36.53,36.74,36.53],[245,556,36.30,36.35,36.19],
+    [300,550,36.02,35.88,35.65],[455,507,35.30,35.25,35.19],
+    [550,576,34.85,34.80,34.79],[600,470,34.60,34.55,34.59],
+    [680,455,34.27,34.17,34.13],[760,450,33.96,33.80,33.70],
+    [840,437,34.11,33.82,33.52],[950,431,34.49,34.39,34.27],
+    [1030,432,34.76,34.70,34.66],[1120,439,34.92,34.87,34.98],
+    [1220,451,34.89,34.83,34.83],[1310,501,34.80,34.76,34.71],
+    [1400,521,34.71,34.62,34.50],[1490,539,34.47,34.34,34.32],
+    [1580,545,34.05,33.88,34.32],[1640,548,33.79,33.63,33.73],
+    [1713,563,33.31,33.30,33.31]
+]);
+const elevationDatum=35.36;
+const greenHeight=33.30-elevationDatum;
+const fairwayRelief=createTerrainRidges(unit,[
+    [719,470,1.42,10,6,.18],  // Opening bank beyond the pond
+    [807,478,.83,8,5,.21],    // Right half before 193/195
+    [945,434,1.50,9,5,.19],   // Just short of 170/171
+    [1030,439,.89,8,5,.17],   // Lower bank by 147/148
+    [1079,436,1.46,9,5,.19],  // Upper bank by A
+    [1234,487,.88,8,5,.19],   // Right bank near 100/101
+    [1298,472,1.02,8,5,.18],  // Short of 76
+    [1398,493,1.47,9,5,.19],  // Between 76 and 48
+    [1483,529,.88,8,4.5,.20], // Diagonal below D
+    [1574,567,.86,6,3.8,.15]  // Right-side bank near 23
+]);
 
 const water='M535 491 Q554 478 575 499 Q589 515 586 548 Q589 578 602 599 Q615 622 595 636 Q575 652 545 643 Q512 638 508 611 Q503 591 513 566 Q526 542 524 521 Q521 501 535 491 Z';
-const {waterHeight,waterBounds,pondGrade}=createPond(water,unit,-.36);
-const centerGrade=puttingGrade(0,0);
+const {waterHeight,waterBounds,pondGrade}=createPond(water,unit,34.79-elevationDatum);
 function elevation(x,z){
+    const [center,left,mid,right]=elevationProfile(x);
+    const offset=z-center;
+    const lateral=clamp(offset/58,-1,1);
+    const crossGrade=(right-left)*lateral/2+(right+left-2*mid)*lateral**2/2;
+    const coverage=(1-ease((Math.abs(offset)-65)/93))*(1-ease((x-1728)/104));
+    const fairway=pondGrade(x,z,(mid+crossGrade-elevationDatum)*coverage+fairwayRelief(x,z));
     const dx=(x-anchor[0])/yardsToPlan,dz=(z-anchor[1])/yardsToPlan;
     const across=-dx*sin+dz*cos,forward=dx*cos+dz*sin;
-    const fairway=.18+.86*ease((x-680)/470)-.65*ease((x-1180)/440);
     const edge=Math.max((Math.abs(across)-14)/9,(Math.abs(forward)-14)/10);
-    if(edge>=1)return pondGrade(x,z,fairway);
-    return mix(fairway,.40+puttingGrade(across,forward)-centerGrade,1-ease(edge));
+    if(edge>=1)return fairway;
+    const grade=greenHeight+(puttingGrade(across,forward)-centerGrade)*.9144;
+    return mix(fairway,grade,1-ease(edge));
 }
 
 const road='M0 541 Q310 629 560 657 Q871 662 1190 653 Q1630 644 1940 642';
@@ -60,7 +99,7 @@ export const hole15={
     id:'springhaven-15',number:15,name:'The Springhaven Club - Hole 15',
     title:'The downhill approach',par:4,
     description:'Find the wide landing area beyond the pond. The fairway narrows past three left bunkers and descends to a small green.',
-    about:'The tee distances, bunker references and 26-yard green follow the Springhaven yardage book. Bunker depths, pond level and grades away from the green are estimates.',
+    about:'The tee distances, bunker references and 26-yard green follow the Springhaven yardage book. The broad fairway grade follows elevation data. Unnumbered ridge heights, bunker depths and pond level are estimates.',
     plan:{width:1920,height:1087,metresPerUnit:unit},
     bounds:{minX:90*unit,maxX:1850*unit,minZ:285*unit,maxZ:710*unit},
     airClearance:18,renderStep:.66,pathWidth:0,
