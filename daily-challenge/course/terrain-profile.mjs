@@ -32,3 +32,45 @@ export function createTerrainProfile(stations){
             span*t*(1-t)*((1-t)*tangents[low][column]-t*tangents[high][column]));
     };
 }
+
+// Fit the gradient of one smooth height surface to the book's measured
+// slopes. Damping shares small discrepancies between nearby readings.
+export function createPuttingContours(samples,width,baseGrade){
+    const invVariance=1/(width*width);
+    const matrix=samples.flatMap(([x,z,gx,gz],i)=>{
+        const across=[],forward=[];
+        for(const [j,[cx,cz]] of samples.entries()){
+            const dx=x-cx,dz=z-cz;
+            const weight=Math.exp(-(dx*dx+dz*dz)*invVariance/2);
+            const cross=-dx*dz*invVariance*weight;
+            const damping=i===j?.018:0;
+            across.push((1-dx*dx*invVariance)*weight+damping,cross);
+            forward.push(cross,(1-dz*dz*invVariance)*weight+damping);
+        }
+        return [[...across,gx],[...forward,gz-baseGrade]];
+    });
+    const count=matrix.length;
+    for(let k=0;k<count;k++){
+        // Damped Gaussian derivative covariance is positive definite.
+        const pivot=matrix[k][k];
+        for(let i=k+1;i<count;i++){
+            const scale=matrix[i][k]/pivot;
+            for(let j=k+1;j<=count;j++)matrix[i][j]-=scale*matrix[k][j];
+        }
+    }
+    const coefficients=new Float64Array(count);
+    for(let i=count-1;i>=0;i--){
+        let remaining=matrix[i][count];
+        for(let j=i+1;j<count;j++)remaining-=matrix[i][j]*coefficients[j];
+        coefficients[i]=remaining/matrix[i][i];
+    }
+    return (x,z)=>{
+        let height=baseGrade*z;
+        for(let i=0;i<samples.length;i++){
+            const dx=x-samples[i][0],dz=z-samples[i][1];
+            height+=(coefficients[2*i]*dx+coefficients[2*i+1]*dz)*
+                Math.exp(-(dx*dx+dz*dz)*invVariance/2);
+        }
+        return height;
+    };
+}

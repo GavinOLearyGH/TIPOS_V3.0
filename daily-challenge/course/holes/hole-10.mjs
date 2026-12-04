@@ -1,6 +1,6 @@
 import {geometryPath, sampleGeometryPath} from '../../core/geometry.mjs';
 import {clamp, ease, mix} from '../../core/physics.mjs';
-import {createTerrainProfile} from '../terrain-profile.mjs';
+import {createPuttingContours, createTerrainProfile} from '../terrain-profile.mjs';
 
 // Hole 10 aerial coordinates. The scale keeps the 426-yard back marker and
 // the book's measurements in the same metre-based world as the front nine.
@@ -26,30 +26,56 @@ const surround=trace('M534 850 Q473 841 418 796 Q338 747 305 651 Q270 552 249 46
 const greenFront=book(534,838)[1];
 const rightBoundary='M1595 680 Q1665 665 1730 657 L1890 655';
 
-// Local slope adjustments from the book arrows. The broad fall is 1.7%
-// toward the approach. Steeper values are confined to the shoulders.
-const slopes=[
-    [437,209,.000, .000],[547,188,0,.009],[575,288,.010,-.003],
-    [450,319,.003,0],[353,321,.017,0],[358,437,-.011,-.009],
-    [448,429,0,-.004],[569,394,.004,-.005],[706,390,.020,.012],
-    [706,496,.015,.000],[456,536,.006,.001],[369,549,-.020,0],
-    [456,621,.013,-.004],[570,608,0,.002],[700,597,.009,-.004],
-    [560,719,.016,.009],
-].map(([x,y,across,forward])=>[...book(x,y),2.5,across,forward]);
-const shoulders=[
-    [-10,10,2.3,-.024,.010],[6,12,2.2,.023,.014],[11,6,2.3,.048,.008],
-    [5,-11,2.0,.025,.027],[-1,-13,2.1,.008,.030]
+// Arrow origins in the green chart, with downhill bearings expressed in
+// chart axes (+x right, +y toward the approach). The printed values are degrees.
+const arrows=[
+    [437,207,1.7,0,1],[547,181,2.6,0,1],[573,286,1.7,-.56,1],
+    [451,312,1.7,-.21,1],[356,321,2.3,-.57,1],[351,435,1.1,.79,1],
+    [447,423,1.3,0,1],[569,392,1.2,-.31,1],[708,372,3.5,-.58,1],
+    [710,485,2.3,-.77,1],[570,500,1.7,0,1],[460,528,1.9,-.26,1],
+    [365,545,2.6,1,.93],[458,614,1.8,-.81,1],[571,608,1.9,0,1],
+    [706,592,1.7,-.70,1],[562,716,3.2,-.77,1],[709,271,1,-.62,1]
 ];
-const contours=[...slopes,...shoulders];
-function greenGrade(across,forward){
-    let height=.017*forward;
-    for(const [x,z,width,riseAcross,riseForward] of contours){
-        const dx=across-x,dz=forward-z;
-        height+=(riseAcross*dx+riseForward*dz)*Math.exp(-(dx*dx+dz*dz)/(2*width*width));
-    }
-    return height*.9144;
-}
+// Sample along the hatch arcs instead of assigning one bump to each number.
+// The downhill directions follow the adjacent arrows and the faces of the bands.
+const hatches=[
+    [4.2,[[300,337,.82,1],[321,278,1,.66],[342,232,1,1]]],
+    [4.5,[[634,187,-.40,1],[685,215,-.56,1],[730,236,-.65,1]]],
+    [6.5,[[786,304,-1,.50],[787,352,-1,.54],[788,402,-1,.64]]],
+    [5.0,[[379,675,0,1],[446,673,.22,1],[503,700,.56,1],[540,745,.50,1],[550,791,1,.38]]],
+    [5.5,[[722,646,-.58,1],[673,677,-.74,1],[631,723,-1,.80],[608,776,-1,.50],[596,814,-1,.45]]]
+];
+// Interpolate between the centerline arrows at the existing front and back pins.
+const pinGrades=[[539,681,2.3,-.36,1],[559,261,1.6,-.3,1]];
+const readings=[...arrows,...pinGrades,...hatches.flatMap(([degrees,band])=>
+    band.map(([x,y,dx,dy])=>[x,y,degrees,dx,dy]))];
+const greenGrade=createPuttingContours(readings.map(([x,y,degrees,dx,dy])=>{
+    const [across,forward]=book(x,y);
+    const grade=Math.tan(degrees*Math.PI/180)/Math.hypot(dx,dy);
+    return [across,forward,-dx*grade,dy*grade];
+}),2.25,Math.tan(1.7*Math.PI/180));
 const centerGrade=greenGrade(0,0);
+
+// Plan position, crest bearing, half-length and cross-section width in metres,
+// and height in metres. The unnumbered fairway marks constrain the shape.
+const fairwayRidges=[
+    [849,467,.98,9,6,.22],     // Opening fairway
+    [1071,445,1.48,8.5,5.5,.23], // Beyond 167/164
+    [1301,470,1.15,8,5.5,.20], // 99/95 crosshair beside the shared bunker
+    [1500,489,1.97,8,5,.22],   // 47/45
+    [1582,527,1.79,9,4.8,.20]  // Approach mouth beyond 23/22
+].map(([x,z,angle,length,width,height])=>({x,z,c:Math.cos(angle),s:Math.sin(angle),length,width,height}));
+function fairwayRelief(x,z){
+    let height=0;
+    for(const ridge of fairwayRidges){
+        const dx=(x-ridge.x)*unit,dz=(z-ridge.z)*unit;
+        const along=(dx*ridge.c+dz*ridge.s)/ridge.length;
+        const across=(-dx*ridge.s+dz*ridge.c)/ridge.width;
+        const distance=along*along+across*across;
+        if(distance<9)height+=ridge.height*Math.exp(-distance/2)*(1-ease((distance-5)/4));
+    }
+    return height;
+}
 // Plan x and center z, then elevation in metres at the left shoulder,
 // center and right shoulder. The shoulders are 85 plan units from center.
 // ArcGIS Terrain3D samples were aligned to the clubhouse and bunker
@@ -73,11 +99,13 @@ function terrainGrade(x,z){
     const lateral=(right-left)*acrossFairway/2+(right+left-2*mid)*acrossFairway**2/2;
     const coverage=(1-ease((Math.abs(offset)-85)/91))*
         (1-ease((x-1707)/130));
-    const approach=mix(.36*ease((x-1510)/135),mid+lateral-elevationDatum,coverage);
+    const approach=mix(.36*ease((x-1510)/135),mid+lateral-elevationDatum,coverage)+fairwayRelief(x,z);
     const dx=(x-pin[0])/yardsToPlan,dz=(z-pin[1])/yardsToPlan;
     const across=-sin*dx+cos*dz,forward=cos*dx+sin*dz;
-    const grade=greenHeight+greenGrade(across,forward)-centerGrade;
+    const grade=greenHeight+(greenGrade(across,forward)-centerGrade)*.9144;
     const edge=Math.max((Math.abs(across-1)-15)/8,(Math.abs(forward)-17)/9);
+    // Keep the chart fit on the playing surface but spread the transition
+    // across the collar so the contour does not create a sharp outer seam.
     return mix(approach,grade,1-ease(edge));
 }
 
@@ -86,7 +114,7 @@ export const hole10={
     id:'springhaven-10',number:10,name:'The Springhaven Club - Hole 10',
     title:'The turn',par:4,
     description:'A downhill dogleg right from beside the clubhouse. The fairway feeds toward the left bunker, and the green slopes back toward the approach.',
-    about:'The fairway grade follows elevation data aligned to the aerial. The 33-yard green follows the yardage book, and the left fairway bunker is shared with Hole 3.',
+    about:'The fairway grade follows elevation data aligned to the aerial. The yardage book sets the local fairway ridges and the contours of the 33-yard green. The left fairway bunker is shared with Hole 3.',
     plan:{width:1920,height:1087,metresPerUnit:unit},
     bounds:{minX:100*unit,maxX:1890*unit,minZ:330*unit,maxZ:730*unit},
     airClearance:20,renderStep:.72,pathWidth:0,
