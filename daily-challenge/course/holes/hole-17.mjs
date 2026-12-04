@@ -68,28 +68,64 @@ const fairwayRelief=createTerrainRidges(unit,[
     [1577,492,1.49,8,5,.11]   // Low roll before the bunker opening
 ]);
 
-// Follow the visible drainage corridor inside the separately marked fence.
-const water='M1008 410 Q1040 399 1086 383 Q1111 377 1145 389 L1186 408 Q1222 405 1256 419 Q1273 428 1290 431 Q1326 431 1362 452 Q1381 466 1399 477 Q1434 487 1463 492 Q1492 490 1509 505 Q1511 515 1497 519 Q1459 512 1430 510 Q1396 503 1374 485 Q1350 466 1324 464 Q1294 455 1278 444 Q1253 443 1235 432 Q1213 422 1185 425 Q1168 423 1147 411 Q1118 396 1094 402 Q1050 419 1020 423 Q1007 426 1008 410 Z';
-const {waterHeight,waterBounds,pondGrade}=createPond(water,unit,-.49,{reach:22,depth:.8});
+const fence='M116 657 Q232 737 384 665 Q588 616 818 551 Q973 486 1100 435 Q1235 482 1375 536 Q1562 606 1735 653 Q1813 659 1925 646';
+const fenceLine=geometryPath(fence)[0];
+const drainageStations=fenceLine.flatMap(([x,z],i)=>{
+    if(x<840||x>1600)return [];
+    const [fromX,fromZ]=fenceLine[i-1], [toX,toZ]=fenceLine[i+1];
+    const length=Math.hypot(toX-fromX,toZ-fromZ);
+    return [{x,z,nx:(toZ-fromZ)/length,nz:(fromX-toX)/length}];
+});
+
+function drainageRibbon(start,end,inside,outside){
+    const stations=drainageStations.filter(({x})=>x>=start&&x<=end);
+    const edge=(points,offset)=>points.map(station=>{
+        const {x,z,nx,nz}=station, distance=offset(x)/unit;
+        return (x+nx*distance).toFixed(2)+' '+(z+nz*distance).toFixed(2);
+    });
+    return 'M'+[...edge(stations,inside),...edge(stations.reverse(),outside)].join(' L')+' Z';
+}
+
+// From OB inward: the creek, twelve feet of fairway and a shallow grassy ditch.
+const creekSetback=x=>.58+.20*Math.sin((x-930)/31)+.15*Math.sin((x-930)/17);
+const creekInner=x=>creekSetback(x)+2.25*ease((x-925)/52)*(1-ease((x-1500)/58));
+const water=drainageRibbon(925,1558,creekInner,creekSetback);
+const ditchOuter=x=>creekInner(x)+3.6576;
+const ditchInner=x=>ditchOuter(x)+3.1*ease((x-850)/72)*(1-ease((x-1455)/79));
+const ditch=drainageRibbon(850,1534,ditchInner,ditchOuter);
+const fairwayExtension=drainageRibbon(840,1600,()=>26,x=>{
+    const taper=ease((x-840)/100)*(1-ease((x-1545)/55));
+    return mix(26,creekInner(x),taper);
+});
+const {waterHeight,waterBounds,pondGrade}=createPond(water,unit,.38,{reach:5,depth:.28});
+
+const teeHeading=Math.atan2(343-back[1],1050-back[0]);
+const teeCos=Math.cos(teeHeading),teeSin=Math.sin(teeHeading);
+function backTeePad(x,z){
+    const dx=(x-back[0])*unit,dz=(z-back[1])*unit;
+    const along=dx*teeCos+dz*teeSin;
+    const across=-dx*teeSin+dz*teeCos;
+    return .19*(1-ease((Math.abs(along)-5.8)/2.4))
+        *(1-ease((Math.abs(across)-3.9)/2.3));
+}
 function elevation(x,z){
     const dx=(x-anchor[0])/yardsToPlan,dz=(z-anchor[1])/yardsToPlan;
     const across=-dx*sin+dz*cos,forward=dx*cos+dz*sin;
     const approach=.12*ease((forward+38)/19)*(1-ease((forward+15)/8))
         *(1-ease((Math.abs(across+3)-4)/8));
-    const fairway=.8*ease((x-600)/650)+.23*ease((x-1420)/230)+fairwayRelief(x,z)-approach;
+    const fairway=.8*ease((x-600)/650)+.23*ease((x-1420)/230)+fairwayRelief(x,z)-approach+backTeePad(x,z);
     const edge=Math.max((Math.abs(across)-14)/12,(-forward-18)/10,(forward-16)/14);
     const terrain=pondGrade(x,z,fairway);
     if(edge>=1)return terrain;
     return mix(terrain,1.27+(puttingGrade(across,forward)-centerGrade)*.9144,1-ease(edge));
 }
 
-const fence='M116 657 Q232 737 384 665 Q588 616 818 551 Q973 486 1100 435 Q1235 482 1375 536 Q1562 606 1735 653 Q1813 659 1925 646';
 const greenAnchor=point(...anchor);
 export const hole17={
     id:'springhaven-17',number:17,name:'The Springhaven Club - Hole 17',
     title:'Around the corner',par:4,
-    description:'An uphill dogleg right with a creek inside the turn and a boundary fence beyond it. Two greenside bunkers flank the entrance, with a steep band just inside the front of the green.',
-    about:'The tee yardages and 33-yard green follow the Springhaven yardage book. The green slopes follow the book’s arrows and numbered banks. Fairway roll heights and creek limits are estimates.',
+    description:'An uphill dogleg right with a shallow grassy ditch and a creek along the right boundary. Two greenside bunkers flank the entrance, with a steep band just inside the front of the green.',
+    about:'The tee yardages and 33-yard green follow the Springhaven yardage book. The green slopes follow the book’s arrows and numbered banks. The shallow ditch follows the aerial, with estimated depth and rounded banks.',
     plan:{width:1920,height:1087,metresPerUnit:unit},
     bounds:{minX:120*unit,maxX:1905*unit,minZ:190*unit,maxZ:720*unit},
     airClearance:20,renderStep:.63,pathWidth:0,
@@ -103,11 +139,18 @@ export const hole17={
     survey:{depthYards:33,actualFront:point(...onGreen(...book(505,814))),
         referenceYards:[[395,236,267,296,302],[366,222,252,282,284],[349,197,228,255,257],[320,165,196,224,229]]},
     shapes:{
-        tee:'M171 546 L205 538 L215 563 L179 575 Z M251 613 Q259 596 281 605 L310 623 Q328 630 352 621 L374 613 L380 644 Q353 666 321 670 Q294 666 267 640 Q252 628 251 613 Z M461 488 L518 473 L529 500 L469 515 Z',
-        fairway:'M777 439 Q785 397 840 350 Q922 290 1013 258 Q1118 214 1216 241 Q1312 263 1375 321 Q1452 386 1545 426 Q1607 452 1655 472 Q1704 493 1683 525 Q1656 548 1598 536 Q1527 519 1482 491 Q1415 458 1346 436 Q1272 403 1203 394 Q1133 365 1082 383 Q1012 399 957 425 Q900 451 841 475 Q790 495 780 474 Q771 460 777 439 Z',
+        tee:'M161 544 L210 532 L223 568 L174 580 Z M251 613 Q259 596 281 605 L310 623 Q328 630 352 621 L374 613 L380 644 Q353 666 321 670 Q294 666 267 640 Q252 628 251 613 Z M461 488 L518 473 L529 500 L469 515 Z',
+        fairway:'M777 439 Q785 397 840 350 Q922 290 1013 258 Q1118 214 1216 241 Q1312 263 1375 321 Q1452 386 1545 426 Q1607 452 1655 472 Q1704 493 1683 525 Q1656 548 1598 536 Q1527 519 1482 491 Q1415 458 1346 436 Q1272 403 1203 394 Q1133 365 1082 383 Q1012 399 957 425 Q900 451 841 475 Q790 495 780 474 Q771 460 777 439 Z '+fairwayExtension,
         surround,green,sand,water,
         outOfBounds:fence+' L2060 646 L2060 1550 L116 1550 Z'
     },
+    landforms:[{
+        id:'drainage-ditch',name:'Shallow ditch',shape:ditch,depth:.38,bankWidth:1.3,
+        lies:{cellSize:3.5,seed:217,profiles:[
+            {id:'short-grass',label:'Short grass',material:'fairway',speed:.97,spin:.94,launch:0,color:'#718f52'},
+            {id:'grass-bank',label:'Grassy bank',material:'rough',speed:.87,spin:.78,launch:.5,color:'#6b874d'}
+        ]}
+    }],
     waterHeight,waterBounds,
     boundaryStakes:sampleGeometryPath(geometryPath(fence)[0],28).map(({x,z})=>point(x,z)),
     scenery:{trees:[

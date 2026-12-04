@@ -86,7 +86,7 @@ export const hole16={
     },
     waterHeight,waterBounds,
     boundaryStakes:sampleGeometryPath(geometryPath(road)[0],22).map(({x,z})=>point(x,z)),
-    scenery:{trees:[[154,637,10],[243,641,10],[642,358,12],[817,290,11],[1283,359,10],[1394,353,12],[1577,795,11],[1887,678,10]]
+    scenery:{trees:[[154,637,10],[243,641,10],[642,358,12],[817,290,11],[1283,359,10],[1394,353,12],[1577,795,11],[1751,755,10]]
         .map(([x,z,height])=>({...point(x,z),height}))},
     terrain:{baseRipple:0,rippleLength:90,bunkerDepth:1.05,bunkerBlend:1.8,elevation},
     green:{front:onGreen(0,book(485,680)[1])[0],depth:29*yardsToPlan,center:anchor,blend:[190,170],backToFrontRise:0}
