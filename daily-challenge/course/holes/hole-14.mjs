@@ -1,5 +1,6 @@
 import {geometryPath, sampleGeometryPath} from '../../core/geometry.mjs';
-import {ease, mix} from '../../core/physics.mjs';
+import {clamp, ease, mix} from '../../core/physics.mjs';
+import {createPuttingContours, createTerrainProfile, createTerrainRidges} from '../terrain-profile.mjs';
 
 // Aerial coordinates, registered against the neighboring Hole 12 bunkers.
 const anchor=[1717,552],back=[129,749];
@@ -24,31 +25,77 @@ const leftSand=trace('M198 710 Q211 672 254 667 Q297 664 310 698 Q322 745 326 80
 const rightSand=trace('M804 619 Q824 576 875 573 Q930 574 963 601 Q990 622 986 666 Q981 730 972 772 Q967 797 938 818 Q914 843 916 896 Q919 926 950 948 Q974 969 968 1005 Q956 1039 899 1048 Q845 1049 812 1026 Q792 1006 754 1014 Q711 1022 718 978 Q721 952 744 944 Q738 919 750 876 Q771 808 785 769 Q790 744 806 754 Q778 720 793 663 Q795 640 804 619 Z');
 const front=book(544,929)[1];
 
-// Broad fall toward the entrance, with local cross-breaks and steeper shoulders.
-const breaks=[
-    [-7,8,2.6,-.017,.000],[-3,9,2.8,.001,.007],[.7,7,2.7,.006,.005],
-    [-3,4,2.5,.015,-.003],[-7,2,2.4,-.013,-.005],[.4,2.4,2.6,.013,-.004],
-    [-3,0,2.3,-.015,-.018],[1,-2.5,2.7,.017,.001],[1,-8,2.7,.011,-.004],
-    [3.8,-10,2.5,.022,-.014],[1,-13,2.7,.007,-.004],
-    [-4,-11,2.4,-.021,.014],[5,-5,2.4,.031,.008],[6,9,2.4,.026,.015],
-    [1,11,2.6,.000,.022],[-7.5,7,2.4,-.023,.010]
+// Downhill arrows in the upright book chart. Positive x points right
+// and positive y points toward the green entrance.
+const arrows=[
+    [464,317,2.4,0,1],[544,355,2.5,-.32,1],[454,413,2.3,-.84,.65],
+    [375,463,1.8,.60,1],[542,454,1.8,-.83,1],[476,517,1.2,1,.05],
+    [552,568,2.5,-.75,1],[550,693,1.9,-.61,1],
+    [628,748,2.7,-1,-.04],[552,806,1.7,-.56,1]
 ];
-function puttingGrade(across,forward){
-    let height=.019*forward;
-    for(const [x,z,width,gx,gz] of breaks){
-        const dx=across-x,dz=forward-z;
-        height+=(gx*dx+gz*dz)*Math.exp(-(dx*dx+dz*dz)/(2*width*width));
-    }
-    return height*.9144;
-}
+// Numbered hatch bands give slope magnitude. Their bearings follow the
+// adjacent arrows and the direction of the shoulder into the green.
+const bands=[
+    [4.1,[[449,253,.44,1],[552,253,-.05,1],[650,263,-.32,1]]],
+    [4.0,[[381,322,.49,1],[352,355,.83,1]]],
+    [4.8,[[662,294,-.65,1],[719,317,-.81,1]]],
+    [3.9,[[654,382,-1,.18],[664,415,-1,.32],[670,453,-1,.36]]],
+    [3.7,[[327,544,.86,.65],[374,552,.86,.76],[423,571,1,.59]]],
+    [3.5,[[474,613,1,.43],[485,656,1,.39],[484,702,1,.30]]],
+    [3.4,[[679,520,-.74,1],[696,550,-.85,1]]],
+    [4.8,[[639,610,-1,.45],[645,645,-1,.42],[645,679,-1,.41]]],
+    [4.8,[[461,763,.83,1],[451,790,.68,1],[448,823,.56,1]]]
+];
+// Interpolate between the chart arrows at the center and back pin positions.
+const pinGrades=[[535,514,1.9,-.40,1],[601,285,2.6,-.27,1]];
+const readings=[...arrows,...pinGrades,...bands.flatMap(([degrees,band])=>
+    band.map(([x,y,dx,dy])=>[x,y,degrees,dx,dy]))];
+const puttingGrade=createPuttingContours(readings.map(([x,y,degrees,dx,dy])=>{
+    const [across,forward]=book(x,y);
+    const grade=Math.tan(degrees*Math.PI/180)/Math.hypot(dx,dy);
+    return [across,forward,-dx*grade,dy*grade];
+}),2.4,Math.tan(1.7*Math.PI/180));
 const centerGrade=puttingGrade(0,0);
+
+// Aerial-aligned elevation samples at -72, 0 and +72 plan units from
+// the corridor center. Use the datum shared by the adjoining holes.
+const elevationProfile=createTerrainProfile([
+    [129,749,35.44,35.63,35.83],[220,535,35.24,35.43,35.51],
+    [345,565,35.50,35.67,35.77],[470,590,35.38,35.57,35.73],
+    [550,611,35.22,35.38,35.58],[640,607,35.10,35.21,35.42],
+    [730,609,35.39,35.31,35.33],[820,610,35.40,35.14,35.37],
+    [910,605,34.89,35.11,35.44],[1000,593,34.72,35,35.39],
+    [1080,574,34.97,35.25,35.53],[1170,553,35.33,35.51,35.80],
+    [1260,550,35.78,35.90,36.10],[1350,548,36.17,36.33,36.49],
+    [1440,540,36.50,36.61,36.78],[1530,537,36.67,36.72,36.89],
+    [1620,542,36.58,36.85,36.98],[1717,552,36.30,36.97,37.01]
+]);
+const elevationDatum=35.36;
+const greenHeight=36.97-elevationDatum;
+const fairwayRelief=createTerrainRidges(unit,[
+    [587,611,1.48,9,5,.19],   // Opening curved rise
+    [720,622,.93,8,5,.20],    // Diagonal before A
+    [853,574,.78,8,5,.22],    // Road-side landing bank
+    [876,642,1.38,8,4.5,.20], // Opposite bank at 180/182
+    [959,586,1.07,9,5.5,.19], // Diagonal at 156/158
+    [1054,568,1.46,9,5,.21],  // Transverse band at 134/136
+    [1156,591,.82,8,4.7,.19], // Right at 111/113
+    [1354,514,.81,8,5,.16],   // Left around 65/66
+    [1548,536,1.40,6,3.4,.14] // Narrow entrance
+]);
 function elevation(x,z){
+    const [center,left,mid,right]=elevationProfile(x);
+    const offset=z-center;
+    const lateral=clamp(offset/72,-1,1);
+    const crossGrade=(right-left)*lateral/2+(right+left-2*mid)*lateral**2/2;
+    const coverage=(1-ease((Math.abs(offset)-67)/96))*(1-ease((x-1745)/105));
+    const fairway=(mid+crossGrade-elevationDatum)*coverage+fairwayRelief(x,z);
     const dx=(x-anchor[0])/yardsToPlan,dz=(z-anchor[1])/yardsToPlan;
     const across=-dx*sin+dz*cos,forward=dx*cos+dz*sin;
-    const fairway=.34*ease((x-800)/610);
     const edge=Math.max((Math.abs(across)-13)/9,(Math.abs(forward+1)-17)/11);
     if(edge>=1)return fairway;
-    return mix(fairway,.62+puttingGrade(across,forward)-centerGrade,1-ease(edge));
+    const grade=greenHeight+(puttingGrade(across,forward)-centerGrade)*.9144;
+    return mix(fairway,grade,1-ease(edge));
 }
 
 const road='M765 0 Q1100 88 1339 233 Q1608 410 1950 563';
@@ -57,7 +104,7 @@ export const hole14={
     id:'springhaven-14',number:14,name:'The Springhaven Club - Hole 14',
     title:'Along Providence Road',par:4,
     description:'Place the tee shot in the wide landing area before the fairway tapers. Two greenside bunkers guard the narrow entrance.',
-    about:'The tee distances and 33-yard green follow the Springhaven yardage book. Bunker depths and elevations away from the green are estimates.',
+    about:'The tee distances and 33-yard green follow the Springhaven yardage book. The broad fairway grade follows elevation data. Heights for unnumbered ridges and bunker lips are estimates.',
     plan:{width:1920,height:1087,metresPerUnit:unit},
     bounds:{minX:75*unit,maxX:1915*unit,minZ:395*unit,maxZ:850*unit},
     airClearance:18,renderStep:.66,pathWidth:0,
