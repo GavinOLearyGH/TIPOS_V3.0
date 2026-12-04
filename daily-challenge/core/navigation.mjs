@@ -7,4 +7,4 @@ export function gameRoot(href){
  return new URL('./',url);
 }
 export function gameLinks(href){const home=gameRoot(href);return {home:home.href,practice:new URL('course/',home).href,
- player:new URL('course/play.html',home).href,leaderboard:mode=>new URL('?board='+(mode==='ace'?'ace':'three')+'#leaderboards',home).href};}
+ player:new URL('course/play.html',home).href,leaderboard:mode=>new URL('?board='+(['ace','three','nine','eighteen'].includes(mode)?mode:'three')+'#leaderboards',home).href};}

@@ -2,7 +2,7 @@ import {themedURL} from './club-theme.mjs';
 import {totalScore} from './competition.mjs';
 import {roundModes} from './series.mjs';
 
-const names={ace:'Hole-in-One Challenge',three:'Three-Hole Challenge',nine:roundModes.nine.label};
+const names={ace:'Hole-in-One Challenge',three:'Three-Hole Challenge',nine:roundModes.nine.label,eighteen:roundModes.eighteen.label};
 const penalties={water:'Water',out:'Out of play'};
 const own=(record,key)=>Object.hasOwn(record,key);
 
@@ -13,7 +13,7 @@ export function readChallengeInvite(params){
     if(Number.isNaN(+date)||date.toISOString().slice(0,10)!==day)return null;
     const limit=kind==='ace'?9999999:9999;
     if(kind==='ace'&&(score==='ace'||own(penalties,score)))return {kind,day,score};
-    if(!/^\d{1,7}$/.test(score??'')||Number(score)>limit||(kind!=='ace'&&Number(score)<(kind==='three'?3:9)))return null;
+    if(!/^\d{1,7}$/.test(score??'')||Number(score)>limit||(kind!=='ace'&&Number(score)<roundModes[kind].holeCount))return null;
     return {kind,day,score:Number(score)};
 }
 

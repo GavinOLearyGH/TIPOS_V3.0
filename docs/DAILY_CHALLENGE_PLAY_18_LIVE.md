@@ -1,0 +1,35 @@
+# Play 18 and the full-course production release
+
+The Pages build is a functional browser-local preview. The live Namecheap site keeps official scores in its shared database. A static upload does not add a database-backed route or import preview results.
+
+## Verified starting point
+
+The production GET for `/DailyChallenge/api/nine` serves a board shaped as `{day, attempts, leaders, distribution, total}`. As of December 4, 2026, requesting an earlier date with `?day=` returns today's board, and `/DailyChallenge/api/eighteen` returns 404. The browser rejects a board whose returned day doesn't match the requested day. The existing Namecheap scoring source, schema and deployment bundle are not in this Pages checkout.
+
+The production update should ship the backend and DB change first, then publish the Pages-tested static release to the public site. Use the existing Namecheap backend instead of standing up a second leaderboard service. Obtain the deployed scoring source, migration history, and build-directory configuration to implement the integration against its actual schema.
+
+## API and database contract
+
+- Add `/DailyChallenge/api/eighteen` to the same live API as `nine`. Reuse the official `start`, `shot` and `publish` protocol and browser/player identifiers. Repeated starts on the same Eastern challenge date return the same official attempt, not a fresh scorecard.
+- Use an additive schema migration. Match the existing mode-partitioned storage scheme, or use an equivalent separate table if nine-hole rounds already have their own table. Keep uniqueness and lookups scoped to player, challenge day and mode. Retain all existing attempts and results.
+- On start, accept only a server-known release ID. Persist the started build, `eighteen-v1`, ordered holes 1–18, the locked Rawlins setup, serialized round state and revision. Use one authoritative Springhaven setup for the day, including the forecast snapshot or a fixed fallback, Stimp, turf and wind seed. Persist it so a later refresh or a resume does not change anyone's conditions. Use the same conditions policy as Play 9.
+- Load the attempt's **pinned** build of `core/competition.mjs` for replay. Validate the shot against server state and use compare-and-swap on revision like Play 9. Retrying a network failure must not apply the same shot twice or reset the wind clock. Record Hole 16's first tee-shot tiebreak without overwriting it on 18. Never trust a client-supplied total, result, pin distance, or final state.
+- Publish the server-computed result only after all 18 holes are complete. Validate the name like Play 9. Sort by total strokes, valid in-play Hole 16 shot, then distance, with equal results sharing rank. A score posted to Play 18 must not appear in Play 9. Use the same score distribution format as Play 9.
+- Serve `GET /api/eighteen` and `GET /api/eighteen?day=YYYY-MM-DD` in the same board shape as Play 9. Add `setup` on today's Play 18 board for the home card and range warm-up, using the exact setup start will use. Add date-filtered GETs for the other modes as well so Yesterday's Winners reflects actual shared history. Return the requested day even for an empty board. Do not fall back to today's data on historical requests.
+
+## What ships together
+
+- Play 18, Par 70, with **Out / In / Total**, saved official progress, practice replay, warm-up and Challenge a Friend.
+- All 18 connected holes in the same tested release, including the topography, contours, drainage, bunker banks, boundaries and scenery refinements accumulated since the front-nine announcement.
+- The updated **What's new at TIPs Daily Challenge** announcement. Pages displays it as preview copy. The live home page waits for a successful shared Play 18 standings response.
+- The same immutable engine on the browser and server, while retaining earlier release folders for saved rounds.
+
+## Live release checks
+
+1. Back up the live DB and deployment bundle. Stage the additive migration and API changes with the existing database layout. Confirm the old modes and their standings are unchanged.
+2. Put the exact new immutable release on the server before enabling new attempts. Verify today and yesterday per mode and confirm the new GET's setup matches what two different browsers receive when starting Play 18.
+3. On staging, start an official round, finish 9, leave and resume on 10, and finish on 18. Compare per-hole penalties, Out / In / Total and Hole 16 tiebreak to the replay server. Duplicate a request and confirm the revision advances only once.
+4. Publish from one browser and confirm another browser can see the **same** shared Play 18 result. Confirm it is absent from Play 9, unpublished or partial attempts are absent, and today/yesterday don't mix.
+5. After staging passes, deploy backend and DB changes, then replace the public home page and static assets. Smoke-test the live board with GETs from two browsers. Keep the existing backend and DB configuration private and preserve all previously published release folders.
+
+If the backend is not ready, leave the full-course release on Pages; its local preview board is not evidence of shared persistence.

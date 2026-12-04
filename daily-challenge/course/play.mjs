@@ -10,7 +10,7 @@ import {restoreCompetitionRound,dailyAceHole,dailyAceSetup} from '../core/compet
 import {turnHeading} from '../core/view-controls.mjs';
 import {randomWindSetup,windSetup} from '../core/wind.mjs';
 import {strikePosition,strikeRate,perfectTimingWindow} from '../core/execution.mjs';
-import {newSeries,recordHole,seriesScore,setupKey,roundHoles,roundPar,roundTee,roundModes} from '../core/series.mjs';
+import {newSeries,recordHole,seriesScore,setupKey,roundHoles,roundPar,roundTee,roundModes,roundTieHole,scorecardPart} from '../core/series.mjs';
 import {refreshParentWorker} from '../core/updates.mjs';
 import {buildId} from '../core/build-info.mjs';
 import {dragPower,dragHeading,shotCamera,startBallPull,pullDepth,shotPower,drawShotPullGuide} from '../core/controls.mjs';
@@ -34,7 +34,8 @@ const requested=new URLSearchParams(location.search);
 let officialSession=null,officialBusy=false,pendingShot=null;
 const isCrossCountry=requested.has('cross'),openPlay=requested.get('cross')==='open';
 const officialDay=isCrossCountry?null:requested.get('ace')??requested.get('official');
-const mode=requested.has('ace')?'ace':requested.get('mode')==='nine'?'nine':'three';
+const requestedMode=requested.get('mode');
+const mode=requested.has('ace')?'ace':Object.hasOwn(roundModes,requestedMode)?requestedMode:'three';
 if(officialDay){
     try{
         if(officialDay!==dayKey())throw Error('This daily challenge has closed. Return Home to play today.');
@@ -181,7 +182,9 @@ function pendingKey(){return 'irish-par-'+(officialSession?.kind??'three')+'-pen
 function saveSeries(){try{sessionStorage.setItem('irish-par-series-'+series.id,JSON.stringify(series));}catch{}}
 function showSeries(){
     if(officialSession){
-        $('series-status').hidden=false;$('series-status').textContent=officialSession.kind==='ace'?'Official Hole-in-One Challenge · Hole '+course.number+' · First shot counts':'Official '+roundModes[mode].label+' · '+roundProgress(officialSession,officialSession.hole)+' · '+totalScore(officialSession)+' strokes';
+        const finished=officialSession.kind==='eighteen'?scorecardPart(officialSession):null;
+        const through=finished?.played?' · '+formatRelative(finished.relative)+' through '+finished.played:'';
+        $('series-status').hidden=false;$('series-status').textContent=officialSession.kind==='ace'?'Official Hole-in-One Challenge · Hole '+course.number+' · First shot counts':'Official '+roundModes[mode].label+' · '+roundProgress(officialSession,officialSession.hole)+' · '+totalScore(officialSession)+' strokes'+through;
         for(const id of ['hole','tee','pin','wind','wind-speed','green-speed','apply'])$(id).disabled=true;
         return;
     }
@@ -713,8 +716,17 @@ function showScorecard(session){
         for(const value of values){const cell=document.createElement(element);cell.textContent=String(value);row.append(cell);}
         parent.append(row);
     }
-    const holes=roundHoles(session);
+    const holes=roundHoles(session),fullCard=session.kind==='eighteen';
     table.className='round-scorecard';
+    function addSubtotal(label,section){
+        const part=scorecardPart(session,section);
+        const row=document.createElement('tr'),name=document.createElement('th');
+        row.className='card-subtotal';name.scope='row';name.textContent=label;row.append(name);
+        for(const value of [part.par,part.played?part.strokes:'—',part.played?(part.relative===0?'E':formatRelative(part.relative)):'—']){
+            const cell=document.createElement('td');cell.textContent=value;row.append(cell);
+        }
+        body.append(row);
+    }
     addRow(head,['Hole','Par','Strokes','Hole score'],'th');
     let relative=0,total=0;
     const last=session.results.at(-1);
@@ -740,7 +752,10 @@ function showScorecard(session){
             score.append(badge);
         }
         row.append(score);body.append(row);
+        if(fullCard&&hole===9)addSubtotal('Out',holes.slice(0,9));
+        if(fullCard&&hole===18)addSubtotal('In',holes.slice(9));
     }
+    if(fullCard)addSubtotal('Total',holes);
     const complete=session.results.length===holes.length,badge=$('round-score');
     badge.hidden=false;badge.textContent=relative===0?'E':formatRelative(relative);
     badge.setAttribute('aria-label','Round score '+formatRelative(relative));
@@ -750,11 +765,17 @@ function showScorecard(session){
         const holeScore=last.strokes-holeByNumber(last.hole).par;
         $('complete-detail').textContent=(holeScore===0?'Par':formatRelative(holeScore))+' on Hole '+last.hole+' · '+last.strokes+' strokes';
     }else $('complete-detail').textContent='No holes completed';
-    table.append(head,body);$('series-card').replaceChildren(table);
+    table.append(head,body);
+    if(fullCard){
+        const scroll=document.createElement('div');
+        scroll.className='full-scorecard-scroll';scroll.tabIndex=0;scroll.setAttribute('role','region');
+        scroll.setAttribute('aria-label','18-hole scorecard');scroll.append(table);
+        $('series-card').replaceChildren(scroll);
+    }else $('series-card').replaceChildren(table);
 }
 function showOfficialDialog(){
     const completed=officialSession.status==='completed',aceMode=officialSession.kind==='ace';
-    const closingHole=roundHoles(officialSession).at(-1);
+    const closingHole=roundTieHole(officialSession);
     $('result-kind').textContent=completed?'OFFICIAL RESULT':'ROUND SAVED';
     $('practice-home').hidden=true;
     $('complete-home').textContent=completed?'Home':'Save and exit';

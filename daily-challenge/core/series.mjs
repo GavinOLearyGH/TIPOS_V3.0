@@ -2,13 +2,23 @@ import {holeByNumber} from '../course/catalog.mjs';
 
 const legacyHoles=[1,2,3];
 export const roundModes={
-    three:{label:'Three Holes',par:12},
-    nine:{label:'Play 9',par:35}
+    three:{label:'Three Holes',playLabel:'Play 3',par:12,holeCount:3},
+    nine:{label:'Play 9',playLabel:'Play 9',par:35,holeCount:9},
+    eighteen:{label:'Play 18',playLabel:'Play 18',par:playablePar(),holeCount:18}
 };
+function playablePar(){return Array.from({length:18},(_,i)=>holeByNumber(i+1).par).reduce((sum,par)=>sum+par,0);}
 const pondTees={1896:'back',rawlins:'middle',butler:'forward',dixon:'forward'};
 
 export function roundHoles(round){return round.holes??(round.kind==='ace'?[round.hole??6]:legacyHoles);}
 export function roundPar(round){return roundHoles(round).reduce((sum,number)=>sum+holeByNumber(number).par,0);}
+export function roundTieHole(round){return round.kind==='eighteen'?16:roundHoles(round).at(-1);}
+export function scorecardPart(round,holes=roundHoles(round)){
+    const par=holes.reduce((sum,hole)=>sum+holeByNumber(hole).par,0);
+    const results=round.results.filter(row=>holes.includes(row.hole));
+    const strokes=results.reduce((sum,row)=>sum+row.strokes,0);
+    const relative=strokes-results.reduce((sum,row)=>sum+holeByNumber(row.hole).par,0);
+    return {par,strokes,relative,played:results.length};
+}
 export function roundTee(tee,hole){return hole===6?(pondTees[tee]??tee):tee;}
 export function newSeries(id,setup,holes=legacyHoles){return {id,setup,holes:[...holes],results:[]};}
 export function recordHole(series,hole,strokes,penalties){

@@ -81,6 +81,8 @@ Run `node tests/dynamic-wind.mjs` for twelve directions, legacy conversion, boun
 
 ## Integrated Daily Challenge
 
+See the [Play 18 production handoff](../../docs/DAILY_CHALLENGE_PLAY_18_LIVE.md) for the shared route, database contract, and release checks. GitHub Pages can exercise the official flow only with browser-local storage.
+
 `daily/` supplies the combined front page. The build places it at the generated root and retains the existing Hole 6 player as `ace.html`. `core/competition.mjs` provides deterministic daily three-hole setups, settled-shot replay/recovery, penalties, automatic Hole 3 tee-shot tiebreak capture and shared ranking. `core/daily-client.mjs` adapts that competition to browser-local preview storage or the Namecheap API. Both modes use the existing course player/engine; official controls prevent resets or changing setup.
 
 The build snapshots course HTML as well as modules, allowing an unfinished official round to resume with its exact starting engine. The backend validates every shot using that pinned snapshot and performs compare-and-swap revision updates. `leaderboard/three.mjs` handles official start/shot/publication, while the existing Hole 6 API is retained. `leaderboard/NAMECHEAP.md` describes the additive table and server upgrade. `tests/daily-three.mjs`, `tests/daily-hub.mjs`, `tests/course-wind-ui.mjs` and `tests/namecheap-assets.mjs` exercise full-round replay, retry/recovery, result/ranking presentation and HTTP asset routing. Native phone rendering still requires device review.

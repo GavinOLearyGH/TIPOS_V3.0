@@ -4,13 +4,15 @@ import {createRound,fullBag} from './round.mjs';
 import {createConnectedCourse,courseWindAngle} from '../course/connected-view.mjs';
 import {stepTime,greenStimp} from './physics.mjs';
 import {holeByNumber,playableHoles} from '../course/catalog.mjs';
-import {roundHoles,roundTee} from './series.mjs';
+import {roundHoles,roundTee,roundTieHole,roundModes} from './series.mjs';
 export const competitionVersion='three-v1';
 const courses=new Map();
 const rotationStart='2026-11-24';
 // Change the schedule at the start of a new Eastern challenge day.
 const expandedRotationStart='2026-11-27';
-const frontNine=Array.from({length:9},(_,index)=>index+1);
+const fullCourse=Array.from({length:18},(_,index)=>index+1);
+const frontNine=fullCourse.slice(0,9);
+const versionFor=kind=>kind==='eighteen'?'eighteen-v1':kind==='nine'?'nine-v1':competitionVersion;
 function shuffle(items,seed){
  const result=[...items];
  for(let index=result.length-1;index>0;index--){
@@ -28,6 +30,7 @@ const openingPairs=holesOfPar(4).flatMap(four=>holesOfPar(5).map(five=>[four,fiv
 const pairsByClosingHole=parThrees.map(hole=>shuffle(openingPairs,4169+hole));
 const daysSince=(day,start)=>Math.floor((Date.parse(day)-Date.parse(start))/86400000);
 export function dailyLineup(day,kind='three'){
+ if(kind==='eighteen')return [...fullCourse];
  if(kind==='nine')return [...frontNine];
  if(day<rotationStart)return [1,2,3];
  if(day<expandedRotationStart)return [...legacyLineups[daysSince(day,rotationStart)%legacyLineups.length]];
@@ -58,8 +61,9 @@ function withWeather(setup,day,weather){
 export function dailySetup(day,kind='three',weather){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(Date.parse(day)))throw Error('Invalid challenge day');
  let seed=2166136261;for(const c of day)seed=Math.imul(seed^c.charCodeAt(0),16777619)>>>0;
- return withWeather({tee:kind==='nine'?'rawlins':['1896','rawlins','butler','dixon'][seed%4],speed:['.8','1','1.24'][(seed>>>4)%3],windModel,
-  windAngle:String((seed>>>8)%12*30),mph:String(4+(seed>>>12)%9),windSeed:(kind==='nine'?'nine-v1':competitionVersion)+':'+day},day,weather);
+ const fixedTee=kind==='nine'||kind==='eighteen';
+ return withWeather({tee:fixedTee?'rawlins':['1896','rawlins','butler','dixon'][seed%4],speed:['.8','1','1.24'][(seed>>>4)%3],windModel,
+  windAngle:String((seed>>>8)%12*30),mph:String(4+(seed>>>12)%9),windSeed:(fixedTee?'nine-v1':competitionVersion)+':'+day},day,weather);
 }
 const copy=value=>JSON.parse(JSON.stringify(value));
 function roundFor(session,tick=session.state.windTick){
@@ -68,14 +72,15 @@ function roundFor(session,tick=session.state.windTick){
 }
 export function newCompetition(day,build,id,kind='three',weather){
  if(kind==='ace')return newAceCompetition(day,build,id,weather);
- if(!['three','nine'].includes(kind))throw Error('Unknown competition');
+ if(!Object.hasOwn(roundModes,kind))throw Error('Unknown competition');
  const setup=dailySetup(day,kind,weather),holes=dailyLineup(day,kind),hole=holes[0],round=scheduledRound(hole,setup);
- return {kind,version:kind==='nine'?'nine-v1':competitionVersion,day,build,id,setup,holes,hole,state:copy(round.state),results:[],shots:[],revision:0,status:'in-progress',tieValid:false,tieMM:null};
+ return {kind,version:versionFor(kind),day,build,id,setup,holes,hole,state:copy(round.state),results:[],shots:[],revision:0,status:'in-progress',tieValid:false,tieMM:null};
 }
 export function totalScore(session){return session.results.reduce((sum,row)=>sum+row.strokes,0)+(session.status==='completed'?0:session.state.strokes);}
 export function applyCompetitionShot(original,shot){
  if(original.kind==='ace')return applyAceShot(original,shot);
- const version=original.kind==='nine'?'nine-v1':competitionVersion;
+ if(!Object.hasOwn(roundModes,original.kind))throw Error('Unknown competition');
+ const version=versionFor(original.kind);
  const holes=roundHoles(original),index=holes.indexOf(original.hole),final=index===holes.length-1;
  if(original.version!==version||original.status!=='in-progress'||index<0)throw Error('This official round is already complete');
  if(shot.hole!==original.hole||!fullBag.includes(shot.club)||!Number.isFinite(shot.power)||shot.power<.025||shot.power>1||
@@ -87,7 +92,7 @@ export function applyCompetitionShot(original,shot){
  let steps=0;while(['air','roll','drop'].includes(round.state.ball.mode)&&steps++<240*90)round.step();
  if(steps>=240*90)throw Error('Shot did not settle');
  const result=round.state.history.at(-1);
- if(final&&session.state.strokes===0){
+ if(session.hole===roundTieHole(session)&&session.state.strokes===0){
   session.tieValid=result.outcome==='rest'||result.outcome==='holed';
   session.tieMM=session.tieValid?(result.outcome==='holed'?0:Math.round(Math.hypot(result.to.x-round.settings.pin.x,result.to.z-round.settings.pin.z)*1000)):null;
  }

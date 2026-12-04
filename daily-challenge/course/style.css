@@ -195,6 +195,9 @@ dialog{color:var(--ink);background:var(--panel);border:1px solid var(--line);bor
 #series-card .round-scorecard :is(th,td){text-align:center;padding:4px}
 #series-card .round-scorecard th{white-space:nowrap;font-size:clamp(11px,3.4vw,14px)}
 .round-scorecard td small{display:block;color:var(--muted)}
+.full-scorecard-scroll{max-height:min(46dvh,28rem);overflow:auto;margin-top:8px}
+.full-scorecard-scroll thead{position:sticky;top:0;background:var(--panel);z-index:1}
+.round-scorecard .card-subtotal{font-weight:700;background:var(--club-soft-blue,var(--panel))}
 .round-scorecard .latest-score{background:var(--club-soft-blue,var(--panel))}
 #complete:has(#series-replay:not([hidden]),#official-result:not([hidden])) #round-score{background:var(--club-gold,var(--gold));color:#18263a}
 

@@ -1,7 +1,7 @@
 import {attachGameFullscreen,fitExpandedPull} from './game-fullscreen.mjs';
 import {applyClubTheme,themedURL} from '../core/club-theme.mjs';
 import {gameRoot} from '../core/navigation.mjs';
-import {aceKey,challengeWeather,dayKey,nineKey,read,threeKey} from '../core/daily-client.mjs';
+import {challengeKey,challengeWeather,dayKey,fetchDailyBoard,localOnly,read} from '../core/daily-client.mjs';
 import {dailyAceSetup,dailySetup} from '../core/competition.mjs';
 import {turfWetness,weatherSummary} from '../core/daily-weather.mjs';
 import {precipitationOverlay} from './precipitation.mjs';
@@ -19,7 +19,7 @@ import {rangeCourse,rangeLength,rangeStart,rangeLies,rangeTargets,netContact,bas
 applyClubTheme();
 
 const get=id=>document.getElementById(id),$=id=>get('range-'+id);
-const warmupCards=new Map([['ace','hole-in-one'],['three','three-holes'],['nine','play-nine-card']]);
+const warmupCards=new Map([['ace','hole-in-one'],['three','three-holes'],['nine','play-nine-card'],['eighteen','play-eighteen-card']]);
 const warmupKind=new URLSearchParams(location.search).get('warmup');
 const warmupCard=warmupCards.get(warmupKind);
 if(warmupCard){
@@ -52,7 +52,7 @@ const active=()=>shot&&!shot.done;
 const {exitFallback}=attachGameFullscreen(stage,canvas,get('expand-course'),()=>{
     if(gesture||turnDrag)cancelAim();
 });
-let todaySetup,isCustom=false,wind,drawPrecipitation,windTime=0;
+let todaySetup,officialSetupUnavailable=false,isCustom=false,wind,drawPrecipitation,windTime=0;
 function updateWindReading(){
     drawWindIndicator($('wind-arrow'),$('wind-reading'),settings.wind,heading);
 }
@@ -67,18 +67,22 @@ function applyWeather(){
     weatherCanvas.hidden=true;
     drawPrecipitation=precipitationOverlay(weatherCanvas,weather?.sky);
     $('conditions-title').textContent=isCustom?'Custom practice conditions':
-        warmupCard?'Today’s challenge conditions':'Today’s practice conditions';
+        warmupCard&&!officialSetupUnavailable?'Today’s challenge conditions':'Today’s practice conditions';
     $('conditions').textContent=isCustom?sky.selectedOptions[0].textContent+
         (mph?' · '+mph+' mph · '+windDirection.selectedOptions[0].textContent:' · Calm'):
-        weather?weatherSummary(weather):'Generated wind · '+setup.mph+' mph';
+        weather?weatherSummary(weather):(officialSetupUnavailable?'Official setup unavailable · ':'')+'Generated wind · '+setup.mph+' mph';
     restoreConditions.hidden=!isCustom;
     updateWindReading();
 }
 async function loadToday(){
-    const day=dayKey(),keys={ace:aceKey,three:threeKey,nine:nineKey};
-    const saved=warmupCard?read(keys[warmupKind](day))?.setup:null;
+    const day=dayKey();
+    let saved=warmupCard?read(challengeKey(warmupKind,day))?.setup:null;
+    if(!saved&&warmupKind==='eighteen'&&!localOnly()){
+        saved=(await fetchDailyBoard('eighteen',day).catch(()=>null))?.setup;
+        officialSetupUnavailable=!saved;
+    }
     const weather=saved?null:await challengeWeather(day).catch(()=>null);
-    todaySetup=saved??(warmupKind==='ace'?dailyAceSetup(day,weather):dailySetup(day,warmupKind==='nine'?'nine':'three',weather));
+    todaySetup=saved??(warmupKind==='ace'?dailyAceSetup(day,weather):dailySetup(day,warmupCard?warmupKind:'three',weather));
     restoreToday();
     setWeatherControlsDisabled(false);
 }
