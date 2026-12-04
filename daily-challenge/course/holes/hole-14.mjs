@@ -1,4 +1,4 @@
-import {geometryPath, sampleGeometryPath} from '../../core/geometry.mjs';
+import {containsPoint, geometryPath, sampleGeometryPath} from '../../core/geometry.mjs';
 import {clamp, ease, mix} from '../../core/physics.mjs';
 import {createPuttingContours, createTerrainProfile, createTerrainRidges} from '../terrain-profile.mjs';
 
@@ -23,6 +23,8 @@ const green=trace('M544 929 Q489 929 455 889 Q416 841 391 771 Q359 671 329 609 Q
 const surround=trace('M544 947 Q480 947 441 902 Q398 851 374 777 Q341 676 312 614 Q299 583 282 562 Q260 534 268 462 Q261 390 299 333 Q352 258 417 209 Q477 161 554 160 Q655 154 730 201 Q797 252 825 362 Q845 414 823 467 Q795 543 771 616 Q742 701 720 780 Q706 841 700 872 Q686 931 613 944 Q579 951 544 947 Z');
 const leftSand=trace('M198 710 Q211 672 254 667 Q297 664 310 698 Q322 745 326 800 Q331 834 355 845 Q380 857 373 907 Q369 956 357 990 Q345 1025 286 1039 Q235 1050 197 1022 Q154 997 141 959 Q128 930 152 903 Q177 876 188 845 Q199 820 187 762 Q181 735 198 710 Z');
 const rightSand=trace('M804 619 Q824 576 875 573 Q930 574 963 601 Q990 622 986 666 Q981 730 972 772 Q967 797 938 818 Q914 843 916 896 Q919 926 950 948 Q974 969 968 1005 Q956 1039 899 1048 Q845 1049 812 1026 Q792 1006 754 1014 Q711 1022 718 978 Q721 952 744 944 Q738 919 750 876 Q771 808 785 769 Q790 744 806 754 Q778 720 793 663 Q795 640 804 619 Z');
+const sandRings=[leftSand,rightSand].map(path=>geometryPath(path));
+const greenRings=geometryPath(green);
 const front=book(544,929)[1];
 
 // Downhill arrows in the upright book chart. Positive x points right
@@ -66,12 +68,13 @@ const elevationProfile=createTerrainProfile([
     [730,609,35.39,35.31,35.33],[820,610,35.40,35.14,35.37],
     [910,605,34.89,35.11,35.44],[1000,593,34.72,35,35.39],
     [1080,574,34.97,35.25,35.53],[1170,553,35.33,35.51,35.80],
-    [1260,550,35.78,35.90,36.10],[1350,548,36.17,36.33,36.49],
-    [1440,540,36.50,36.61,36.78],[1530,537,36.67,36.72,36.89],
-    [1620,542,36.58,36.85,36.98],[1717,552,36.30,36.97,37.01]
+    [1260,550,35.78,35.90,36.10],[1350,548,36.16,36.29,36.41],
+    [1440,540,36.34,36.47,36.57],[1530,537,36.44,36.53,36.55],
+    [1620,542,36.52,36.65,36.64],[1717,552,36.30,36.97,37.01]
 ]);
 const elevationDatum=35.36;
 const greenHeight=36.97-elevationDatum;
+const greenLift=.18;
 const fairwayRelief=createTerrainRidges(unit,[
     [587,611,1.48,9,5,.19],   // Opening curved rise
     [720,622,.93,8,5,.20],    // Diagonal before A
@@ -81,21 +84,64 @@ const fairwayRelief=createTerrainRidges(unit,[
     [1054,568,1.46,9,5,.21],  // Transverse band at 134/136
     [1156,591,.82,8,4.7,.19], // Right at 111/113
     [1354,514,.81,8,5,.16],   // Left around 65/66
-    [1548,536,1.40,6,3.4,.14] // Narrow entrance
+    [1548,536,1.40,6,3.4,.028] // Low shoulder at the entrance
 ]);
-function elevation(x,z){
+function platformGrade(x,z,across,forward){
     const [center,left,mid,right]=elevationProfile(x);
     const offset=z-center;
     const lateral=clamp(offset/72,-1,1);
     const crossGrade=(right-left)*lateral/2+(right+left-2*mid)*lateral**2/2;
     const coverage=(1-ease((Math.abs(offset)-67)/96))*(1-ease((x-1745)/105));
     const fairway=(mid+crossGrade-elevationDatum)*coverage+fairwayRelief(x,z);
-    const dx=(x-anchor[0])/yardsToPlan,dz=(z-anchor[1])/yardsToPlan;
-    const across=-dx*sin+dz*cos,forward=dx*cos+dz*sin;
     const edge=Math.max((Math.abs(across)-13)/9,(Math.abs(forward+1)-17)/11);
-    if(edge>=1)return fairway;
+    const lift=greenLift*ease((forward+34)/15)*(1-ease((forward-16)/12))*(1-ease((Math.abs(across)-13)/10));
+    if(edge>=1)return fairway+lift;
     const grade=greenHeight+(puttingGrade(across,forward)-centerGrade)*.9144;
-    return mix(fairway,grade,1-ease(edge));
+    return mix(fairway,grade,1-ease(edge))+lift;
+}
+
+// Green-facing rims in book coordinates. Grass peaks just outside each sand
+// edge and rolls back into the surround, clear of the open centre entrance.
+function bankAt(stations,width){
+    const line=createTerrainProfile(stations);
+    return (a,f)=>{
+        if(a<=stations[0][0]||a>=stations.at(-1)[0])return 0;
+        const [edge,rise]=line(a),distance=(f-edge)*.9144;
+        return rise*ease((distance+2.0)/2.5)*(1-ease((distance-.50)/width));
+    };
+}
+const leftBank=bankAt([
+    [-17.55,-19,0],[-16.5,-16.43,.16],[-15.5,-12.3,.27],[-15,-8.91,.30],
+    [-14,-7.36,.31],[-13,-6.82,.38],[-12,-6.67,.36],[-11,-6.85,.33],
+    [-10,-7.80,.29],[-9.55,-10.4,.19],[-9,-13.47,.27],[-8,-14.47,.22],[-7.22,-17.3,0]
+],4.3);
+const rightBank=bankAt([
+    [7.6,-21,0],[8,-19.34,.21],[9,-16.21,.28],[10,-13.12,.33],[10.8,-11.6,.28],
+    [11.4,-5.0,.33],[12,-3.95,.38],[13,-3.06,.36],[14,-2.68,.39],
+    [15,-2.58,.36],[16,-2.69,.31],[17,-2.94,.30],[18,-3.4,.25],[19,-4.25,.13],[19.55,-6,0]
+],4.65);
+function rimDistance(rings,x,z){
+    let best=Infinity;
+    for(const ring of rings)for(let i=1;i<ring.length;i++){
+        const [ax,az]=ring[i-1],dx=ring[i][0]-ax,dz=ring[i][1]-az,span=dx*dx+dz*dz;
+        const t=span?clamp(((x-ax)*dx+(z-az)*dz)/span,0,1):0;
+        best=Math.min(best,(x-ax-t*dx)**2+(z-az-t*dz)**2);
+    }
+    return Math.sqrt(best)*unit;
+}
+function elevation(x,z){
+    const dx=(x-anchor[0])/yardsToPlan,dz=(z-anchor[1])/yardsToPlan;
+    const a=-dx*sin+dz*cos,f=dx*cos+dz*sin;
+    const platform=platformGrade(x,z,a,f);
+    if(f<-25||f>7||Math.abs(a)<7||Math.abs(a)>21)return platform;
+    const bank=leftBank(a,f)+rightBank(a,f);
+    const grass=platform+(bank&&!containsPoint(greenRings,x,z)?bank*ease(rimDistance(greenRings,x,z)/1.5):0);
+    const rings=sandRings[a<0?0:1];
+    if(!containsPoint(rings,x,z))return grass;
+    // Long, low sand benches and uphill faces with enough surface to read
+    // from the approach. Keep the floor recessed without hiding the whole cut.
+    const floor=(a<0?.63:.66)+.009*(f+15);
+    return mix(grass,floor,ease(rimDistance(rings,x,z)/2.6));
 }
 
 const road='M765 0 Q1100 88 1339 233 Q1608 410 1950 563';
@@ -104,7 +150,7 @@ export const hole14={
     id:'springhaven-14',number:14,name:'The Springhaven Club - Hole 14',
     title:'Along Providence Road',par:4,
     description:'Place the tee shot in the wide landing area before the fairway tapers. Two greenside bunkers guard the narrow entrance.',
-    about:'The tee distances and 33-yard green follow the Springhaven yardage book. The broad fairway grade follows elevation data. Heights for unnumbered ridges and bunker lips are estimates.',
+    about:'The tee distances and 33-yard green follow the Springhaven yardage book. The photo from the approach guides the rising run-up and visible sand faces.',
     plan:{width:1920,height:1087,metresPerUnit:unit},
     bounds:{minX:75*unit,maxX:1915*unit,minZ:395*unit,maxZ:850*unit},
     airClearance:18,renderStep:.66,pathWidth:0,
@@ -131,6 +177,6 @@ export const hole14={
         [259,658,9],[623,744,11],[690,721,9],[868,735,12],[1032,706,10],[1150,714,11],
         [1285,673,12],[1390,639,15],[1545,631,10],[1710,661,12],[1805,655,11]
     ].map(([x,z,height])=>({...point(x,z),height}))},
-    terrain:{baseRipple:0,rippleLength:90,bunkerDepth:1.05,bunkerBlend:2.0,elevation},
+    terrain:{baseRipple:0,rippleLength:90,bunkerDepth:0,bunkerBlend:2.0,elevation},
     green:{front:onGreen(0,front)[0],depth:33*yardsToPlan,center:anchor,blend:[170,145],backToFrontRise:0}
 };
