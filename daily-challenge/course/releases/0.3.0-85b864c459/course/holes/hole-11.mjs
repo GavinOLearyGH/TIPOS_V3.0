@@ -1,0 +1,95 @@
+import {geometryPath, sampleGeometryPath} from '../../core/geometry.mjs';
+import {ease, mix} from '../../core/physics.mjs';
+
+// Coordinates are traced on the Hole 11 aerial, with the fork as the
+// common reference visible in the Hole 10 aerial.
+const pin=[1708,538],back=[179,548];
+const unit=454*.9144/Math.hypot(pin[0]-back[0],pin[1]-back[1]);
+const yardsToPlan=.9144/unit;
+const point=(x,z)=>({x:x*unit,z:z*unit});
+function tee(id,name,yards,z){
+    const x=pin[0]-Math.sqrt((yards*yardsToPlan)**2-(z-pin[1])**2);
+    return {id,name,yards,...point(x,z)};
+}
+
+// Rotate the book trace into the aerial's approach direction. The scale
+// follows the crosshair grid and the 28-yard front-to-back measurement.
+const angle=-.16,cos=Math.cos(angle),sin=Math.sin(angle);
+const book=(x,y)=>[(x-353+(360-y)*.008)*5/67,(360-y)*28/342];
+function onGreen(across,forward){
+    return [pin[0]+(forward*cos-across*sin)*yardsToPlan,pin[1]+(forward*sin+across*cos)*yardsToPlan];
+}
+const trace=path=>path.replace(/(\d+) (\d+)/g,(_,x,y)=>onGreen(...book(+x,+y)).map(v=>v.toFixed(3)).join(' '));
+const green=trace('M354 544 Q301 525 278 497 Q260 474 247 415 Q235 378 232 337 Q227 287 250 255 Q295 201 351 202 Q398 205 432 225 Q459 242 467 280 Q478 336 479 388 Q486 452 468 487 Q449 523 400 540 Q375 548 354 544 Z');
+const surround=trace('M352 564 Q291 548 262 513 Q241 487 224 422 Q210 371 209 332 Q204 278 232 242 Q286 180 351 180 Q406 182 446 205 Q479 225 489 276 Q500 339 502 386 Q508 461 490 499 Q468 540 408 559 Q377 570 352 564 Z');
+const greenFront=book(354,544)[1];
+
+// Smooth height fit to the book's interior slope arrows. The 5.1% left
+// shoulder has a marked grade but no bearing; its fall follows the adjacent arrows.
+const gradients=[
+    [.525,10.561,-.00456,.00235],[-3.900,7.614,.00018,-.02158],
+    [4.831,7.532,.00194,-.00475],[1.384,5.649,.00383,-.00084],
+    [-4.532,2.784,.01037,-.03614],[4.944,2.538,-.00914,.00361],
+    [1.572,.655,.01261,-.02623],[-3.451,-2.456,-.00193,-.02847],
+    [4.983,-2.374,.01899,-.00379],[1.684,-4.421,.00919,-.02166],
+    [-2.893,-7.860,-.03412,-.00521],[5.468,-7.450,.00421,-.02322],
+    [2.167,-9.906,-.02629,-.00941],[-6.172,-7.205,-.05691,.00654]
+];
+function puttingGrade(across,forward){
+    let height=.021*forward;
+    for(const [x,z,riseAcross,riseForward] of gradients){
+        const dx=across-x,dz=forward-z;
+        height+=(riseAcross*dx+riseForward*dz)*Math.exp(-(dx*dx+dz*dz)/(2*2.65**2));
+    }
+    return height*.9144;
+}
+const centerGrade=puttingGrade(0,0);
+function terrainGrade(x,z){
+    // A broad, shallow approach grade joins the green without a step.
+    const fairwayGrade=.15*ease((x-575)/450)+.18*ease((x-1260)/370);
+    const dx=(x-pin[0])/yardsToPlan,dz=(z-pin[1])/yardsToPlan;
+    const across=-sin*dx+cos*dz,forward=cos*dx+sin*dz;
+    const edge=Math.max((Math.abs(across)-11)/9,(Math.abs(forward+1)-15)/11);
+    if(edge>=1)return fairwayGrade;
+    return mix(fairwayGrade,.61+puttingGrade(across,forward)-centerGrade,1-ease(edge));
+}
+
+const rangeBoundary='M1510 724 Q1615 690 1700 650 Q1770 615 1805 569 Q1850 516 1935 499 L2080 490';
+const greenAnchor=point(...pin);
+export const hole11={
+    id:'springhaven-11',number:11,name:'The Springhaven Club - Hole 11',
+    title:'The long straightaway',par:4,
+    description:'A long, narrow par 4 with an open run-up to a sloping green. The practice-range boundary wraps around the right side of the approach.',
+    about:'Four tee yardages and a 28-yard green follow the Springhaven yardage book. The fairway, shared tee pad and range-side boundary follow the aerial and hole diagram. Elevations away from the green are estimated.',
+    plan:{width:1920,height:1087,metresPerUnit:unit},
+    bounds:{minX:112*unit,maxX:1940*unit,minZ:434*unit,maxZ:728*unit},
+    airClearance:18,renderStep:.72,pathWidth:0,
+    tees:[tee('1896','1896 (Black)',454,548),tee('rawlins','Rawlins (Blue)',437,545),
+        tee('butler','Butler (Silver)',407,554),tee('dixon','Dixon (White)',398,553)],
+    greenAnchor,
+    pins:[{id:'center',name:'Center',...greenAnchor},
+        {id:'front',name:'Front',...point(...onGreen(1,-10))},
+        {id:'back',name:'Back',...point(...onGreen(0,9))}],
+    aimPoints:[point(1060,557)],
+    flyoverPoints:[[610,557],[915,568],[1220,567],[1470,556],[1610,543]].map(([x,z])=>point(x,z)),
+    survey:{depthYards:28,actualFront:point(...onGreen(0,greenFront)),
+        referenceAYards:[[454,332],[437,292],[407,279],[398,269]],gradeNote:'+3'},
+    shapes:{
+        // One continuous fork shared with Hole 18. Its lower arm stays
+        // available for Hole 18's markers when that hole is added.
+        tee:'M160 532 L288 532 L288 558 L241 559 L285 578 L275 603 L160 571 Z M329 542 L375 543 L374 567 L329 565 Z',
+        fairway:'M551 556 Q556 517 621 506 Q735 486 846 500 Q951 512 1063 518 Q1160 524 1256 520 Q1359 523 1464 519 Q1541 519 1597 495 Q1635 477 1685 475 Q1745 469 1770 505 Q1790 547 1767 575 Q1745 599 1701 601 Q1599 607 1498 614 Q1331 621 1254 618 Q1138 620 1029 618 Q901 617 800 621 Q681 625 606 608 Q556 595 551 556 Z',
+        surround,green,
+        outOfBounds:rangeBoundary+' L2080 1160 L1510 1160 Z'
+    },
+    boundaryStakes:sampleGeometryPath(geometryPath(rangeBoundary)[0],17).map(({x,z})=>point(x,z)),
+    scenery:{trees:[
+        [405,469,11],[478,509,10],[557,468,13],[690,452,12],[788,464,11],
+        [899,478,10],[1025,494,8],[1096,480,12],[1255,485,10],[1324,497,9],
+        [1439,494,10],[1507,490,13],[1823,467,15],
+        [240,636,10],[403,675,11],[545,635,12],[731,657,13],[795,661,13],
+        [927,695,10],[1060,661,8],[1139,661,11],[1193,662,10],[1266,665,12],[1514,648,10]
+    ].map(([x,z,height])=>({...point(x,z),height}))},
+    terrain:{baseRipple:0,rippleLength:90,bunkerDepth:0,bunkerBlend:1,elevation:terrainGrade},
+    green:{front:onGreen(0,greenFront)[0],depth:28*yardsToPlan,center:pin,blend:[120,100],backToFrontRise:0}
+};
