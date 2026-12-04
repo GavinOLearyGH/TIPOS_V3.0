@@ -1,4 +1,5 @@
 import {ease,mix} from '../../core/physics.mjs';
+import {createTerrainRidges} from '../terrain-profile.mjs';
 
 // Register the yardage book to the existing tee-to-green aerial axis.
 const k=550*.9144/Math.hypot(1780-205,558-560);
@@ -56,13 +57,25 @@ const trees=[
     [8,-567,9],[21,-565,10],[31,-561,9],[40,-555,9]
 ].map(([across,forward,height])=>({...point(across,forward),height}));
 const gradeStations=[[-550,1],[-468,1],[-320,4],[-274,3],[-229,3],[-206,2],[-137,2],[-114,.8],[-91,.25],[-41,.18],[-24,.13],[-17,0]];
-function fairwayGrade(x){
+// The hatches locate the rolls; their height and bank directions are estimated.
+// Keep the long centerline grade and the barranca banks independent of these.
+const fairwayRelief=createTerrainRidges(k,[
+    [...plan(17,-308),-.58,12,6,.16],    // Diagonal before A
+    [...plan(21,-279),1.27,12,5.8,.19],  // Short cross-fairway roll at A
+    [...plan(22,-259),1.31,9,5.5,.09],   // Softer shoulder beyond A
+    [...plan(23,-180),.24,17,6.4,.20],   // Longer right-center roll beyond B
+    [...plan(-3,-166),.08,8,5,.12],      // Offset left shoulder, not a full-width ridge
+    [...plan(-4,-140),1.12,6.5,4.5,.11],
+    [...plan(17,-135),1.23,7,4.5,.13],   // Staggered cross-fairway band
+    [...plan(-6,-92),.94,6.5,4.6,.085]   // Light touch near the final layup crosshair
+]);
+function fairwayGrade(x,z){
     const forward=(x-1780)/yardsToPlan;
     const upper=gradeStations.findIndex(([at])=>at>forward);
     if(upper===0)return gradeStations[0][1]*.9144;
     if(upper<0)return 0;
     const [from,low]=gradeStations[upper-1],[to,high]=gradeStations[upper];
-    return mix(low,high,ease((forward-from)/(to-from)))*.9144;
+    return mix(low,high,ease((forward-from)/(to-from)))*.9144+fairwayRelief(x,z);
 }
 
 function tier(across,forward){
@@ -100,6 +113,10 @@ function greenContour(x,z){
         const dx=across-side,dz=forward-along;
         height+=(riseAcross*dx+riseForward*dz)*Math.exp(-(dx*dx+dz*dz)/24.5);
     }
+    // Match the 4.7° reading on the left half of the shelf face without
+    // changing the already steeper right half or the lower-tier cup area.
+    const dx=(across+5.29)/3.4,dz=forward-2.63;
+    height+=.0132*dz*Math.exp(-.5*(dx*dx+(dz/2.1)**2));
     return (.43+height)*edge*.9144;
 }
 const greenAnchor=point(0,0);
