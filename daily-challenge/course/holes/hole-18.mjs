@@ -1,5 +1,6 @@
 import {geometryPath, sampleGeometryPath} from '../../core/geometry.mjs';
 import {ease, mix} from '../../core/physics.mjs';
+import {createPuttingContours, createTerrainRidges} from '../terrain-profile.mjs';
 
 const anchor=[1692,515],back=[196,528];
 const unit=385*.9144/Math.hypot(anchor[0]-back[0],anchor[1]-back[1]);
@@ -29,32 +30,44 @@ const sand=[
 ].join(' ');
 const sandIsland='M1574 508 Q1579 502 1588 503 Q1598 504 1598 511 Q1598 519 1587 521 Q1577 521 1573 516 Q1571 512 1574 508 Z';
 
-// Local adjustments to the back-to-front grade follow the book's surface arrows.
-const slopes=[
-    [465,206,.007,-.007],[558,200,.008,.003],[650,205,.014,-.014],
-    [519,245,.008,-.007],[713,247,-.006,-.006],[457,279,-.003,-.009],
-    [627,281,.011,.001],[521,317,-.003,-.005],[460,361,-.006,.002],
-    [532,392,-.005,-.014],[617,369,0,.008],[716,383,-.032,.010],
-    [475,440,-.023,.007],[550,492,-.009,.004],[736,467,-.026,.009],
-    [455,540,-.009,-.014],[636,532,.004,-.006],[519,589,-.030,0],
-    [640,634,-.004,-.008],[734,586,.003,.003]
-].map(([x,y,across,forward])=>[...book(x,y),across,forward]);
-function puttingGrade(across,forward){
-    let height=.014*forward;
-    for(const [x,z,gx,gz] of slopes){
-        const dx=across-x,dz=forward-z;
-        height+=(gx*dx+gz*dz)*Math.exp(-(dx*dx+dz*dz)/(2*2.3**2));
-    }
-    return height*.9144;
-}
+// Register the hatch photo to the existing trace using the crosshair and
+// the front/back edges. Positive photo y and downhill dy point toward the tee.
+const greenArrows=[
+    [409,326,1,-.55,.83],[518,321,1.9,-.45,.89],[627,322,1.4,-1,0],
+    [474,377,1.1,-.65,.76],[696,381,1.1,.55,.83],
+    [408,426,.6,.45,.89],[598,425,1.8,-.59,.81],[482,483,.9,.45,.89],
+    [415,535,1.7,.45,.89],[495,574,.5,1,0],[591,539,2.2,0,1],
+    [421,756,.9,1,0],[613,737,.8,-.35,.94],[623,857,.7,.65,.76],
+    [716,804,1.7,-.33,.94]
+];
+// The hatches locate the banks; infer their fall directions from nearby arrows.
+const greenBanks=[
+    [695,476,1.6,-.44,.90],[695,552,4.1,-.94,.34],[727,664,3.5,-.68,.73],
+    [433,630,3,.82,.57],[518,696,2,.88,.47],[497,799,3.4,.98,.20]
+];
+const puttingGrade=createPuttingContours([...greenArrows,...greenBanks].map(([x,y,degrees,dx,dy])=>{
+    const grade=Math.tan(degrees*Math.PI/180)/Math.hypot(dx,dy);
+    return [...book(584+(x-555)*.83,407+(y-590)*(y<590?.67:.87)),-dx*grade,dy*grade];
+}),2.85,Math.tan(.8*Math.PI/180));
 const centerGrade=puttingGrade(0,0);
+
+// Unnumbered bands show where the fairway rolls, not how high they are.
+// Keep the lower fairway quiet, with the more noticeable diagonal rolls at the turn.
+const fairwayRelief=createTerrainRidges(unit,[
+    [764,646,-.79,10,6,.08],
+    [918,656,-.64,12,6,.10],
+    [1080,708,-.84,11,6,.12],
+    [1249,670,-.66,11,5.5,.18],
+    [1352,621,-.74,11,5.5,.20],
+    [1456,579,-.91,10,5.5,.17]
+]);
 function elevation(x,z){
     const dx=(x-anchor[0])/yardsToPlan,dz=(z-anchor[1])/yardsToPlan;
     const across=-dx*sin+dz*cos,forward=dx*cos+dz*sin;
-    const fairway=.65*ease((x-560)/690)+.85*ease((x-1260)/420);
-    const edge=Math.max((Math.abs(across)-15)/8,(Math.abs(forward)-19)/10);
+    const fairway=.65*ease((x-560)/690)+.85*ease((x-1260)/420)+fairwayRelief(x,z);
+    const edge=Math.max((Math.abs(across)-15)/8,(-forward-19)/13,(forward-19)/10);
     if(edge>=1)return fairway;
-    return mix(fairway,1.72+puttingGrade(across,forward)-centerGrade,1-ease(edge));
+    return mix(fairway,1.72+(puttingGrade(across,forward)-centerGrade)*.9144,1-ease(edge));
 }
 const forwardTee='M374 552 L419 561 L413 588 L367 580 Z';
 const rangeBoundary='M1350 826 Q1420 762 1515 738 Q1600 716 1660 659 Q1768 584 1830 527 Q1873 484 1935 433';
