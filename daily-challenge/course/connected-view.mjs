@@ -59,7 +59,7 @@ const entries=playableHoles.map(definition=>{
     const course=createCourse({...definition,shapes,paths:[],pathWidth:0,
         pews:definition.number===8?undefined:definition.pews,
         landforms:definition.number===8?[]:definition.landforms,
-        scenery:{trees:definition.scenery?.trees??definition.connectedTrees??[],culverts:definition.scenery?.culverts??[],buildings:[]}});
+        scenery:{trees:definition.scenery?.trees??definition.connectedTrees??[],culverts:definition.scenery?.culverts??[],fescue:definition.scenery?.fescue??[],buildings:[]}});
     const pin=course.pins.find(p=>p.id==='center'||p.id==='middle')??course.pins[0];
     const tee=course.tees.reduce((back,marker)=>marker.yards>back.yards?marker:back);
     const [teeReference,greenReference]=aerial[course.number-1].map(point);
@@ -407,7 +407,11 @@ function makeWorldCourse(number){
         return {...local(p.x,p.z),radius:radius*entry.atlasScale/current.atlasScale,
             heading:heading+entry.angle-current.angle};
     }));
-    const scenery={trees,culverts,buildings:[]};
+    const fescue=entries.flatMap(entry=>entry.course.scenery.fescue.map(({x,z,height,radius})=>{
+        const p=toWorld(entry.transform,x,z),scale=entry.atlasScale/current.atlasScale;
+        return {...local(p.x,p.z),height:height*scale,radius:radius*scale};
+    }));
+    const scenery={trees,culverts,fescue,buildings:[]};
     const obstacles=trees.flatMap(({x,z,y,height:h})=>[
         {kind:'tree trunk',center:{x,y:y+h*.275,z},radii:{x:.25,y:h*.275,z:.25},restitution:.35,retention:.65},
         {kind:'tree canopy',center:{x,y:y+h*.69,z},radii:{x:h*.28,y:h*.4,z:h*.26},restitution:.05,retention:.48}

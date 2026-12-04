@@ -329,6 +329,18 @@ export function createRenderer(canvas,course,atlas,view,weather){
         quad(scenery,corners[0],corners[1],right,left,[.31,.32,.29]);
         quad(scenery,left,right,corners[2],corners[3],[.39,.39,.34]);
     }
+    // Dry fescue blades are decorative. The underlying grass island still
+    // plays as rough, with no obstruction or extra penalty.
+    for(const [i,{x,z,height,radius}] of (sceneryLayout?.fescue??[]).entries()){
+        for(let blade=0;blade<6;blade++){
+            const angle=i*2.399+blade*2.399,dx=Math.cos(angle),dz=Math.sin(angle);
+            const spread=radius*(.21+.13*blade),px=x+dx*spread,pz=z+dz*spread;
+            const py=sceneryGround(px,pz)-.025,bend=radius*(.5+.1*blade),width=.105*radius;
+            const tip=height*(.68+.064*blade),tone=.88+.052*((i+blade)%5);
+            triangle(scenery,[px-dz*width,py,pz+dx*width],[px+dz*width,py,pz-dx*width],
+                [px+dx*bend,py+tip,pz+dz*bend],[.69*tone,.59*tone,.36*tone]);
+        }
+    }
     // Drain outlets are scenery only. Draw the mouth against the turf bank,
     // without adding a penalty area or an invisible collision surface.
     for(const {x,z,heading,radius:r} of sceneryLayout?.culverts??[]){
