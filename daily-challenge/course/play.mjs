@@ -1,4 +1,5 @@
 import {attachGameFullscreen,fitExpandedPull} from './game-fullscreen.mjs';
+import {attachFullscreenShotHUD,patchmanDistances} from './fullscreen-shot-hud.mjs';
 import {caddieMessage} from './caddie.mjs';
 import {applyClubTheme} from '../core/club-theme.mjs';
 import {drawWindIndicator,drawStrikeMeter,drawShotMap,updatePowerRail} from '../core/shot-hud.mjs';
@@ -87,9 +88,10 @@ if(isCrossCountry){
 }
 const canvas=$('scene'),minimap=$('map'),stage=$('stage');
 stage.append($('complete'));
+const shotHUD=attachFullscreenShotHUD(stage,$('last-shot-toggle'),$('shot-summary'),$('hud-hole'));
 const {setExpanded,exitFallback}=attachGameFullscreen(stage,canvas,$('expand-course'),()=>{
     if(drag||turnDrag||keyStarted!==null)cancel();
-});
+},shotHUD.setExpanded);
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const yards=metres=>Math.round(metres/.9144);
 const feet=metres=>(metres/.3048).toFixed(1);
@@ -113,6 +115,17 @@ setWindAngle(weatherSetup.windAngle);$('wind-speed').value=weatherSetup.mph;
 if(course.tees.some(tee=>tee.id===requested.get('tee')))$('tee').value=requested.get('tee');
 if(course.pins.some(pin=>pin.id===requested.get('pin')))$('pin').value=requested.get('pin');
 $('hole-title').textContent=isCrossCountry?'Cross Country Mode':'Hole '+course.number+' · Par '+course.par;
+function labelHUDHole(){
+    const number=openTarget?.number??crossCountry?.to??course.number;
+    const par=crossCountry?.par??course.par;
+    const full=openPlay?'Target · Hole '+number:'Hole '+number+(crossCountry?' · Est. Par ':' · Par ')+par;
+    const compact=openPlay?'To H'+number:'H'+number+(crossCountry?' · Est. P':' · Par ')+par;
+    $('hud-hole').setAttribute('aria-label',full);
+    $('hud-hole').title=full;
+    $('hud-hole-full').textContent=full;
+    $('hud-hole-compact').textContent=compact;
+}
+labelHUDHole();
 $('about-copy').textContent=course.about??'Tee names and yardages are confirmed. Terrain, bunker depths, tree positions and green breaks are provisional. All holes share one engine and renderer.';
 for(const option of $('green-speed').options)option.textContent=greenSpeedLabel(option.value);
 if(['.8','.9','1','1.1','1.24','1.34'].includes(requested.get('speed')))$('green-speed').value=requested.get('speed');
@@ -287,6 +300,7 @@ function updateHUD(){
     $('putt-readout').hidden=!tour?.greenRead;
     $('putt-slope-markers').hidden=!tour?.greenRead?.slopes.length;
     const locked=active()||!!tour||officialBusy;
+    shotHUD.setBlocked(locked);
     for(const id of ['club','reset','hole','tee','pin','wind','wind-speed','green-speed','apply'])$(id).disabled=locked||!renderer;
     const shortShot=$('short-shot');
     const available=canPlayShortShot($('club').value,round.getLie(),ball,round.settings.pin);
@@ -335,7 +349,7 @@ function cancel(){
 function startRound(){
     if(series){series={...series,windStarts:{...Object.fromEntries(Object.entries(series.windStarts??{}).filter(([hole])=>roundHoles(series).slice(0,seriesIndex).includes(Number(hole)))),[course.number]:holeWindTick},results:series.results.slice(0,seriesIndex)};saveSeries();}
     if(practiceAceDay)applyPracticeAceSetup();
-    cancel();tour=null;$('fade').hidden=true;$('tour-label').hidden=true;
+    shotHUD.close();cancel();tour=null;$('fade').hidden=true;$('tour-label').hidden=true;
     if($('complete').open)$('complete').close();
     if(!officialSession&&!practiceAceDay&&!series?.practiceDay)weatherSetup=windSetup({...weatherSetup,windAngle:$('wind').value,mph:$('wind-speed').value});
     round=officialSession?restoreCompetitionRound(officialSession):createRound(course,{tee:$('tee').value,pin:$('pin').value,windProfile:weatherSetup,windTick:holeWindTick,
@@ -376,10 +390,11 @@ function shoot(){
 }
 function showLastShot(last,count,saved=false){
     const metrics=last?.metrics;
-    const unit=metrics?.total<10?.3048:.9144,suffix=unit===.3048?' ft':' yd';
+    const distances=patchmanDistances(metrics);
     for(const [id,key] of [['shot-carry','carry'],['shot-roll','bounceRoll'],['shot-total','total']]){
-        $(id).textContent=metrics?(metrics[key]/unit).toFixed(1)+suffix:'—';
+        $(id).textContent=distances[key];
     }
+    shotHUD.setLastShot(metrics?distances.total:null);
     if(!metrics){$('shot-summary-detail').textContent='Hit a shot to see your data.';return;}
     const outcome={out:'Out of bounds · 1 penalty stroke',water:'Water · 1 penalty stroke',holed:'Holed'}[last.outcome];
     $('shot-summary-detail').textContent=['Shot '+count,metrics.club,metrics.shotType,Math.round(metrics.power*100)+'%',metrics.contact,
@@ -603,6 +618,7 @@ function previewDrag(event){
     setPower(dragPower(drag.depth,$('club').value==='Putter'));
 }
 canvas.addEventListener('pointerdown',event=>{
+    shotHUD.close();
     if(!editable()||drag||turnDrag||keyStarted!==null||event.button>0||event.isPrimary===false)return;
     const rect=canvas.getBoundingClientRect();
     const pull=startBallPull(event,rect,projectBall(round.state.ball),window.visualViewport?.height||innerHeight,heading);
@@ -627,13 +643,14 @@ for(const name of ['pointercancel','lostpointercapture'])canvas.addEventListener
 window.addEventListener('keydown',event=>{
     if(event.code==='Escape'){
         if($('complete').open)return;
+        if(shotHUD.close(true))return;
         if(tour)stopTour();
         else if(drag||turnDrag||keyStarted!==null)cancel();
         else if(!exitFallback())cancel();
         return;
     }
     if(event.target.matches('input,select,button,a')||!editable())return;
-    if(event.code==='Space'){event.preventDefault();if(keyStarted===null&&!drag&&!turnDrag){keyStarted=performance.now();strikeStarted=keyStarted;}}
+    if(event.code==='Space'){event.preventDefault();if(keyStarted===null&&!drag&&!turnDrag){shotHUD.close();keyStarted=performance.now();strikeStarted=keyStarted;}}
     if((event.code==='ArrowLeft'||event.code==='ArrowRight')&&!drag){
         event.preventDefault();heading+=(event.code==='ArrowLeft'?-1:1)*($('club').value==='Putter'?.007:.005);
     }
@@ -658,6 +675,7 @@ $('cross-target').onchange=()=>{
     if(number===openTarget.number||!holeByNumber(number))return;
     cancel();
     openTarget=openPlayTarget(course,view,number);
+    labelHUDHole();
     course.pins=[openTarget.pin];
     $('pin').replaceChildren();options('pin',[[openTarget.pin.id,openTarget.pin.id]]);
     round.settings.pin={...openTarget.pin};

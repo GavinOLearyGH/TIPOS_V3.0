@@ -1,5 +1,5 @@
 // The course and range share native fullscreen and the available-viewport fallback.
-export function attachGameFullscreen(stage,canvas,expandButton,cancelInput){
+export function attachGameFullscreen(stage,canvas,expandButton,cancelInput,onExpandedChange){
     let nativeFullscreen=false;
     function setExpanded(expanded){
         cancelInput();
@@ -8,6 +8,7 @@ export function attachGameFullscreen(stage,canvas,expandButton,cancelInput){
         const label=expanded?'Exit fullscreen':'Fullscreen';
         expandButton.setAttribute('aria-label',label);
         expandButton.title=label;
+        onExpandedChange?.(expanded);
     }
     expandButton.onclick=async()=>{
         if(document.fullscreenElement===stage){
