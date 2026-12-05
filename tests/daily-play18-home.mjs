@@ -8,8 +8,13 @@ const setup=dailySetup(day,'eighteen',forecast);
 const html=await readFile(new URL('../daily-challenge/index.html',import.meta.url),'utf8');
 const updates=await readFile(new URL('../daily-challenge/updates.html',import.meta.url),'utf8');
 const announcementEdition=html.match(/id="whats-new"[^>]*data-release="([^"]+)"/)[1];
-assert.match(html,/Introducing Overdrive/);
-assert.match(html,/<footer[\s\S]*?href="\.\/updates.html"/);
+const announcementMarkup=html.match(/<section id="whats-new"[\s\S]*?<\/section>/)[0];
+const announcementTopics=[...announcementMarkup.matchAll(/<li><strong>([^<]+)<\/strong>/g)].map(match=>match[1]);
+assert.deepEqual(announcementTopics,['Introducing Overdrive.','Patchman stays in the game.','One daily weather setup.',
+    'Fresh daily lineups.','Play 18.','The back nine is here.','More detail across the course.']);
+assert.match(announcementMarkup,/Shot 1 · Driver · 110% · Overdrive miss · Late · fades right · reduced spin · From Tee box/);
+assert.match(announcementMarkup,/href="\.\/updates.html"/);
+assert.doesNotMatch(html.match(/<footer[\s\S]*?<\/footer>/)[0],/updates\.html/);
 assert(updates.includes('id="'+announcementEdition+'"'),'The current home edition is in the archive');
 assert.match(updates,/id="springhaven-full-course-v1"/);
 class Element{
