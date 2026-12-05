@@ -1,5 +1,5 @@
 import {attachGameFullscreen,fitExpandedPull} from './game-fullscreen.mjs';
-import {attachFullscreenShotHUD,patchmanDistances} from './fullscreen-shot-hud.mjs';
+import {attachShotHUD,patchmanDistances} from './patchman-hud.mjs';
 import {caddieMessage} from './caddie.mjs';
 import {applyClubTheme} from '../core/club-theme.mjs';
 import {drawWindIndicator,drawStrikeMeter,drawShotMap,updatePowerRail} from '../core/shot-hud.mjs';
@@ -88,10 +88,10 @@ if(isCrossCountry){
 }
 const canvas=$('scene'),minimap=$('map'),stage=$('stage');
 stage.append($('complete'));
-const shotHUD=attachFullscreenShotHUD(stage,$('last-shot-toggle'),$('shot-summary'));
+const shotHUD=attachShotHUD($('last-shot-toggle'),$('shot-summary'));
 const {setExpanded,exitFallback}=attachGameFullscreen(stage,canvas,$('expand-course'),()=>{
     if(drag||turnDrag||keyStarted!==null)cancel();
-},shotHUD.setExpanded);
+});
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const yards=metres=>Math.round(metres/.9144);
 const feet=metres=>(metres/.3048).toFixed(1);
@@ -127,7 +127,6 @@ function labelHUDHole(){
     $('hud-hole-compact').textContent=compact;
 }
 labelHUDHole();
-$('about-copy').textContent=course.about??'Tee names and yardages are confirmed. Terrain, bunker depths, tree positions and green breaks are provisional. All holes share one engine and renderer.';
 for(const option of $('green-speed').options)option.textContent=greenSpeedLabel(option.value);
 if(['.8','.9','1','1.1','1.24','1.34'].includes(requested.get('speed')))$('green-speed').value=requested.get('speed');
 $('replay').textContent='Replay Hole '+course.number;
@@ -407,7 +406,7 @@ function showLastShot(last,count,saved=false){
         $(id).textContent=distances[key];
     }
     shotHUD.setLastShot(metrics?distances.total:null);
-    if(!metrics){$('shot-summary-detail').textContent='Hit a shot to see your data.';return;}
+    if(!metrics){$('shot-summary-detail').textContent='';return;}
     const outcome={out:'Out of bounds · 1 penalty stroke',water:'Water · 1 penalty stroke',holed:'Holed'}[last.outcome];
     $('shot-summary-detail').textContent=['Shot '+count,metrics.club,metrics.shotType,Math.round(metrics.power*100)+'%',metrics.contact,
         'From '+(metrics.startingLieLabel??lieNames[metrics.startingLie]),outcome,saved?'Saved':null].filter(Boolean).join(' · ');

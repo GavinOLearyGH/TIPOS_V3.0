@@ -8,13 +8,8 @@ dialog{color:var(--ink);background:var(--panel);border:1px solid var(--line);bor
 #pull-aim{background:linear-gradient(90deg,#f3cd79,#fff1b8);box-shadow:0 0 5px #eac67b44}
 
 
-.shot-summary{margin:10px 0 12px;padding:12px 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
-.shot-summary-heading{display:flex;justify-content:space-between;align-items:baseline;gap:4px 16px;flex-wrap:wrap;font-size:13px}
-.shot-summary-heading span,.play-help p,.round-actions p{color:var(--muted)}
+.play-help p,.round-actions p{color:var(--muted)}
 .shot-summary h2,.play-help h2{margin:0;font:inherit;font-weight:700;color:var(--ink)}
-.shot-summary dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 0}
-.shot-summary dt{font-size:clamp(11px,2.9vw,14px);color:var(--muted)}
-.shot-summary dd{margin:2px 0 0;font-size:clamp(16px,4.5vw,22px);color:var(--gold);font-variant-numeric:tabular-nums}
 .play-help{font-size:14px}
 .play-help p,.round-actions p{margin:4px 0;font-size:13px}
 @media (hover:none) and (pointer:coarse){.keyboard-help{display:none}}
@@ -319,32 +314,30 @@ body:has(.stage.is-expanded) {overflow:hidden}
 }
 
 /* Keep the club on the lower left and Patchman on the lower right.
-   If the two selectors cannot fit side by side, only shot type moves up. */
+   Wrap the secondary selector above the club when space is tight. */
 .course-play .shot-controls{gap:6px}
 .course-play .shot-selectors{
  display:flex;flex:0 1 auto;flex-wrap:wrap-reverse;align-items:end;gap:6px;min-width:0;
 }
-.course-play .shot-selectors > :is(.club-control,#short-shot-control){flex:none;min-width:0;max-width:100%}
-.course-play .shot-selectors #short-shot-control{margin:0;padding:0;border:0;background:none}
-.course-play .shot-selectors :is(#club,#short-shot){width:auto;max-width:100%;min-width:44px;min-height:44px;font-size:12px}
+.course-play .shot-selectors > :is(.club-control,#short-shot-control,.range-selector){flex:none;min-width:0;max-width:100%}
+.course-play .shot-selectors :is(#short-shot-control,.range-selector){margin:0;padding:0;border:0;background:none}
+.course-play .shot-selectors :is(#club,#short-shot,#range-club,#range-lie){width:auto;max-width:100%;min-width:44px;min-height:44px;font-size:12px}
 .course-play .shot-selectors #club-risk{max-width:145px}
 .shot-controls :where(#last-shot-toggle){
  flex:none;margin-inline-start:auto;min-height:44px;pointer-events:auto;padding:5px 8px;
  background:#182a20ed;color:#fff;font-size:12px;white-space:nowrap;
 }
 .reading-green #last-shot-toggle{display:none}
-/* The existing last-shot card moves into the stage only in fullscreen. */
-.is-expanded #shot-summary{
- position:absolute;z-index:2;
- right:calc(var(--screen-right) + var(--expand-edge));
- bottom:calc(var(--screen-bottom) + var(--expand-edge) + 52px);
- width:min(410px,calc(100% - var(--screen-left) - var(--screen-right) - 2 * var(--expand-edge)));
- max-height:calc(100% - var(--screen-top) - var(--screen-bottom) - 110px);
- margin:0;padding:9px 12px;overflow:auto;touch-action:pan-y;
+.game-hud .shot-summary{
+ position:absolute;z-index:2;right:0;bottom:52px;width:min(390px,100%);max-height:calc(100% - 104px);
+ margin:0;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);
+ overflow:auto;touch-action:pan-y;pointer-events:auto;color:var(--ink);font-size:13px;
 }
-.is-expanded #shot-summary .shot-summary-heading{display:block}
-.is-expanded #shot-summary .shot-summary-heading span{display:block;margin-top:3px;font-size:12px}
-.is-expanded #shot-summary dd{font-size:16px}
+.game-hud .shot-summary-heading span,.game-hud .shot-outcome{display:block;margin:3px 0 0;color:var(--muted);font-size:12px}
+.game-hud .shot-summary dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 0}
+.game-hud .shot-summary dt{font-size:12px;color:var(--muted)}
+.game-hud .shot-summary dd{margin:2px 0 0;font-size:16px;color:var(--gold);font-variant-numeric:tabular-nums}
+.game-hud .shot-outcome{margin-top:6px}
 
 .practice-condition-mode{display:flex;align-items:center;gap:8px;margin:12px 0;color:var(--muted)}
 #practice-custom-conditions[hidden]{display:none}

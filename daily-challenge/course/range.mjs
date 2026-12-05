@@ -1,4 +1,5 @@
 import {attachGameFullscreen,fitExpandedPull} from './game-fullscreen.mjs';
+import {attachShotHUD,patchmanDistances} from './patchman-hud.mjs';
 import {applyClubTheme,themedURL} from '../core/club-theme.mjs';
 import {gameRoot} from '../core/navigation.mjs';
 import {challengeKey,challengeWeather,dayKey,practiceConditions,read} from '../core/daily-client.mjs';
@@ -30,6 +31,7 @@ if(warmupCard){
 }
 const canvas=get('scene'),club=$('club'),lie=$('lie'),result=$('result'),overview=get('flyover');
 const stage=$('stage');
+const shotHUD=attachShotHUD(get('last-shot-toggle'),get('shot-summary'));
 const minimap=get('map'),targetSelect=$('target'),targetMarker=$('target-marker');
 for(const {yards} of rangeTargets)targetSelect.add(new Option(yards+' yd',yards));
 const weatherControls=$('weather-controls');
@@ -45,7 +47,7 @@ for(const name of Object.keys(rangeLies))lie.add(new Option(name,name));
 club.value='7 Iron';lie.value='Mat';
 let renderer,atlas;
 try{atlas=makeAtlas(rangeCourse);renderer=createRenderer(canvas,rangeCourse,atlas);}
-catch(error){result.textContent=error.message;club.disabled=lie.disabled=overview.disabled=true;}
+catch(error){$('render-error').textContent=error.message;$('render-error').hidden=false;club.disabled=lie.disabled=overview.disabled=true;}
 const ground=rangeCourse.ground,settings={greenSpeed:1,wind:{x:0,z:0}};
 let selectedTarget=null,ball,trail=[],orangeTrail=false,lastMap=-Infinity,gesture=null,turnDrag=null,shot=null,power=0,heading=0,view=false,lastTime=0,accumulator=0;
 const active=()=>shot&&!shot.done;
@@ -98,11 +100,12 @@ function restoreToday(){
     applyWeather();
 }
 function showShotData(outcome){
-    const yards=distance=>(distance/.9144).toFixed(1)+' yd';
+    const distances=patchmanDistances({carry:shot.carry,bounceRoll:shot.roll,total:shot.carry+shot.roll});
     result.textContent='Finish: '+outcome;
-    $('carry').textContent=yards(shot.carry);
-    $('roll').textContent=yards(shot.roll);
-    $('total').textContent=yards(shot.carry+shot.roll);
+    $('carry').textContent=distances.carry;
+    $('roll').textContent=distances.bounceRoll;
+    $('total').textContent=distances.total;
+    shotHUD.setLastShot(distances.total);
 }
 function setWeatherControlsDisabled(disabled){
     weatherControls.disabled=changeConditions.disabled=restoreConditions.disabled=disabled;
@@ -141,6 +144,7 @@ function fire(now){
     trail=orangeTrail?[{x:ball.x,y:ball.y,z:ball.z}]:[];lastMap=-Infinity;
     const overdrive=power>1,contact=resolveExecution(name,power,timing,start.id),suitability=clubLie(name,start);
     shot={start,heading,firstContact:null,carry:0,roll:0,done:false};
+    shotHUD.setBlocked(true);
     setWeatherControlsDisabled(true);
     ball=strike(start,ground,name,overdrive?contact.power:power,heading+contact.heading,start.surface,contactProfile(name,start),null,contact.speedScale);
     ball.spin*=contact.spin;ball.lift*=contact.lift*suitability.lift;ball.curve=contact.curve;
@@ -193,6 +197,7 @@ function frame(now){
     }
     while(accumulator>=stepTime&&active()){step(now);accumulator-=stepTime;}
     if(!active())accumulator=0;
+    shotHUD.setBlocked(Boolean(active()||view||conditionsDialog.open));
     if(shot?.done&&now>=shot.returnAt)placeBall();
     if(gesture?.keyboard)setPower(keyboardPower(now-gesture.start,gesture.overdriveKey&&overdriveReady()),now);
     updatePowerRail(get,power);
@@ -261,6 +266,7 @@ function previewPull(event){
     updateWindReading();
 }
 canvas.addEventListener('pointerdown',event=>{
+    shotHUD.close();
     if(!ready()||gesture||turnDrag||event.button>0||event.isPrimary===false)return;
     const rect=canvas.getBoundingClientRect();
     const pull=startBallPull(event,rect,projectBall(),window.visualViewport?.height||innerHeight,heading);
@@ -304,6 +310,7 @@ for(const eventName of ['pointercancel','lostpointercapture'])canvas.addEventLis
 window.addEventListener('keydown',event=>{
     if(conditionsDialog.open)return;
     if(event.code==='Escape'){
+        if(shotHUD.close(true))return;
         if(view)overview.click();
         else if(gesture||turnDrag||!exitFallback())cancelAim();
         return;
@@ -311,7 +318,7 @@ window.addEventListener('keydown',event=>{
     if(event.target.matches('input,select,button,a,textarea')||!ready())return;
     if(event.code==='Space'){
         event.preventDefault();
-        if(!gesture&&!turnDrag)gesture={keyboard:true,overdriveKey:event.shiftKey,start:performance.now()};
+        if(!gesture&&!turnDrag){shotHUD.close();gesture={keyboard:true,overdriveKey:event.shiftKey,start:performance.now()};}
     }
     if(event.key==='Shift'&&gesture?.keyboard)gesture.overdriveKey=true;
     if(['ArrowLeft','ArrowRight'].includes(event.code)&&(!gesture||gesture.keyboard)){

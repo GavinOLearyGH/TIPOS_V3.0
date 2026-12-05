@@ -4,37 +4,31 @@ export function patchmanDistances(metrics){
     return Object.fromEntries(['carry','bounceRoll','total'].map(key=>[key,metrics?(metrics[key]/unit).toFixed(1)+suffix:'—']));
 }
 
-export function attachFullscreenShotHUD(stage,toggle,panel){
-    const inlineParent=panel.parentNode;
-    const inlineNext=panel.nextSibling;
-    let expanded=false, blocked=false, total=null;
+export function attachShotHUD(toggle,panel){
+    let blocked=false,total=null;
     function close(restoreFocus=false){
-        if(!expanded||panel.hidden)return false;
+        if(panel.hidden)return false;
         panel.hidden=true;
         toggle.setAttribute('aria-expanded','false');
         if(restoreFocus)toggle.focus({preventScroll:true});
         return true;
     }
     function sync(){
-        const hidden=!expanded||blocked||!total;
+        const hidden=blocked||!total;
         if(toggle.hidden!==hidden)toggle.hidden=hidden;
         if(hidden)close();
     }
     toggle.addEventListener('click',()=>{
-        if(toggle.hidden||close())return;
+        if(toggle.hidden)return;
+        if(close()){
+            toggle.focus({preventScroll:true});
+            return;
+        }
         panel.hidden=false;
         toggle.setAttribute('aria-expanded','true');
     });
     return {
         close,
-        setExpanded(value){
-            if(expanded===value)return;
-            close();
-            expanded=value;
-            if(expanded){panel.hidden=true;stage.append(panel);}
-            else{inlineParent.insertBefore(panel,inlineNext);panel.hidden=false;}
-            sync();
-        },
         setBlocked(value){blocked=value;sync();},
         setLastShot(value){
             total=value;

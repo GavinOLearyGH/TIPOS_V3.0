@@ -12,7 +12,7 @@
         document.querySelector('meta[name="theme-color"]').content=theme==='springhaven'?'#f6f6f3':'#111d17';
     }
     try{globalThis.sessionStorage.setItem(key,theme);}catch{}
-})();})();</script><meta name="course-build" content="0.3.0-c19e17df22"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Driving range · Irish Par Golf</title><link rel="stylesheet" href="./releases/0.3.0-c19e17df22/course/style.css"><style>
+})();})();</script><meta name="course-build" content="0.3.0-f64a1811b4"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Driving range · Irish Par Golf</title><link rel="stylesheet" href="./releases/0.3.0-f64a1811b4/course/style.css"><style>
 .range-play .stage{border-color:#998458}
 .range-play .range-overview .hud,.range-play .range-overview .side-panels,.range-play .range-overview .shot-controls{visibility:hidden}
 .range-play .range-overview .view-tools{position:absolute;top:0;right:calc(var(--expand-size) + 8px);display:block}
@@ -42,13 +42,6 @@
 #range-target-marker.caught span{background:var(--gold);color:#19271d;animation:basket-pulse .65s ease-out}
 @keyframes basket-pulse{40%{box-shadow:0 0 0 7px #f3d68f80}100%{box-shadow:0 0 0 12px #f3d68f00}}
 @media(prefers-reduced-motion:reduce){#range-target-marker.caught span{animation:none}}
-.range-play .shot-controls{justify-content:space-between}
-.range-play .shot-controls label{min-width:0}
-.range-play .shot-controls select{width:auto;max-width:100%}
-.range-play .shot-summary-heading{display:block}
-.range-play #range-data-detail{display:block;margin-top:4px}
-.range-play #range-data-detail[hidden]{display:none}
-#range-result{margin:10px 0 0;font-size:14px;color:var(--muted)}
 #range-help{font-size:14px}
 #range-help summary{min-height:44px;padding-block:10px;cursor:pointer}
 </style></head>
@@ -79,17 +72,21 @@
 <div class="map"><canvas id="map" width="180" height="510" role="img" aria-label="Overhead range map with targets, shot trail and live ball position"></canvas></div>
 </div>
 <div class="view-tools" role="group" aria-label="Range controls"><button id="flyover" type="button" aria-label="Range overview">Overview</button></div>
-<div class="shot-controls"><label>Club · carry<select id="range-club"></select></label><label>Lie<select id="range-lie"></select></label></div>
+<div class="shot-controls">
+<div class="shot-selectors"><label class="range-selector"><select id="range-club" aria-label="Club and stock carry"></select></label><label class="range-selector"><select id="range-lie" aria-label="Practice lie"></select></label></div>
+<button id="last-shot-toggle" type="button" aria-expanded="false" aria-controls="shot-summary" hidden>Last</button>
+</div>
+<section class="shot-summary" id="shot-summary" aria-labelledby="shot-summary-title" hidden>
+<div class="shot-summary-heading"><h2 id="shot-summary-title">Patchman Data · Last shot</h2><span id="range-data-detail" hidden></span></div>
+<dl><div><dt>Carry</dt><dd id="range-carry">—</dd></div><div><dt>Bounce + roll</dt><dd id="range-roll">—</dd></div><div><dt>Total travel</dt><dd id="range-total">—</dd></div></dl>
+<p id="range-result" class="shot-outcome" role="status"></p>
+</section>
 </div>
 <div id="ball-ring" hidden></div><div id="aim-ring" hidden></div><div id="pull-handle" hidden></div><div id="pull-line" hidden></div><div id="pull-aim" hidden></div>
 <div id="range-target-marker" aria-hidden="true" hidden><span id="range-target-marker-text"></span></div>
 <div id="strike-panel" hidden aria-label="Strike timing"><span id="strike-hint">Release in the green zone</span><div class="strike-track"><i id="strike-zone"></i><i id="strike-perfect" hidden></i><b id="strike-marker"></b></div></div>
 </div>
-<section class="shot-summary" aria-labelledby="range-data-title">
-<div class="shot-summary-heading"><h2 id="range-data-title">Patchman Data · Last shot</h2><span id="range-data-detail" hidden></span></div>
-<dl><div><dt>Carry</dt><dd id="range-carry">—</dd></div><div><dt>Bounce + roll</dt><dd id="range-roll">—</dd></div><div><dt>Total</dt><dd id="range-total">—</dd></div></dl>
-<p id="range-result" role="status">Hit a shot to see your data.</p>
-</section>
+<p id="range-render-error" hidden role="alert"></p>
 <dialog id="range-settings" aria-labelledby="range-settings-title"><h2 id="range-settings-title">Range conditions</h2>
 <fieldset id="range-weather-controls" class="setup settings" disabled>
 <label>Wind speed (mph)<input id="range-wind-speed" type="number" min="0" max="25" step="1" value="0"></label>
@@ -103,4 +100,4 @@
 <p class="keyboard-help">Keyboard · ← → to aim · Hold Space for power, release to hit · Esc cancels</p>
 <p>Driver Overdrive · Pull past 100% from the tee for a smaller target and faster timing. Ease forward to return to 100%. <span class="keyboard-help">On a keyboard, hold Shift with Space.</span></p>
 </details>
-</main><script type="module" src="./releases/0.3.0-c19e17df22/course/range.mjs"></script></body></html>
+</main><script type="module" src="./releases/0.3.0-f64a1811b4/course/range.mjs"></script></body></html>
