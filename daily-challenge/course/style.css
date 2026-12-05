@@ -303,17 +303,22 @@ body:has(.stage.is-expanded) {overflow:hidden}
  .hud-status #wind-arrow{font-size:14px}
 }
 
-/* Move the existing last-shot card into the fullscreen stage only while expanded. */
-.course-play .is-expanded:not(.reading-green) .shot-controls{
- display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:0;
+/* Keep the club on the lower left and Patchman on the lower right.
+   If the two selectors cannot fit side by side, only shot type moves up. */
+.course-play .shot-controls{gap:6px}
+.course-play .shot-selectors{
+ display:flex;flex:0 1 auto;flex-wrap:wrap-reverse;align-items:end;gap:6px;min-width:0;
 }
-.is-expanded .shot-controls .club-control{grid-area:2 / 1;max-width:100%}
-.is-expanded .shot-controls #short-shot-control{grid-area:1 / 1;justify-self:start;margin:0 0 4px;max-width:100%}
+.course-play .shot-selectors > :is(.club-control,#short-shot-control){flex:none;min-width:0;max-width:100%}
+.course-play .shot-selectors #short-shot-control{margin:0;padding:0;border:0;background:none}
+.course-play .shot-selectors :is(#club,#short-shot){width:auto;max-width:100%;min-width:44px;min-height:44px;font-size:12px}
+.course-play .shot-selectors #club-risk{max-width:145px}
 .shot-controls :where(#last-shot-toggle){
- grid-area:2 / 2;min-height:44px;pointer-events:auto;padding:5px 8px;
+ flex:none;margin-inline-start:auto;min-height:44px;pointer-events:auto;padding:5px 8px;
  background:#182a20ed;color:#fff;font-size:12px;white-space:nowrap;
 }
 .reading-green #last-shot-toggle{display:none}
+/* The existing last-shot card moves into the stage only in fullscreen. */
 .is-expanded #shot-summary{
  position:absolute;z-index:2;
  right:calc(var(--screen-right) + var(--expand-edge));

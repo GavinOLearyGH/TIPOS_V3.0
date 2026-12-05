@@ -38,7 +38,8 @@ export function attachFullscreenShotHUD(stage,toggle,panel){
         setBlocked(value){blocked=value;sync();},
         setLastShot(value){
             total=value;
-            toggle.textContent=total?'Last shot · '+total:'Last shot';
+            toggle.textContent=total?'Last · '+total:'Last';
+            toggle.setAttribute('aria-label',total?'Last shot · '+total:'Last shot');
             sync();
         }
     };

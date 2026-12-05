@@ -38,7 +38,8 @@ assert.deepEqual(putt,{carry:'0.0 ft',bounceRoll:'44.0 ft',total:'44.0 ft'});
 assert.equal(patchmanDistances({club:'LW',carry:2,bounceRoll:1,total:3}).total,'9.8 ft');
 hud.setLastShot(drive.total);
 assert.equal(toggle.hidden,false);
-assert.equal(toggle.textContent,'Last shot · 238.7 yd');
+assert.equal(toggle.textContent,'Last · 238.7 yd');
+assert.equal(toggle.attributes['aria-label'],'Last shot · 238.7 yd');
 assert.equal(panel.hidden,true,'Never open automatically');
 toggle.events.click();
 assert.equal(toggle.attributes['aria-expanded'],'true');
@@ -72,5 +73,6 @@ const html=await readFile(new URL('../daily-challenge/course/play.html',import.m
 assert.match(html,/<div class="hud-status"><span id="hud-hole"[^>]*>.*?<span id="lie">.*?<span id="wind-label".*?<span id="score-label"/);
 assert.match(html,/<div class="hud-tip"><strong>TIP Says<\/strong><span class="hud-tip-copy"><span id="distance"><\/span><span id="caddie-read" hidden>/);
 assert.match(html,/id="last-shot-toggle"[^>]*aria-controls="shot-summary"[^>]*hidden/);
+assert.match(html,/class="shot-selectors".*?id="club".*?<label id="short-shot-control" hidden><select id="short-shot" aria-label="Shot type">/);
 assert.equal([...html.matchAll(/id="shot-summary"/g)].length,1);
 console.log('Fullscreen hole label, shared Patchman panel, shot formatting, playback blocking, reset and exit passed.');
