@@ -1,7 +1,7 @@
 import {themedURL} from './club-theme.mjs';
 import {gameRoot} from './navigation.mjs';
-import {dayKey,newCompetition,applyCompetitionShot,totalScore} from './competition.mjs';
-import {loadPreviewWeather} from './daily-weather.mjs';
+import {dayKey,dailyConditions,sharedConditionsStart,newCompetition,applyCompetitionShot,totalScore} from './competition.mjs';
+import {loadPreviewWeather,validDailyWeather} from './daily-weather.mjs';
 import {roundModes} from './series.mjs';
 import {buildId} from './build-info.mjs';
 export {dayKey,totalScore};
@@ -21,8 +21,41 @@ export function randomId(){return Array.from(crypto.getRandomValues(new Uint8Arr
 export function playerId(){let id=read('springhaven-player-id');if(!/^[a-f0-9]{32}$/.test(id)){id=randomId();write('springhaven-player-id',id);}return id;}
 export function appRoot(){return gameRoot(location.href);}
 export function localOnly(){return location.protocol==='file:'||location.hostname.endsWith('.github.io');}
+const weatherSnapshots=new Map();
+function readWeatherSnapshot(key,day){
+ const record=read(key);
+ return record?.weather===null||validDailyWeather(record?.weather,day)?record:null;
+}
 export function challengeWeather(day){
- return location.hostname.endsWith('.github.io')?loadPreviewWeather(day):Promise.resolve(null);
+ if(!location.hostname.endsWith('.github.io'))return Promise.resolve(null);
+ if(day<sharedConditionsStart)return loadPreviewWeather(day);
+ const key='irish-par-springhaven-weather:'+day;
+ if(!weatherSnapshots.has(day)){
+  const saved=readWeatherSnapshot(key,day);
+  const pending=saved?Promise.resolve(saved.weather):loadPreviewWeather(day).then(weather=>{
+   const existing=readWeatherSnapshot(key,day);
+   if(existing)return existing.weather;
+   try{write(key,{weather});}catch{/* The snapshot is still held on this page. */}
+   return weather;
+  }).catch(error=>{weatherSnapshots.delete(day);throw error;});
+  weatherSnapshots.set(day,pending);
+ }
+ return weatherSnapshots.get(day);
+}
+function validPracticeSetup(setup){
+ return Boolean(setup&&['.8','.9','0.8','0.9','1','1.1','1.24','1.34'].includes(String(setup.speed))&&
+     Number.isFinite(Number(setup.windAngle))&&Number.isFinite(Number(setup.mph))&&
+     typeof setup.windSeed==='string'&&setup.windSeed);
+}
+export async function practiceConditions(day=dayKey()){
+ if(localOnly())return dailyConditions(day,await challengeWeather(day));
+ const key='irish-par-practice-weather:'+day,saved=read(key);
+ if(validPracticeSetup(saved))return saved;
+ const {setup}=await fetchDailyBoard('eighteen',day);
+ if(!validPracticeSetup(setup))throw Error('Official playing conditions unavailable');
+ const {tee,pin,cup,...conditions}=setup;
+ try{write(key,conditions);}catch{/* Continue without browser storage. */}
+ return conditions;
 }
 export async function fetchDailyBoard(kind,day=dayKey()){
  if(!Object.hasOwn(keys,kind))throw Error('Unknown daily challenge');

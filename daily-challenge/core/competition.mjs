@@ -11,6 +11,7 @@ const rotationStart='2026-11-24';
 // Change the schedule at the start of a new Eastern challenge day.
 const expandedRotationStart='2026-11-27';
 const fullCourseRotationStart='2026-12-05';
+export const sharedConditionsStart='2026-12-05';
 const fullCourse=Array.from({length:18},(_,index)=>index+1);
 const frontNine=fullCourse.slice(0,9);
 const versionFor=kind=>kind==='eighteen'?'eighteen-v1':kind==='nine'?'nine-v1':competitionVersion;
@@ -71,12 +72,24 @@ function withWeather(setup,day,weather){
  return {...setup,speed,stimp:greenStimp(speed),windAngle:String(courseWindAngle(weather.from)),mph:String(Math.min(weather.mph,25)),
   windSeed:'springhaven:'+day,weather,...(weather.gust!==null?{gustMph:String(Math.min(weather.gust,25))}:{})};
 }
-export function dailySetup(day,kind='three',weather){
+function dailySeed(day){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(Date.parse(day)))throw Error('Invalid challenge day');
  let seed=2166136261;for(const c of day)seed=Math.imul(seed^c.charCodeAt(0),16777619)>>>0;
- const fixedTee=kind==='nine'||kind==='eighteen';
- return withWeather({tee:fixedTee?'rawlins':['1896','rawlins','butler','dixon'][seed%4],speed:['.8','1','1.24'][(seed>>>4)%3],windModel,
-  windAngle:String((seed>>>8)%12*30),mph:String(4+(seed>>>12)%9),windSeed:(fixedTee?'nine-v1':competitionVersion)+':'+day},day,weather);
+ return seed;
+}
+function baselineConditions(seed,windSeed){
+ return {speed:['.8','1','1.24'][(seed>>>4)%3],windModel,windAngle:String((seed>>>8)%12*30),
+  mph:String(4+(seed>>>12)%9),windSeed};
+}
+export function dailyConditions(day,weather){
+ return withWeather(baselineConditions(dailySeed(day),'springhaven:'+day),day,weather);
+}
+export function dailySetup(day,kind='three',weather){
+ const seed=dailySeed(day),fixedTee=kind==='nine'||kind==='eighteen';
+ const tee=fixedTee?'rawlins':['1896','rawlins','butler','dixon'][seed%4];
+ const conditions=day>=sharedConditionsStart?dailyConditions(day,weather):
+  withWeather(baselineConditions(seed,(fixedTee?'nine-v1':competitionVersion)+':'+day),day,weather);
+ return {tee,...conditions};
 }
 const copy=value=>JSON.parse(JSON.stringify(value));
 function roundFor(session,tick=session.state.windTick){
@@ -131,7 +144,10 @@ export function dailyAceSetup(day,weather){
  const [pondTee,pondPin,dir,mph,speed,x,z]=options[index],hole=dailyAceHole(day);
  const tee=hole===6?pondTee:['dixon','rawlins','butler','1896'][index];
  const pin=hole===6?pondPin:holeByNumber(hole).pins[0].id;
- return withWeather({tee,pin,speed:speed===.8?'.8':String(speed),windModel,windAngle:String(dir*45),mph:String(mph),windSeed:'ace-v2:'+day,...(hole===6&&x!==undefined?{cup:{x,z}}:{})},day,weather);
+ const placement={tee,pin,...(hole===6&&x!==undefined?{cup:{x,z}}:{})};
+ const conditions=day>=sharedConditionsStart?dailyConditions(day,weather):
+  withWeather({speed:speed===.8?'.8':String(speed),windModel,windAngle:String(dir*45),mph:String(mph),windSeed:'ace-v2:'+day},day,weather);
+ return {...placement,...conditions};
 }
 function newAceCompetition(day,build,id,weather){
  const hole=dailyAceHole(day),setup=dailyAceSetup(day,weather);

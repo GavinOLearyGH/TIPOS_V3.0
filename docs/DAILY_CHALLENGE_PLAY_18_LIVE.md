@@ -23,6 +23,14 @@ GitHub Pages switches at midnight Eastern on December 5, 2026. Play 1 rotates th
 
 For the cPanel release, switch the browser and authoritative scoring API on the same **new Eastern challenge day**. If production has already served any front-nine-only days after the Pages cutoff, use the planned production date for its cutoff; retain the old engine snapshots and original lineups for previously opened attempts. Store and return the actual played hole numbers on historical standings rather than deriving them from whichever rotation is newest. Check both modes across the midnight boundary on staging. Keep the shared database work and two-browser checks below in scope.
 
+## Shared conditions cutover
+
+Starting with the December 5 Eastern challenge day on Pages, `core/competition.mjs` exports `dailyConditions(day, weather)`. Play 1, Play 3, Play 9 and Play 18 use the same locked course weather, wind seed, turf and Stimp; only tees and pin rules can differ. Before that date, historical setups replay unchanged. Pages captures the forecast or its 404 fallback once per date in the browser. That preview storage does not replace a server-side lock.
+
+At the coordinated production cutoff, generate and persist **one setup per Eastern challenge date** on Namecheap, and use it to start each mode. Keep attempts pinned to their saved setup and build. Return those common fields in the Play 18 GET board's `setup` for Today’s Conditions on the range and practice pages. Include historical setup for day-filtered boards so a practice session can also carry the original conditions across midnight. When no live setup can be read, the new practice UI labels its generated fallback explicitly. The range uses wind and turf only; Stimp governs the course greens, not range lies. Custom practice settings never go into an official start request.
+
+Verify all four starts against the same server snapshot, then compare range and practice to it in a separate browser. Check a generated fallback day and a forecast day with gusts and wet turf. Confirm already started attempts retain their conditions, and gust timing still advances across holes.
+
 ## What ships together
 
 - Play 18, Par 70, with **Out / In / Total**, saved official progress, practice replay, warm-up and Challenge a Friend.

@@ -1,6 +1,9 @@
 import {greenSpeedLabel} from '../core/physics.mjs';
 import {applyClubTheme} from '../core/club-theme.mjs';
 import {gameLinks} from '../core/navigation.mjs';
+import {dayKey,practiceConditions} from '../core/daily-client.mjs';
+import {dailyConditions} from '../core/competition.mjs';
+import {weatherSummary} from '../core/daily-weather.mjs';
 import {buildId} from '../core/build-info.mjs';
 import {refreshParentWorker} from '../core/updates.mjs';
 import {createConnectedCourse,courseWindAngle} from './connected-view.mjs';
@@ -13,7 +16,17 @@ document.getElementById('daily-home').href=links.home;
 refreshParentWorker();
 document.getElementById('build-version').textContent='Build '+buildId;
 const wind=document.getElementById('practice-wind'),mph=document.getElementById('practice-mph'),speed=document.getElementById('practice-speed');
-const weather=document.getElementById('practice-weather');
+const weather=document.getElementById('practice-weather'),mode=document.getElementById('practice-condition-mode');
+const customFields=document.getElementById('practice-custom-conditions'),today=dayKey();
+let todaySetup=null,dailyFallback=false;
+function seedCustom(setup){
+    weather.value=setup.weather?.sky??'clear';
+    mph.value=setup.mph;
+    speed.value=String(Number(setup.speed)).replace(/^0\./,'.');
+    const angle=Number(setup.windAngle);
+    const from=setup.weather?.from??((angle-courseWindAngle(0)+360)%360);
+    wind.value=String((Math.round(from/45)%8)*45);
+}
 const compass=['N','NE','E','SE','S','SW','W','NW'];
 for(const [index,direction] of compass.entries())wind.add(new Option(direction,index*45));
 for(const value of ['.8','.9','1','1.1','1.24','1.34'])speed.add(new Option(greenSpeedLabel(value),value));
@@ -22,10 +35,17 @@ const settings=document.getElementById('practice-settings');
 const updateLinks=[];
 const windMph=()=>Math.max(0,Math.min(25,Math.round(Number(mph.value)||0)));
 function updateSettings(){
-    const velocity=windMph();
+    const custom=mode.value==='custom',velocity=windMph();
+    customFields.hidden=!custom;
     wind.disabled=velocity===0;
     const windText=velocity?'From '+compass[Number(wind.value)/45]+' '+velocity+' mph':'Calm';
-    document.getElementById('practice-summary').textContent=' · '+weather.selectedOptions[0].text+' · '+windText+' · '+greenSpeedLabel(speed.value).split(' · ')[0];
+    const summary=document.getElementById('practice-summary');
+    if(custom)summary.textContent=' · Custom · '+weather.selectedOptions[0].text+' · '+windText+' · '+greenSpeedLabel(speed.value).split(' · ')[0];
+    else if(!todaySetup)summary.textContent=' · Loading Today’s Conditions…';
+    else{
+        const status=dailyFallback?'Practice fallback':todaySetup.weather?weatherSummary(todaySetup.weather):'Generated daily conditions · '+todaySetup.mph+' mph';
+        summary.textContent=' · '+status+' · '+greenSpeedLabel(todaySetup.speed,todaySetup.stimp).split(' · ')[0];
+    }
     for(const update of updateLinks)update();
 }
 settings.addEventListener('input',updateSettings);
@@ -47,10 +67,12 @@ for(const hole of courseCatalog){
     pin.closest('label').hidden=pins.length===1;
     function updateLink(){
         const query=new URLSearchParams({hole:hole.number,tee:select.value,pin:pin.value,build:buildId});
-        query.set('windAngle',String(courseWindAngle(Number(wind.value))));
-        query.set('mph',String(windMph()));
-        query.set('speed',speed.value);
-        query.set('weather',weather.value);
+        if(mode.value==='custom'){
+            query.set('windAngle',String(courseWindAngle(Number(wind.value))));
+            query.set('mph',String(windMph()));
+            query.set('speed',speed.value);
+            query.set('weather',weather.value);
+        }else query.set('conditions',today);
         play.href=links.player+'?'+query;
     }
     select.onchange=pin.onchange=updateLink;
@@ -68,3 +90,10 @@ for(const hole of courseCatalog){
     }
     card.querySelector('.hole-art').append(svg);document.getElementById('holes').append(card);
 }
+
+practiceConditions(today).then(setup=>{todaySetup=setup;},()=>{
+    todaySetup=dailyConditions(today);dailyFallback=true;
+}).then(()=>{
+    if(mode.value!=='custom')seedCustom(todaySetup);
+    updateSettings();
+});

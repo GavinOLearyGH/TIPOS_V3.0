@@ -4,9 +4,9 @@ import {applyClubTheme} from '../core/club-theme.mjs';
 import {drawWindIndicator,drawStrikeMeter,drawShotMap,updatePowerRail} from '../core/shot-hud.mjs';
 import {recommendClub,clubLie} from '../core/club-lie.mjs';
 import {gameLinks} from '../core/navigation.mjs';
-import {dayKey,read,write,startOfficial,submitOfficialShot,publishThree,officialURL,appRoot,totalScore} from '../core/daily-client.mjs';
+import {dayKey,read,write,startOfficial,submitOfficialShot,publishThree,officialURL,appRoot,totalScore,practiceConditions,challengeWeather} from '../core/daily-client.mjs';
 import {challengeShare} from '../core/challenge-share.mjs';
-import {restoreCompetitionRound,dailyAceHole,dailyAceSetup} from '../core/competition.mjs';
+import {restoreCompetitionRound,dailyAceHole,dailyAceSetup,dailyConditions} from '../core/competition.mjs';
 import {turnHeading} from '../core/view-controls.mjs';
 import {randomWindSetup,windSetup} from '../core/wind.mjs';
 import {strikePosition,strikeRate,perfectTimingWindow} from '../core/execution.mjs';
@@ -146,11 +146,25 @@ if(officialSession){
     const pending=read(pendingKey());
     if(pending?.id===officialSession.id&&pending.revision===officialSession.revision)pendingShot=pending.shot;
 }
-const practiceAceSetup=practiceAceDay?(savedAcePractice?.setup??dailyAceSetup(practiceAceDay)):null;
+const practiceAceSetup=practiceAceDay?(savedAcePractice?.setup??dailyAceSetup(practiceAceDay,await challengeWeather(practiceAceDay).catch(()=>null))):null;
+const sessionConditionDay=requested.get('conditions');
+const hasCustomConditions=['windAngle','wind','mph','speed','weather','windSeed'].some(key=>requested.has(key));
+const canInheritToday=!officialSession&&!series&&!practiceAceDay&&!hasCustomConditions;
+const dailyPracticeDay=canInheritToday?
+    (/^\d{4}-\d{2}-\d{2}$/.test(sessionConditionDay??'')&&Number.isFinite(Date.parse(sessionConditionDay))?sessionConditionDay:dayKey()):null;
+let practiceFallback=false;
+const dailyPracticeSetup=dailyPracticeDay?await practiceConditions(dailyPracticeDay).catch(()=>{
+    practiceFallback=true;
+    return dailyConditions(dailyPracticeDay);
+}):null;
+if(dailyPracticeSetup){
+    weatherSetup=windSetup(dailyPracticeSetup);setWindAngle(weatherSetup.windAngle);$('wind-speed').value=weatherSetup.mph;
+    $('green-speed').value=String(Number(dailyPracticeSetup.speed)).replace(/^0\./,'.');
+}
 const previewSky=requested.get('weather');
 const weatherPreview=!officialSession&&!series&&!practiceAceDay&&!isCrossCountry&&
     ['clear','partly cloudy','overcast','rain','fog','snow'].includes(previewSky)?{sky:previewSky,recentPrecipMm:previewSky==='rain'?12:0}:null;
-const dailyWeather=(officialSession?.setup??series?.setup??practiceAceSetup)?.weather??weatherPreview;
+const dailyWeather=(officialSession?.setup??series?.setup??practiceAceSetup??dailyPracticeSetup)?.weather??weatherPreview;
 const roundWeather=()=>dailyWeather&&dailyWeather===weatherPreview?{...weatherPreview,mph:weatherSetup.mph}:dailyWeather;
 const drawPrecipitation=precipitationOverlay($('weather-effects'),dailyWeather?.sky);
 function applyPracticeAceSetup(){
@@ -331,6 +345,7 @@ function startRound(){
         tee.name+' · '+yards(distance(tee,round.settings.pin))+' yd · '+round.settings.pin.id+' pin';
     const turf=turfLabel(dailyWeather);
     if(turf)$('setup-label').textContent+=' · '+turf;
+    if(dailyPracticeDay)$('setup-label').textContent+=' · '+(practiceFallback?'Practice fallback':'Today’s Conditions');
     heading=bearing(round.state.ball,course.aimTarget(round.state.ball,round.settings.pin));
     trail=[];mapTrail=[];eye=null;target=null;accumulator=0;
     showLastShot(round.state.history.at(-1),round.state.history.length,Boolean(officialSession));
@@ -662,9 +677,13 @@ function holeURL(number){
     const currentTee=$('tee').value;
     const namedTee={back:'1896',middle:'rawlins',forward:'butler'}[currentTee]??currentTee;
     const tee=number===course.number?currentTee:roundTee(namedTee,number);
-    const query=new URLSearchParams({hole:number,tee,...windSetup({...weatherSetup,windAngle:$('wind').value,mph:$('wind-speed').value}),
-        windTick:round?.state.windTick??holeWindTick,speed:$('green-speed').value,build:buildId});
-    if(weatherPreview)query.set('weather',weatherPreview.sky);
+    const query=new URLSearchParams({hole:number,tee,windTick:round?.state.windTick??holeWindTick,build:buildId});
+    if(dailyPracticeDay)query.set('conditions',dailyPracticeDay);
+    else{
+        for(const [key,value] of Object.entries(windSetup({...weatherSetup,windAngle:$('wind').value,mph:$('wind-speed').value})))query.set(key,value);
+        query.set('speed',$('green-speed').value);
+        if(weatherPreview)query.set('weather',weatherPreview.sky);
+    }
     if(number===course.number)query.set('pin',$('pin').value);
     if(series)query.set('series',series.id);
     return links.player+'?'+query;

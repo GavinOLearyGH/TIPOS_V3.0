@@ -1,9 +1,9 @@
 import {attachGameFullscreen,fitExpandedPull} from './game-fullscreen.mjs';
 import {applyClubTheme,themedURL} from '../core/club-theme.mjs';
 import {gameRoot} from '../core/navigation.mjs';
-import {challengeKey,challengeWeather,dayKey,fetchDailyBoard,localOnly,read} from '../core/daily-client.mjs';
-import {dailyAceSetup,dailySetup} from '../core/competition.mjs';
-import {turfWetness,weatherSummary} from '../core/daily-weather.mjs';
+import {challengeKey,challengeWeather,dayKey,practiceConditions,read} from '../core/daily-client.mjs';
+import {dailyAceSetup,dailySetup,dailyConditions,sharedConditionsStart} from '../core/competition.mjs';
+import {greenFirmness,turfWetness,weatherSummary} from '../core/daily-weather.mjs';
 import {precipitationOverlay} from './precipitation.mjs';
 import {drawWindIndicator,drawStrikeMeter,drawShotMap,updatePowerRail} from '../core/shot-hud.mjs';
 import {advance,clubs,newBall,strike,stepTime,clamp,mix} from '../core/physics.mjs';
@@ -63,11 +63,12 @@ function applyWeather(){
     const angle=Number(setup.windAngle)*Math.PI/180,mph=clamp(Number(setup.mph)||0,0,25);
     settings.wind=wind?.sample(windTime)??{x:Math.cos(angle)*mph*.44704,z:Math.sin(angle)*mph*.44704};
     settings.wetness=turfWetness(weather);
+    settings.firmness=greenFirmness(weather);
     renderer?.setWeather(weather);
     weatherCanvas.hidden=true;
     drawPrecipitation=precipitationOverlay(weatherCanvas,weather?.sky);
     $('conditions-title').textContent=isCustom?'Custom practice conditions':
-        warmupCard&&!officialSetupUnavailable?'Today’s challenge conditions':'Today’s practice conditions';
+        officialSetupUnavailable?'Practice fallback':'Today’s Conditions';
     $('conditions').textContent=isCustom?sky.selectedOptions[0].textContent+
         (mph?' · '+mph+' mph · '+windDirection.selectedOptions[0].textContent:' · Calm'):
         weather?weatherSummary(weather):(officialSetupUnavailable?'Official setup unavailable · ':'')+'Generated wind · '+setup.mph+' mph';
@@ -76,13 +77,15 @@ function applyWeather(){
 }
 async function loadToday(){
     const day=dayKey();
-    let saved=warmupCard?read(challengeKey(warmupKind,day))?.setup:null;
-    if(!saved&&warmupKind==='eighteen'&&!localOnly()){
-        saved=(await fetchDailyBoard('eighteen',day).catch(()=>null))?.setup;
-        officialSetupUnavailable=!saved;
-    }
-    const weather=saved?null:await challengeWeather(day).catch(()=>null);
-    todaySetup=saved??(warmupKind==='ace'?dailyAceSetup(day,weather):dailySetup(day,warmupCard?warmupKind:'three',weather));
+    const saved=warmupCard?read(challengeKey(warmupKind,day))?.setup:null;
+    if(saved)todaySetup=saved;
+    else if(day<sharedConditionsStart&&warmupCard){
+        const weather=await challengeWeather(day).catch(()=>null);
+        todaySetup=warmupKind==='ace'?dailyAceSetup(day,weather):dailySetup(day,warmupKind,weather);
+    }else todaySetup=await practiceConditions(day).catch(()=>{
+        officialSetupUnavailable=true;
+        return dailyConditions(day);
+    });
     restoreToday();
     setWeatherControlsDisabled(false);
 }

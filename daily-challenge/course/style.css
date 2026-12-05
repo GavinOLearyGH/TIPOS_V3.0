@@ -263,3 +263,6 @@ body:has(.stage.is-expanded) {overflow:hidden}
  inset:calc(var(--screen-top) + 8px) calc(var(--screen-right) + 8px) auto calc(var(--screen-left) + 8px);
 }
 .is-expanded #complete {max-height:calc(100% - var(--screen-top) - var(--screen-bottom) - 24px);overflow:auto;touch-action:pan-y}
+
+.practice-condition-mode{display:flex;align-items:center;gap:8px;margin:12px 0;color:var(--muted)}
+#practice-custom-conditions[hidden]{display:none}
