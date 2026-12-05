@@ -1,13 +1,13 @@
-import {applyClubTheme} from '../course/releases/0.3.0-4cffd94570/core/club-theme.mjs';
-import {dailyAceHole,dailyAceSetup,dailySetup,dailyLineup,rankedThree} from '../course/releases/0.3.0-4cffd94570/core/competition.mjs';
-import {buildId} from '../course/releases/0.3.0-4cffd94570/core/build-info.mjs';
-import {dayKey,read,write,challengeKey,aceKey,startOfficial,officialURL,localOnly,fetchDailyBoard,totalScore,streak,challengeWeather} from '../course/releases/0.3.0-4cffd94570/core/daily-client.mjs';
-import {newSeries,roundHoles,roundModes,roundTee,roundTieHole} from '../course/releases/0.3.0-4cffd94570/core/series.mjs';
-import {readChallengeInvite,describeChallenge} from '../course/releases/0.3.0-4cffd94570/core/challenge-share.mjs';
-import {weatherSummary} from '../course/releases/0.3.0-4cffd94570/core/daily-weather.mjs';
-import {refreshParentWorker} from '../course/releases/0.3.0-4cffd94570/core/updates.mjs';
-import {greenSurfaceLabel} from '../course/releases/0.3.0-4cffd94570/core/daily-weather.mjs';
-import {greenSpeedLabel} from '../course/releases/0.3.0-4cffd94570/core/physics.mjs';
+import {applyClubTheme} from '../course/releases/0.3.0-d97f569831/core/club-theme.mjs';
+import {dailyAceHole,dailyAceSetup,dailySetup,dailyLineup,rankedThree} from '../course/releases/0.3.0-d97f569831/core/competition.mjs';
+import {buildId} from '../course/releases/0.3.0-d97f569831/core/build-info.mjs';
+import {dayKey,read,write,challengeKey,aceKey,startOfficial,officialURL,localOnly,fetchDailyBoard,totalScore,streak,challengeWeather} from '../course/releases/0.3.0-d97f569831/core/daily-client.mjs';
+import {newSeries,roundHoles,roundModes,roundTee,roundTieHole} from '../course/releases/0.3.0-d97f569831/core/series.mjs';
+import {readChallengeInvite,describeChallenge} from '../course/releases/0.3.0-d97f569831/core/challenge-share.mjs';
+import {weatherSummary} from '../course/releases/0.3.0-d97f569831/core/daily-weather.mjs';
+import {refreshParentWorker} from '../course/releases/0.3.0-d97f569831/core/updates.mjs';
+import {greenSurfaceLabel} from '../course/releases/0.3.0-d97f569831/core/daily-weather.mjs';
+import {greenSpeedLabel} from '../course/releases/0.3.0-d97f569831/core/physics.mjs';
 
 applyClubTheme();
 const $=id=>document.getElementById(id),day=dayKey(),types=['ace',...Object.keys(roundModes)];
@@ -302,8 +302,18 @@ setInterval(()=>{if(document.hidden)return;if(dayKey()!==day)location.reload();e
 
 window.addEventListener('beforeinstallprompt',event=>event.preventDefault());
 
-const installButton=$('home-install'),standalone=window.matchMedia?.('(display-mode: standalone)');
-const updateInstallButton=()=>{$('home-cta').hidden=Boolean(standalone?.matches||globalThis.navigator?.standalone);};
+const installDismissalKey='irish-par-home-install-dismissed';
+const standalone=window.matchMedia?.('(display-mode: standalone)');
+let installDismissed=read(installDismissalKey)===true;
+const updateInstallButton=()=>{
+ $('home-cta').hidden=Boolean(installDismissed||standalone?.matches||globalThis.navigator?.standalone);
+};
 updateInstallButton();
 standalone?.addEventListener('change',updateInstallButton);
-installButton.onclick=()=>$('install-help').showModal();
+$('home-install').onclick=()=>$('install-help').showModal();
+$('dismiss-home-install').onclick=()=>{
+ installDismissed=true;
+ try{write(installDismissalKey,true);}catch{/* Still dismiss this visit if storage is unavailable. */}
+ updateInstallButton();
+ $('play-ace').focus({preventScroll:true});
+};

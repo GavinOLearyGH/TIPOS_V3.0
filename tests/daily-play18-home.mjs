@@ -14,6 +14,7 @@ class Element{
     replaceChildren(...nodes){this.children=nodes;}
     get lastElementChild(){return this.children.at(-1);}
     focus(){}
+    showModal(){this.open=true;}
 }
 const state=new Map();
 globalThis.localStorage={getItem:key=>state.get(key),setItem:(key,value)=>state.set(key,value)};
@@ -36,6 +37,8 @@ const waitFor=async test=>{
 const contents=node=>node.children.length?node.children.map(contents).join(' '):node.textContent;
 const home=new URL('../daily-challenge/daily/home.mjs',import.meta.url);
 
+const tabNames=[...html.matchAll(/<button id="tab-(ace|three|nine|eighteen)"[^>]*>([^<]+)<\/button>/g)].map(([,kind,label])=>[kind,label]);
+assert.deepEqual(tabNames,[['ace','Play 1'],['three','Play 3'],['nine','Play 9'],['eighteen','Play 18']]);
 const preview=mount('https://example.github.io/game/daily-challenge/?board=eighteen');
 globalThis.fetch=async()=>Response.json(forecast);
 state.set('irish-par-nine:'+day,JSON.stringify(session('nine',day,'Nine Golfer',35)));
@@ -58,6 +61,23 @@ assert(!preview('whats-new').hidden);
 preview('board-yesterday').onclick();
 assert.match(contents(preview('board-rows')),/Yesterday Golfer.*68 \(-2\)/);
 assert.match(preview('board-source').textContent,/browser/);
+assert.equal(preview('home-cta').hidden,false);
+preview('home-install').onclick();
+assert.equal(preview('install-help').open,true);
+const savedRounds=[...state];
+preview('dismiss-home-install').onclick();
+assert.equal(preview('home-cta').hidden,true);
+assert.deepEqual([...state].filter(([key])=>key!=='irish-par-home-install-dismissed'),savedRounds);
+const reopened=mount('https://example.github.io/game/daily-challenge/');
+await import(home.href+'?install-dismissal-reload-test');
+assert.equal(reopened('home-cta').hidden,true,'The prompt stays hidden after reload');
+
+state.delete('irish-par-home-install-dismissed');
+window.matchMedia=()=>({matches:true,addEventListener(){}});
+const installed=mount('https://example.github.io/game/daily-challenge/');
+await import(home.href+'?standalone-install-test');
+assert.equal(installed('home-cta').hidden,true,'The Home Screen app does not show its install prompt');
+delete window.matchMedia;
 
 state.clear();
 const live=mount('https://example.com/DailyChallenge/?board=eighteen');
@@ -76,4 +96,4 @@ live('board-yesterday').onclick();
 await waitFor(()=>contents(live('board-rows')).includes('Live Yesterday'));
 live('tab-nine').onclick();
 assert.match(live('board-source').textContent,/Yesterday’s standings unavailable/);
-console.log('Home card launch, distinct preview and shared boards, authoritative weather, and historical-date validation passed.');
+console.log('Home card launch, distinct preview and shared boards, authoritative weather, historical-date validation and persistent Home Screen prompt dismissal passed.');

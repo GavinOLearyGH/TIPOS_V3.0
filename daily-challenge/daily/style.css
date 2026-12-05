@@ -45,8 +45,10 @@
 .winners-card dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 .winners-links{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px;color:var(--muted);font-size:clamp(12px,3.5vw,14px)}
 .winners-links a{display:inline-flex;align-items:center;min-height:44px;color:var(--ink);font-weight:600;text-underline-offset:3px}
-.home-cta{text-align:center;margin:0 0 20px}
+.home-cta{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 12px;margin:0 0 20px}
+.home-cta[hidden]{display:none}
 .home-cta button{min-height:44px;font-size:14px}
+.home-cta .home-cta-dismiss{background:none;border:0;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
 .board-heading-details{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px}
 .board-heading-details time{font-size:13px;color:var(--muted)}
 .board-days{display:flex;align-items:center}
