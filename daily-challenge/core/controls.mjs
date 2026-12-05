@@ -1,4 +1,5 @@
 import {aimStep,clamp} from './physics.mjs';
+import {overdriveMax} from './execution.mjs';
 
 export function dragPower(depth,putting){
     return putting?depth:depth<=.42?.8*depth/.42:.8+.2*(depth-.42)/.58;
@@ -35,7 +36,28 @@ export function startBallPull(event,rect,point,viewportHeight,heading){
         travel:clamp(viewportHeight-event.clientY-20,110,200)};
 }
 export const pullDepth=(pull,y)=>clamp((y-pull.y)/pull.travel,0,1);
-export const shotPower=value=>Math.round(clamp(value,0,1)*2000)/2000;
+export const shotPower=(value,overdrive=false)=>overdrive&&value>1?
+    Math.round(clamp(value,1,overdriveMax)*100)/100:Math.round(clamp(value,0,1)*2000)/2000;
+
+const overdriveDetent=10,overdriveTravel=16;
+export function reserveOverdrivePull(pull,visibleBottom){
+    if(!pull)return;
+    const reachable=visibleBottom-pull.y-8;
+    if(reachable<24+overdriveDetent+overdriveTravel)return;
+    pull.travel=Math.min(pull.travel,reachable-overdriveDetent-overdriveTravel);
+    pull.overdrive=true;
+}
+export function ballPullPower(pull,y,putting,allowOverdrive=false){
+    if(!putting&&allowOverdrive&&pull.overdrive){
+        const extra=y-pull.y-pull.travel-overdriveDetent;
+        if(extra>0)return 1+(overdriveMax-1)*clamp(extra/overdriveTravel,0,1);
+    }
+    return dragPower(pullDepth(pull,y),putting);
+}
+export function keyboardPower(elapsed,allowOverdrive=false){
+    if(allowOverdrive&&elapsed>1500)return 1+(overdriveMax-1)*clamp((elapsed-1500)/250,0,1);
+    return Math.min(1,elapsed/1350);
+}
 
 export function drawShotPullGuide(get,anchor,drag,renderer,ball,heading,power,putting,canvas){
     for(const id of ['pull-handle','pull-line','pull-aim'])get(id).hidden=true;

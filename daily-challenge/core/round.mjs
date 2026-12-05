@@ -1,7 +1,7 @@
 import {turfWetness,greenFirmness} from './daily-weather.mjs';
 import {createWind} from './wind.mjs';
 import {relativeWind} from './wind-setup.mjs';
-import {resolveExecution} from './execution.mjs';
+import {isDriverOverdrive,resolveExecution} from './execution.mjs';
 import {shotLie,clubLie,contactProfile} from './club-lie.mjs';
 import {clubs,calibrateClub,newBall,strike,advance,stepTime,windVector,flightProfile} from './physics.mjs';
 
@@ -33,7 +33,7 @@ export function estimateShortCarry(club,power,lie,shotType){
 }
 
 export function createRound(course,{tee=course.tees[0].id,pin=course.pins[0].id,
-    windDirection=0,windMph=0,greenSpeed=1,windProfile=null,windTick=0,dailyWeather}={}){
+    windDirection=0,windMph=0,greenSpeed=1,windProfile=null,windTick=0,dailyWeather,allowDriverOverdrive=false}={}){
     const startingTee=course.tees.find(item=>item.id===tee);
     const startingPin=course.pins.find(item=>item.id===pin);
     if(!startingTee||!startingPin)throw Error('Unknown tee or pin');
@@ -50,11 +50,12 @@ export function createRound(course,{tee=course.tees[0].id,pin=course.pins[0].id,
     function hit(club,power,heading,position=0,shotType=''){
         if(!Number.isFinite(position)||Math.abs(position)>1)return false;
         if(state.complete||!['rest'].includes(state.ball.mode))return false;
-        if(!fullBag.includes(club)||!Number.isFinite(power)||power<.025||power>1||!Number.isFinite(heading))return false;
-        from={x:state.ball.x,z:state.ball.z};
+        if(!fullBag.includes(club)||!Number.isFinite(power)||power<.025||!Number.isFinite(heading))return false;
         const lie=getLie(),profile=lie.profile,suitability=clubLie(club,lie);
+        if(power>1&&(!allowDriverOverdrive||shotType||!isDriverOverdrive(club,power,lie.id)))return false;
         const shortShot=Object.hasOwn(shortShots,shotType)?shortShots[shotType]:null;
         if(shotType!==''&&(!shortShot||!canPlayShortShot(club,lie,state.ball,settings.pin)))return false;
+        from={x:state.ball.x,z:state.ball.z};
         const precision=precisionShot(club,shotType);
         fromTeed=lie.teed;state.teed=false;
         const contact=resolveExecution(club,power,position,lie.id,precision,!shortShot);

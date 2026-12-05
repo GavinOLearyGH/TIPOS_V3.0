@@ -10,11 +10,11 @@ import {challengeShare} from '../core/challenge-share.mjs';
 import {restoreCompetitionRound,dailyAceHole,dailyAceSetup,dailyConditions} from '../core/competition.mjs';
 import {turnHeading} from '../core/view-controls.mjs';
 import {randomWindSetup,windSetup} from '../core/wind.mjs';
-import {strikePosition,strikeRate,perfectTimingWindow} from '../core/execution.mjs';
+import {strikePosition,strikeRate,perfectTimingWindow,canDriverOverdrive} from '../core/execution.mjs';
 import {newSeries,recordHole,seriesScore,setupKey,roundHoles,roundPar,roundTee,roundModes,roundTieHole,scorecardPart} from '../core/series.mjs';
 import {refreshParentWorker} from '../core/updates.mjs';
 import {buildId} from '../core/build-info.mjs';
-import {dragPower,dragHeading,shotCamera,startBallPull,pullDepth,shotPower,drawShotPullGuide} from '../core/controls.mjs';
+import {ballPullPower,dragHeading,shotCamera,startBallPull,pullDepth,shotPower,reserveOverdrivePull,keyboardPower,drawShotPullGuide} from '../core/controls.mjs';
 import {holeByNumber,playableHoles} from './catalog.mjs';
 import {createConnectedCourse,makeConnectedView} from './connected-view.mjs';
 import {flyoverPath,flyoverCamera,puttingGreenCamera} from './flyover.mjs';
@@ -137,10 +137,13 @@ refreshParentWorker();
 
 const atlas=makeAtlas(course,view);
 const mapCourse={...course,bounds:crossGame?.mapBounds??course.playBounds};
-let renderer,round,heading=0,charge=0,drag=null,keyStarted=null,trail=[],mapTrail=[];
+let renderer,round,heading=0,charge=0,drag=null,keyStarted=null,keyOverdrive=false,trail=[],mapTrail=[];
 let eye,target,lastTime=0,accumulator=0,lastTrail=0,tour=null,animationId,frameNumber=0,windPaused=document.hidden;
 const active=()=>round&&!resting(round.state.ball);
 const editable=()=>renderer&&round&&!active()&&!tour&&!round.state.complete&&!$('complete').open&&!officialBusy&&!(officialSession&&pendingShot);
+const allowDriverOverdrive=!officialSession&&!isCrossCountry;
+const overdriveReady=()=>allowDriverOverdrive&&round&&canDriverOverdrive($('club').value,round.getLie().id);
+$('overdrive-help').hidden=!allowDriverOverdrive;
 
 let strikeStarted=null,strikeElapsed=0,series=null,turnDrag=null;
 try{series=JSON.parse(sessionStorage.getItem('irish-par-series-'+requested.get('series')));}
@@ -345,11 +348,11 @@ function setPower(value){
         strikeElapsed=strikeClock(now);
         strikeStarted=now;
     }
-    charge=shotPower(value);
+    charge=shotPower(value,value>1&&overdriveReady());
     updatePower();
 }
 function cancel(){
-    drag=null;turnDrag=null;keyStarted=null;strikeStarted=null;strikeElapsed=0;$('strike-panel').hidden=true;$('strike-panel').classList.remove('full-power');setPower(0);
+    drag=null;turnDrag=null;keyStarted=null;keyOverdrive=false;strikeStarted=null;strikeElapsed=0;$('strike-panel').hidden=true;$('strike-panel').classList.remove('full-power','overdrive');setPower(0);
     $('ball-ring').classList.remove('grabbed');
     for(const id of ['pull-handle','pull-line','pull-aim'])$(id).hidden=true;
 }
@@ -360,7 +363,7 @@ function startRound(){
     if($('complete').open)$('complete').close();
     if(!officialSession&&!practiceAceDay&&!series?.practiceDay)weatherSetup=windSetup({...weatherSetup,windAngle:$('wind').value,mph:$('wind-speed').value});
     round=officialSession?restoreCompetitionRound(officialSession):createRound(course,{tee:$('tee').value,pin:$('pin').value,windProfile:weatherSetup,windTick:holeWindTick,
-        greenSpeed:Number($('green-speed').value),dailyWeather:roundWeather()});
+        greenSpeed:Number($('green-speed').value),dailyWeather:roundWeather(),allowDriverOverdrive});
     const tee=course.tees.find(item=>item.id===$('tee').value);
     $('setup-label').textContent=openPlay?'Hole 1 · '+tee.name+' tee':crossCountry?crossCountry.name+' · '+tee.name+' · '+crossCountry.yards+' yd':
         tee.name+' · '+yards(distance(tee,round.settings.pin))+' yd · '+round.settings.pin.id+' pin';
@@ -383,13 +386,13 @@ function shoot(){
         try{write(pendingKey(),{id:officialSession.id,revision:officialSession.revision,shot:pendingShot});}
         catch{$('status').textContent='Allow browser storage before taking an official shot.';pendingShot=null;cancel();return;}
     }
-    const perfect=Math.abs(position)<perfectTimingWindow($('club').value,charge,round.getLie().id);
+    const perfect=Math.abs(position)<perfectTimingWindow($('club').value,charge,round.getLie().id),overdrive=charge>1;
     const played=round.hit($('club').value,charge,heading,position,shotType);
     cancel();
     if(!played){if(officialSession){pendingShot=null;try{localStorage.removeItem(pendingKey());}catch{}}return;}
     trail=[];mapTrail=[{...round.state.ball}];lastTrail=0;accumulator=0;
 
-    $('status').textContent=perfect?'Perfect timing · Ball in play.':'Ball in play.';
+    $('status').textContent=perfect?'Perfect timing · Ball in play.':overdrive?'Overdrive · Ball in play.':'Ball in play.';
     if(perfect&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
         $('power').animate([{boxShadow:'0 0 12px 3px #efd58a'},{boxShadow:'none'}],450);
     }
@@ -575,7 +578,7 @@ function drawPuttingRead(){
 function frame(now){
     const dt=Math.min(.05,Math.max(0,(now-(lastTime||now))/1000));lastTime=now;
     if(!renderer)return;
-    if(keyStarted!==null)setPower((now-keyStarted)/1350);
+    if(keyStarted!==null)setPower(keyboardPower(now-keyStarted,keyOverdrive&&overdriveReady()));
     const wasActive=active();
     if(!(officialSession&&pendingShot&&!active())&&!officialBusy&&!windPaused&&!document.hidden&&!tour&&!round.state.complete&&!$('complete').open){
         accumulator+=dt;
@@ -610,7 +613,7 @@ function frame(now){
     marker('ball-ring',anchor);
     const ahead=ready&&!drag?{x:ball.x+Math.cos(heading)*aimLength,z:ball.z+Math.sin(heading)*aimLength}:null;
     marker('aim-ring',ahead?renderer.project({...ahead,y:course.ground(ahead.x,ahead.z)+.06}):null);
-    drawShotPullGuide($,anchor,drag,renderer,drag?renderer.ballPosition(ball):ball,heading,charge,near,canvas);
+    drawShotPullGuide($,anchor,drag,renderer,drag?renderer.ballPosition(ball):ball,heading,Math.min(charge,1),near,canvas);
     updateWindDisplay();
     if(frameNumber++%5===0){updateHUD();drawMap();}
     animationId=requestAnimationFrame(frame);
@@ -622,7 +625,7 @@ function projectBall(ball){
 function previewDrag(event){
     heading=dragHeading(drag.heading,bearing(round.state.ball,round.settings.pin),event.clientX-drag.x);
     drag.depth=pullDepth(drag,event.clientY);
-    setPower(dragPower(drag.depth,$('club').value==='Putter'));
+    setPower(ballPullPower(drag,event.clientY,$('club').value==='Putter',drag.overdrive&&overdriveReady()));
 }
 canvas.addEventListener('pointerdown',event=>{
     shotHUD.close();
@@ -633,6 +636,10 @@ canvas.addEventListener('pointerdown',event=>{
     if(!pull){
         event.preventDefault();canvas.setPointerCapture(event.pointerId);
         turnDrag={id:event.pointerId,x:event.clientX,heading};return;
+    }
+    if(overdriveReady()){
+        const viewport=window.visualViewport;
+        reserveOverdrivePull(pull,Math.min(rect.bottom,viewport?viewport.offsetTop+viewport.height:innerHeight));
     }
     event.preventDefault();canvas.focus({preventScroll:true});canvas.setPointerCapture(event.pointerId);
     drag=pull;
@@ -657,13 +664,22 @@ window.addEventListener('keydown',event=>{
         return;
     }
     if(event.target.matches('input,select,button,a')||!editable())return;
-    if(event.code==='Space'){event.preventDefault();if(keyStarted===null&&!drag&&!turnDrag){shotHUD.close();keyStarted=performance.now();strikeStarted=keyStarted;}}
+    if(event.code==='Space'){event.preventDefault();if(keyStarted===null&&!drag&&!turnDrag){shotHUD.close();keyStarted=performance.now();strikeStarted=keyStarted;keyOverdrive=event.shiftKey;}}
+    if(event.key==='Shift'&&keyStarted!==null)keyOverdrive=true;
     if((event.code==='ArrowLeft'||event.code==='ArrowRight')&&!drag){
         event.preventDefault();heading+=(event.code==='ArrowLeft'?-1:1)*($('club').value==='Putter'?.007:.005);
     }
 });
 window.addEventListener('keyup',event=>{
-    if(event.code==='Space'&&keyStarted!==null){event.preventDefault();keyStarted=null;shoot();}
+    if(event.key==='Shift'&&keyStarted!==null){
+        keyOverdrive=event.shiftKey;
+        if(!keyOverdrive&&charge>1)setPower(1);
+    }
+    if(event.code==='Space'&&keyStarted!==null){
+        event.preventDefault();
+        if(charge>1&&!event.shiftKey)setPower(1);
+        keyStarted=null;shoot();
+    }
 });
 window.addEventListener('blur',()=>{windPaused=true;lastTime=0;cancel();});
 window.addEventListener('focus',()=>{windPaused=document.hidden;lastTime=0;});

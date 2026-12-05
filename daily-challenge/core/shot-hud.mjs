@@ -1,5 +1,5 @@
 import {windReading} from './wind.mjs';
-import {executionWindow,perfectTimingWindow,strikePosition} from './execution.mjs';
+import {executionWindow,isDriverOverdrive,overdriveMax,perfectTimingWindow,strikePosition} from './execution.mjs';
 import {powerHeight} from './view-controls.mjs';
 
 export function drawWindIndicator(arrow,label,wind,heading){
@@ -11,16 +11,25 @@ export function drawWindIndicator(arrow,label,wind,heading){
 }
 
 export function updatePowerRail(get,power){
-    get('power').setAttribute('aria-valuenow',String(Math.round(power*100)));
+    const gauge=get('power'),overdrive=power>1;
+    gauge.setAttribute('aria-valuenow',String(Math.round(power*100)));
+    gauge.setAttribute('aria-valuemax',String(overdrive?Math.round(overdriveMax*100):100));
+    gauge.classList.toggle('overdrive',overdrive);
     get('power-fill').style.height=powerHeight(power)+'%';
-    get('power-label').textContent=Math.round(power*100)+'%';
+    const label=get('power-label');
+    label.classList.toggle('overdrive',overdrive);
+    label.textContent=Math.round(power*100)+'%';
 }
 
 export function drawStrikeMeter(get,show,club,power,lie,elapsed,regular=true,precision=false){
     const panel=get('strike-panel');
     panel.hidden=!show;
+    const overdrive=show&&regular&&isDriverOverdrive(club,power,lie);
     panel.classList.toggle('full-power',show&&regular&&power===1);
+    panel.classList.toggle('overdrive',overdrive);
     if(!show)return;
+    const hint=get('strike-hint'),instruction=overdrive?'OVERDRIVE · Tight timing':'Release in the green zone';
+    if(hint.textContent!==instruction)hint.textContent=instruction;
     const perfect=perfectTimingWindow(club,power,lie);
     get('strike-zone').style.width=executionWindow(club,power,lie,precision,regular)*100+'%';
     get('strike-perfect').hidden=!perfect;

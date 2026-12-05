@@ -10,8 +10,8 @@ import {advance,clubs,newBall,strike,stepTime,clamp,mix} from '../core/physics.m
 import {createWind} from '../core/wind.mjs';
 import {fullBag} from '../core/round.mjs';
 import {clubLie,contactProfile} from '../core/club-lie.mjs';
-import {resolveExecution,strikePosition,strikeRate} from '../core/execution.mjs';
-import {dragPower,dragHeading,shotCamera,startBallPull,pullDepth,shotPower,drawShotPullGuide} from '../core/controls.mjs';
+import {resolveExecution,strikePosition,strikeRate,canDriverOverdrive} from '../core/execution.mjs';
+import {ballPullPower,dragHeading,shotCamera,startBallPull,pullDepth,shotPower,reserveOverdrivePull,keyboardPower,drawShotPullGuide} from '../core/controls.mjs';
 import {turnHeading} from '../core/view-controls.mjs';
 import {createRenderer,makeAtlas} from '../core/renderer.mjs';
 import {rangeCourse,rangeLength,rangeStart,rangeLies,rangeTargets,netContact,basketContact,bounceOffBasket} from './range-layout.mjs';
@@ -49,6 +49,7 @@ catch(error){result.textContent=error.message;club.disabled=lie.disabled=overvie
 const ground=rangeCourse.ground,settings={greenSpeed:1,wind:{x:0,z:0}};
 let selectedTarget=null,ball,trail=[],lastMap=-Infinity,gesture=null,turnDrag=null,shot=null,power=0,heading=0,view=false,lastTime=0,accumulator=0;
 const active=()=>shot&&!shot.done;
+const overdriveReady=()=>canDriverOverdrive(club.value,rangeLies[lie.value].id);
 const {exitFallback}=attachGameFullscreen(stage,canvas,get('expand-course'),()=>{
     if(gesture||turnDrag)cancelAim();
 });
@@ -127,7 +128,7 @@ function strikeClock(now){
 function setPower(value,now=performance.now()){
     gesture.elapsed=strikeClock(now);
     gesture.powerAt=now;
-    power=shotPower(value);
+    power=shotPower(value,value>1&&overdriveReady());
 }
 function fire(now){
     if(!gesture)return;
@@ -137,13 +138,13 @@ function fire(now){
     if(power<.025){power=0;return;}
     const start={...rangeStart,...rangeLies[lie.value]},name=club.value;
     trail=[];lastMap=-Infinity;
-    const contact=resolveExecution(name,power,timing,start.id),suitability=clubLie(name,start);
+    const overdrive=power>1,contact=resolveExecution(name,power,timing,start.id),suitability=clubLie(name,start);
     shot={start,heading,firstContact:null,carry:0,roll:0,done:false};
     setWeatherControlsDisabled(true);
-    ball=strike(start,ground,name,power,heading+contact.heading,start.surface,contactProfile(name,start),null,contact.speedScale);
+    ball=strike(start,ground,name,overdrive?contact.power:power,heading+contact.heading,start.surface,contactProfile(name,start),null,contact.speedScale);
     ball.spin*=contact.spin;ball.lift*=contact.lift*suitability.lift;ball.curve=contact.curve;
     power=0;club.disabled=lie.disabled=targetSelect.disabled=true;
-    const feedback=contact.error===0?contact.label:timing<0?'Early release · Draw':'Late release · Fade';
+    const feedback=overdrive||contact.error===0?contact.label:timing<0?'Early release · Draw':'Late release · Fade';
     $('data-detail').textContent=name+' · '+feedback;
     $('data-detail').hidden=false;
     for(const field of ['carry','roll','total'])$(field).textContent='—';
@@ -192,7 +193,7 @@ function frame(now){
     while(accumulator>=stepTime&&active()){step(now);accumulator-=stepTime;}
     if(!active())accumulator=0;
     if(shot?.done&&now>=shot.returnAt)placeBall();
-    if(gesture?.keyboard)setPower((now-gesture.start)/1350,now);
+    if(gesture?.keyboard)setPower(keyboardPower(now-gesture.start,gesture.overdriveKey&&overdriveReady()),now);
     updatePowerRail(get,power);
     drawStrikeMeter(get,Boolean(gesture),club.value,power,rangeLies[lie.value].id,gesture?strikeClock(now):0);
     const caught=shot?.catch;
@@ -234,7 +235,7 @@ function frame(now){
     const anchor=!view&&!shot?projectBall():null;
     placeMarker('ball-ring',anchor);
     placeMarker('aim-ring',aim&&!pull?renderer.project({...aim,y:ground(aim.x,aim.z)+.06}):null);
-    drawShotPullGuide(get,anchor,pull,renderer,ball,heading,power,false,canvas);
+    drawShotPullGuide(get,anchor,pull,renderer,ball,heading,Math.min(power,1),false,canvas);
     if(now-lastMap>=50){
         lastMap=now;
         if(shot&&(active()||!trail.length||trail.at(-1).x!==ball.x||trail.at(-1).z!==ball.z))trail.push({x:ball.x,z:ball.z});
@@ -254,7 +255,7 @@ const ready=()=>renderer&&todaySetup&&!shot&&!view&&!conditionsDialog.open;
 function previewPull(event){
     heading=dragHeading(gesture.heading,targetHeading(),event.clientX-gesture.x);
     gesture.depth=pullDepth(gesture,event.clientY);
-    setPower(dragPower(gesture.depth,false));
+    setPower(ballPullPower(gesture,event.clientY,false,gesture.overdrive&&overdriveReady()));
     updateWindReading();
 }
 canvas.addEventListener('pointerdown',event=>{
@@ -264,6 +265,10 @@ canvas.addEventListener('pointerdown',event=>{
     fitExpandedPull(stage,pull,rect,event.clientY);
     event.preventDefault();canvas.setPointerCapture(event.pointerId);
     if(!pull){turnDrag={id:event.pointerId,x:event.clientX,heading};return;}
+    if(overdriveReady()){
+        const viewport=window.visualViewport;
+        reserveOverdrivePull(pull,Math.min(rect.bottom,viewport?viewport.offsetTop+viewport.height:innerHeight));
+    }
     canvas.focus({preventScroll:true});
     gesture={...pull,start:performance.now()};
     get('ball-ring').classList.toggle('grabbed',true);
@@ -304,15 +309,26 @@ window.addEventListener('keydown',event=>{
     if(event.target.matches('input,select,button,a,textarea')||!ready())return;
     if(event.code==='Space'){
         event.preventDefault();
-        if(!gesture&&!turnDrag)gesture={keyboard:true,start:performance.now()};
+        if(!gesture&&!turnDrag)gesture={keyboard:true,overdriveKey:event.shiftKey,start:performance.now()};
     }
+    if(event.key==='Shift'&&gesture?.keyboard)gesture.overdriveKey=true;
     if(['ArrowLeft','ArrowRight'].includes(event.code)&&(!gesture||gesture.keyboard)){
         event.preventDefault();
         heading+=(event.code==='ArrowLeft'?-1:1)*.005;
         updateWindReading();
     }
 });
-window.addEventListener('keyup',event=>{if(event.code==='Space'&&gesture?.keyboard){event.preventDefault();fire(performance.now());}});
+window.addEventListener('keyup',event=>{
+    if(event.key==='Shift'&&gesture?.keyboard){
+        gesture.overdriveKey=event.shiftKey;
+        if(!gesture.overdriveKey&&power>1)setPower(1);
+    }
+    if(event.code==='Space'&&gesture?.keyboard){
+        event.preventDefault();
+        if(power>1&&!event.shiftKey)setPower(1);
+        fire(performance.now());
+    }
+});
 window.addEventListener('blur',()=>{cancelAim();lastTime=0;});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAim();lastTime=0;accumulator=0;});
 const targetHeading=()=>selectedTarget?Math.atan2(selectedTarget.z-rangeStart.z,selectedTarget.x-rangeStart.x):0;
@@ -331,6 +347,7 @@ changeConditions.onclick=()=>{cancelAim();conditionsDialog.showModal();};
 restoreConditions.onclick=()=>{cancelAim();restoreToday();changeConditions.focus();};
 lie.onchange=placeBall;
 club.onchange=()=>{
+    if(gesture||turnDrag)cancelAim();
     if(club.value==='Driver'&&lie.value==='Mat'){
         lie.value='Tee';
         placeBall();

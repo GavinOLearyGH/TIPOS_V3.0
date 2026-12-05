@@ -204,9 +204,14 @@ dialog{color:var(--ink);background:var(--panel);border:1px solid var(--line);bor
 #complete:has(#series-replay:not([hidden]),#official-result:not([hidden])) #round-score{background:var(--club-gold,var(--gold));color:#18263a}
 
 #strike-perfect{position:absolute;left:50%;top:0;bottom:0;transform:translateX(-50%);background:var(--gold)}
+#power-label.overdrive,#strike-panel.overdrive #strike-hint{color:#ffcf83;font-weight:700}
+#power.overdrive,#strike-panel.overdrive{border-color:#ffb557}
+#power.overdrive #power-fill,#strike-panel.overdrive #strike-zone{background:#ffb557}
 @media(prefers-reduced-motion:no-preference){
  #strike-panel.full-power{animation:full-power-pulse 400ms ease-out}
+ #power.overdrive{animation:overdrive-shake 220ms ease-out}
  @keyframes full-power-pulse{from{box-shadow:0 0 12px 2px #efd58a}to{box-shadow:none}}
+ @keyframes overdrive-shake{20%,60%{transform:translateX(-2px)}40%,80%{transform:translateX(2px)}}
 }
 
 .hud #score-label{margin-inline-start:auto;color:var(--gold);font-weight:700;white-space:nowrap}

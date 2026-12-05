@@ -14,6 +14,9 @@ function trimWideWindow(width){
 const middleIrons=new Set(['7 Iron','8 Iron']);
 const smoothStep=t=>t*t*(3-2*t);
 const powerRamp=(power,start,end)=>smoothStep(clamp((power-start)/(end-start),0,1));
+export const overdriveMax=1.10;
+export const canDriverOverdrive=(club,lie)=>club==='Driver'&&lie==='teed';
+export const isDriverOverdrive=(club,power,lie)=>canDriverOverdrive(club,lie)&&power>1&&power<=overdriveMax;
 
 function originalWindow(club,power,lie,precision=false){
     if(club==='Putter')return 1;
@@ -45,8 +48,9 @@ function baselineExecutionWindow(club,power,lie='fairway',precision=false,regula
     return Math.min(existing,controlled+(fullPower-controlled)*blend);
 }
 export function executionWindow(club,power,lie='fairway',precision=false,regular=true){
-    const width=baselineExecutionWindow(club,power,lie,precision,regular);
-    return regular&&!precision&&club!=='Putter'?width*0.94:width;
+    const overdrive=regular&&!precision&&isDriverOverdrive(club,power,lie);
+    const width=baselineExecutionWindow(club,overdrive?1:power,lie,precision,regular);
+    return regular&&!precision&&club!=='Putter'?width*.94*(overdrive?.65:1):width;
 }
 export function strikeRate(power,precision=false,lie='fairway'){
     const stockRate=1+.10*powerRamp(power,.9,1);
@@ -58,6 +62,10 @@ export function perfectTimingWindow(club,power,lie){
 export function strikePosition(elapsed){return -Math.cos(Math.max(0,elapsed)*Math.PI*2/1400);}
 export function resolveExecution(club,power,position=0,lie='fairway',precision=false,regular=true){
     if(club==='Putter')return {heading:0,power,label:'Putt',error:0};
+    const overdrive=regular&&!precision&&isDriverOverdrive(club,power,lie);
+    const basePower=overdrive?1:power;
+    const extra=overdrive?clamp((power-1)/(overdriveMax-1),0,1):0;
+    const risk=overdrive?.7+.3*extra:0;
     const zone=executionWindow(club,power,lie,false,regular&&!precision);
     const signed=Math.sign(position)*clamp((Math.abs(position)-zone)/(1-zone),0,1);
     const error=Math.abs(signed);
@@ -68,14 +76,21 @@ export function resolveExecution(club,power,position=0,lie='fairway',precision=f
     // Preserve forgiveness at the clean-zone boundary, then progressively
     // amplify direction and curvature. Controlled swings reduce both effects.
     // Keep contact power/spin/lift penalties independent of this lateral ramp.
-    const effort=(.55+.45*power**2)*clubLie(club,lie).miss;
+    const effort=(.55+.45*basePower**2)*clubLie(club,lie).miss;
     const lateral=regular&&!precision?1.1:1;
     const direction=lateral*signed*(1+1.25*error)*effort;
     const curvature=lateral*signed*(1+1.5*error)*effort;
     const window=perfectTimingWindow(club,power,lie);
     const bonus=window?Math.max(0,1-Math.abs(position)/window):0;
+    // The extra pull earns speed through contact, not raw power. At the edge
+    // of the smaller window the bonus is gone, even at maximum overdrive.
+    const extraSpeed=.044*extra*Math.max(0,1-Math.abs(position)/zone)**.85;
+    const missLabel=signed<0?'Early · draws left':'Late · fades right';
     // At the center, 2.7% more launch speed adds about 10 yards of calm carry.
-    return {speedScale:1+.027*bonus,heading:direction*.045,power:power*(1-.12*error**1.3),error,releaseMiss,
-        curve:curvature*curveScale,spin:precision?1-.65*releaseMiss:1-.4*error,lift:1-.08*error,
-        label:bonus?'Perfect timing':error===0?(miss?'Reduced check':'Clean strike'):(signed<0?'Early · draws left':'Late · fades right')+' · reduced spin'};
+    return {speedScale:1+.027*bonus+extraSpeed,heading:direction*.045*(1+.5*risk),
+        power:basePower*(1-.12*error**1.3-.12*risk*error**1.15),error,releaseMiss,
+        curve:curvature*curveScale*(1+.65*risk),spin:precision?1-.65*releaseMiss:1-.4*error-.24*risk*error,
+        lift:1-.08*error,
+        label:overdrive?(error?'Overdrive miss · '+missLabel+' · reduced spin':'Overdrive · Clean strike'):
+            bonus?'Perfect timing':error===0?(miss?'Reduced check':'Clean strike'):missLabel+' · reduced spin'};
 }
