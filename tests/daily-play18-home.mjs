@@ -17,8 +17,15 @@ assert.match(announcementMarkup,/href="\.\/updates.html"/);
 assert.doesNotMatch(html.match(/<footer[\s\S]*?<\/footer>/)[0],/updates\.html/);
 assert(updates.includes('id="'+announcementEdition+'"'),'The current home edition is in the archive');
 assert.match(updates,/id="springhaven-full-course-v1"/);
+const guideMarkup=html.match(/<section id="guide"[\s\S]*?<\/section>/)[0];
+assert.equal((guideMarkup.match(/<svg[^>]+aria-hidden="true"/g)??[]).length,3);
+assert.deepEqual([...guideMarkup.matchAll(/<strong>([^<]+)<\/strong>/g)].map(match=>match[1]),
+    ['Pull back for power','Slide to aim','Release to swing']);
+assert.match(guideMarkup,/slide left to aim right or right to aim left/);
+assert.match(guideMarkup,/id="replay-guide"[^>]+hidden/);
 class Element{
     constructor(){this.children=[];this.textContent='';this.dataset={};this.attributes={};}
+    classList={add(){},remove(){}};
     setAttribute(key,value){this.attributes[key]=value;}
     removeAttribute(key){delete this.attributes[key];}
     append(...nodes){this.children.push(...nodes);}

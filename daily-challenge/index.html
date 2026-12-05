@@ -9,7 +9,7 @@
     const theme=clubTheme();
     if(globalThis.document?.documentElement)document.documentElement.dataset.clubTheme=theme;
     try{globalThis.sessionStorage.setItem(key,theme);}catch{}
-})();})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>The Irish Par · Daily Challenge</title><meta name="description" content="Take one tee shot on a rotating par 3, play a rotating three-hole round, or play nine or all 18 at Springhaven."><meta name="theme-color" content="#111d17"><link rel="stylesheet" href="./daily/style.css?v=0.3.0-c96cd233a9"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./install-icons/icon-180.png"><meta name="apple-mobile-web-app-title" content="Irish Par Golf"></head>
+})();})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>The Irish Par · Daily Challenge</title><meta name="description" content="Take one tee shot on a rotating par 3, play a rotating three-hole round, or play nine or all 18 at Springhaven."><meta name="theme-color" content="#111d17"><link rel="stylesheet" href="./daily/style.css?v=0.3.0-85d4dfcf63"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./install-icons/icon-180.png"><meta name="apple-mobile-web-app-title" content="Irish Par Golf"></head>
 <body><main class="daily-home">
 <header class="daily-header">
     <div><div class="brand">The Irish Par</div><h1>Daily Challenge</h1></div>
@@ -65,7 +65,45 @@
     </ol>
     <form method="dialog"><button type="submit">Done</button></form>
 </dialog>
-<section id="guide" class="guide" hidden aria-labelledby="guide-title"><h2 id="guide-title">Your shot, in three moves</h2><div class="guide-steps"><div><span class="ball-demo pull" aria-hidden="true">○<i></i></span><strong>Pull back for power</strong></div><div><span class="ball-demo aim" aria-hidden="true">○<i></i></span><strong>Slide to aim</strong></div><div><span class="ball-demo release" aria-hidden="true">○<i></i></span><strong>Release to swing</strong></div></div><p>Watch the wind. Pull back for power, hold to time your strike, then release in the green zone. Putts use power and aim only.</p><button id="dismiss-guide" type="button">Got it</button></section>
+<section id="guide" class="guide" hidden aria-labelledby="guide-title">
+    <h2 id="guide-title" tabindex="-1">Your shot, in three moves</h2>
+    <div class="guide-steps">
+        <div>
+            <svg viewBox="0 0 90 66" aria-hidden="true" focusable="false">
+                <path class="guide-dash guide-power-line" d="M45 21V5"/>
+                <path class="guide-dash guide-pull-line" d="M45 37V51"/>
+                <circle class="guide-ball" cx="45" cy="29" r="7"/>
+                <circle class="guide-touch guide-pull-touch" cx="45" cy="56" r="8"/>
+            </svg>
+            <strong>Pull back for power</strong>
+        </div>
+        <div>
+            <svg viewBox="0 0 90 66" aria-hidden="true" focusable="false">
+                <path class="guide-dash guide-ghost" d="M45 26V8 M27 56H45"/>
+                <g class="guide-aim-arrow"><path class="guide-dash" d="M45 25V7"/><path class="guide-line" d="m41 11 4-4 4 4"/></g>
+                <circle class="guide-ball" cx="45" cy="34" r="7"/>
+                <circle class="guide-touch guide-aim-touch" cx="27" cy="56" r="8"/>
+            </svg>
+            <strong>Slide to aim</strong>
+        </div>
+        <div>
+            <svg viewBox="0 0 90 66" aria-hidden="true" focusable="false">
+                <path class="guide-dash guide-flight-line" d="M45 37V4"/>
+                <circle class="guide-ball guide-flight-ball" cx="45" cy="11" r="7"/>
+                <circle class="guide-touch guide-release-touch" cx="45" cy="35" r="11"/>
+                <rect class="guide-timing-track" x="14" y="50" width="62" height="10" rx="3"/>
+                <path class="guide-timing-zone" d="M39 51h12v8H39z"/>
+                <path class="guide-timing-marker" d="M45 50v10"/>
+            </svg>
+            <strong>Release to swing</strong>
+        </div>
+    </div>
+    <p>Drag down from the ball for power. While holding, slide left to aim right or right to aim left. Release when the marker reaches the green zone. Putts use power and aim only.</p>
+    <div class="guide-actions">
+        <button id="dismiss-guide" type="button">Got it</button>
+        <button id="replay-guide" type="button" aria-label="Replay shot guide animation" hidden>Replay</button>
+    </div>
+</section>
 <div class="challenge-grid">
 <article class="challenge-card" id="hole-in-one"><p class="eyebrow">One Shot · Hole-in-One Challenge</p><h2>Play 1</h2><p>The Springhaven Club - <span id="ace-lineup">Today’s par 3</span></p><p>Closest to the pin wins.</p><p id="ace-setup"></p><p id="ace-state" class="personal-status"></p><div class="challenge-actions"><a id="play-ace" class="button primary" href="./ace.html?hub=1">Play 1</a><a id="warmup-ace" class="button challenge-practice" href="./course/range.html?warmup=ace" hidden>Warm up on the range</a><a id="practice-ace" class="button challenge-practice" aria-label="Practice today’s Hole-in-One" hidden>Practice</a></div><p class="rule">Your first shot each day is your official result. Further attempts are practice.</p><div class="leader-preview"><span>Today’s leader</span><strong id="ace-leader">No scores yet</strong><small id="ace-leader-detail"></small></div></article>
 <article class="challenge-card" id="three-holes"><p class="eyebrow">Three Holes · <span id="three-card-par">Par 12</span></p><h2>Play 3</h2><p>The Springhaven Club - <span id="three-lineup">Today’s holes</span></p><p>One par 4, one par 5, and one par 3. Lowest total score wins.</p><p id="three-setup"></p><p id="three-state" class="personal-status"></p><div class="challenge-actions"><button id="play-three" class="primary">Play 3</button><a id="warmup-three" class="button challenge-practice" href="./course/range.html?warmup=three" hidden>Warm up on the range</a><button id="practice-three" class="challenge-practice" type="button" hidden aria-label="Practice today’s Three Holes">Practice</button></div><p class="rule">Your first completed round each day is your official result. Further rounds are practice.</p><div class="leader-preview"><span>Today’s leader</span><strong id="three-leader">No scores yet</strong><small id="three-leader-detail"></small></div></article>
@@ -89,4 +127,4 @@
     <p>Contact me at <a href="https://www.theirishpar.com/">Website</a> / <a href="https://www.instagram.com/theirishpar/">Instagram</a></p>
 </footer>
 <p class="build-line daily-footer" id="build-version"></p>
-</main><script type="module" src="./daily/home.mjs?v=0.3.0-c96cd233a9"></script></body></html>
+</main><script type="module" src="./daily/home.mjs?v=0.3.0-85d4dfcf63"></script></body></html>

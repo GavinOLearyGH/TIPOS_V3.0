@@ -1,5 +1,5 @@
 @import url('../course/releases/0.3.0-ec9411a27d/course/style.css');
-.daily-home{max-width:1120px;padding-bottom:50px}header{margin:8px 0 16px}.eyebrow{font-size:11px;font-weight:700;letter-spacing:.13em;color:var(--gold)}.challenge-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}.challenge-card,.practice-card,.guide,.board-layout{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:24px}.challenge-card h2{font-size:30px}.challenge-card>p{font-size:14px;color:var(--muted)}.challenge-card .eyebrow{color:var(--gold)}.challenge-card .personal-status{color:var(--ink);font-weight:600;min-height:22px}.button{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink);border:1px solid var(--line);background:var(--panel);border-radius:8px;min-height:44px;padding:10px 14px;font-size:14px}.button.primary{background:var(--gold);color:#1d291d}.rule{font-size:12px!important}.leader-preview{display:grid;gap:4px;margin-top:24px;padding-top:16px;border-top:1px solid var(--line)}.leader-preview>span,.leader-preview>small{font-size:12px;color:var(--muted)}.practice-card{margin:20px 0 30px}.practice-card p{margin:8px 0;color:var(--muted);font-size:14px}.actions{gap:10px}.actions button{font-size:14px}.section-heading{display:flex;justify-content:space-between;align-items:baseline;gap:15px}.section-heading p,.muted{font-size:13px;color:var(--muted)}.board-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0}.board-tabs [aria-pressed=true]{background:var(--gold);color:#1d291d;font-weight:700}.board-layout{display:grid;grid-template-columns:2fr 1fr;gap:25px}.table-wrap{min-width:0;overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px 7px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}td:last-child,th:last-child{text-align:right}#distribution>div{display:grid;grid-template-columns:95px 1fr 20px;gap:6px;align-items:center;font-size:12px;margin:10px 0}meter{width:100%;accent-color:var(--gold)}#home-status{color:var(--gold);min-height:24px}.guide{margin-bottom:20px}.guide p{font-size:13px;color:var(--muted)}.guide-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.guide-steps>div{display:grid;justify-items:center;text-align:center;font-size:12px}.ball-demo{position:relative;display:block;height:60px;width:60px;font-size:30px;color:var(--gold);text-align:center}.ball-demo i{position:absolute;left:29px;top:0;width:2px;height:30px;background:repeating-linear-gradient(var(--gold) 0 4px,transparent 4px 7px)}.ball-demo.pull{padding-top:20px}.ball-demo.aim{transform:rotate(25deg);padding-top:20px}.ball-demo.release{padding-bottom:20px}#guide button{font-size:13px}.build-line{margin-top:25px}
+.daily-home{max-width:1120px;padding-bottom:50px}header{margin:8px 0 16px}.eyebrow{font-size:11px;font-weight:700;letter-spacing:.13em;color:var(--gold)}.challenge-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}.challenge-card,.practice-card,.guide,.board-layout{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:24px}.challenge-card h2{font-size:30px}.challenge-card>p{font-size:14px;color:var(--muted)}.challenge-card .eyebrow{color:var(--gold)}.challenge-card .personal-status{color:var(--ink);font-weight:600;min-height:22px}.button{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink);border:1px solid var(--line);background:var(--panel);border-radius:8px;min-height:44px;padding:10px 14px;font-size:14px}.button.primary{background:var(--gold);color:#1d291d}.rule{font-size:12px!important}.leader-preview{display:grid;gap:4px;margin-top:24px;padding-top:16px;border-top:1px solid var(--line)}.leader-preview>span,.leader-preview>small{font-size:12px;color:var(--muted)}.practice-card{margin:20px 0 30px}.practice-card p{margin:8px 0;color:var(--muted);font-size:14px}.actions{gap:10px}.actions button{font-size:14px}.section-heading{display:flex;justify-content:space-between;align-items:baseline;gap:15px}.section-heading p,.muted{font-size:13px;color:var(--muted)}.board-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0}.board-tabs [aria-pressed=true]{background:var(--gold);color:#1d291d;font-weight:700}.board-layout{display:grid;grid-template-columns:2fr 1fr;gap:25px}.table-wrap{min-width:0;overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px 7px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}td:last-child,th:last-child{text-align:right}#distribution>div{display:grid;grid-template-columns:95px 1fr 20px;gap:6px;align-items:center;font-size:12px;margin:10px 0}meter{width:100%;accent-color:var(--gold)}#home-status{color:var(--gold);min-height:24px}.guide{margin-bottom:20px}.guide p{font-size:13px;color:var(--muted)}.build-line{margin-top:25px}
 @media(max-width:650px){.challenge-grid{grid-template-columns:1fr}.challenge-card,.practice-card,.guide,.board-layout{padding:18px}.board-layout{grid-template-columns:1fr}.section-heading{display:block}.challenge-card h2{font-size:28px}table{font-size:12px}}
 
 .practice-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 8px}
@@ -111,3 +111,43 @@
 .update-archive{max-width:760px}
 .update-archive time{display:block;margin-top:5px;color:var(--muted);font-size:13px}
 .update-archive header a{flex:none;font-size:14px}
+
+.guide-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.guide-steps>div{display:grid;justify-items:center;align-content:start;gap:4px;text-align:center;font-size:12px}
+.guide-steps svg{display:block;width:90px;max-width:100%;height:64px;color:var(--ink)}
+.guide-line,.guide-dash,.guide-ball{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.guide-dash{stroke-dasharray:3 3}
+.guide-ball{fill:var(--panel)}
+.guide-ghost{opacity:.3}
+.guide-touch{fill:none;stroke:var(--club-gold-text,var(--gold));stroke-width:2}
+.guide-aim-arrow{transform-origin:45px 34px;transform:rotate(38deg)}
+.guide-release-touch{opacity:0}
+.guide-timing-track{fill:currentColor;opacity:.25}
+.guide-timing-zone{fill:#78bf82}
+.guide-timing-marker{stroke:currentColor;stroke-width:2}
+.guide-actions{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px}
+#guide button{font-size:13px}
+#replay-guide{border-color:transparent;background:transparent;text-decoration:underline;text-underline-offset:4px}
+
+@media(prefers-reduced-motion:no-preference){
+    .guide.is-playing .guide-pull-touch{animation:guide-pull-touch 1.2s ease-in-out both}
+    .guide.is-playing .guide-power-line{transform-origin:45px 21px;animation:guide-power-line 1.2s ease-in-out both}
+    .guide.is-playing .guide-pull-line{transform-origin:45px 37px;animation:guide-pull-line 1.2s ease-in-out both}
+    .guide.is-playing .guide-aim-touch{animation:guide-aim-touch 1.2s ease-in-out 1.3s both}
+    .guide.is-playing .guide-aim-arrow{animation:guide-aim-arrow 1.2s ease-in-out 1.3s both}
+    .guide.is-playing .guide-timing-marker{animation:guide-timing-marker 1.7s ease-out 2.6s both}
+    .guide.is-playing .guide-flight-ball{animation:guide-flight-ball 1.7s ease-out 2.6s both}
+    .guide.is-playing .guide-flight-line{animation:guide-flight-line 1.7s ease-out 2.6s both}
+    .guide.is-playing .guide-release-touch{animation:guide-release-touch 1.7s ease-out 2.6s both}
+}
+@media(prefers-reduced-motion:reduce){#replay-guide{display:none}}
+
+@keyframes guide-pull-touch{0%,15%{transform:translateY(-27px)}75%,100%{transform:translateY(0)}}
+@keyframes guide-power-line{0%,15%{transform:scaleY(.35)}75%,100%{transform:scaleY(1)}}
+@keyframes guide-pull-line{0%,15%{transform:scaleY(0)}75%,100%{transform:scaleY(1)}}
+@keyframes guide-aim-touch{0%,15%{transform:translateX(18px)}75%,100%{transform:translateX(0)}}
+@keyframes guide-aim-arrow{0%,15%{transform:rotate(0)}75%,100%{transform:rotate(38deg)}}
+@keyframes guide-timing-marker{0%,8%{transform:translateX(-24px)}52%,100%{transform:translateX(0)}}
+@keyframes guide-flight-ball{0%,52%{transform:translateY(24px)}78%,100%{transform:translateY(0)}}
+@keyframes guide-flight-line{0%,52%{opacity:0}78%,100%{opacity:1}}
+@keyframes guide-release-touch{0%,52%{opacity:1}58%,100%{opacity:0}}

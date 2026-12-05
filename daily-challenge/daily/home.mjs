@@ -1,13 +1,13 @@
-import {applyClubTheme} from '../course/releases/0.3.0-c96cd233a9/core/club-theme.mjs';
-import {dailyAceHole,dailyAceSetup,dailySetup,dailyLineup,rankedThree} from '../course/releases/0.3.0-c96cd233a9/core/competition.mjs';
-import {buildId} from '../course/releases/0.3.0-c96cd233a9/core/build-info.mjs';
-import {dayKey,read,write,challengeKey,aceKey,startOfficial,officialURL,localOnly,fetchDailyBoard,totalScore,streak,challengeWeather} from '../course/releases/0.3.0-c96cd233a9/core/daily-client.mjs';
-import {newSeries,roundHoles,roundModes,roundTee,roundTieHole} from '../course/releases/0.3.0-c96cd233a9/core/series.mjs';
-import {readChallengeInvite,describeChallenge} from '../course/releases/0.3.0-c96cd233a9/core/challenge-share.mjs';
-import {weatherSummary} from '../course/releases/0.3.0-c96cd233a9/core/daily-weather.mjs';
-import {refreshParentWorker} from '../course/releases/0.3.0-c96cd233a9/core/updates.mjs';
-import {greenSurfaceLabel} from '../course/releases/0.3.0-c96cd233a9/core/daily-weather.mjs';
-import {greenSpeedLabel} from '../course/releases/0.3.0-c96cd233a9/core/physics.mjs';
+import {applyClubTheme} from '../course/releases/0.3.0-85d4dfcf63/core/club-theme.mjs';
+import {dailyAceHole,dailyAceSetup,dailySetup,dailyLineup,rankedThree} from '../course/releases/0.3.0-85d4dfcf63/core/competition.mjs';
+import {buildId} from '../course/releases/0.3.0-85d4dfcf63/core/build-info.mjs';
+import {dayKey,read,write,challengeKey,aceKey,startOfficial,officialURL,localOnly,fetchDailyBoard,totalScore,streak,challengeWeather} from '../course/releases/0.3.0-85d4dfcf63/core/daily-client.mjs';
+import {newSeries,roundHoles,roundModes,roundTee,roundTieHole} from '../course/releases/0.3.0-85d4dfcf63/core/series.mjs';
+import {readChallengeInvite,describeChallenge} from '../course/releases/0.3.0-85d4dfcf63/core/challenge-share.mjs';
+import {weatherSummary} from '../course/releases/0.3.0-85d4dfcf63/core/daily-weather.mjs';
+import {refreshParentWorker} from '../course/releases/0.3.0-85d4dfcf63/core/updates.mjs';
+import {greenSurfaceLabel} from '../course/releases/0.3.0-85d4dfcf63/core/daily-weather.mjs';
+import {greenSpeedLabel} from '../course/releases/0.3.0-85d4dfcf63/core/physics.mjs';
 
 applyClubTheme();
 const $=id=>document.getElementById(id),day=dayKey(),types=['ace',...Object.keys(roundModes)];
@@ -290,9 +290,42 @@ for(const kind of Object.keys(roundModes)){
   }catch{$('home-status').textContent='Allow browser storage to start a practice round.';}
  };
 }
-$('guide').hidden=Boolean(read('irish-par-hub-guide'));
-$('dismiss-guide').onclick=()=>{try{localStorage.setItem('irish-par-hub-guide','true');}catch{}$('guide').hidden=true;};
-$('how-play').onclick=()=>{$('guide').hidden=false;$('guide').scrollIntoView({block:'center'});};
+const guide=$('guide'),replayGuide=$('replay-guide'),reduceGuideMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+guide.hidden=Boolean(read('irish-par-hub-guide'));
+let guidePlayed=false,guideObserver;
+function playGuide(){
+ if(guide.hidden||reduceGuideMotion?.matches)return;
+ guidePlayed=true;
+ guideObserver?.disconnect();
+ guide.classList.remove('is-playing');
+ void guide.offsetWidth;
+ guide.classList.add('is-playing');
+}
+function updateGuideMotion(){
+ if(!replayGuide)return;
+ replayGuide.hidden=Boolean(reduceGuideMotion?.matches);
+ if(replayGuide.hidden)guide.classList.remove('is-playing');
+}
+updateGuideMotion();
+reduceGuideMotion?.addEventListener?.('change',updateGuideMotion);
+if(replayGuide&&typeof IntersectionObserver==='function'){
+ guideObserver=new IntersectionObserver(entries=>{
+  if(!guidePlayed&&entries.some(entry=>entry.isIntersecting&&entry.intersectionRatio>=.6))playGuide();
+ },{threshold:.6});
+ guideObserver.observe(guide.querySelector('.guide-steps'));
+}
+if(replayGuide)replayGuide.onclick=playGuide;
+$('dismiss-guide').onclick=()=>{
+ try{localStorage.setItem('irish-par-hub-guide','true');}catch{}
+ guide.classList.remove('is-playing');
+ guide.hidden=true;
+ $('play-ace').focus({preventScroll:true});
+};
+$('how-play').onclick=()=>{
+ guide.hidden=false;
+ $('guide-title').focus({preventScroll:true});
+ guide.scrollIntoView({block:'center'});
+};
 window.addEventListener('focus',()=>{if(dayKey()!==day)location.reload();else refresh();});window.addEventListener('storage',refresh);
 window.addEventListener('pageshow',event=>{if(event.persisted){if(dayKey()!==day)location.reload();else refresh();}});
 loadPreviewWinners();
