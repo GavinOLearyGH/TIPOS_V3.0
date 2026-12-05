@@ -28,7 +28,7 @@ export function drawStrikeMeter(get,show,club,power,lie,elapsed,regular=true,pre
     panel.classList.toggle('full-power',show&&regular&&power===1);
     panel.classList.toggle('overdrive',overdrive);
     if(!show)return;
-    const hint=get('strike-hint'),instruction=overdrive?'OVERDRIVE · Tight timing':'Release in the green zone';
+    const hint=get('strike-hint'),instruction=overdrive?'OVERDRIVE':'Release in the green zone';
     if(hint.textContent!==instruction)hint.textContent=instruction;
     const perfect=perfectTimingWindow(club,power,lie);
     get('strike-zone').style.width=executionWindow(club,power,lie,precision,regular)*100+'%';

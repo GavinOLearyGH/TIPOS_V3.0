@@ -209,12 +209,12 @@ dialog{color:var(--ink);background:var(--panel);border:1px solid var(--line);bor
 #power.overdrive #power-fill,#strike-panel.overdrive #strike-zone{background:#ffb557}
 @media(prefers-reduced-motion:no-preference){
  #strike-panel.full-power{animation:full-power-pulse 400ms ease-out}
- #strike-panel.overdrive{animation:overdrive-outline-pulse 900ms ease-in-out infinite}
+ #strike-panel.overdrive{animation:overdrive-outline-pulse 1100ms ease-in-out infinite}
  #power.overdrive{animation:overdrive-shake 220ms ease-out}
  @keyframes full-power-pulse{from{box-shadow:0 0 12px 2px #efd58a}to{box-shadow:none}}
  @keyframes overdrive-outline-pulse{
-    0%,100%{border-color:#ffb557;box-shadow:0 0 0 0 #ffb55700}
-    50%{border-color:#ffdc9f;box-shadow:0 0 7px 2px #ffb55766}
+    0%,100%{border-color:#ffb557;box-shadow:0 0 0 0 #ffb55700,0 0 0 0 #ffb55700}
+    18%,52%{border-color:#fff0c7;box-shadow:0 0 0 3px #ffb557c9,0 0 15px 4px #ffb5578c}
  }
  @keyframes overdrive-shake{20%,60%{transform:translateX(-2px)}40%,80%{transform:translateX(2px)}}
 }
