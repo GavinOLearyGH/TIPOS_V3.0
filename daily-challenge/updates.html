@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><script>(()=>{const key="irish-par-theme";function clubTheme(){
+    const requested=new URLSearchParams(globalThis.location?.search).get('theme');
+    if(requested==='springhaven'||requested==='irish-par')return requested;
+    try{return globalThis.sessionStorage.getItem(key)==='springhaven'?'springhaven':'irish-par';}
+    catch{return 'irish-par';}
+}
+(function applyClubTheme(){
+    const theme=clubTheme();
+    if(globalThis.document?.documentElement)document.documentElement.dataset.clubTheme=theme;
+    try{globalThis.sessionStorage.setItem(key,theme);}catch{}
+})();})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Update history · The Irish Par Daily Challenge</title><link rel="stylesheet" href="./daily/style.css?v=0.3.0-cec77da270"></head>
+<body><main class="daily-home update-archive">
+<header><div><div class="brand">The Irish Par · Daily Challenge</div><h1>Update history</h1></div><a href="./">Back to play</a></header>
+<section id="driver-overdrive-v1" class="whats-new" aria-labelledby="overdrive-update-title">
+    <h2 id="overdrive-update-title">Introducing Overdrive</h2>
+    <time datetime="2026-12-04">December 4, 2026</time>
+    <ul>
+        <li><strong>Driver Overdrive.</strong> Pull beyond 100% from the tee for up to 110% power. The power bar shakes, the timing marker moves faster, and the release window is smaller. Miss it and the penalty is bigger. Hit the bright center stripe and the trail turns orange in flight and on the minimap. Available in Practice and on the Range. On GitHub Pages, new official rounds support it from December 5, Eastern time.</li>
+        <li><strong>A cleaner game view.</strong> The top bar shows hole, par, lie, wind and score. The full-width TIP Says line carries the pin distance and caddie advice. Club and short-shot controls are grouped together, and the view leaves more room around the aiming target on phones.</li>
+        <li><strong>Patchman in every mode.</strong> Tap <strong>Last</strong> inside the game to see carry, bounce and roll, and total distance. It works the same in either screen size. The duplicate panel and the “About this build” section were removed.</li>
+        <li><strong>Daily conditions and lineups.</strong> The challenges, Practice and the Range start with the same daily weather. Practice keeps its custom settings. Play 1 now rotates among the course’s par 3s, Play 3 draws a par 3, 4 and 5 from the full course, and Play 9 stays on holes 1–9.</li>
+        <li><strong>Course and home refinements.</strong> The rough behind Hole 9 falls away more gently. Hole 14 is now <em>The Narrow Gate</em> in Practice. Standings labels are clearer, the Practice hole picker looks like a button, and the Add to Home Screen prompt can be dismissed.</li>
+    </ul>
+</section>
+<section id="springhaven-full-course-v1" class="whats-new" aria-labelledby="full-course-update-title">
+    <h2 id="full-course-update-title">Play all 18 at Springhaven</h2>
+    <time datetime="2026-12-04">December 4, 2026</time>
+    <ul>
+        <li><strong>Play 18.</strong> The par-70 daily round saves after each hole and has its own leaderboard.</li>
+        <li><strong>The back nine is here.</strong> Play holes 10–18 in Practice or as part of Play 18, with today’s wind, turf and green speed in the official round.</li>
+        <li><strong>More detail across the course.</strong> Refined greens, bunker banks, drainage, elevation and boundaries bring the connected Springhaven layout closer to the course.</li>
+    </ul>
+</section>
+</main></body></html>

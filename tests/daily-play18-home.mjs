@@ -6,6 +6,12 @@ const day=dayKey(),yesterday=new Date(Date.parse(day)-86400000).toISOString().sl
 const forecast={day,sky:'clear',temperature:61,mph:9,gust:16,from:225,recentPrecipMm:0,source:'NWS'};
 const setup=dailySetup(day,'eighteen',forecast);
 const html=await readFile(new URL('../daily-challenge/index.html',import.meta.url),'utf8');
+const updates=await readFile(new URL('../daily-challenge/updates.html',import.meta.url),'utf8');
+const announcementEdition=html.match(/id="whats-new"[^>]*data-release="([^"]+)"/)[1];
+assert.match(html,/Introducing Overdrive/);
+assert.match(html,/<footer[\s\S]*?href="\.\/updates.html"/);
+assert(updates.includes('id="'+announcementEdition+'"'),'The current home edition is in the archive');
+assert.match(updates,/id="springhaven-full-course-v1"/);
 class Element{
     constructor(){this.children=[];this.textContent='';this.dataset={};this.attributes={};}
     setAttribute(key,value){this.attributes[key]=value;}
@@ -23,6 +29,7 @@ globalThis.setInterval=()=>0;
 const session=(kind,date,name,strokes)=>({kind,day:date,setup,status:'completed',name,results:[{strokes}],tieValid:true,tieMM:2896,revision:1});
 function mount(url){
     const nodes=new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(([,id])=>[id,new Element()]));
+    nodes.get('whats-new').dataset.release=announcementEdition;
     globalThis.document={documentElement:new Element(),getElementById:id=>nodes.get(id),createElement:()=>new Element()};
     globalThis.location=new URL(url);
     return id=>nodes.get(id);
@@ -43,6 +50,7 @@ const preview=mount('https://example.github.io/game/daily-challenge/?board=eight
 globalThis.fetch=async()=>Response.json(forecast);
 state.set('irish-par-nine:'+day,JSON.stringify(session('nine',day,'Nine Golfer',35)));
 state.set('irish-par-eighteen:'+yesterday,JSON.stringify(session('eighteen',yesterday,'Yesterday Golfer',68)));
+state.set('irish-par-whats-new:springhaven-full-course-v1','true');
 await import(home.href+'?preview-home-test');
 await waitFor(()=>preview('eighteen-setup').textContent.includes('9 mph'));
 const summaryLabels=()=>preview('winners-list').children.map(row=>row.children[0].textContent);
@@ -69,7 +77,10 @@ await preview('play-eighteen').onclick();
 const officialURL=new URL(location.href);
 assert.equal(officialURL.searchParams.get('mode'),'eighteen');
 assert.equal(officialURL.searchParams.get('hole'),'1');
-assert(!preview('whats-new').hidden);
+assert(!preview('whats-new').hidden,'Dismissing the previous edition does not hide the new one');
+preview('dismiss-whats-new').onclick();
+assert.equal(preview('whats-new').hidden,true);
+assert.equal(state.get('irish-par-whats-new:'+announcementEdition),'true');
 preview('board-yesterday').onclick();
 assert.match(contents(preview('board-rows')),/Yesterday Golfer.*68 \(-2\)/);
 assert.match(preview('board-source').textContent,/browser/);
@@ -83,6 +94,7 @@ assert.deepEqual([...state].filter(([key])=>key!=='irish-par-home-install-dismis
 const reopened=mount('https://example.github.io/game/daily-challenge/');
 await import(home.href+'?install-dismissal-reload-test');
 assert.equal(reopened('home-cta').hidden,true,'The prompt stays hidden after reload');
+assert.equal(reopened('whats-new').hidden,true,'This edition stays dismissed on reload');
 
 state.delete('irish-par-home-install-dismissed');
 window.matchMedia=()=>({matches:true,addEventListener(){}});

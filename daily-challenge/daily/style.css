@@ -105,3 +105,8 @@
 .whats-new li+li{margin-top:6px}
 .whats-new strong{color:var(--ink)}
 .whats-new button{font-size:14px}
+.whats-new-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}
+.whats-new-actions a{display:inline-flex;align-items:center;min-height:44px;font-size:14px}
+.update-archive{max-width:760px}
+.update-archive time{display:block;margin-top:5px;color:var(--muted);font-size:13px}
+.update-archive header a{flex:none;font-size:14px}
