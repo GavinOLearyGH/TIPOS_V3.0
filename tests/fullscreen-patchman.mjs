@@ -19,15 +19,14 @@ class Element{
     setAttribute(name,value){this.attributes[name]=value;}
     focus(){this.focused=true;}
 }
-const main=new Element(),stage=new Element(),panel=new Element(),help=new Element(),toggle=new Element(),label=new Element();
+const main=new Element(),stage=new Element(),panel=new Element(),help=new Element(),toggle=new Element();
 main.append(stage);main.append(panel);main.append(help);panel.nextSibling=help;
-toggle.hidden=label.hidden=true;
+toggle.hidden=true;
 toggle.setAttribute('aria-expanded','false');
-const hud=attachFullscreenShotHUD(stage,toggle,panel,label);
+const hud=attachFullscreenShotHUD(stage,toggle,panel);
 assert.equal(panel.parentNode,main);
 assert.equal(panel.hidden,false);
 hud.setExpanded(true);
-assert.equal(label.hidden,false);
 assert.equal(panel.parentNode,stage);
 assert.equal(panel.hidden,true);
 assert.equal(toggle.hidden,true);
@@ -58,7 +57,6 @@ assert.equal(toggle.hidden,false);
 assert.equal(panel.hidden,true);
 toggle.events.click();
 hud.setExpanded(false);
-assert.equal(label.hidden,true);
 assert.equal(toggle.hidden,true);
 assert.equal(panel.hidden,false);
 assert.deepEqual(main.children,[stage,panel,help]);
@@ -71,7 +69,8 @@ assert.equal(toggle.hidden,true);
 assert.equal(panel.hidden,true);
 
 const html=await readFile(new URL('../daily-challenge/course/play.html',import.meta.url),'utf8');
-assert.match(html,/class="hud"[^>]*><span id="hud-hole"[^>]*>.*?<span id="distance">/);
+assert.match(html,/<div class="hud-status"><span id="hud-hole"[^>]*>.*?<span id="lie">.*?<span id="wind-label".*?<span id="score-label"/);
+assert.match(html,/<div class="hud-tip"><strong>TIP Says<\/strong><span class="hud-tip-copy"><span id="distance"><\/span><span id="caddie-read" hidden>/);
 assert.match(html,/id="last-shot-toggle"[^>]*aria-controls="shot-summary"[^>]*hidden/);
 assert.equal([...html.matchAll(/id="shot-summary"/g)].length,1);
 console.log('Fullscreen hole label, shared Patchman panel, shot formatting, playback blocking, reset and exit passed.');

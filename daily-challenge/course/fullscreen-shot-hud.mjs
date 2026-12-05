@@ -4,7 +4,7 @@ export function patchmanDistances(metrics){
     return Object.fromEntries(['carry','bounceRoll','total'].map(key=>[key,metrics?(metrics[key]/unit).toFixed(1)+suffix:'—']));
 }
 
-export function attachFullscreenShotHUD(stage,toggle,panel,holeLabel){
+export function attachFullscreenShotHUD(stage,toggle,panel){
     const inlineParent=panel.parentNode;
     const inlineNext=panel.nextSibling;
     let expanded=false, blocked=false, total=null;
@@ -31,7 +31,6 @@ export function attachFullscreenShotHUD(stage,toggle,panel,holeLabel){
             if(expanded===value)return;
             close();
             expanded=value;
-            holeLabel.hidden=!expanded;
             if(expanded){panel.hidden=true;stage.append(panel);}
             else{inlineParent.insertBefore(panel,inlineNext);panel.hidden=false;}
             sync();

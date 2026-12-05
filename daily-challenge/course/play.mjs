@@ -88,7 +88,7 @@ if(isCrossCountry){
 }
 const canvas=$('scene'),minimap=$('map'),stage=$('stage');
 stage.append($('complete'));
-const shotHUD=attachFullscreenShotHUD(stage,$('last-shot-toggle'),$('shot-summary'),$('hud-hole'));
+const shotHUD=attachFullscreenShotHUD(stage,$('last-shot-toggle'),$('shot-summary'));
 const {setExpanded,exitFallback}=attachGameFullscreen(stage,canvas,$('expand-course'),()=>{
     if(drag||turnDrag||keyStarted!==null)cancel();
 },shotHUD.setExpanded);
@@ -98,6 +98,7 @@ const feet=metres=>(metres/.3048).toFixed(1);
 const bearing=(a,b)=>Math.atan2(b.z-a.z,b.x-a.x);
 const resting=ball=>!['air','roll','drop'].includes(ball.mode);
 const lieNames={tee:'Tee box',fairway:'Fairway',rough:'Rough',green:'Green',surround:'Green surround',sand:'Bunker',path:'Cart path'};
+const hudLieNames={...lieNames,surround:'Surround',bridge:'Bridge',water:'Water'};
 function options(id,items){for(const [value,label] of items)$(id).add(new Option(label,value));}
 options('hole',playableHoles.map(hole=>[hole.number,'Hole '+hole.number+' · Par '+hole.par]));
 $('hole').value=String(course.number);
@@ -278,32 +279,38 @@ function hudScore(){
 function updateHUD(){
     if(!round)return;
     const ball=round.state.ball,pin=round.settings.pin,metres=distance(ball,pin);
-    $('distance').textContent='Pin · '+(metres<27?feet(metres)+' ft':yards(metres)+' yd');
-    const profile=course.lieAt?.(ball.x,ball.z);
-    const risk=active()?'':clubLie($('club').value,round.getLie()).note;
+    $('distance').textContent='Pin '+(metres<27?feet(metres)+' ft':yards(metres)+' yd');
+    const moving=active(),lie=round.getLie(),surface=lie.teed?'tee':lie.surface;
+    const lieDetail=!lie.teed&&lie.profile?[lie.profile.featureName,lie.profile.label].filter(Boolean).join(' · '):'';
+    // Keep the lie of the shot on screen until the ball comes to rest.
+    if(!moving){
+        $('lie').textContent=hudLieNames[surface]??'—';
+        $('lie').title=lieDetail||lieNames[surface]||hudLieNames[surface]||'';
+    }
+    const risk=moving?'':clubLie($('club').value,lie).note;
     $('club-risk').textContent=risk;$('club-risk').hidden=!risk;
-    $('lie').textContent=profile?profile.featureName+' · '+profile.label:lieNames[course.surface(ball.x,ball.z)]||ball.mode;
-    const score=hudScore();
-    $('score-label').textContent=score;
+    const score=hudScore(),[scoreValue,progress]=score.split(' · ');
+    $('score-value').textContent=scoreValue;
+    $('score-progress').textContent=progress?' · '+progress:'';
     $('score-label').setAttribute('aria-label','Score: '+score);
     updateWindDisplay();
     const {strokes,penalties}=round.state;
     $('hole-strokes').textContent=strokes+' '+(strokes===1?'stroke':'strokes')+
         (penalties?' · '+penalties+' penalty':'');
     const nearGreen=nearTargetGreen();
-    const message=active()||tour||round.state.complete||officialBusy?'':caddieMessage(course,{
+    const message=moving||tour||round.state.complete||officialBusy?'':caddieMessage(course,{
         ball,pin,club:$('club').value,shortShot:$('short-shot').value,
         firmness:round.settings.firmness,nearGreen,lastShot:round.state.history.at(-1)?.metrics
-    });
-    $('slope').hidden=!message;
+    })||lieDetail;
+    $('caddie-read').hidden=!message;
     $('caddie-read').textContent=message;
     $('putt-readout').hidden=!tour?.greenRead;
     $('putt-slope-markers').hidden=!tour?.greenRead?.slopes.length;
-    const locked=active()||!!tour||officialBusy;
+    const locked=moving||!!tour||officialBusy;
     shotHUD.setBlocked(locked);
     for(const id of ['club','reset','hole','tee','pin','wind','wind-speed','green-speed','apply'])$(id).disabled=locked||!renderer;
     const shortShot=$('short-shot');
-    const available=canPlayShortShot($('club').value,round.getLie(),ball,round.settings.pin);
+    const available=canPlayShortShot($('club').value,lie,ball,round.settings.pin);
     shortShot.closest('label').hidden=locked||round.state.complete||!available;
     shortShot.disabled=shortShot.closest('label').hidden;
     if(!available)shortShot.value='';

@@ -36,8 +36,6 @@ dialog{color:var(--ink);background:var(--panel);border:1px solid var(--line);bor
 .hud{display:flex;align-items:center;flex-wrap:wrap;gap:0;background:#15231bea;border:1px solid #ffffff30;border-radius:8px;align-self:start;font-size:13px;font-variant-numeric:tabular-nums}
 .hud>span{padding:7px 10px;overflow-wrap:anywhere}
 .hud>span+span{border-left:1px solid #ffffff24}
-#hud-hole[hidden]+#distance{border-left:0}
-.hud #slope{flex-basis:100%;border-left:0;border-top:1px solid #ffffff24;color:#d0dac8;font-size:12px;padding-top:5px;padding-bottom:5px}
 .view-tools{display:grid;grid-template-columns:var(--rail) minmax(0,1fr) var(--rail);min-width:0}
 #face-pin{grid-column:1}#flyover{grid-column:3}
 .view-tools button{width:100%;min-width:0;min-height:44px;padding:5px 2px;font-size:12px;background:#182a20ed;pointer-events:auto}
@@ -58,7 +56,7 @@ dialog{color:var(--ink);background:var(--panel);border:1px solid var(--line);bor
 .club-control{display:grid;justify-items:start;gap:4px;max-width:min(180px,calc((100% - 8px) / 2));min-width:0}
 @media(max-width:650px){
  .game-hud{--edge:8px;--rail:62px;grid-template-rows:auto minmax(80px,196px) 44px minmax(0,1fr) auto;gap:6px}
- .hud{font-size:11px}.hud>span{padding:6px}.hud #slope{font-size:11px}
+ .hud{font-size:11px}.hud>span{padding:6px}
  .view-tools button{font-size:11px;padding:5px 1px}
  .shot-controls label{padding:6px;max-width:calc((100% - 8px) / 2)}.shot-controls select{font-size:12px;width:145px;max-width:100%}
  .power-rail{padding:6px 3px;gap:4px;font-size:12px}
@@ -209,7 +207,6 @@ dialog{color:var(--ink);background:var(--panel);border:1px solid var(--line);bor
 }
 
 .hud #score-label{margin-inline-start:auto;color:var(--gold);font-weight:700;white-space:nowrap}
-.hud #slope strong{color:var(--gold);margin-inline-end:.4em}
 
 .practice-conditions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0}
 .practice-conditions :is(select,input){width:100%;min-width:0;height:44px;padding:0 8px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;font:inherit}
@@ -266,32 +263,41 @@ body:has(.stage.is-expanded) {overflow:hidden}
 }
 .is-expanded #complete {max-height:calc(100% - var(--screen-top) - var(--screen-bottom) - 24px);overflow:auto;touch-action:pan-y}
 
-/* Keep hole, pin and score anchored on one row. Only a long lie label may shorten. */
-.course-play .is-expanded:not(.reading-green) .hud{
- display:grid;grid-template-columns:max-content max-content minmax(0,max-content) max-content minmax(max-content,1fr);
- min-width:0;
+/* The course HUD separates the current lie and score from advice for the next shot. */
+.course-play .stage:not(.reading-green) .hud{display:block;min-width:0}
+.hud-status{
+ display:grid;grid-template-columns:max-content minmax(0,max-content) max-content minmax(max-content,1fr);
+ align-items:center;min-height:calc(var(--expand-size) - 2px);
 }
-.is-expanded .hud > :is(#hud-hole,#distance,#lie,#wind-label){white-space:nowrap}
-.is-expanded .hud #hud-hole{font-weight:700}
-.is-expanded .hud #lie{overflow:hidden;text-overflow:ellipsis}
-.is-expanded .hud #score-label{justify-self:end}
-.is-expanded .hud #slope{grid-column:1 / -1}
+.hud-status > span{padding:7px 10px}
+.hud-status > span+span{border-left:1px solid #ffffff24}
+.hud-status > :is(#hud-hole,#wind-label){white-space:nowrap}
+.hud-status #hud-hole{font-weight:700}
+.hud-status #lie{overflow-wrap:anywhere}
+.hud-status #score-label{justify-self:end}
+.hud-tip{
+ display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px;
+ padding:5px 10px;border-top:1px solid #ffffff24;
+ color:var(--muted);font-size:12px;line-height:1.35;
+}
+.hud-tip strong{color:var(--gold)}
+.hud-tip #distance{white-space:nowrap;color:inherit;font-weight:600}
+.hud-tip #caddie-read:not([hidden])::before{content:' · '}
 #hud-hole-compact{display:none}
+@media(max-width:650px){
+ .hud-status > span{padding:6px}
+ .hud-tip{padding-inline:6px;font-size:11px}
+}
 @media(max-width:540px){
  #hud-hole-full{display:none}
  #hud-hole-compact{display:inline}
+ #score-progress{display:none}
+ .hud-tip{min-height:calc(2lh + 10px)}
 }
 @media(max-width:375px){
- .is-expanded .hud > span{padding-inline:4px}
- .is-expanded #wind-label{gap:3px}
- .is-expanded #wind-arrow{font-size:14px}
-}
-@media(max-width:360px){
- .course-play .is-expanded:not(.reading-green) .hud{grid-template-columns:max-content minmax(0,1fr) max-content}
- .is-expanded .hud #score-label{grid-area:1 / 3}
- .is-expanded .hud #lie{grid-area:2 / 1 / 2 / 3;border-left:0}
- .is-expanded .hud #wind-label{grid-area:2 / 3;justify-self:end}
- .is-expanded .hud :is(#lie,#wind-label){padding-block:3px}
+ .hud-status > span{padding-inline:4px}
+ .hud-status #wind-label{gap:3px}
+ .hud-status #wind-arrow{font-size:14px}
 }
 
 /* Move the existing last-shot card into the fullscreen stage only while expanded. */
