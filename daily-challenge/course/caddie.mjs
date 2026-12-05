@@ -53,8 +53,8 @@ export function caddieMessage(course,{ball,pin,club,firmness,nearGreen,lastShot,
     }
     if(nearGreen&&lie==='rough')return 'From rough, allow for less check on landing.';
     if(firmness>0&&(lie==='fairway'||lie==='surround'||lie==='tee')&&distance<=(clubs[club]?.carry??0)*.9144+4){
-        return clubs[club].roll>=.84?'Firm green. Leave room for the '+club.toLowerCase()+' to release.':
-            'Firm green. Allow for a livelier first bounce.';
+        return clubs[club].roll>=.84?'Firm green · Leave room for roll':
+            'Firm green · Expect more bounce';
     }
     const first=lastShot?.firstContact;
     if(nearGreen&&first&&course.surface(first.x,first.z)==='surround'){

@@ -64,6 +64,9 @@ dialog{color:var(--ink);background:var(--panel);border:1px solid var(--line);bor
  .course-play .context{font-size:12px;gap:8px}.course-play #score-label{white-space:nowrap}
  #series-status{font-size:12px}
 }
+@media(max-width:650px) and (orientation:portrait){
+ .course-play .game-hud{--rail:54px;grid-template-rows:auto minmax(80px,160px) 44px minmax(0,1fr) auto}
+}
 @media(max-height:500px) and (orientation:landscape){
  #scene{height:75svh;min-height:280px}
  .game-hud{--rail:56px;grid-template-rows:auto minmax(70px,1fr) 44px auto}
