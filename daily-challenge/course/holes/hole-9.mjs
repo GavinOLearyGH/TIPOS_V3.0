@@ -89,7 +89,10 @@ function greenComplex(x,z){
     const distance=distanceFromGreen(x,z);
     const entranceCenter=playableFront[0]-4*ease((actualFront-forward)/11);
     const entrance=Math.exp(-(((across-entranceCenter)/3.8)**4))*ease((actualFront+3-forward)/3);
-    const skirt=6+8*entrance;
+    // Spread the rear fallaway through the rough. Keep the sides and bunkers
+    // on the existing short bank, and leave the putting surface untouched.
+    const rear=ease((forward-4)/4)*(1-ease((Math.abs(across)-10)/9));
+    const skirt=6+8*entrance+12.5*rear;
     const lowGround=.08*ease((25-distance)/6);
     const platform=greenHeight+contour(across,forward)-centerContour;
     // Continue the grass bank down to the surrounding ground, with a gentler
