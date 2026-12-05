@@ -130,24 +130,50 @@
 #replay-guide{border-color:transparent;background:transparent;text-decoration:underline;text-underline-offset:4px}
 
 @media(prefers-reduced-motion:no-preference){
-    .guide.is-playing .guide-pull-touch{animation:guide-pull-touch 1.2s ease-in-out both}
-    .guide.is-playing .guide-power-line{transform-origin:45px 21px;animation:guide-power-line 1.2s ease-in-out both}
-    .guide.is-playing .guide-pull-line{transform-origin:45px 37px;animation:guide-pull-line 1.2s ease-in-out both}
-    .guide.is-playing .guide-aim-touch{animation:guide-aim-touch 1.2s ease-in-out 1.3s both}
-    .guide.is-playing .guide-aim-arrow{animation:guide-aim-arrow 1.2s ease-in-out 1.3s both}
-    .guide.is-playing .guide-timing-marker{animation:guide-timing-marker 1.7s ease-out 2.6s both}
-    .guide.is-playing .guide-flight-ball{animation:guide-flight-ball 1.7s ease-out 2.6s both}
-    .guide.is-playing .guide-flight-line{animation:guide-flight-line 1.7s ease-out 2.6s both}
-    .guide.is-playing .guide-release-touch{animation:guide-release-touch 1.7s ease-out 2.6s both}
+    .guide.is-playing{
+        --pull-time:1.9s;--aim-time:1.85s;--release-time:2.4s;
+        --aim-start:calc(var(--pull-time) + .1s);
+        --release-start:calc(var(--aim-start) + var(--aim-time) + .1s);
+    }
+    .guide.is-playing .guide-pull-touch{animation:guide-pull-touch var(--pull-time) ease-in-out both}
+    .guide.is-playing .guide-power-line{transform-origin:45px 21px;animation:guide-power-line var(--pull-time) ease-in-out both}
+    .guide.is-playing .guide-pull-line{transform-origin:45px 37px;animation:guide-pull-line var(--pull-time) ease-in-out both}
+    .guide.is-playing .guide-aim-touch{animation:guide-aim-touch var(--aim-time) ease-in-out var(--aim-start) both}
+    .guide.is-playing .guide-aim-arrow{animation:guide-aim-arrow var(--aim-time) ease-in-out var(--aim-start) both}
+    .guide.is-playing .guide-timing-marker{animation:guide-timing-marker var(--release-time) ease-in-out var(--release-start) both}
+    .guide.is-playing .guide-flight-ball{animation:guide-flight-ball var(--release-time) ease-out var(--release-start) both}
+    .guide.is-playing .guide-flight-line{animation:guide-flight-line var(--release-time) ease-out var(--release-start) both}
+    .guide.is-playing .guide-release-touch{animation:guide-release-touch var(--release-time) ease-out var(--release-start) both}
 }
 @media(prefers-reduced-motion:reduce){#replay-guide{display:none}}
 
-@keyframes guide-pull-touch{0%,15%{transform:translateY(-27px)}75%,100%{transform:translateY(0)}}
-@keyframes guide-power-line{0%,15%{transform:scaleY(.35)}75%,100%{transform:scaleY(1)}}
-@keyframes guide-pull-line{0%,15%{transform:scaleY(0)}75%,100%{transform:scaleY(1)}}
-@keyframes guide-aim-touch{0%,15%{transform:translateX(18px)}75%,100%{transform:translateX(0)}}
-@keyframes guide-aim-arrow{0%,15%{transform:rotate(0)}75%,100%{transform:rotate(38deg)}}
-@keyframes guide-timing-marker{0%,8%{transform:translateX(-24px)}52%,100%{transform:translateX(0)}}
-@keyframes guide-flight-ball{0%,52%{transform:translateY(24px)}78%,100%{transform:translateY(0)}}
-@keyframes guide-flight-line{0%,52%{opacity:0}78%,100%{opacity:1}}
-@keyframes guide-release-touch{0%,52%{opacity:1}58%,100%{opacity:0}}
+@keyframes guide-pull-touch{
+    0%,4%,32%,36%,63%,67%{transform:translateY(-27px)}
+    20%,23%,51%,54%,83%,100%{transform:translateY(0)}
+}
+@keyframes guide-power-line{
+    0%,4%,32%,36%,63%,67%{transform:scaleY(.35)}
+    20%,23%,51%,54%,83%,100%{transform:scaleY(1)}
+}
+@keyframes guide-pull-line{
+    0%,4%,32%,36%,63%,67%{transform:scaleY(0)}
+    20%,23%,51%,54%,83%,100%{transform:scaleY(1)}
+}
+@keyframes guide-aim-touch{
+    0%,6%,91%,100%{transform:translateX(18px)}
+    29%,34%{transform:translateX(36px)}
+    66%,71%{transform:translateX(0)}
+}
+@keyframes guide-aim-arrow{
+    0%,6%,91%,100%{transform:rotate(0deg)}
+    29%,34%{transform:rotate(-38deg)}
+    66%,71%{transform:rotate(38deg)}
+}
+@keyframes guide-timing-marker{
+    0%,4%,57%,60%{transform:translateX(-26px)}
+    29%,32%{transform:translateX(26px)}
+    75%,100%{transform:translateX(0)}
+}
+@keyframes guide-flight-ball{0%,75%{transform:translateY(24px)}91%,100%{transform:translateY(0)}}
+@keyframes guide-flight-line{0%,75%{opacity:0}91%,100%{opacity:1}}
+@keyframes guide-release-touch{0%,75%{opacity:1}82%,100%{opacity:0}}
