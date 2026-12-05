@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {ballPullPower,keyboardPower,reserveOverdrivePull,shotPower} from '../daily-challenge/core/controls.mjs';
-import {canDriverOverdrive,executionWindow,perfectTimingWindow,strikeRate} from '../daily-challenge/core/execution.mjs';
+import {canDriverOverdrive,executionWindow,isPerfectOverdrive,perfectOverdriveWindow,perfectTimingWindow,strikeRate} from '../daily-challenge/core/execution.mjs';
 import {createRound} from '../daily-challenge/core/round.mjs';
 import {applyCompetitionShot,competitionAllowsOverdrive,dayKey,newCompetition,officialOverdriveStart,restoreCompetitionRound} from '../daily-challenge/core/competition.mjs';
 
@@ -31,6 +31,15 @@ assert(Math.abs(strikeRate(1.1)/strikeRate(1)-1.15)<1e-9,'Speed up Overdrive, no
 assert.equal(strikeRate(1),1.1);
 const stockWindow=executionWindow('Driver',1,'teed'),extraWindow=executionWindow('Driver',1.1,'teed');
 assert(Math.abs(extraWindow/stockWindow-.52)<1e-8&&extraWindow>.05);
+assert.equal(perfectOverdriveWindow('Driver',1.1,'teed'),extraWindow*.5);
+for(const power of [1.01,1.05,1.1]){
+    const center=perfectOverdriveWindow('Driver',power,'teed');
+    for(const position of [0,-center*.95,center*.95])assert(isPerfectOverdrive('Driver',power,'teed',position));
+    for(const position of [-center*1.05,center*1.05,.8])assert(!isPerfectOverdrive('Driver',power,'teed',position));
+}
+assert(!isPerfectOverdrive('Driver',1,'teed',0));
+assert(!isPerfectOverdrive('Driver',1.1,'fairway',0));
+assert(!isPerfectOverdrive('3 Wood',1.1,'teed',0));
 
 const flat={ground:()=>0,surface:()=> 'fairway',bounds:{minX:-200,maxX:850,minZ:-480,maxZ:480},
     tees:[{id:'tee',x:0,z:0}],pins:[{id:'pin',x:760,z:0}]};

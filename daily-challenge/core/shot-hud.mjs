@@ -1,5 +1,5 @@
 import {windReading} from './wind.mjs';
-import {executionWindow,isDriverOverdrive,overdriveMax,perfectTimingWindow,strikePosition} from './execution.mjs';
+import {executionWindow,isDriverOverdrive,overdriveMax,perfectOverdriveWindow,perfectTimingWindow,strikePosition} from './execution.mjs';
 import {powerHeight} from './view-controls.mjs';
 
 export function drawWindIndicator(arrow,label,wind,heading){
@@ -30,14 +30,14 @@ export function drawStrikeMeter(get,show,club,power,lie,elapsed,regular=true,pre
     if(!show)return;
     const hint=get('strike-hint'),instruction=overdrive?'OVERDRIVE':'Release in the green zone';
     if(hint.textContent!==instruction)hint.textContent=instruction;
-    const perfect=perfectTimingWindow(club,power,lie);
+    const perfect=overdrive?perfectOverdriveWindow(club,power,lie):perfectTimingWindow(club,power,lie);
     get('strike-zone').style.width=executionWindow(club,power,lie,precision,regular)*100+'%';
     get('strike-perfect').hidden=!perfect;
     get('strike-perfect').style.width=perfect*100+'%';
     get('strike-marker').style.left=(1+strikePosition(elapsed))*50+'%';
 }
 
-export function drawShotMap(minimap,atlas,course,{ball:ballPosition,trail=[],targets=[],aim:aimPoint,selectedTarget=null,start=null}){
+export function drawShotMap(minimap,atlas,course,{ball:ballPosition,trail=[],orangeTrail=false,targets=[],aim:aimPoint,selectedTarget=null,start=null}){
     const c=minimap.getContext('2d'),b=course.bounds;
     const pointOnMap=point=>({x:12+(point.z-b.minZ)/(b.maxZ-b.minZ)*(minimap.width-24),
         y:12+(1-(point.x-b.minX)/(b.maxX-b.minX))*(minimap.height-24)});
@@ -50,7 +50,7 @@ export function drawShotMap(minimap,atlas,course,{ball:ballPosition,trail=[],tar
         (b.maxX-b.minX)/(ab.maxX-ab.minX)*atlas.width,(b.maxZ-b.minZ)/(ab.maxZ-ab.minZ)*atlas.height,0,0,atlas.width,atlas.height);c.restore();
     for(const feature of course.mapFeatures??[]){c.fillStyle=feature.color;c.beginPath();feature.points.forEach((point,index)=>{const p=pointOnMap(point);if(index)c.lineTo(p.x,p.y);else c.moveTo(p.x,p.y);});c.closePath();c.fill();}
     if(trail.length){
-        c.strokeStyle='#ffe4a0';c.lineWidth=2.5;c.beginPath();
+        c.strokeStyle=orangeTrail?'#ff9233':'#ffe4a0';c.lineWidth=2.5;c.beginPath();
         trail.forEach((point,index)=>{const p=pointOnMap(point);if(index)c.lineTo(p.x,p.y);else c.moveTo(p.x,p.y);});
         c.stroke();
     }

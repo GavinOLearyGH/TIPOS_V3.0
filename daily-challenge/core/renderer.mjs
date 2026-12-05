@@ -419,7 +419,7 @@ export function createRenderer(canvas,course,atlas,view,weather){
             gl.drawElements(gl.TRIANGLES,buffer.count,gl.UNSIGNED_SHORT,0);
         }else gl.drawArrays(gl.TRIANGLES,0,buffer.count);
     }
-    function frame({eye,target,ball,pin,aim,trail=[],greenGrid=false,gridRegion,time=0,flying=false,readOpacity=null,selectedTarget=null,drone=false}){
+    function frame({eye,target,ball,pin,aim,trail=[],orangeTrail=false,greenGrid=false,gridRegion,time=0,flying=false,readOpacity=null,selectedTarget=null,drone=false}){
         const ratio=Math.min(devicePixelRatio||1,1.5);
         const width=Math.max(1,Math.round(canvas.clientWidth*ratio)),height=Math.max(1,Math.round(canvas.clientHeight*ratio));
         if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
@@ -464,7 +464,7 @@ export function createRenderer(canvas,course,atlas,view,weather){
             gl.uniform1f(uniforms.opacity,1);gl.depthMask(true);gl.disable(gl.BLEND);
         }
         const visibleBall=ballPosition(ball);
-        visuals.drawFrame({pin,ball:visibleBall,aim,trail,flying,right,
+        visuals.drawFrame({pin,ball:visibleBall,aim,trail,orangeTrail,flying,right,
             ballGround:visibleBall===ball?undefined:terrainField.height,
             gridTick:greenGrid?Math.floor(time/50):null,readOpacity,gridRegion});
     }

@@ -10,7 +10,7 @@ import {advance,clubs,newBall,strike,stepTime,clamp,mix} from '../core/physics.m
 import {createWind} from '../core/wind.mjs';
 import {fullBag} from '../core/round.mjs';
 import {clubLie,contactProfile} from '../core/club-lie.mjs';
-import {resolveExecution,strikePosition,strikeRate,canDriverOverdrive} from '../core/execution.mjs';
+import {resolveExecution,strikePosition,strikeRate,canDriverOverdrive,isPerfectOverdrive} from '../core/execution.mjs';
 import {ballPullPower,dragHeading,shotCamera,startBallPull,pullDepth,shotPower,reserveOverdrivePull,keyboardPower,drawShotPullGuide} from '../core/controls.mjs';
 import {turnHeading} from '../core/view-controls.mjs';
 import {createRenderer,makeAtlas} from '../core/renderer.mjs';
@@ -47,7 +47,7 @@ let renderer,atlas;
 try{atlas=makeAtlas(rangeCourse);renderer=createRenderer(canvas,rangeCourse,atlas);}
 catch(error){result.textContent=error.message;club.disabled=lie.disabled=overview.disabled=true;}
 const ground=rangeCourse.ground,settings={greenSpeed:1,wind:{x:0,z:0}};
-let selectedTarget=null,ball,trail=[],lastMap=-Infinity,gesture=null,turnDrag=null,shot=null,power=0,heading=0,view=false,lastTime=0,accumulator=0;
+let selectedTarget=null,ball,trail=[],orangeTrail=false,lastMap=-Infinity,gesture=null,turnDrag=null,shot=null,power=0,heading=0,view=false,lastTime=0,accumulator=0;
 const active=()=>shot&&!shot.done;
 const overdriveReady=()=>canDriverOverdrive(club.value,rangeLies[lie.value].id);
 const {exitFallback}=attachGameFullscreen(stage,canvas,get('expand-course'),()=>{
@@ -137,14 +137,15 @@ function fire(now){
     get('ball-ring').classList.toggle('grabbed',false);
     if(power<.025){power=0;return;}
     const start={...rangeStart,...rangeLies[lie.value]},name=club.value;
-    trail=[];lastMap=-Infinity;
+    orangeTrail=isPerfectOverdrive(name,power,start.id,timing);
+    trail=orangeTrail?[{x:ball.x,y:ball.y,z:ball.z}]:[];lastMap=-Infinity;
     const overdrive=power>1,contact=resolveExecution(name,power,timing,start.id),suitability=clubLie(name,start);
     shot={start,heading,firstContact:null,carry:0,roll:0,done:false};
     setWeatherControlsDisabled(true);
     ball=strike(start,ground,name,overdrive?contact.power:power,heading+contact.heading,start.surface,contactProfile(name,start),null,contact.speedScale);
     ball.spin*=contact.spin;ball.lift*=contact.lift*suitability.lift;ball.curve=contact.curve;
     power=0;club.disabled=lie.disabled=targetSelect.disabled=true;
-    const feedback=overdrive||contact.error===0?contact.label:timing<0?'Early release · Draw':'Late release · Fade';
+    const feedback=orangeTrail?'Overdrive · Perfect timing':overdrive||contact.error===0?contact.label:timing<0?'Early release · Draw':'Late release · Fade';
     $('data-detail').textContent=name+' · '+feedback;
     $('data-detail').hidden=false;
     for(const field of ['carry','roll','total'])$(field).textContent='—';
@@ -166,7 +167,7 @@ function step(now){
         shot.caughtAt=now;
         shot.returnAt=now+1450;
         Object.assign(ball,{x:basket.x,y:basket.y,z:basket.z,mode:'basket'});
-        trail.push({x:ball.x,z:ball.z});
+        trail.push({x:ball.x,y:ball.y,z:ball.z});
         lastMap=-Infinity;
         showShotData('In the basket · '+basket.target.yards+' yd');
         return;
@@ -219,7 +220,8 @@ function frame(now){
         camera.target[1]+=.20;
     }
     const aim=!view&&!shot?{x:ball.x+28*Math.cos(heading),z:ball.z+28*Math.sin(heading),y:.15,near:false}:null;
-    renderer.frame({...camera,ball,pin:null,aim:pull?null:aim,flying:active(),selectedTarget:highlighted});
+    renderer.frame({...camera,ball,pin:null,aim:pull?null:aim,trail:orangeTrail&&active()?trail.slice(-34):undefined,
+        orangeTrail,flying:active(),selectedTarget:highlighted});
     drawPrecipitation?.(now,view);
     const targetPoint=highlighted&&(!shot||caught)
         ?renderer.project({x:highlighted.x,y:ground(highlighted.x,highlighted.z)+.6,z:highlighted.z}):null;
@@ -238,8 +240,8 @@ function frame(now){
     drawShotPullGuide(get,anchor,pull,renderer,ball,heading,Math.min(power,1),false,canvas);
     if(now-lastMap>=50){
         lastMap=now;
-        if(shot&&(active()||!trail.length||trail.at(-1).x!==ball.x||trail.at(-1).z!==ball.z))trail.push({x:ball.x,z:ball.z});
-        drawShotMap(minimap,atlas,rangeCourse,{ball,trail,aim,targets:rangeTargets,selectedTarget:highlighted});
+        if(shot&&(active()||!trail.length||trail.at(-1).x!==ball.x||trail.at(-1).z!==ball.z))trail.push({x:ball.x,y:ball.y,z:ball.z});
+        drawShotMap(minimap,atlas,rangeCourse,{ball,trail,orangeTrail,aim,targets:rangeTargets,selectedTarget:highlighted});
     }
     requestAnimationFrame(frame);
 }

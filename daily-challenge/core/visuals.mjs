@@ -1,5 +1,7 @@
 import {ballRadius,cupRadius,clamp,mix} from './physics.mjs';
 
+const goldTrailColor=[.98,.87,.52],orangeTrailColor=[1,.57,.20];
+
 // Canonical Hole 6 ball, cup, flag, putting grid and flyover green read.
 export function createVisuals({gl,uniform,draw,buffer,mobile,ground,surface,greenBounds,gridGround=ground,release}){
     function triangle(mesh,a,b,c,color){
@@ -97,7 +99,7 @@ export function createVisuals({gl,uniform,draw,buffer,mobile,ground,surface,gree
         }
         return puttingGrid;
     }
-    function drawFrame({pin,ball,ballGround=ground,aim,trail=[],flying=false,right=[0,0,1],gridTick=null,readOpacity=null,gridRegion}){
+    function drawFrame({pin,ball,ballGround=ground,aim,trail=[],orangeTrail=false,flying=false,right=[0,0,1],gridTick=null,readOpacity=null,gridRegion}){
         const moving=[],base=pin?ground(pin.x,pin.z):0;
         if(gridTick!==null&&readOpacity===null){
             const grid=getPuttingGrid(gridRegion);
@@ -129,9 +131,10 @@ export function createVisuals({gl,uniform,draw,buffer,mobile,ground,surface,gree
                 if(surface(ball.x,ball.z)!=='water')disk(moving,ball.x,flat+.012,ball.z,size*1.28,[.24,.34,.19]);
             }
         }
+        const trailColor=orangeTrail?orangeTrailColor:goldTrailColor;
         for(let i=1;i<trail.length;i++){
             const a=trail[i-1],b=trail[i],w=.023;
-            quad(moving,[a.x,a.y-w,a.z],[a.x,a.y+w,a.z],[b.x,b.y+w,b.z],[b.x,b.y-w,b.z],[.98,.87,.52]);
+            quad(moving,[a.x,a.y-w,a.z],[a.x,a.y+w,a.z],[b.x,b.y+w,b.z],[b.x,b.y-w,b.z],trailColor);
         }
         gl.bindBuffer(gl.ARRAY_BUFFER,mobile());
         gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(moving),gl.DYNAMIC_DRAW);

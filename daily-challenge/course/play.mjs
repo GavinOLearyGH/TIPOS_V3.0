@@ -10,7 +10,7 @@ import {challengeShare} from '../core/challenge-share.mjs';
 import {restoreCompetitionRound,dailyAceHole,dailyAceSetup,dailyConditions,competitionAllowsOverdrive} from '../core/competition.mjs';
 import {turnHeading} from '../core/view-controls.mjs';
 import {randomWindSetup,windSetup} from '../core/wind.mjs';
-import {strikePosition,strikeRate,perfectTimingWindow,canDriverOverdrive} from '../core/execution.mjs';
+import {strikePosition,strikeRate,perfectTimingWindow,canDriverOverdrive,isPerfectOverdrive} from '../core/execution.mjs';
 import {newSeries,recordHole,seriesScore,setupKey,roundHoles,roundPar,roundTee,roundModes,roundTieHole,scorecardPart} from '../core/series.mjs';
 import {refreshParentWorker} from '../core/updates.mjs';
 import {buildId} from '../core/build-info.mjs';
@@ -137,7 +137,7 @@ refreshParentWorker();
 
 const atlas=makeAtlas(course,view);
 const mapCourse={...course,bounds:crossGame?.mapBounds??course.playBounds};
-let renderer,round,heading=0,charge=0,drag=null,keyStarted=null,keyOverdrive=false,trail=[],mapTrail=[];
+let renderer,round,heading=0,charge=0,drag=null,keyStarted=null,keyOverdrive=false,trail=[],mapTrail=[],orangeTrail=false;
 let eye,target,lastTime=0,accumulator=0,lastTrail=0,tour=null,animationId,frameNumber=0,windPaused=document.hidden;
 const active=()=>round&&!resting(round.state.ball);
 const editable=()=>renderer&&round&&!active()&&!tour&&!round.state.complete&&!$('complete').open&&!officialBusy&&!(officialSession&&pendingShot);
@@ -371,7 +371,7 @@ function startRound(){
     if(turf)$('setup-label').textContent+=' · '+turf;
     if(dailyPracticeDay)$('setup-label').textContent+=' · '+(practiceFallback?'Practice fallback':'Today’s Conditions');
     heading=bearing(round.state.ball,course.aimTarget(round.state.ball,round.settings.pin));
-    trail=[];mapTrail=[];eye=null;target=null;accumulator=0;
+    trail=[];mapTrail=[];orangeTrail=false;eye=null;target=null;accumulator=0;
     showLastShot(round.state.history.at(-1),round.state.history.length,Boolean(officialSession));
     suggestClub();updateHUD();updatePower();drawMap();
     $('status').textContent='Ready. Pull back from the ball to play your tee shot.';
@@ -386,13 +386,15 @@ function shoot(){
         try{write(pendingKey(),{id:officialSession.id,revision:officialSession.revision,shot:pendingShot});}
         catch{$('status').textContent='Allow browser storage before taking an official shot.';pendingShot=null;cancel();return;}
     }
-    const perfect=Math.abs(position)<perfectTimingWindow($('club').value,charge,round.getLie().id),overdrive=charge>1;
-    const played=round.hit($('club').value,charge,heading,position,shotType);
+    const club=$('club').value,lie=round.getLie().id;
+    const perfect=Math.abs(position)<perfectTimingWindow(club,charge,lie),overdrive=charge>1;
+    const perfectOverdrive=isPerfectOverdrive(club,charge,lie,position);
+    const played=round.hit(club,charge,heading,position,shotType);
     cancel();
     if(!played){if(officialSession){pendingShot=null;try{localStorage.removeItem(pendingKey());}catch{}}return;}
-    trail=[];mapTrail=[{...round.state.ball}];lastTrail=0;accumulator=0;
+    trail=[];mapTrail=[{...round.state.ball}];orangeTrail=perfectOverdrive;lastTrail=0;accumulator=0;
 
-    $('status').textContent=perfect?'Perfect timing · Ball in play.':overdrive?'Overdrive · Ball in play.':'Ball in play.';
+    $('status').textContent=perfectOverdrive?'Overdrive · Perfect timing.':perfect?'Perfect timing · Ball in play.':overdrive?'Overdrive · Ball in play.':'Ball in play.';
     if(perfect&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
         $('power').animate([{boxShadow:'0 0 12px 3px #efd58a'},{boxShadow:'none'}],450);
     }
@@ -460,7 +462,7 @@ function drawMap(){
         minX:Math.min(b.minX,ball.x-12),maxX:Math.max(b.maxX,ball.x+12),
         minZ:Math.min(b.minZ,ball.z-12),maxZ:Math.max(b.maxZ,ball.z+12)
     };
-    drawShotMap(minimap,atlas,mapCourse,{ball,trail:mapTrail,targets:[round.settings.pin],aim,start:crossCountry?.tee});
+    drawShotMap(minimap,atlas,mapCourse,{ball,trail:mapTrail,orangeTrail,targets:[round.settings.pin],aim,start:crossCountry?.tee});
 }
 function marker(id,point){
     const element=$(id);
@@ -600,7 +602,7 @@ function frame(now){
     const ball=round.state.ball,near=$('club').value==='Putter',ready=editable();
     const greenTarget=openTarget??holeTarget;
     const aimLength=drag?Math.max(1,(near?5:32)*charge**.82):near?Math.min(8,distance(ball,round.settings.pin)):28;
-    renderer.frame({eye,target,ball,pin:round.settings.pin,heading,trail,time:now,
+    renderer.frame({eye,target,ball,pin:round.settings.pin,heading,trail,orangeTrail,time:now,
         aim:ready&&!drag?{x:ball.x+Math.cos(heading)*aimLength,z:ball.z+Math.sin(heading)*aimLength,
             y:course.ground(ball.x+Math.cos(heading)*aimLength,ball.z+Math.sin(heading)*aimLength),near}:null,
         readOpacity:view?.readOpacity??null,
@@ -706,7 +708,7 @@ $('cross-target').onchange=()=>{
     if(state.complete)state.ball=newBall(state.ball,course.ground);
     Object.assign(state,{complete:false,strokes:0,penalties:0,history:[]});
     heading=bearing(state.ball,openTarget.pin);
-    trail=[];mapTrail=[];eye=null;target=null;
+    trail=[];mapTrail=[];orangeTrail=false;eye=null;target=null;
     showLastShot();
     $('status').textContent='Now targeting Hole '+number+'.';
     suggestClub();updateHUD();updatePower();

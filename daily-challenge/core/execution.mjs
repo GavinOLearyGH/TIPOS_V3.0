@@ -60,6 +60,11 @@ export function strikeRate(power,precision=false,lie='fairway'){
 export function perfectTimingWindow(club,power,lie){
     return club==='Driver'&&power===1&&lie==='teed'?.05:0;
 }
+// Visual reward only. The middle half of the clean Overdrive band earns it.
+export function perfectOverdriveWindow(club,power,lie){
+    return isDriverOverdrive(club,power,lie)?executionWindow(club,power,lie)*.5:0;
+}
+export const isPerfectOverdrive=(club,power,lie,position)=>Math.abs(position)<perfectOverdriveWindow(club,power,lie);
 export function strikePosition(elapsed){return -Math.cos(Math.max(0,elapsed)*Math.PI*2/1400);}
 export function resolveExecution(club,power,position=0,lie='fairway',precision=false,regular=true){
     if(club==='Putter')return {heading:0,power,label:'Putt',error:0};
