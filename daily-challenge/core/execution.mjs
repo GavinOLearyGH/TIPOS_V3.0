@@ -50,10 +50,11 @@ function baselineExecutionWindow(club,power,lie='fairway',precision=false,regula
 export function executionWindow(club,power,lie='fairway',precision=false,regular=true){
     const overdrive=regular&&!precision&&isDriverOverdrive(club,power,lie);
     const width=baselineExecutionWindow(club,overdrive?1:power,lie,precision,regular);
-    return regular&&!precision&&club!=='Putter'?width*.94*(overdrive?.65:1):width;
+    return regular&&!precision&&club!=='Putter'?width*.94*(overdrive?.52:1):width;
 }
 export function strikeRate(power,precision=false,lie='fairway'){
     const stockRate=1+.10*powerRamp(power,.9,1);
+    if(!precision&&power>1&&power<=overdriveMax)return stockRate*1.15;
     return precision?stockRate*(lie==='heavy'?1.06:1.12):stockRate;
 }
 export function perfectTimingWindow(club,power,lie){

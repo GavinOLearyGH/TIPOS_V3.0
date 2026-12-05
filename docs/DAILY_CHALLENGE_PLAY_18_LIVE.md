@@ -31,6 +31,12 @@ At the coordinated production cutoff, generate and persist **one setup per Easte
 
 Verify all four starts against the same server snapshot, then compare range and practice to it in a separate browser. Check a generated fallback day and a forecast day with gusts and wet turf. Confirm already started attempts retain their conditions, and gust timing still advances across holes.
 
+## Official Driver Overdrive
+
+For the Pages preview, `officialOverdriveStart` in `core/competition.mjs` is the first Eastern challenge day for the rule. Publish the build before that date starts. If that day's standings have already opened, move the cutoff to the next unstarted day. Sessions created before the cutoff, or saved without the rule, keep their original 100% cap.
+
+For Namecheap, coordinate its own new Eastern challenge day with the authoritative backend. Persist and return `rules.driverOverdrive: "overdrive-v1"` on new attempts only after the server can replay their matching immutable build. The browser will not enable Overdrive in an official attempt without that flag. Validate the power, teed lie and club in the saved round. Ignore any rule or lie claimed by the shot request. Publish one ruleset per mode and challenge date, and keep old attempts pinned to their original rules. Verify 110% on the tee and rejection from the fairway or with another club from two fresh browsers, along with the 100% cap on old attempts.
+
 ## What ships together
 
 - Play 18, Par 70, with **Out / In / Total**, saved official progress, practice replay, warm-up and Challenge a Friend.

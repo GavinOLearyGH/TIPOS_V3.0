@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {ballPullPower,keyboardPower,reserveOverdrivePull,shotPower} from '../daily-challenge/core/controls.mjs';
 import {canDriverOverdrive,executionWindow,perfectTimingWindow,strikeRate} from '../daily-challenge/core/execution.mjs';
 import {createRound} from '../daily-challenge/core/round.mjs';
-import {applyCompetitionShot,newCompetition} from '../daily-challenge/core/competition.mjs';
+import {applyCompetitionShot,competitionAllowsOverdrive,dayKey,newCompetition,officialOverdriveStart,restoreCompetitionRound} from '../daily-challenge/core/competition.mjs';
 
 const pull={y:300,travel:160};
 reserveOverdrivePull(pull,500);
@@ -27,9 +27,10 @@ for(const lie of ['tee','fairway','rough','sand'])assert(!canDriverOverdrive('Dr
 assert(!canDriverOverdrive('3 Wood','teed'));
 assert.equal(perfectTimingWindow('Driver',1,'teed'),.05);
 assert.equal(perfectTimingWindow('Driver',1.1,'teed'),0);
-assert.equal(strikeRate(1.1),strikeRate(1),'No extra timer speed');
+assert(Math.abs(strikeRate(1.1)/strikeRate(1)-1.15)<1e-9,'Speed up Overdrive, not the regular swing');
+assert.equal(strikeRate(1),1.1);
 const stockWindow=executionWindow('Driver',1,'teed'),extraWindow=executionWindow('Driver',1.1,'teed');
-assert(Math.abs(extraWindow/stockWindow-.65)<1e-8&&extraWindow>.05);
+assert(Math.abs(extraWindow/stockWindow-.52)<1e-8&&extraWindow>.05);
 
 const flat={ground:()=>0,surface:()=> 'fairway',bounds:{minX:-200,maxX:850,minZ:-480,maxZ:480},
     tees:[{id:'tee',x:0,z:0}],pins:[{id:'pin',x:760,z:0}]};
@@ -56,9 +57,31 @@ const offDeck=practice();
 offDeck.state.teed=false; // A ball resting on grass is not teed up.
 assert(!offDeck.hit('Driver',1.10,0));
 assert(!createRound(flat).hit('Driver',1.1,0));
+const beforeCutover=new Date(officialOverdriveStart+'T04:59:59Z');
+const priorDay=dayKey(beforeCutover);
+assert(priorDay<officialOverdriveStart);
+assert.equal(dayKey(new Date(beforeCutover.getTime()+1000)),officialOverdriveStart);
 for(const kind of ['ace','three','nine','eighteen']){
-    const official=newCompetition('2026-12-05','overdrive-test','test-'+kind,kind);
-    const shot={hole:official.hole,club:'Driver',power:1.1,position:0,heading:0,releaseTick:official.state.windTick};
-    assert.throws(()=>applyCompetitionShot(official,shot),/Invalid official shot/);
+    const before=newCompetition(priorDay,'previous-build','previous-'+kind,kind);
+    const official=newCompetition(officialOverdriveStart,'overdrive-test','test-'+kind,kind);
+    const send=(session,change={})=>applyCompetitionShot(session,{hole:session.hole,club:'Driver',power:1.1,position:0,heading:0,releaseTick:session.state.windTick,...change});
+    assert(!competitionAllowsOverdrive(before));
+    assert.throws(()=>send(before),/Invalid official shot/);
+    const previousRules={...official,rules:undefined};
+    assert.throws(()=>send(previousRules),/Invalid official shot/,'No implicit upgrade of an existing attempt');
+    assert(competitionAllowsOverdrive(official));
+    assert.equal(restoreCompetitionRound(official).getLie().id,'teed');
+    const result=send(official);
+    assert.equal(result.shots[0].power,1.1);
+    assert.match(result.state.history.at(-1).metrics.contact,/Overdrive · Clean strike/);
+    assert(competitionAllowsOverdrive(result));
+    assert.throws(()=>send(official,{club:'4 Iron'}),/Invalid official shot/);
+    assert.throws(()=>send(official,{power:1.105}),/Invalid official shot/);
+    assert.throws(()=>send(official,{power:1.052}),/Invalid official shot/);
+    assert.throws(()=>send(official,{shotType:'soft'}),/Invalid official shot/);
+    const offDeck={...official,state:{...official.state,teed:false}};
+    assert.throws(()=>send(offDeck),/Invalid official shot/);
+    const offTheTee={...official,state:{...official.state,ball:{...official.state.ball,x:official.state.ball.x+1}}};
+    assert.throws(()=>send(offTheTee),/Shot could not start/,'A flag alone does not make a ball teed');
 }
-console.log('Driver Overdrive: deliberate and reversible pull, unchanged 100% drive, added carry on center, greater miss cost, and official caps verified.');
+console.log('Overdrive: narrower and faster timing, unchanged 100% drive, and teed-driver validation in all four official modes.');
