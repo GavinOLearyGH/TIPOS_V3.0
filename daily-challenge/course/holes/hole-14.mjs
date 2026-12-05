@@ -147,7 +147,7 @@ function elevation(x,z){
 const greenAnchor=point(...anchor);
 export const hole14={
     id:'springhaven-14',number:14,name:'The Springhaven Club - Hole 14',
-    title:'Along Providence Road',par:4,
+    title:'The Narrow Gate',par:4,
     description:'Place the tee shot in the wide landing area before the fairway tapers. Two greenside bunkers guard the narrow entrance.',
     about:'The tee distances and 33-yard green follow the Springhaven yardage book. The photo from the approach guides the rising run-up and visible sand faces.',
     plan:{width:1920,height:1087,metresPerUnit:unit},

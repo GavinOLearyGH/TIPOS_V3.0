@@ -4,6 +4,7 @@ import {advance, groundGradient, newBall} from '../daily-challenge/core/physics.
 import {createConnectedCourse} from '../daily-challenge/course/connected-view.mjs';
 
 const course=createConnectedCourse(14),pin=course.pins[0],u=course.plan.metresPerUnit;
+assert.equal(course.title,'The Narrow Gate');
 const c=Math.cos(.10),s=Math.sin(.10),yard=.9144;
 const at=(a,f)=>({x:pin.x+(f*c-a*s)*yard,z:pin.z+(f*s+a*c)*yard});
 const plan=(x,z)=>({x:x*u,z:z*u});

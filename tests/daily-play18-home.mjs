@@ -45,6 +45,18 @@ state.set('irish-par-nine:'+day,JSON.stringify(session('nine',day,'Nine Golfer',
 state.set('irish-par-eighteen:'+yesterday,JSON.stringify(session('eighteen',yesterday,'Yesterday Golfer',68)));
 await import(home.href+'?preview-home-test');
 await waitFor(()=>preview('eighteen-setup').textContent.includes('9 mph'));
+const summaryLabels=()=>preview('winners-list').children.map(row=>row.children[0].textContent);
+const expectedSummaryLabels=['Hole-in-1','Play 3','Play 9','Play 18'];
+assert.deepEqual(summaryLabels(),expectedSummaryLabels);
+assert.equal(preview('play-ace').textContent,'Play 1');
+preview('summary-yesterday').onclick();
+assert.equal(preview('summary-yesterday').attributes['aria-pressed'],'true');
+assert.deepEqual(summaryLabels(),expectedSummaryLabels);
+assert.match(contents(preview('winners-list')),/Yesterday Golfer/);
+preview('summary-today').onclick();
+assert.equal(preview('summary-today').attributes['aria-pressed'],'true');
+assert.deepEqual(summaryLabels(),expectedSummaryLabels);
+assert.match(contents(preview('winners-list')),/Nine Golfer/);
 assert.equal(preview('eighteen-card-par').textContent,'Par 70');
 assert.equal(preview('play-eighteen').textContent,'Play 18');
 assert.equal(preview('tab-eighteen').attributes['aria-pressed'],'true');
