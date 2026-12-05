@@ -10,6 +10,7 @@ const courses=new Map();
 const rotationStart='2026-11-24';
 // Change the schedule at the start of a new Eastern challenge day.
 const expandedRotationStart='2026-11-27';
+const fullCourseRotationStart='2026-12-05';
 const fullCourse=Array.from({length:18},(_,index)=>index+1);
 const frontNine=fullCourse.slice(0,9);
 const versionFor=kind=>kind==='eighteen'?'eighteen-v1':kind==='nine'?'nine-v1':competitionVersion;
@@ -23,24 +24,36 @@ function shuffle(items,seed){
  return result;
 }
 const legacyLineups=shuffle([1,4,5,7].flatMap(four=>[2,8].flatMap(five=>[3,6,9].map(three=>[four,five,three]))),4169);
-const holesOfPar=par=>playableHoles.filter(hole=>frontNine.includes(hole.number)&&hole.par===par).map(hole=>hole.number).sort((a,b)=>a-b);
-const parThrees=shuffle(holesOfPar(3),4169);
-const openingPairs=holesOfPar(4).flatMap(four=>holesOfPar(5).map(five=>[four,five]));
-// Interleave a shuffled set of opening pairs for each closing par 3.
-const pairsByClosingHole=parThrees.map(hole=>shuffle(openingPairs,4169+hole));
+function rotationFor(numbers,seed){
+ const holesOfPar=par=>playableHoles.filter(hole=>numbers.includes(hole.number)&&hole.par===par)
+  .map(hole=>hole.number).sort((a,b)=>a-b);
+ const parThrees=shuffle(holesOfPar(3),seed);
+ const openingPairs=holesOfPar(4).flatMap(four=>holesOfPar(5).map(five=>[four,five]));
+ // Interleave a shuffled set of opening pairs for each closing par 3.
+ return {parThrees,pairsByClosingHole:parThrees.map(hole=>shuffle(openingPairs,4169+hole))};
+}
+const frontRotation=rotationFor(frontNine,4169),fullRotation=rotationFor(fullCourse,4170);
 const daysSince=(day,start)=>Math.floor((Date.parse(day)-Date.parse(start))/86400000);
+function scheduledRotation(day){
+ return day>=fullCourseRotationStart?
+  {rotation:fullRotation,index:daysSince(day,fullCourseRotationStart)}:
+  {rotation:frontRotation,index:daysSince(day,expandedRotationStart)};
+}
 export function dailyLineup(day,kind='three'){
  if(kind==='eighteen')return [...fullCourse];
  if(kind==='nine')return [...frontNine];
  if(day<rotationStart)return [1,2,3];
  if(day<expandedRotationStart)return [...legacyLineups[daysSince(day,rotationStart)%legacyLineups.length]];
- const index=daysSince(day,expandedRotationStart),slot=index%parThrees.length;
- const pairIndex=Math.floor(index/parThrees.length)%openingPairs.length;
- return [...pairsByClosingHole[slot][pairIndex],parThrees[slot]];
+ const {rotation:{parThrees,pairsByClosingHole},index}=scheduledRotation(day);
+ const slot=index%parThrees.length;
+ const pairs=pairsByClosingHole[slot];
+ const pairIndex=Math.floor(index/parThrees.length)%pairs.length;
+ return [...pairs[pairIndex],parThrees[slot]];
 }
 export function dailyAceHole(day){
  if(day<expandedRotationStart)return 6;
- return parThrees[(daysSince(day,expandedRotationStart)+1)%parThrees.length];
+ const {rotation:{parThrees},index}=scheduledRotation(day);
+ return parThrees[(index+1)%parThrees.length];
 }
 function scheduledRound(number,setup,tick=0){
  if(!courses.has(number))courses.set(number,createConnectedCourse(number));

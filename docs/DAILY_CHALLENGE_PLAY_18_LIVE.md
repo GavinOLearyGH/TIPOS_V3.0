@@ -17,6 +17,12 @@ The production update should ship the backend and DB change first, then publish 
 - Publish the server-computed result only after all 18 holes are complete. Validate the name like Play 9. Sort by total strokes, valid in-play Hole 16 shot, then distance, with equal results sharing rank. A score posted to Play 18 must not appear in Play 9. Use the same score distribution format as Play 9.
 - Serve `GET /api/eighteen` and `GET /api/eighteen?day=YYYY-MM-DD` in the same board shape as Play 9. Add `setup` on today's Play 18 board for the home card and range warm-up, using the exact setup start will use. Add date-filtered GETs for the other modes as well so Yesterday's Winners reflects actual shared history. Return the requested day even for an empty board. Do not fall back to today's data on historical requests.
 
+## Full-course rotation cutover
+
+GitHub Pages switches at midnight Eastern on December 5, 2026. Play 1 rotates through all five par 3s. Play 3 uses the entire course while keeping the par 4 → par 5 → par 3 order and par 12 total. Play 9 remains holes 1–9.
+
+For the cPanel release, switch the browser and authoritative scoring API on the same **new Eastern challenge day**. If production has already served any front-nine-only days after the Pages cutoff, use the planned production date for its cutoff; retain the old engine snapshots and original lineups for previously opened attempts. Store and return the actual played hole numbers on historical standings rather than deriving them from whichever rotation is newest. Check both modes across the midnight boundary on staging. Keep the shared database work and two-browser checks below in scope.
+
 ## What ships together
 
 - Play 18, Par 70, with **Out / In / Total**, saved official progress, practice replay, warm-up and Challenge a Friend.
