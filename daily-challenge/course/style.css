@@ -275,7 +275,9 @@ body:has(.stage:is(.is-expanded,.course-overview)) {overflow:hidden}
 #overview-title span{font-weight:400}
 #overview-north{right:calc(var(--screen-right) + 10px);display:flex;align-items:center;gap:4px;padding:4px 7px 4px 4px;font-weight:650}
 #overview-north svg{display:block;width:27px;height:27px}
-#overview-landmarks{position:absolute;inset:0}
+#overview-landmarks{position:absolute;inset:0;transition:opacity .38s ease,visibility 0s linear .38s}
+#overview-landmarks.settled{opacity:0;visibility:hidden}
+@media(prefers-reduced-motion:reduce){#overview-landmarks{transition:none}}
 #overview-landmarks span{position:absolute;top:0;left:0;padding:3px 6px;font-size:11px;font-weight:600;white-space:nowrap}
 #overview-landmarks span::after{content:"";position:absolute;left:calc(50% - 2px);bottom:-6px;width:4px;height:4px;border-radius:50%;background:#fff}
 #close-overview{position:absolute;right:calc(var(--screen-right) + 10px);bottom:calc(var(--screen-bottom) + 10px);pointer-events:auto;font-weight:650}
