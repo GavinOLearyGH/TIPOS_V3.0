@@ -156,19 +156,20 @@ function materialAt(x,z){
     return {surface:best?playingKinds[best.area]:'rough',lie:null};
 }
 
-function blendedGround(x,z){
+function blendedGround(x,z,referenceBank=false){
     const nearby=candidates(x,z);
     let total=0,weight=0,coverage=0,featureHeight=0,featureWeight=0,featureCoverage=0;
     for(const p of nearby){
         // Soft weighting leaves a continuous slope between corridors.
         const inside=1-ease(p.edge/34);
         const influence=inside/(1+(p.route/19)**6);
-        const height=p.entry.ground(p.x,p.z);
+        const terrain=referenceBank?(p.entry.referenceBank??p.entry):p.entry;
+        const height=terrain.ground(p.x,p.z);
         weight+=influence;
         total+=height*influence;
         coverage=Math.max(coverage,inside);
         let protection=0;
-        for(const footprint of p.entry.protectedAreas){
+        for(const footprint of terrain.protectedAreas){
             const distance=distanceFromBounds(footprint.bounds,p.x,p.z);
             if(distance>=footprint.fade)continue;
             const edge=footprint.edge?footprint.edge(p.x,p.z):distance;
@@ -201,6 +202,15 @@ for(const entry of entries){
         index<4?1:index===4?.9:.78)));
     for(const feature of course.landforms??[]){
         for(const outline of geometryPath(feature.shape))entry.protectedAreas.push(footprint(outline,5,1));
+    }
+    if(course.sharedBankReference){
+        const {sand,elevation}=course.sharedBankReference;
+        const reference=createCourse({...course,shapes:{...course.shapes,sand},
+            terrain:{...course.terrain,elevation},scenery:undefined});
+        const sandAreas=geometryPath(sand);
+        entry.referenceBank={ground:reference.ground,
+            protectedAreas:areas.flatMap((rings,index)=>(index===3?sandAreas:rings).map(outline=>
+                footprint(outline,index===0?7:5,index<4?1:index===4?.9:.78)))};
     }
     if(course.pews){
         const {x,z,spacing,count,width,length}=course.pews;
@@ -389,8 +399,24 @@ function fifthRightShoulder(original,x,z){
     return mix(original,grade,alongFade*edgeFade*clearance);
 }
 
+const eighth=entries[7];
+const eighthGreen=eighth.areas[1];
+const eighthGreenEdge=sampleGeometryPath(eighthGreen[0],120).map(p=>({x:p.x*eighth.unit,z:p.z*eighth.unit}));
+const eighthGreenBounds=extent(eighthGreenEdge);
+function approachGround(x,z){
+    // Restore the eighth's surveyed surface and collar height before the
+    // nearby shared sand starts blending into the ground. Sand lie and
+    // geometry use the current shared footprint in both views.
+    const p=toLocal(eighth.transform,x,z),fade=.92;
+    if(distanceFromBounds(eighthGreenBounds,p.x,p.z)<fade){
+        if(containsPoint(eighthGreen,p.x/eighth.unit,p.z/eighth.unit))return blendedGround(x,z,true);
+        const distance=distanceToRoute(eighthGreenEdge,p.x,p.z);
+        if(distance<fade)return mix(blendedGround(x,z,true),blendedGround(x,z),ease(distance/fade));
+    }
+    return blendedGround(x,z);
+}
 function worldGround(x,z){
-    const original=fifthRightShoulder(finishingShelf(blendedGround(x,z),x,z),x,z);
+    const original=fifthRightShoulder(finishingShelf(approachGround(x,z),x,z),x,z);
     const p=toLocal(seventh.transform,x,z);
     if(p.x<=roughStart||p.x>=roughEnd)return original;
     const station=(p.x-roughStart)/(roughEnd-roughStart)*roughSections,i=Math.floor(station);

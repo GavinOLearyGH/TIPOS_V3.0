@@ -1,5 +1,6 @@
-import {geometryPath,containsPoint} from '../../core/geometry.mjs';
-import {clamp,ease} from '../../core/physics.mjs';
+import {geometryPath,containsPoint,sampleGeometryPath} from '../../core/geometry.mjs';
+import {clamp,ease,mix} from '../../core/physics.mjs';
+import {createTerrainRidges} from '../terrain-profile.mjs';
 import {hole1} from './hole-1.mjs';
 import {hole2} from './hole-2.mjs';
 
@@ -21,8 +22,13 @@ const trace=path=>path.replace(/(\d+) (\d+)/g,(_,x,y)=>survey(...graph(+x,+y)).m
 const front=graph(692,923)[1];
 const greenShape=trace('M692 921 Q604 925 508 917 Q447 913 429 883 Q403 833 389 767 Q369 679 373 590 Q374 499 372 430 Q360 343 367 289 Q380 217 443 183 Q482 161 509 169 Q592 167 668 174 Q720 182 770 177 Q843 171 882 211 Q907 233 914 292 Q915 350 945 390 Q973 433 986 495 Q1002 553 982 590 Q945 670 911 720 Q883 760 871 816 Q857 875 825 897 Q784 922 692 921 Z');
 const collar=trace('M693 944 Q595 949 504 939 Q433 936 411 898 Q384 843 369 774 Q348 684 352 591 Q353 498 351 431 Q339 343 347 284 Q360 204 431 164 Q477 140 508 149 Q598 147 672 153 Q721 161 770 156 Q851 148 897 194 Q927 220 935 290 Q937 341 963 380 Q995 427 1007 491 Q1024 555 1002 599 Q965 680 930 732 Q904 770 893 823 Q875 897 838 916 Q789 944 693 944 Z');
+const approachSand='M1645 357Q1652 348 1668 345Q1684 335 1694 342Q1705 348 1701 360Q1697 369 1681 374Q1663 383 1652 381Q1639 376 1645 357Z';
 const rightSand=trace('M943 339 Q949 313 990 298 Q1021 285 1044 334 Q1072 380 1082 421 Q1094 450 1123 473 Q1150 488 1147 538 Q1143 604 1125 656 Q1112 697 1100 721 Q1097 737 1111 762 Q1132 803 1138 851 Q1148 898 1118 917 Q1077 949 998 945 Q934 942 908 927 Q882 905 887 854 Q888 834 916 822 Q944 806 961 759 Q987 704 998 652 Q1014 589 1008 531 Q1004 456 978 411 Q953 368 943 339 Z');
 const outline=geometryPath(greenShape);
+const relative=(x,z)=>{
+    const dx=(x-pin[0])/yardsToPlan,dz=(z-pin[1])/yardsToPlan;
+    return {across:-fz*dx+fx*dz,forward:fx*dx+fz*dz};
+};
 
 // Fitted rise vectors reproduce the printed arrows, with narrower edge samples.
 const breaks=[
@@ -62,9 +68,7 @@ function contour(across,forward){
     return h;
 }
 const centerHeight=contour(0,0);
-function greenGrade(x,z){
-    const dx=(x-pin[0])/yardsToPlan,dz=(z-pin[1])/yardsToPlan;
-    const across=-fz*dx+fx*dz,forward=fx*dx+fz*dz;
+function greenGrade(x,z,across,forward){
     if(Math.abs(across)>39||Math.abs(forward)>42)return 0;
     const grade=(contour(across,forward)-centerHeight)*.9144;
     if(containsPoint(outline,x,z))return grade;
@@ -83,14 +87,78 @@ function greenGrade(x,z){
     const runOffDrop=.11*ease(distance/2.6);
     const runoff=grade-shelfDrop*leftShelf-runOffDrop*frontRight;
     const taper=5+2*leftShelf+2.6*frontRight;
-    return runoff*(1-ease(distance/taper));
+    const original=runoff*(1-ease(distance/taper));
+    // Start the descent short of the old dip, then join the existing false
+    // front. No height or gradient changes inside the putting surface.
+    const descent=(contour(across,front)-centerHeight)*.9144;
+    const runUp=descent*ease((forward+38)/(front+38));
+    const channel=(1-ease((Math.abs(across)-4.0)/7.6))*ease(distance/1.3);
+    const frontBlend=1-ease((forward-front+.25)/2.0);
+    return mix(original,runUp,channel*frontBlend);
 }
+
+// Short separate rolls follow the A/B bands and the diagonal upper
+// hatches. The two shoulders at the run-up leave the middle open.
+const fairwayHatches=createTerrainRidges(k,[
+    [656,303,-.68,10,5.2,.15], [767,319,1.25,8.2,4.2,.14],
+    [917,310,.21,13,5.0,.21], [1090,342,1.24,9.5,4.8,.16],
+    [1216,344,-.73,12,5.2,.20], [1370,364,-.78,11.2,4.7,.18],
+    [1506,337,1.07,9.3,4.4,.19], [1586,315,.43,9.2,4.5,.16],
+    [...survey(-8.3,-38),.22,9.1,4.7,.12],
+    [...survey(9.0,-28),-.67,6.5,3.5,.105]
+]);
+const bunkerBanks=[approachSand,rightSand].map((shape,i)=>{
+    const [ring]=geometryPath(shape),last=ring.at(-1),prev=ring.at(-2);
+    const edge=sampleGeometryPath(last[0]===prev[0]&&last[1]===prev[1]?ring.slice(0,-1):ring,i?135:88);
+    const end=edge.length-1;
+    const winding=Math.sign(edge.slice(1).reduce((sum,p,j)=>sum+edge[j].x*p.z-p.x*edge[j].z,0));
+    edge.forEach((p,j)=>{
+        const a=edge[(j+end-1)%end],b=edge[(j+1)%end],dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz)||1;
+        p.nx=winding*dz/length;
+        p.nz=-winding*dx/length;
+    });
+    return {ring,edge,width:i?1.55:2.5,height:i?.22:.29,crest:i?.26:.36};
+});
+function nearestRim(edge,x,z){
+    let best=Infinity,rim;
+    for(let i=1;i<edge.length;i++){
+        const a=edge[i-1],b=edge[i],dx=b.x-a.x,dz=b.z-a.z;
+        const t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1),0,1);
+        const px=a.x+t*dx,pz=a.z+t*dz,d2=(x-px)**2+(z-pz)**2;
+        if(d2<best){best=d2;rim={x:px,z:pz,nx:mix(a.nx,b.nx,t),nz:mix(a.nz,b.nz,t)};}
+    }
+    return {...rim,distance:Math.sqrt(best)*k};
+}
+function elevation(x,z){
+    const {across,forward}=relative(x,z);
+    const base=greenGrade(x,z,across,forward);
+    if(forward>20||x<530||(forward>-31&&containsPoint(outline,x,z)))return base;
+    // Do not put a hatch across the central route onto the false front.
+    const open=1-ease((forward+42)/17)*(1-ease((Math.abs(across)-3.5)/5.5));
+    let turf=fairwayHatches(x,z)*open,lip=0;
+    for(const {ring,edge,width,height,crest} of bunkerBanks){
+        const margin=width/k;
+        if(x<ring.minX-margin||x>ring.maxX+margin||z<ring.minZ-margin||z>ring.maxZ+margin)continue;
+        const rim=nearestRim(edge,x,z),inside=containsPoint([ring],x,z);
+        if(inside)turf*=1-ease(rim.distance/1.45);
+        const gx=pin[0]-rim.x,gz=pin[1]-rim.z;
+        const facing=ease(((gx*rim.nx+gz*rim.nz)/(Math.hypot(gx,gz)||1)-.30)/.59);
+        const d=inside?-rim.distance:rim.distance;
+        const cap=ease((d+1.02)/(1.02+crest))*(1-ease((d-crest)/(width-crest)));
+        lip=Math.max(lip,height*facing*cap);
+    }
+    // Fade the grass cap through the trace of the collar before the putting
+    // surface. The right-hand sand uses the original depth and footprints.
+    const clearance=forward>-32?ease(nearestRim(greenRim,x,z).distance/.54):1;
+    return base+clearance*(turf+lip);
+}
+const greenRim=sampleGeometryPath(outline[0],145);
 
 export const hole8={
     id:'springhaven-8',number:8,bearing:177,name:'The Springhaven Club - Hole 8',
     title:'Between the fairways',par:5,
     description:'Keep the drive between the left trees and the Church Pews. The approach bends left toward a green that falls to the front left, with the barranca beyond the left bunker.',
-    about:'The shared Church Pews and barranca are playable. The routing and 33-yard green follow the aerial and yardage book. The existing Par 5 is retained pending confirmation of the book’s Par 4 label.',
+    about:'The shared Church Pews and barranca are playable. The fairway rolls, bunker edges and 33-yard green follow the aerial and yardage book. The existing Par 5 is retained pending confirmation of the book’s Par 4 label.',
     plan:{width:2048,height:643,metresPerUnit:k},
     bounds:{minX:0,maxX:2048*k,minZ:0,maxZ:643*k},
     airClearance:20,renderStep:.8,pathWidth:1.8,
@@ -120,7 +188,7 @@ export const hole8={
         surround:collar,
         green:greenShape,
         sand:[
-            'M1645 357Q1652 348 1668 345Q1684 335 1694 342Q1705 348 1701 360Q1697 369 1681 374Q1663 383 1652 381Q1639 376 1645 357Z',
+            approachSand,
             // The left bunker and island are supplied by Hole 2 in the connected course.
             rightSand
         ].join(' ')
@@ -145,7 +213,7 @@ export const hole8={
         [1449,452,10],[1585,402,12],[1715,389,10],[1964,222,9],
         [1070,21,10],[1225,49,12],[1345,62,10],[1468,68,11],[1582,69,12],[1670,54,13]
     ].map(([x,z,height])=>({...point(x,z),height}))},
-    terrain:{baseRipple:0,rippleLength:82,bunkerDepth:.72,bunkerBlend:1.8,elevation:greenGrade},
+    terrain:{baseRipple:0,rippleLength:82,bunkerDepth:.72,bunkerBlend:1.8,elevation},
     green:{front:survey(0,front)[0],depth:33*yardsToPlan,center:pin,blend:[120,100],backToFrontRise:0},
     provisional:['Par designation','Elevation datum for printed offsets','Bunker-floor depths'],
     sources:['Supplied Springhaven Hole 8 yardage-book pages','Supplied Hole 8 aerial','Prior greenside playtests']

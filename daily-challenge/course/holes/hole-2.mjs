@@ -19,8 +19,10 @@ const graphTrace=path=>path.replace(/(\d+) (\d+)/g,
 const green=graphTrace('M485 862 L276 862 Q263 858 265 839 Q267 683 256 613 Q245 521 198 460 Q156 418 210 364 Q278 304 371 271 Q418 250 481 257 Q603 261 708 315 Q800 365 778 421 Q749 453 722 492 Q685 548 676 649 L677 786 Q677 851 660 862 Z');
 const collar=graphTrace('M485 889 L260 889 Q236 883 238 839 Q241 690 231 615 Q220 530 174 470 Q104 426 142 365 Q207 282 318 220 Q380 191 482 197 Q633 190 734 246 Q827 299 827 355 Q842 408 747 496 Q707 556 699 650 L703 786 Q702 883 667 889 Z');
 const leftSand=graphTrace('M87 475 Q133 453 171 484 Q214 514 211 567 Q199 617 222 654 Q253 741 202 731 Q172 727 134 713 Q101 702 63 709 Q15 713 23 659 Q28 623 49 587 Q68 553 70 521 Q74 486 87 475 Z');
-// Separate rings leave the small island shown inside the right bunker as grass.
-const rightSand=graphTrace('M787 431 Q857 386 905 407 Q922 423 927 469 Q968 590 1035 710 L1069 833 L1071 975 L1040 991 Q987 953 924 962 Q875 977 825 977 Q764 967 722 940 Q682 917 676 881 Q671 854 688 810 Q697 781 688 738 Q683 698 693 632 Q705 532 751 472 Q770 443 787 431 Z');
+// One shared bunker, with independent green-facing edges for 2 and 8.
+// Extend only the far arc toward 8; the Hole 2 edge and inner island stay put.
+const originalRightSand=graphTrace('M787 431 Q857 386 905 407 Q922 423 927 469 Q968 590 1035 710 L1069 833 L1071 975 L1040 991 Q987 953 924 962 Q875 977 825 977 Q764 967 722 940 Q682 917 676 881 Q671 854 688 810 Q697 781 688 738 Q683 698 693 632 Q705 532 751 472 Q770 443 787 431 Z');
+const rightSand=graphTrace('M787 431 Q865 382 947 383 Q1007 388 1021 426 Q1080 545 1138 664 L1151 797 Q1167 925 1071 975 L1040 991 Q987 953 924 962 Q875 977 825 977 Q764 967 722 940 Q682 917 676 881 Q671 854 688 810 Q697 781 688 738 Q683 698 693 632 Q705 532 751 472 Q770 443 787 431 Z');
 const sandIsland=graphTrace('M825 650 Q848 636 870 657 Q901 679 881 716 Q867 742 892 774 Q917 820 883 838 Q859 842 821 813 Q788 790 808 755 Q828 726 807 701 Q782 669 825 650 Z');
 
 // Distances along the approach line use the book's 50-yard layup-to-bank
@@ -139,7 +141,7 @@ function nearestEdge(edge,x,z){
     return {x:px,z:pz,distance:Math.sqrt(best)*k,nx,nz};
 }
 const ditchEdge=sampleGeometryPath(ditchRings[0],110);
-const bunkerBanks=[leftSand,rightSand].map((shape,i)=>{
+function bunkerBank(shape,i){
     const [ring]=geometryPath(shape),edge=sampleGeometryPath(ring,i?146:90),end=edge.length-1;
     const winding=Math.sign(edge.slice(1).reduce((area,b,j)=>area+edge[j].x*b.z-b.x*edge[j].z,0));
     edge.forEach((p,j)=>{
@@ -147,10 +149,13 @@ const bunkerBanks=[leftSand,rightSand].map((shape,i)=>{
         const dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz)||1;
         p.nx=winding*dz/length;p.nz=-winding*dx/length;
     });
-    return {ring,edge,height:i?.24:.29,width:i?.82:1.9,crest:i?.13:.34};
-});
+    return {ring,edge,right:i===1,height:i?.24:.29,width:i?.82:1.9,crest:i?.13:.34};
+}
+const leftBank=bunkerBank(leftSand,0);
+const bunkerBanks=[leftBank,bunkerBank(rightSand,1)];
+const originalBanks=[leftBank,bunkerBank(originalRightSand,1)];
 
-function elevation(x,z){
+function bankGrade(x,z,banks,shared){
     const base=fairwayGrade(x,z),forward=(x-1780)/yardsToPlan,across=(z-558)/yardsToPlan;
     if(forward<-28||forward>23||Math.abs(across)>33||containsPoint(greenRings,x,z)
         ||containsPoint(ditchRings,x,z))return base;
@@ -169,8 +174,8 @@ function elevation(x,z){
         *(1-ease((forward+18.15)/1.5))*clearance;
     const ditchClearance=forward<-14?ease(nearestEdge(ditchEdge,x,z).distance/1.6):1;
     let lip=0,turf=rearShoulder+apron;
-    for(const {ring,edge,height,width,crest} of bunkerBanks){
-        const margin=Math.max(width,1.25)/k;
+    for(const {ring,edge,right,height,width,crest} of banks){
+        const margin=Math.max(width,right&&shared?1.65:1.25)/k;
         if(x<ring.minX-margin||x>ring.maxX+margin||z<ring.minZ-margin||z>ring.maxZ+margin)continue;
         const rim=nearestEdge(edge,x,z);
         const inside=containsPoint([ring],x,z);
@@ -183,6 +188,13 @@ function elevation(x,z){
         const grassCap=ease((facing-.27)/.59)*ease((d+1.23)/(1.23+crest))
             *(1-ease((d-crest)/(width-crest)));
         lip=Math.max(lip,height*grassCap*ease(distance/(width<1?.45:.66)));
+        if(right&&shared){
+            // The opposite edge faces 8. Shape it on the same sand polygon
+            // without raising the original cap toward 2 or the grass island.
+            const towardEight=ease((rim.nz-.40)/.52)*ease((rim.z-627)/13);
+            const eightCap=ease((d+.97)/1.24)*(1-ease((d-.27)/1.38));
+            lip=Math.max(lip,.22*towardEight*eightCap);
+        }
         if(inside)turf*=1-ease(rim.distance/1.6);
     }
     return base+ditchClearance*(turf+lip);
@@ -220,7 +232,10 @@ export const hole2={
         'M1826 654Q1898 602 1931 588'
     ],
     scenery:{trees,buildings:[{x:109*k,z:676*k,width:15,height:5,depth:10}]},
-    terrain:{baseRipple:0,rippleLength:80,elevation,bunkerDepth:.65,bunkerBlend:2},
+    terrain:{baseRipple:0,rippleLength:80,elevation:(x,z)=>bankGrade(x,z,bunkerBanks,true),bunkerDepth:.65,bunkerBlend:2},
+    // Use the pre-extension footprint only as a height reference on 8's
+    // putting surface. There is still just one playable bunker.
+    sharedBankReference:{sand:leftSand+' '+originalRightSand,elevation:(x,z)=>bankGrade(x,z,originalBanks,false)},
     green:{front:1780-31*328/606*yardsToPlan,depth:31*yardsToPlan,center:[1780,558],blend:[110,103],
         backToFrontRise:0,contour:greenContour},
     provisional:['Tee offsets and fairway widths between survey references','Barranca bank profiles and lie patch locations','Tree heights and bunker depths'],
