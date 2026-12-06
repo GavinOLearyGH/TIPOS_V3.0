@@ -122,7 +122,9 @@ function strike(point,ground,club,power,heading,lie,lieProfile=null,shortShot=nu
     const spin=putt?0:(.44+.018*config.loft)*(.45+.55*power**.8)*(lieProfile?.spin??(fromRough?.52:fromSand?.63:1));
     return {...newBall(point,ground),vx:Math.cos(heading)*speed*Math.cos(loft)*penalty,
         vy:Math.sin(loft)*speed*penalty,vz:Math.sin(heading)*speed*Math.cos(loft)*penalty,
-        putted:putt,shortShot,lift:(config.lift||0)*(.55+.45*power),spin:spin*(shortShot?.spinScale??1),roll:config.roll*(shortShot?.rollScale??1),grassRelease:config.grassRelease??1,mode:putt?'roll':'air'};
+        putted:putt,shortShot,
+        ...(shortShot?.spinChip?{spinChipCleanLie:lie==='fairway'||lie==='surround'}:{}),
+        lift:(config.lift||0)*(.55+.45*power),spin:spin*(shortShot?.spinScale??1),roll:config.roll*(shortShot?.rollScale??1),grassRelease:config.grassRelease??1,mode:putt?'roll':'air'};
 }
 function flagContact(from,to,pin){
     const dx=to.x-from.x,dz=to.z-from.z;
@@ -242,23 +244,30 @@ function land(ball,lie,surface,ground,from,floor,wetness,firmness){
         const gripThreshold=extraRelease?1.20:.98;
         const precisionMiss=firstBounce?(ball.releaseMiss??0):0;
         const gripSpin=firstBounce?(ball.cleanSpin??spin):spin;
-        if(firstGreen&&gripSpin>gripThreshold&&impactDescent>.90&&horizontal>=2&&horizontal<20){
+        if(!ball.shortShot?.spinChip&&firstGreen&&gripSpin>gripThreshold&&impactDescent>.90&&horizontal>=2&&horizontal<20){
             // A steep, high-spin wedge may grip enough to come back a short distance.
             const grip=ease((gripSpin-gripThreshold)/.18)*ease((impactDescent-.90)/.24)*(1-precisionMiss);
             forward=mix(forward,-.10*Math.min(1,12/horizontal),grip);
         }
         // These behaviors only apply to the opted-in short-game profiles.
-        // Sit sheds forward speed through the softer landing. Spin spends its
-        // retained backspin at the first green contact, even after a fringe hop.
+        // Sit sheds forward speed through the softer landing. The Spin
+        // profile can check on its first green contact even after a fringe
+        // hop, but reversing takes a clean lie and a direct green landing.
         if(ball.shortShot?.greenDamping)forward*=ball.shortShot.greenDamping;
         if(ball.shortShot?.greenRollCap&&horizontal>0){
             forward=Math.min(forward,ball.shortShot.greenRollCap/(horizontal*ball.roll));
         }
         if(firstGreen&&ball.shortShot?.spinChip&&horizontal>1.6){
             const bite=ease((spin-.79)/.62)*ease((impactDescent-.19)/.31);
-            const pullBack=ball.shortShot.rollbackControl*ease((spin-1.31)/.24)
-                *ease((impactDescent-.36)/.21)*(1-.82*firmness);
+            const uphill=ease((grade-.005)/.032);
+            const pullBack=firstBounce&&ball.spinChipCleanLie?
+                ball.shortShot.rollbackControl*ease((spin-mix(1.31,1.00,uphill))/mix(.24,.17,uphill))
+                    *ease((impactDescent-.36)/.21)*(1-firmness*mix(.82,.31,uphill)):0;
             forward=mix(forward,.085-.28*pullBack,bite*(1-.17*firmness));
+            // Bound only the reverse impulse. Roll speed, slope and turf then
+            // determine how far the chip actually comes back.
+            const maxReverse=mix(1.18,1.62,ease((horizontal-8.5)/10))*mix(1,.38,firmness);
+            forward=Math.max(forward,-maxReverse/(horizontal*(ball.roll||1)));
             bounce*=1-.20*bite;
         }
         // Missed legacy precision contact releases forward on the first green bounce.

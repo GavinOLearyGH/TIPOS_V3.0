@@ -4,15 +4,16 @@ import {chipTiming,chipTypes,chipUnavailable,isPerfectChip,resolveChipContact} f
 import {canPlayShortShot,createRound,estimateShortCarry} from '../daily-challenge/core/round.mjs';
 import {newCompetition,applyCompetitionShot} from '../daily-challenge/core/competition.mjs';
 import {createConnectedCourse} from '../daily-challenge/course/connected-view.mjs';
+import {createRound as previousSpinRound} from '../daily-challenge/course/releases/0.3.0-ebb2c853d2/core/round.mjs';
 import {createRound as legacyRound} from '../daily-challenge/course/releases/0.3.0-e2867e8e52/core/round.mjs';
 
 const yard=.9144;
 const [roll,sit,spin]=chipTypes;
 const fairway={id:'fairway',surface:'fairway'},rough={id:'rough',surface:'rough'};
 const rig=({builder=createRound,enabled=true,club='SW',lie='fairway',heavy=false,edge=1,
-    power=.72,position=0,slope=0,firmness=0,wetness=0,greenSpeed=1,pinYards=34.9}={})=>{
+    power=.72,position=0,slope=0,firmness=0,wetness=0,greenSpeed=1,pinYards=34.9,fringeWidth=0}={})=>{
     const course={id:'chip-test',number:1,tees:[{id:'tee',x:-90,z:0}],pins:[{id:'center',x:yard*pinYards,z:.5}],
-        ground:x=>slope*Math.max(0,x-edge),surface:x=>x<edge?lie:'green',
+        ground:x=>slope*Math.max(0,x-edge),surface:x=>x>=edge?'green':x>=edge-fringeWidth?'surround':lie,
         lieAt:x=>heavy&&x<edge?{id:'heavy',speed:.72,spin:.24}:null,
         bounds:{minX:-150,maxX:190,minZ:-60,maxZ:60}};
     const round=builder(course,{allowChipPreview:enabled,greenSpeed});
@@ -24,17 +25,18 @@ const rig=({builder=createRound,enabled=true,club='SW',lie='fairway',heavy=false
         round,
         hit:type=>round.hit(club,power,0,position,type),
         finish:()=>{
-            let back=0,maxX=0,apex=0,reverse=false;
+            let back=0,maxX=0,apex=0,reverse=false,greenVelocity;
             for(let i=0;i<6000&&['air','roll'].includes(round.state.ball.mode);i++){
                 round.step();
                 const b=round.state.ball;
                 maxX=Math.max(maxX,b.x);back=Math.max(back,maxX-b.x);apex=Math.max(apex,b.y);
                 reverse||=b.vx<-.03;
+                if(b.greenContact&&greenVelocity===undefined)greenVelocity=b.vx;
             }
             assert.equal(round.state.ball.mode,'rest');
             const {metrics,to}=round.state.history.at(-1);
             return {metrics,apex,back,reverse,carry:metrics.firstContact.x/yard,run:(to.x-metrics.firstContact.x)/yard,end:to.x/yard,
-                greenContact:round.state.ball.greenContact};
+                greenContact:round.state.ball.greenContact,greenVelocity,firstLie:round.state.ball.firstLie};
         }
     };
 };
@@ -109,6 +111,46 @@ assert(!play(spin,{firmness:.8,greenSpeed:1.24}).reverse);
 assert(play(spin,{wetness:.7,greenSpeed:.8}).reverse);
 for(const slope of [-.024,.024])assert(play(spin,{slope}).back<1.5);
 assert(!play(spin,{edge:22*yard}).reverse,'Landing short does not create a green-only reverse impulse');
+const uphill={slope:.03,edge:3*yard};
+const shortGold=landAt(spin,10,uphill),midGold=landAt(spin,15,uphill);
+for(const result of [shortGold,midGold]){
+    assert.equal(result.firstLie,'green');
+    assert(result.greenVelocity<0,'The first bounce actually moves back rather than only checking');
+    assert(result.back>=.5*.3048&&result.back<=1.5*.3048,'A clean chip on this uphill green comes back 6–18 inches');
+}
+const fringeFirst=play(spin,{...uphill,power:.85,edge:26.2*yard,fringeWidth:2*yard});
+assert.equal(fringeFirst.firstLie,'surround');
+assert(fringeFirst.greenContact&&fringeFirst.greenVelocity>0&&!fringeFirst.reverse,'A fringe hop can still check, but cannot generate a reverse impulse');
+assert(play(spin,{...uphill,power:.55,lie:'rough'}).greenVelocity>0,'No reverse impulse from rough');
+assert(!play(spin,{...uphill,power:.55,position:.12}).reverse,'Ordinary green-zone timing checks without reversing');
+
+const firstHole=createConnectedCourse(1),firstPin=firstHole.pins[0];
+const onCourseStart={x:firstPin.x-19*yard,z:firstPin.z-8*yard};
+const onCourseHeading=Math.atan2(firstPin.z-onCourseStart.z,firstPin.x-onCourseStart.x);
+function onCourseSpin(builder,firmness){
+    const r=builder(firstHole,{allowChipPreview:true,greenSpeed:firmness?1.24:1});
+    // Offset the cup to measure the release without a capture.
+    r.settings.pin={...r.settings.pin,z:r.settings.pin.z+2};
+    r.settings.firmness=firmness;
+    r.state.ball=newBall(onCourseStart,firstHole.ground);
+    r.state.teed=false;
+    assert.equal(r.getLie().surface,'fairway');
+    assert(r.hit('SW',.55,onCourseHeading,0,spin));
+    const forward=b=>(b.x-onCourseStart.x)*Math.cos(onCourseHeading)+(b.z-onCourseStart.z)*Math.sin(onCourseHeading);
+    let farthest=0;
+    for(let i=0;i<6000&&['air','roll'].includes(r.state.ball.mode);i++){
+        r.step();
+        farthest=Math.max(farthest,forward(r.state.ball));
+    }
+    const b=r.state.ball;
+    assert.equal(b.mode,'rest');
+    assert.equal(b.firstLie,'green');
+    return farthest-forward(b);
+}
+assert(onCourseSpin(previousSpinRound,0)<.05);
+const normalBack=onCourseSpin(createRound,0),firmBack=onCourseSpin(createRound,1);
+assert(normalBack>.5*.3048&&normalBack<1.5*.3048,'The same Hole 1 chip now draws back visibly');
+assert(firmBack>.02&&firmBack<normalBack*.35,'A gold strike can pull back a little on a firm upslope');
 assert(chipUnavailable(spin,'SW',{...rough,id:'heavy'}));
 assert(!rig({lie:'rough',heavy:true}).hit(spin));
 assert(!rig({lie:'sand'}).hit(spin));
