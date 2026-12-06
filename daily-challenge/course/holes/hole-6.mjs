@@ -181,7 +181,13 @@ function baseGround(x,z){
     if(lie==='water')return waterHeight-.16;
     if(lie==='green')return greenHeight(x,z);
     let bank=-3.37*ease((px-610)/430);
-    if(pz>365)bank=mix(bank,-2.75,ease((pz-365)/70));
+    if(pz>365){
+        // The neighboring 5th fairway sees this outer shoulder. Start its
+        // descent at the same level as the ground before px=615, rather
+        // than switching to full bank depth at that line.
+        const outerBank=-2.75*ease((px-615)/195);
+        bank=mix(bank,outerBank,ease((pz-365)/70));
+    }
     if(pz<155)bank=mix(bank,-1.4,ease((155-pz)/60));
     // Blend the broad approach bank into the steeper rise behind the wall.
     // Fade with distance along the wall so its ends join the surrounding grass.

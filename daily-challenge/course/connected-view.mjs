@@ -2,6 +2,7 @@ import {createCourse} from '../core/course.mjs';
 import {geometryPath,containsPoint,sampleGeometryPath} from '../core/geometry.mjs';
 import {clamp,ease,mix} from '../core/physics.mjs';
 import {playableHoles} from './catalog.mjs';
+import {createTerrainProfile} from './terrain-profile.mjs';
 import {coarseWorld} from './world-heights.mjs';
 
 // Tee headings and green anchors registered against the course aerials.
@@ -279,79 +280,117 @@ function finishingShelf(original,x,z){
     return mix(aboveRough,finishLevel,pads);
 }
 
-// Around the book's 155 (172) mark, the right edge of 5 grades into
-// the dry low landing on 6. Fit the shared ground between the actual mow
-// lines, rather than stacking a local dip on top of the old blend.
+// Grade the entire shared right shoulder. Cross-sections run off 5's
+// real mow line and meet the existing dry terrain on 6, with a wider
+// transition through the approach than the old route-weighted blend.
 const fifth=entries[4];
 const fifthAnchor=fifth.course.greenAnchor;
 const fifthAxis=fifth.course.survey.approachAxis;
-const fallawayStart=-198,fallawayEnd=-145,fallawayLean=.27;
-function fallawayCoordinates(x,z){
+const shoulderStart=-224,shoulderEnd=8;
+function fifthCoordinates(x,z){
     const dx=(x-fifthAnchor.x)/.9144,dz=(z-fifthAnchor.z)/.9144;
-    const across=-fifthAxis.z*dx+fifthAxis.x*dz;
-    return {x:fifthAxis.x*dx+fifthAxis.z*dz-fallawayLean*(across-38),z:across};
+    return {x:fifthAxis.x*dx+fifthAxis.z*dz,z:-fifthAxis.z*dx+fifthAxis.x*dz};
 }
-function fallawayWorld(station,across){
-    const forward=station+fallawayLean*(across-38);
+function shoulderPoint(forward,across){
     const dx=(forward*fifthAxis.x-across*fifthAxis.z)*.9144;
     const dz=(forward*fifthAxis.z+across*fifthAxis.x)*.9144;
     return toWorld(fifth.transform,fifthAnchor.x+dx,fifthAnchor.z+dz);
 }
-function fallawayRings(entry,index){
-    return entry.areas[index].map(ring=>ring.map(([x,z])=>{
-        const p=toWorld(entry.transform,x*entry.unit,z*entry.unit);
-        const q=toLocal(fifth.transform,p.x,p.z);
-        return fallawayCoordinates(q.x,q.z);
-    }));
-}
-const fifthMow=fallawayRings(fifth,5),sixthMow=fallawayRings(pond,5),sixthWater=fallawayRings(pond,0);
-const fallawayProfiles=Array.from({length:fallawayEnd-fallawayStart+1},(_,i)=>{
-    const station=fallawayStart+i;
-    const highEdge=fairwayEdge(fifthMow,station,Math.max);
-    const farEdge=fairwayEdge(sixthMow,station,Math.min);
-    const waterEdge=fairwayEdge(sixthWater,station,Math.min);
-    // Rejoin the existing terrain just before the dry mow line. A section
-    // that would run into the pond instead doesn't get a connecting grade.
-    if(!(farEdge-highEdge>27)||waterEdge<farEdge)return null;
-    const start=highEdge-4.5,end=farEdge-1.35;
-    const at=across=>{const p=fallawayWorld(station,across);return blendedGround(p.x,p.z);};
-    const high=at(start),low=at(end);
-    if(!(high-low>1.55))return null;
-    const grade=(low-high)/(end-start);
-    const bound=slope=>clamp(slope,1.8*grade,0);
-    const slope=a=>(at(a+.3)-at(a-.3))/.6;
+const fifthMow=fifth.areas[5].map(ring=>ring.map(([x,z])=>fifthCoordinates(x*fifth.unit,z*fifth.unit)));
+const sixthMowOnFifth=pond.areas[5].map(ring=>ring.map(([x,z])=>{
+    const world=toWorld(pond.transform,x*pond.unit,z*pond.unit);
+    const p=toLocal(fifth.transform,world.x,world.z);
+    return fifthCoordinates(p.x,p.z);
+}));
+const shoulderToe=createTerrainProfile([
+    [-224,72],[-210,77],[-200,85],[-192,91],[-184,95],[-176,99],[-170,100],[-165,101],
+    [-159,93],[-155,86],[-148,82],[-140,80.8],[-130,82],[-123,84],[-116,86],
+    [-106,87],[-96,77],[-90,74],[-80,69],[-72,65],[-64,61],[-56,56],
+    [-46,51],[-36,47],[-26,46],[8,49]
+]);
+const shoulderProfiles=Array.from({length:shoulderEnd-shoulderStart+1},(_,i)=>{
+    const forward=shoulderStart+i,edge=fairwayEdge(fifthMow,Math.min(forward,-9),Math.max);
+    if(!Number.isFinite(edge))return null;
+    const start=edge-6.1,[nominalEnd]=shoulderToe(forward);
+    const dryEdge=fairwayEdge(sixthMowOnFifth,forward,Math.min);
+    const meetsLanding=Number.isFinite(dryEdge)?ease((forward+156)/4)*ease((-120-forward)/7):0;
+    const end=meetsLanding?Math.max(nominalEnd,mix(nominalEnd,dryEdge-.34,meetsLanding)):nominalEnd;
+    const at=across=>{const p=shoulderPoint(forward,across);return blendedGround(p.x,p.z);};
+    const upper=at(start);
+    // At the right approach bunker the nominal start can fall in sand.
+    // Fit the surrounding grass to the mown approach rather than extending
+    // the bunker floor out across the neighbor-facing rough.
+    const bypass=ease((forward+66)/8)*ease((-34-forward)/6);
+    const high=mix(upper,Math.max(upper,at(edge-16)),bypass);
+    const toe=at(end);
+    const low=meetsLanding?
+        mix(toe,Math.max(toe,at(dryEdge+.45)-.035),meetsLanding):toe;
+    const secant=(low-high)/(end-start);
+    const bound=slope=>clamp(slope,Math.min(0,1.85*secant),Math.max(0,1.85*secant));
+    const slope=a=>(at(a+.4)-at(a-.4))/.8;
     return [start,end,high,low,bound(slope(start)),bound(slope(end))];
 });
-const fallawayRuns=fallawayProfiles.map((profile,i)=>{
-    if(!profile)return null;
-    let first=i,last=i;
-    while(fallawayProfiles[first-1])first--;
-    while(fallawayProfiles[last+1])last++;
-    return [fallawayStart+first,fallawayStart+last];
-});
-function fifthFallaway(original,x,z){
-    const q=toLocal(fifth.transform,x,z),{x:station,z:across}=fallawayCoordinates(q.x,q.z);
-    if(station<=fallawayStart||station>=fallawayEnd||across<10||across>113)return original;
-    const offset=station-fallawayStart,i=Math.floor(offset);
-    const a=fallawayProfiles[i],b=fallawayProfiles[i+1];
+function shoulderProtectedAreas(entry,rings,outerBanks=[]){
+    return rings.map(outline=>{
+        const points=outline.filter((_,i)=>i%8===0||i===outline.length-1)
+            .map(([x,z])=>({x:x*entry.unit,z:z*entry.unit}));
+        return {outline,points,bounds:extent(points),outerBank:outerBanks.includes(outline)};
+    });
+}
+const shoulderProtection5=shoulderProtectedAreas(fifth,[...fifth.areas[1],...fifth.areas[3]],[fifth.areas[3][1],fifth.areas[3][4]]);
+const shoulderProtection6=shoulderProtectedAreas(pond,pond.areas.slice(0,5).flat());
+const dryLandingProtection=shoulderProtectedAreas(pond,pond.areas[5]);
+function shoulderClearance(entry,areas,q,buffer,fade){
+    let clearance=1;
+    for(const {outline,points,bounds,outerBank} of areas){
+        if(distanceFromBounds(bounds,q.x,q.z)>=buffer+fade)continue;
+        if(containsPoint([outline],q.x/entry.unit,q.z/entry.unit))return 0;
+        if(!outerBank){
+            clearance=Math.min(clearance,ease((distanceToRoute(points,q.x,q.z)-buffer)/fade));
+            continue;
+        }
+        let best=Infinity,across=0;
+        for(let i=1;i<points.length;i++){
+            const a=points[i-1],b=points[i],dx=b.x-a.x,dz=b.z-a.z;
+            const t=clamp(((q.x-a.x)*dx+(q.z-a.z)*dz)/(dx*dx+dz*dz||1),0,1);
+            const x=q.x-a.x-dx*t,z=q.z-a.z-dz*t,d2=x*x+z*z;
+            if(d2<best){best=d2;across=-fifthAxis.z*x+fifthAxis.x*z;}
+        }
+        // Keep the green-facing sand lips, but let the grass outside the
+        // opposite edge follow the shared slope before an outer wall forms.
+        const outside=ease((across-.05)/1.15);
+        clearance=Math.min(clearance,ease((Math.sqrt(best)-mix(buffer,.19,outside))/mix(fade,1.6,outside)));
+    }
+    return clearance;
+}
+function fifthRightShoulder(original,x,z){
+    const local=toLocal(fifth.transform,x,z),{x:forward,z:across}=fifthCoordinates(local.x,local.z);
+    if(forward<=shoulderStart||forward>=shoulderEnd||across>112||across<-30)return original;
+    const offset=forward-shoulderStart,i=Math.floor(offset);
+    const a=shoulderProfiles[i],b=shoulderProfiles[i+1];
     if(!a||!b)return original;
     const [start,end,high,low,highSlope,lowSlope]=a.map((v,j)=>mix(v,b[j],offset-i));
     if(across<=start||across>=end)return original;
     const q6=toLocal(pond.transform,x,z);
-    if(containsPoint(pond.areas[5],q6.x/pond.unit,q6.z/pond.unit)
-        ||containsPoint(pond.areas[0],q6.x/pond.unit,q6.z/pond.unit))return original;
+    const alongFade=ease((forward-shoulderStart)/25)*ease((shoulderEnd-forward)/22);
+    const clearance=shoulderClearance(fifth,shoulderProtection5,local,2.6,5.2)
+        *shoulderClearance(pond,shoulderProtection6,q6,0,3.5)
+        *shoulderClearance(pond,dryLandingProtection,q6,0,1.65);
+    if(!clearance)return original;
     const t=(across-start)/(end-start);
-    const grade=mix(high,low,ease(t))+(end-start)*t*(1-t)*((1-t)*highSlope-t*lowSlope);
-    // Taper before the survey lines stop intersecting the dry fairway.
-    // In particular, never switch the profile on at the first valid station.
-    const [first,last]=fallawayRuns[i];
-    const alongFade=ease((station-first)/5.5)*ease((last-station)/9);
-    const edgeFade=ease(t/.10)*ease((1-t)/.12);
-    return mix(original,grade,alongFade*edgeFade);
+    const takeoff=.023*ease((forward+191)/14)*ease((-153-forward)/12);
+    const apron=ease((forward+66)/16)*ease((-30-forward)/13);
+    const alongGrade=t+takeoff*4*t*(1-t)-.52*apron*t*(1-ease((t-.37)/.58));
+    const u=clamp(alongGrade,0,1);
+    const grade=mix(high,low,ease(u))+(end-start)*u*(1-u)*((1-u)*highSlope-u*lowSlope);
+    // Match the original height and slope at the two sides, including
+    // where the depression tapers into ordinary rough near the next tee.
+    const edgeFade=ease(t/.065)*ease((1-t)/.14);
+    return mix(original,grade,alongFade*edgeFade*clearance);
 }
 
 function worldGround(x,z){
-    const original=fifthFallaway(finishingShelf(blendedGround(x,z),x,z),x,z);
+    const original=fifthRightShoulder(finishingShelf(blendedGround(x,z),x,z),x,z);
     const p=toLocal(seventh.transform,x,z);
     if(p.x<=roughStart||p.x>=roughEnd)return original;
     const station=(p.x-roughStart)/(roughEnd-roughStart)*roughSections,i=Math.floor(station);
