@@ -114,7 +114,23 @@ const geometryPaths=Object.fromEntries(Object.entries(shapes).map(([key,value])=
 const palette={rough:'#4e6c40',teeArea:'#577b46',tee:'#78a66b',fairway:'#7da65c',
     surround:'#668a4f',water:'#356a7e',bridge:'#a69677',green:'#92b864',sand:'#d7be88'};
 const wall=sampleGeometryPath(geometryPaths.wall[0],70).map(p=>({x:p.x*scale,z:p.z*scale}));
-const bunkerEdge=sampleGeometryPath(geometryPaths.sand[0],97);
+const bunkerOutline=geometryPaths.sand[0];
+function closedEdge(outline,count){
+    const last=outline.at(-1),prev=outline.at(-2);
+    // The trace can already be at its start when Z adds a closing point.
+    const path=last[0]===prev[0]&&last[1]===prev[1]?outline.slice(0,-1):outline;
+    return sampleGeometryPath(path,count);
+}
+const bunkerEdge=closedEdge(bunkerOutline,123);
+const greenEdge=closedEdge(geometryPaths.green[0],108);
+const bunkerEnd=bunkerEdge.length-1;
+const winding=Math.sign(bunkerEdge.slice(1).reduce((area,b,i)=>area+
+    bunkerEdge[i].x*b.z-b.x*bunkerEdge[i].z,0));
+bunkerEdge.forEach((p,i)=>{
+    const a=bunkerEdge[(i+bunkerEnd-1)%bunkerEnd],b=bunkerEdge[(i+1)%bunkerEnd];
+    const dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz)||1;
+    p.nx=winding*dz/length;p.nz=-winding*dx/length;
+});
 const waterHeight=-3.45;
 function terrainSurface(x,z){
     const px=x/scale,pz=z/scale;
@@ -129,18 +145,34 @@ function greenHeight(x,z){
     const forward=clamp((x/scale-greenReference[0])/yardsToPlan,-19,19);
     return -.06+(contour(across,forward)-centerContour)*.9144;
 }
-function bunkerDepth(px,pz){
-    let closestSquared=Infinity;
-    for(let i=1;i<bunkerEdge.length;i++){
-        const a=bunkerEdge[i-1],b=bunkerEdge[i];
-        const dx=b.x-a.x,dz=b.z-a.z;
-        const distanceSquared=dx*dx+dz*dz;
-        if(!distanceSquared)continue;
-        const t=clamp(((px-a.x)*dx+(pz-a.z)*dz)/distanceSquared,0,1);
-        const offsetX=px-a.x-t*dx,offsetZ=pz-a.z-t*dz;
-        closestSquared=Math.min(closestSquared,offsetX**2+offsetZ**2);
+function closestEdge(edge,px,pz){
+    let best=Infinity,x=px,z=pz,nx=0,nz=0;
+    for(let i=1;i<edge.length;i++){
+        const a=edge[i-1],b=edge[i],dx=b.x-a.x,dz=b.z-a.z;
+        const lengthSquared=dx*dx+dz*dz;
+        if(!lengthSquared)continue;
+        const t=clamp(((px-a.x)*dx+(pz-a.z)*dz)/lengthSquared,0,1);
+        const qx=a.x+t*dx,qz=a.z+t*dz,d2=(px-qx)**2+(pz-qz)**2;
+        if(d2<best){
+            best=d2;x=qx;z=qz;
+            if(a.nx!==undefined){nx=mix(a.nx,b.nx,t);nz=mix(a.nz,b.nz,t);}
+        }
     }
-    return .55*ease(Math.sqrt(closestSquared)*scale/1.7);
+    return {x,z,nx,nz,distance:Math.sqrt(best)*scale};
+}
+function bunkerGrade(px,pz,lie){
+    const r=bunkerOutline,width=2.35,margin=width/scale;
+    if(px<r.minX-margin||px>r.maxX+margin||pz<r.minZ-margin||pz>r.maxZ+margin)return 0;
+    const rim=closestEdge(bunkerEdge,px,pz);
+    const sand=lie==='sand',d=sand?-rim.distance:rim.distance;
+    const gx=greenReference[0]-rim.x,gz=greenReference[1]-rim.z;
+    const facing=ease(((gx*rim.nx+gz*rim.nz)/(Math.hypot(gx,gz)||1)-.26)/.61);
+    const wrap=ease((d+1.03)/1.34)*(1-ease((d-.31)/(width-.31)));
+    const grassClearance=wrap&&facing?ease(closestEdge(greenEdge,px,pz).distance/.8):0;
+    // Sink the interior another 0.4 m while preserving the low outer entry.
+    // The cap is confined to the edge whose face looks toward the green.
+    const depth=sand?.55*ease(rim.distance/1.7)+.40*ease((rim.distance-.49)/1.83):0;
+    return .29*facing*wrap*grassClearance-depth;
 }
 function baseGround(x,z){
     const px=x/scale,pz=z/scale;
@@ -171,7 +203,12 @@ function baseGround(x,z){
         rise=mix(approachRise,ease((px-crest)/8),wallBlend);
     }
     const high=greenHeight(x,z);
-    return mix(bank,high,rise)-(lie==='sand'?bunkerDepth(px,pz):0);
+    // Round the existing front-left grass shoulder. Keep this treatment
+    // outside the stone-wall footprint and clear of the bridge and water.
+    const grassShoulder=.085*ease((px-1069)/29)*(1-ease((px-1108)/32))
+        *ease((pz-144)/21)*(1-ease((pz-185)/25));
+    const shoulderClearance=grassShoulder?ease(closestEdge(greenEdge,px,pz).distance/1.05):0;
+    return mix(bank,high,rise)+grassShoulder*shoulderClearance+bunkerGrade(px,pz,lie);
 }
 // Fit the stone crest to the grass uphill of the wall, then feather both ends
 // into the pond bank. Arc-length samples give the ends independent tapers.
@@ -394,7 +431,8 @@ function isOutOfBounds(x,z){
 const boundaryStakes=boundary.map(([x,z])=>({x:x*scale,z:z*scale}));
 
 export const hole6={id:'springhaven-6',number:6,name:'The Springhaven Club - Hole 6',par:3,title:'The pond green',
- description:'Carry the pond and stone wall to a 28-yard green. One bunker guards the right side.',
+ description:'Carry the pond and stone wall to a 28-yard green. A deeper bunker with a grass lip guards the right side.',
+ about:'The front-left shoulder and the green-facing bunker lip blend into the existing green surround. The bunker depth is modeled to reflect the deeper sand on the right.',
  plan:{width:1400,height:500,metresPerUnit:scale},shapes,connectedTrees:trees,
  tees:Object.entries(tees).map(([id,p])=>({id,...p})),
  survey:{depthYards:28,teePadEdges:[[128,169],[94,114]],approachReferenceYards:27},
