@@ -1,5 +1,6 @@
 import {containsPoint, geometryPath, sampleGeometryPath} from '../../core/geometry.mjs';
 import {clamp, ease, mix} from '../../core/physics.mjs';
+import {bunkerGrassClearance,createBunkerProfile} from '../bunker-profile.mjs';
 import {createPuttingContours, createTerrainProfile, createTerrainRidges} from '../terrain-profile.mjs';
 
 // Aerial coordinates, registered beside the 11th green in the connected view.
@@ -131,6 +132,16 @@ const rightGreensideBank=rearBank(1671,556,-.55,[
     [0,13.4,.34],[7,14.1,.48],[14,15.4,.36],[22,18.1,.43],[28,18.2,.24],[32.5,14,0]
 ],4.8);
 
+const leftGreensideClearance=bunkerGrassClearance(green,unit,1.65);
+const firstLeftBank=createBunkerProfile(fairwayBunkers[0],unit,pin,{
+    floor:(x,z)=>.715+unit*(-.013*(x-839)+.003*(z-549)),face:2.12,
+    lip:.31,crest:.37,width:3.15,entry:.045
+});
+const leftGreensideBank=createBunkerProfile(leftGreenSand,unit,pin,{
+    floor:(x,z)=>.30+unit*(.008*(x-1666)-.006*(z-474)),face:2.02,
+    lip:.25,crest:.27,width:2.15,entry:.022
+});
+
 function rimDistance(rings,x,z){
     let best=Infinity;
     for(const ring of rings)for(let i=1;i<ring.length;i++){
@@ -148,7 +159,7 @@ function terrainGrade(x,z){
     const base=baseGrade(x,z)+rightFairwayBank(x,z)+leftFairwayBank(x,z);
     const bank=rightGreensideBank(x,z);
     const clearance=bank?(containsPoint(greenRings,x,z)?0:ease(rimDistance(greenRings,x,z)/1.8)):0;
-    const grade=base+bank*clearance;
+    const grade=leftGreensideBank.grade(x,z,firstLeftBank.grade(x,z,base+bank*clearance),leftGreensideClearance);
     if(!inRightGreenSand(x,z))return grade;
     // The raised shoulder wraps to a broad sand floor rather than tipping the
     // entire bunker toward the green. The lower approach-side entry remains.
@@ -193,6 +204,6 @@ export const hole12={
         [1561,659,12],[1683,616,10]
     ].map(([x,z,height])=>({...point(x,z),height}))},
     terrain:{baseRipple:0,rippleLength:90,bunkerDepth:1.10,bunkerBlend:2.1,elevation:terrainGrade,
-        bunkerDepthAt:(x,z)=>inRightGreenSand(x,z)?0:undefined},
+        bunkerDepthAt:(x,z)=>inRightGreenSand(x,z)||firstLeftBank.contains(x,z)||leftGreensideBank.contains(x,z)?0:undefined},
     green:{front:onGreen(0,front)[0],depth:25*yardsToPlan,center:pin,blend:[125,120],backToFrontRise:0}
 };

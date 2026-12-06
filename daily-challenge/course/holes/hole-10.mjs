@@ -1,5 +1,6 @@
 import {geometryPath, sampleGeometryPath} from '../../core/geometry.mjs';
 import {clamp, ease, mix} from '../../core/physics.mjs';
+import {bunkerGrassClearance,createBunkerProfile} from '../bunker-profile.mjs';
 import {createPuttingContours, createTerrainProfile, createTerrainRidges} from '../terrain-profile.mjs';
 
 // Hole 10 aerial coordinates. The scale keeps the 426-yard back marker and
@@ -98,12 +99,36 @@ function terrainGrade(x,z){
     return mix(approach,grade,1-ease(edge));
 }
 
+const sand=[
+    'M1627 488 Q1630 467 1646 462 Q1665 462 1673 472 Q1699 468 1725 480 Q1743 490 1723 503 Q1706 509 1694 500 Q1680 493 1669 506 Q1651 518 1635 507 Q1624 502 1627 488 Z',
+    'M1627 596 Q1635 578 1653 587 Q1667 593 1673 603 Q1690 604 1696 617 Q1694 634 1679 634 Q1665 628 1656 620 Q1637 615 1627 607 Z'
+];
+const bunkerClearance=bunkerGrassClearance(green,unit,1.35);
+const localBanks=[
+    // The big short-left bunker needs a taller greenward shoulder and a
+    // quieter tee-side entry. Its floor is broad, not a second deep bowl.
+    createBunkerProfile(sand[0],unit,pin,{floor:(x,z)=>-.72+unit*(.010*(x-1655)-.006*(z-487)),
+        face:2.35,lip:.51,crest:.42,width:3.5,entry:.105,entryWidth:2.6}),
+    // The small right bunker already sits below its back edge. Keep that
+    // depth and only define the grass crest along the green-facing side.
+    createBunkerProfile(sand[1],unit,pin,{floor:(x,z)=>-.945+unit*(.008*(x-1651)+.006*(z-605)),
+        face:2.10,lip:.19,crest:.30,width:2.55})
+];
+function bunkerClearanceNearGreen(x,z){
+    const dx=(x-pin[0])/yardsToPlan,dz=(z-pin[1])/yardsToPlan;
+    const across=-sin*dx+cos*dz;
+    return bunkerClearance(x,z)*ease((Math.abs(across)-3.0)/3.5);
+}
+function elevation(x,z){
+    return localBanks.reduce((grade,bank)=>bank.grade(x,z,grade,bunkerClearanceNearGreen),terrainGrade(x,z));
+}
+
 const greenAnchor=point(...pin);
 export const hole10={
     id:'springhaven-10',number:10,name:'The Springhaven Club - Hole 10',
     title:'The turn',par:4,
     description:'A downhill dogleg right from beside the clubhouse. The fairway feeds toward the left bunker, and the green slopes back toward the approach.',
-    about:'The fairway grade follows elevation data aligned to the aerial. The yardage book sets the local fairway ridges and the contours of the 33-yard green. The left fairway bunker is shared with Hole 3.',
+    about:'The fairway grade follows elevation data aligned to the aerial. The yardage book sets the local fairway ridges and the contours of the 33-yard green. Individual banks shape both greenside bunkers. The left fairway bunker is shared with Hole 3.',
     plan:{width:1920,height:1087,metresPerUnit:unit},
     bounds:{minX:100*unit,maxX:1890*unit,minZ:330*unit,maxZ:730*unit},
     airClearance:20,renderStep:.72,pathWidth:0,
@@ -122,10 +147,7 @@ export const hole10={
         fairway:'M680 476 Q681 429 730 408 Q835 369 982 374 Q1105 376 1217 398 Q1305 425 1399 431 Q1506 440 1590 465 Q1630 475 1664 497 Q1639 523 1649 554 Q1635 578 1590 558 Q1549 551 1491 536 Q1422 524 1354 513 Q1240 489 1152 501 Q1044 500 945 517 Q848 533 758 538 Q692 540 680 476 Z',
         surround,green,
         // The left fairway bunker is drawn and shaped by Hole 3.
-        sand:[
-            'M1627 488 Q1630 467 1646 462 Q1665 462 1673 472 Q1699 468 1725 480 Q1743 490 1723 503 Q1706 509 1694 500 Q1680 493 1669 506 Q1651 518 1635 507 Q1624 502 1627 488 Z',
-            'M1627 596 Q1635 578 1653 587 Q1667 593 1673 603 Q1690 604 1696 617 Q1694 634 1679 634 Q1665 628 1656 620 Q1637 615 1627 607 Z'
-        ].join(' '),
+        sand:sand.join(' '),
         outOfBounds:rightBoundary+' L2050 654 L2050 1087 L1595 1087 Z'
     },
     boundaryStakes:sampleGeometryPath(geometryPath(rightBoundary)[0],14).map(({x,z})=>point(x,z)),
@@ -136,6 +158,6 @@ export const hole10={
         [919,565,12],[1031,551,10],[1108,551,8],[1176,519,12],[1270,555,9],
         [1737,477,10],[1820,567,12],[1666,646,10],[1793,663,12],[1848,674,9]
     ].map(([x,z,height])=>({...point(x,z),height}))},
-    terrain:{baseRipple:.05,rippleLength:75,bunkerDepth:1.15,bunkerBlend:2.2,elevation:terrainGrade},
+    terrain:{baseRipple:.05,rippleLength:75,bunkerDepth:0,bunkerBlend:2.2,elevation},
     green:{front:onGreen(0,greenFront)[0],depth:33*yardsToPlan,center:pin,blend:[120,100],backToFrontRise:0}
 };
