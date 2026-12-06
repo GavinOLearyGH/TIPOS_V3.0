@@ -9,8 +9,9 @@ const html=await readFile(new URL('../daily-challenge/index.html',import.meta.ur
 const updates=await readFile(new URL('../daily-challenge/updates.html',import.meta.url),'utf8');
 const announcementEdition=html.match(/id="whats-new"[^>]*data-release="([^"]+)"/)[1];
 const announcementMarkup=html.match(/<section id="whats-new"[\s\S]*?<\/section>/)[0];
+assert.match(announcementMarkup,/<strong>Texas Wedge\.<\/strong> Off the green,.*up to 40 yards total\. On the green, you’ll see Putter/);
 const announcementTopics=[...announcementMarkup.matchAll(/<li><strong>([^<]+)<\/strong>/g)].map(match=>match[1]);
-assert.deepEqual(announcementTopics,['Play all 18 at Springhaven.','Hole 9, rebuilt from the yardage book.',
+assert.deepEqual(announcementTopics,['Texas Wedge.','Play all 18 at Springhaven.','Hole 9, rebuilt from the yardage book.',
     'More ways to play the short game.','Read the green before you chip.','Fresh lineups, shared conditions.',
     'Introducing Driver Overdrive.','See what happened with Patchman.']);
 assert.match(announcementMarkup,/Within 50 yards.*Chip &amp; Roll, Chip &amp; Sit, or Chip &amp; Spin.*id="whats-new-chip-availability"/);
@@ -74,6 +75,7 @@ globalThis.fetch=async()=>Response.json(forecast);
 state.set('irish-par-nine:'+day,JSON.stringify({...session('nine',day,'Nine Golfer',35),device:'mobile'}));
 state.set('irish-par-eighteen:'+yesterday,JSON.stringify(session('eighteen',yesterday,'Yesterday Golfer',68)));
 state.set('irish-par-whats-new:driver-overdrive-v1','true');
+state.set('irish-par-whats-new:springhaven-course-and-short-game-v1','true');
 await import(home.href+'?preview-home-test');
 await waitFor(()=>preview('eighteen-setup').textContent.includes('9 mph'));
 const summaryLabels=()=>preview('winners-list').children.map(row=>row.children[0].textContent);
