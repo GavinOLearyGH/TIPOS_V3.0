@@ -1,6 +1,7 @@
 import {ballRadius,clamp,ease} from './physics.mjs';
 import {createVisuals} from './visuals.mjs';
 import {geometryPath} from './geometry.mjs';
+import {skyAppearance,skyTexture,skyTextureSize} from './sky.mjs';
 import {sampleTerrain,meshTerrain,terrainVisible,terrainWallSeam} from './terrain-tiles.mjs';
 
 // Crown dimensions are relative to the existing tree height. These profiles
@@ -132,16 +133,6 @@ function paintTrees(c,trees){
     }
 }
 
-const defaultSky=[[.58,.76,.83],[.73,.82,.84],1];
-const dailySkies={
-    'clear':[[.50,.73,.86],[.71,.83,.89],1.03],
-    'partly cloudy':[[.63,.75,.82],[.74,.81,.85],.99],
-    'overcast':[[.61,.65,.68],[.68,.71,.73],.92],
-    'rain':[[.48,.54,.59],[.61,.66,.70],.86],
-    'snow':[[.70,.73,.76],[.77,.79,.81],.94],
-    'fog':[[.71,.74,.74],[.74,.77,.77],.89]
-};
-
 // Use the rendered sand for ball presentation while retaining the exact shot terrain.
 export function bunkerBallPosition(ball,course,renderHeight){
     if(!renderHeight||!['rest','roll','air'].includes(ball.mode)||course.surface(ball.x,ball.z)!=='sand')return ball;
@@ -171,7 +162,9 @@ export function createRenderer(canvas,course,atlas,view,weather){
         }`;
     const fragment=`
         precision highp float;varying vec3 world,color;varying float depth;
-        uniform sampler2D atlas;uniform float kind,opacity,droneView,courseOverview;uniform vec3 haze,skyHorizon,skyZenith,eye,right,up,forward,overviewCircle;uniform float daylight,ratio;
+        uniform sampler2D atlas,skyNoise;uniform float kind,opacity,droneView,courseOverview;
+        uniform vec3 haze,hazeDepth,skyHorizon,skyZenith,cloudColor,eye,right,up,forward,overviewCircle;
+        uniform vec2 skyHeading,skyOffset;uniform vec4 cloudShape;uniform float daylight,ratio;
         float courseEdge(vec2 at){
             return 1.-smoothstep(1.,1.22,length(at-overviewCircle.xy)/overviewCircle.z);
         }
@@ -189,7 +182,22 @@ export function createRenderer(canvas,course,atlas,view,weather){
                     return;
                 }
                 float gradient=smoothstep(-.03,.48,ray.y);
-                gl_FragColor=vec4(mix(skyHorizon,skyZenith,gradient),1.);
+                vec3 sky=mix(skyHorizon,skyZenith,gradient);
+                if(cloudShape.z>0. && ray.y>.009){
+                    // Project onto a distant cloud layer, with the same
+                    // bearing in every hole frame. Turning moves the view,
+                    // not the clouds, and lower clouds blend into haze.
+                    vec2 direction=mat2(skyHeading.x,skyHeading.y,-skyHeading.y,skyHeading.x)*ray.xz;
+                    vec2 air=skyOffset+.25*direction/(ray.y+.28);
+                    vec4 field=texture2D(skyNoise,air);
+                    float cover=smoothstep(cloudShape.x,cloudShape.y,field.r);
+                    float shade=mix(field.r,field.a,.54)-.5;
+                    vec3 cloud=cloudColor+vec3(cloudShape.w*shade);
+                    sky=mix(sky,cloud,cover*cloudShape.z*smoothstep(.009,.153,ray.y));
+                }
+                // Sub-pixel dither softens visible color bands in clear skies.
+                float dither=(fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))-.5)/255.;
+                gl_FragColor=vec4(sky+dither,1.);
                 return;
             }
             vec3 ink=color;float extentFade=1.;
@@ -205,7 +213,7 @@ export function createRenderer(canvas,course,atlas,view,weather){
                 if(kind>1.5&&kind<3.5){if(kind<2.5&&!pond)discard;float ripple=sin(world.x*5.4+sin(world.z*3.6))*sin(world.z*5.4)*.035;ink=vec3(.22,.45,.53)+ripple;}
                 else{if(${course.meshes||view?.waterLayers?.length?'true':'false'}&&kind<1.5&&pond)discard;if(pond)sampleColor=vec3(.36,.49,.30);ink=sampleColor*color*(.95+grain);}
             }
-            vec3 lit=mix(ink*(kind>.5?daylight:1.),haze,clamp((depth-115.)/180.,0.,.48)*(1.-droneView*.85));
+            vec3 lit=mix(ink*(kind>.5?daylight:1.),haze,clamp((depth-hazeDepth.x)/hazeDepth.y,0.,hazeDepth.z)*(1.-droneView*.85));
             if(courseOverview>.5)lit=mix(overviewGround(world.xz),lit,extentFade*courseEdge(world.xz));
             gl_FragColor=vec4(lit,opacity);
         }`;
@@ -218,16 +226,35 @@ export function createRenderer(canvas,course,atlas,view,weather){
     gl.linkProgram(program);
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
-    const uniforms=Object.fromEntries(['eye','right','up','forward','ratio','depthScale','droneView','courseOverview','overviewCircle','kind','opacity','haze','daylight','skyHorizon','skyZenith'].map(name=>[name,gl.getUniformLocation(program,name)]));
+    const uniforms=Object.fromEntries(['eye','right','up','forward','ratio','depthScale','droneView','courseOverview',
+        'overviewCircle','kind','opacity','haze','hazeDepth','daylight','skyHorizon','skyZenith','cloudColor','cloudShape',
+        'skyHeading','skyOffset','atlas','skyNoise'].map(name=>[name,gl.getUniformLocation(program,name)]));
+    const bearing=(course.bearing??0)*Math.PI/180;
+    gl.uniform2f(uniforms.skyHeading,Math.cos(bearing),Math.sin(bearing));
     function setWeather(weather){
-        const [background,haze,light]=dailySkies[weather?.sky]??defaultSky;
-        gl.uniform3fv(uniforms.skyHorizon,background.map((channel,i)=>channel+(haze[i]-channel)*.72));
-        gl.uniform3fv(uniforms.skyZenith,background.map((channel,i)=>channel*[.88,.94,.98][i]));
-        gl.uniform3fv(uniforms.haze,haze);gl.uniform1f(uniforms.daylight,light);
+        const sky=skyAppearance(weather);
+        gl.uniform3fv(uniforms.skyHorizon,sky.horizon);
+        gl.uniform3fv(uniforms.skyZenith,sky.zenith);
+        gl.uniform3fv(uniforms.haze,sky.haze);
+        gl.uniform3fv(uniforms.hazeDepth,sky.hazeDepth);
+        gl.uniform3fv(uniforms.cloudColor,sky.cloudColor);
+        gl.uniform4fv(uniforms.cloudShape,sky.cloudShape);
+        gl.uniform2fv(uniforms.skyOffset,sky.offset);
+        gl.uniform1f(uniforms.daylight,sky.daylight);
     }
     setWeather(weather);
     gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1f(uniforms.opacity,1);
     const attributes=['a','c'].map(name=>gl.getAttribLocation(program,name));
+    const skyLayer=gl.createTexture();
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D,skyLayer);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE_ALPHA,skyTextureSize,skyTextureSize,0,gl.LUMINANCE_ALPHA,gl.UNSIGNED_BYTE,skyTexture());
+    for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,axis,gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.uniform1i(uniforms.skyNoise,1);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(uniforms.atlas,0);
     const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas);
     for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE);
