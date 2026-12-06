@@ -22,7 +22,7 @@ import {flyoverPath,flyoverCamera,puttingGreenCamera} from './flyover.mjs';
 import {courseOverviewCamera,overviewDuration} from './course-overview.mjs';
 import {puttingRead} from './putting-read.mjs';
 import {crossCountrySelection,createCrossCountryGame,openPlayTarget,droneCamera} from './cross-country.mjs';
-import {createRound,fullBag,canPlayShortShot,estimateShortCarry,texasWedgeLabel} from '../core/round.mjs';
+import {createRound,fullBag,canPlayShortShot,estimateShortCarry,texasWedgeLabel,texasWedgeRange} from '../core/round.mjs';
 import {chipProfile,chipTiming,chipTypes,chipUnavailable,isPerfectChip} from '../core/short-game.mjs';
 import {precipitationOverlay} from './precipitation.mjs';
 import {turfLabel,greenSurfaceLabel} from '../core/daily-weather.mjs';
@@ -72,7 +72,6 @@ if(openPlay){
     course.tees=[course.tees.find(tee=>tee.id==='rawlins')];
     course.aimTarget=(_,pin)=>pin;
     course.pins=[openTarget.pin];
-    course.withinGreenRange=(ball,yards)=>openTarget.canRead(ball,yards);
 }
 if(isCrossCountry){
     const routeURL=new URL('course/cross-country.html',appRoot());
@@ -352,7 +351,7 @@ function updateWindDisplay(){
     drawWindIndicator($('wind-arrow'),$('wind-text'),round.settings.wind,heading);
 }
 function nearTargetGreen(){
-    return usingTexasWedge||(openTarget??holeTarget).canRead(round.state.ball);
+    return (openTarget??holeTarget).canRead(round.state.ball,usingTexasWedge?texasWedgeRange:20);
 }
 function hudScore(){
     if(officialSession?.kind==='ace'){
@@ -393,12 +392,14 @@ function updateHUD(){
     $('hole-strokes').textContent=strokes+' '+(strokes===1?'stroke':'strokes')+
         (penalties?' · '+penalties+' penalty':'');
     if(!moving){
-        usingTexasWedge=$('club').value==='Putter'&&round.texasWedgeReady(lie);
-        const label=usingTexasWedge?texasWedgeLabel:'Putter';
+        const available=round.texasWedgeReady(lie);
+        usingTexasWedge=$('club').value==='Putter'&&available;
+        const label=available?texasWedgeLabel:'Putter';
         if(putterOption.textContent!==label)putterOption.textContent=label;
     }
     const nearGreen=nearTargetGreen();
-    const message=moving||tour||round.state.complete||officialBusy?'':caddieMessage(course,{
+    const message=moving||tour||round.state.complete||officialBusy?'':usingTexasWedge&&!nearGreen?
+        'Green is beyond '+texasWedgeRange+' yd':caddieMessage(course,{
         ball,pin,club:$('club').value,shortShot:shotTypeForLie(lie),texasWedge:usingTexasWedge,
         firmness:round.settings.firmness,nearGreen,lastShot:round.state.history.at(-1)?.metrics
     })||lieDetail;
@@ -752,7 +753,7 @@ function frame(now){
         aim:ready&&!drag?{x:ball.x+Math.cos(heading)*aimLength,z:ball.z+Math.sin(heading)*aimLength,
             y:course.ground(ball.x+Math.cos(heading)*aimLength,ball.z+Math.sin(heading)*aimLength),near}:null,
         readOpacity:view?.readOpacity??null,
-        greenGrid:view?.greenGrid??(ready&&(usingTexasWedge||greenTarget.canRead(ball,10))),
+        greenGrid:view?.greenGrid??(ready&&greenTarget.canRead(ball,usingTexasWedge?texasWedgeRange:10)),
         gridRegion:greenTarget.gridRegion,flying:active(),drone:Boolean(tour?.drone)});
     drawPrecipitation?.(now,Boolean(tour?.drone));
     if(tour?.drone)drawDrone();

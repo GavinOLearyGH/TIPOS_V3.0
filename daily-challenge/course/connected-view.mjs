@@ -1,5 +1,5 @@
 import {createCourse} from '../core/course.mjs';
-import {geometryPath,containsPoint,sampleGeometryPath,withinArea} from '../core/geometry.mjs';
+import {geometryPath,containsPoint,sampleGeometryPath} from '../core/geometry.mjs';
 import {clamp,ease,mix} from '../core/physics.mjs';
 import {playableHoles} from './catalog.mjs';
 import {createTerrainProfile} from './terrain-profile.mjs';
@@ -720,7 +720,6 @@ function makeWorldCourse(number){
     });
     const localStakes=localBoundary?source.boundaryStakes:[];
     const course={...source,bounds,playBounds:source.bounds,atlasBounds:bounds,scenery,
-        withinGreenRange:({x,z},yards)=>withinArea(current.areas[1],x/current.unit,z/current.unit,yards*.9144/current.unit),
         ground:(x,z)=>bridgeHeight(x,z)??ground(x,z),obstacles,obstaclesBetween,wall,
         wallBounds:{...extent(wall),top:Math.max(...wall.map(p=>p.top))},waterHeight:pond.course.waterHeight,waterLevelAt,
         bearing:(current.angle-entries[0].angle)*180/Math.PI,

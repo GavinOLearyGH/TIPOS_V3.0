@@ -109,11 +109,12 @@ function calibrateClub(club){
 }
 for(const name of bag.slice(0,-1))calibrateClub(clubs[name]);
 export const texasWedgeRange=40;
-const shortGrassPuttBrake={fairway:.74,surround:.56};
+const texasWedgeMaxMetres=texasWedgeRange*.9144;
+const shortGrassPuttBrake={fairway:.74,surround:.56,tee:.46};
 const texasWedgeBrake=(lie,wetness)=>Object.hasOwn(shortGrassPuttBrake,lie)?
     shortGrassPuttBrake[lie]*(1+.22*wetness):(surfaces[lie]??surfaces.rough).brake;
 const texasWedgeHeadroom=Object.fromEntries(Object.entries(shortGrassPuttBrake).map(([lie,brake])=>
-    [lie,Math.sqrt(2*brake*texasWedgeRange*.9144+restSpeed**2)-clubs.Putter.speed]));
+    [lie,Math.sqrt(2*brake*texasWedgeMaxMetres+restSpeed**2)-clubs.Putter.speed]));
 function putterSpeed(power,texasWedgeLie){
     // Full power is 40 yards on flat, dry, short grass. Light taps stay
     // gentle, and tougher lies get no extra launch speed.
@@ -121,7 +122,7 @@ function putterSpeed(power,texasWedgeLie){
 }
 export function estimateTexasWedge(power,lie,wetness=0){
     if(power<=0)return 0;
-    return Math.max(0,putterSpeed(power,lie)**2-restSpeed**2)/(2*texasWedgeBrake(lie,wetness));
+    return Math.min(texasWedgeMaxMetres,Math.max(0,putterSpeed(power,lie)**2-restSpeed**2)/(2*texasWedgeBrake(lie,wetness)));
 }
 function strike(point,ground,club,power,heading,lie,lieProfile=null,shortShot=null,speedScale=1,texasWedge=false){
     const config=clubs[club],putt=club==='Putter';
@@ -134,7 +135,7 @@ function strike(point,ground,club,power,heading,lie,lieProfile=null,shortShot=nu
     const spin=putt?0:(.44+.018*config.loft)*(.45+.55*power**.8)*(lieProfile?.spin??(fromRough?.52:fromSand?.63:1));
     return {...newBall(point,ground),vx:Math.cos(heading)*speed*Math.cos(loft)*penalty,
         vy:Math.sin(loft)*speed*penalty,vz:Math.sin(heading)*speed*Math.cos(loft)*penalty,
-        putted:putt,shortShot,...(putt&&texasWedge?{texasWedge:true}:{}),
+        putted:putt,shortShot,...(putt&&texasWedge?{texasWedge:true,texasWedgeTravel:0}:{}),
         ...(shortShot?.spinChip?{spinChipCleanLie:lie==='fairway'||lie==='surround'}:{}),
         lift:(config.lift||0)*(.55+.45*power),spin:spin*(shortShot?.spinScale??1),roll:config.roll*(shortShot?.rollScale??1),grassRelease:config.grassRelease??1,mode:putt?'roll':'air'};
 }
@@ -371,7 +372,36 @@ function groundGradient(ground,x,z){
         z:(ground(x,z+sample)-ground(x,z-sample))/(sample*2)
     };
 }
-function advance(ball, course, settings, dt=stepTime){
+function restrictHorizontalTravel(ball,from,remaining){
+    const travel=Math.hypot(ball.x-from.x,ball.z-from.z);
+    if(travel>remaining){
+        const fraction=remaining/travel;
+        ball.x=mix(from.x,ball.x,fraction);
+        ball.z=mix(from.z,ball.z,fraction);
+        ball.y=mix(from.y,ball.y,fraction);
+    }
+    return Math.min(travel,remaining);
+}
+function advance(ball,course,settings,dt=stepTime){
+    if(!ball.texasWedge)return advanceStep(ball,course,settings,dt);
+    const from={x:ball.x,z:ball.z,y:ball.y};
+    const remaining=Math.max(0,texasWedgeMaxMetres-ball.texasWedgeTravel);
+    advanceStep(ball,course,settings,dt,remaining);
+    // Count the whole shot path, including any rollback or lip-out, not
+    // just the straight-line distance between the start and finish.
+    const travel=restrictHorizontalTravel(ball,from,remaining);
+    ball.texasWedgeTravel+=travel;
+    if(remaining-travel<=1e-9&&['roll','air'].includes(ball.mode)){
+        ball.vx=ball.vz=0;
+        if(ball.mode==='roll'){
+            ball.vy=0;
+            delete ball.cupRim;
+            ball.mode='rest';
+        }
+        // If the stroke just ran off a bridge, let it finish falling in place.
+    }
+}
+function advanceStep(ball,course,settings,dt,maxTravel=Infinity){
     ball.time+=dt;
     if(ball.putted)dt*=1.14;
     const {ground,surface,wall=[],waterHeight=-Infinity,bridgeHeight,terrainGround,terrainSurface}=course;
@@ -422,8 +452,11 @@ function advance(ball, course, settings, dt=stepTime){
         ball.vx*=retained;
         ball.vz*=retained;
     } else return;
-    ball.x+=ball.vx*dt;
-    ball.z+=ball.vz*dt;
+    // Limit the swept segment before checking hazards and the cup so a shot
+    // cannot cross a boundary or reach a hole beyond its remaining travel.
+    const travelDt=maxTravel===Infinity?dt:Math.min(dt,maxTravel/(Math.hypot(ball.vx,ball.vz)||1));
+    ball.x+=ball.vx*travelDt;
+    ball.z+=ball.vz*travelDt;
     const deckAhead=bridgeHeight?.(ball.x,ball.z);
     if(rollingLie==='bridge'&&deckAhead===undefined&&ground(ball.x,ball.z)<from.y-ballRadius-.09){
         ball.mode='air';
@@ -432,6 +465,7 @@ function advance(ball, course, settings, dt=stepTime){
     ball.y=ball.mode==='air'?ball.y+ball.vy*dt:rollingGround(ball.x,ball.z)+ballRadius;
 
     for(const obstacle of course.obstaclesBetween?.(from,ball)??course.obstacles??[])obstacleContact(ball,from,obstacle);
+    if(maxTravel!==Infinity)restrictHorizontalTravel(ball,from,maxTravel);
     const wallArea=course.wallBounds;
     if(wall.length>1&&(!wallArea||Math.min(from.y,ball.y)<wallArea.top&&
         Math.max(from.x,ball.x)>=wallArea.minX&&Math.min(from.x,ball.x)<=wallArea.maxX&&
@@ -459,7 +493,8 @@ function advance(ball, course, settings, dt=stepTime){
     }
     if(ball.mode==='air'&&ball.y>(course.airClearance??3)&&insideBounds(ball.x,ball.z)&&ball.time<=45)return;
     const cupFloor=pin&&(pin.floor??(pin.floor=ground(pin.x,pin.z))),rim=cupFloor+ballRadius;
-    if(pin&&ball.mode==='air'&&from.y>rim&&ball.y<=rim){
+    const cupWithinTravel=pin&&(maxTravel===Infinity||Math.hypot(pin.x-from.x,pin.z-from.z)<=maxTravel+1e-9);
+    if(cupWithinTravel&&ball.mode==='air'&&from.y>rim&&ball.y<=rim){
         const t=(from.y-rim)/(from.y-ball.y);
         const x=mix(from.x,ball.x,t),z=mix(from.z,ball.z,t);
         if(Math.hypot(x-pin.x,z-pin.z)<=cupRadius-ballRadius&&Math.hypot(ball.vx,ball.vz)<6){
@@ -499,7 +534,7 @@ function advance(ball, course, settings, dt=stepTime){
     if(rollingLie&&rollingLie!==lie&&surfaces[lie]){
         // A putted ball on short grass loses pace over distance, not all at
         // once at the fringe seam. Rough and bunkers still take their cut.
-        const entry=ball.texasWedge&&lie==='surround'&&['green','fairway'].includes(rollingLie)?1:surfaces[lie].entry;
+        const entry=ball.texasWedge&&lie==='surround'&&['green','fairway','tee'].includes(rollingLie)?1:surfaces[lie].entry;
         ball.vx*=entry;
         ball.vz*=entry;
     }
@@ -511,7 +546,7 @@ function advance(ball, course, settings, dt=stepTime){
         Math.hypot(from.x-pin.x,from.z-pin.z)>cupRadius+ballRadius*.55){
         ball.cupExitPending=false;
     }
-    if(pin&&ball.mode==='roll'&&lie==='green'&&ball.cupCooldown<=0&&!ball.cupExitPending){
+    if(cupWithinTravel&&ball.mode==='roll'&&lie==='green'&&ball.cupCooldown<=0&&!ball.cupExitPending){
         const speed=Math.hypot(ball.vx,ball.vz);
         const hit=cupContact(from,ball,pin,speed);
         if(hit&&ball.putted)ball.cupExitPending=true;

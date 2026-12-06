@@ -1,4 +1,4 @@
-import {geometryPath,containsPoint,withinArea} from './geometry.mjs';
+import {geometryPath,containsPoint} from './geometry.mjs';
 import {clamp,ease} from './physics.mjs';
 
 export function createCourse(definition){
@@ -95,6 +95,5 @@ export function createCourse(definition){
                 radii:{x:h*.28,y:h*.4,z:h*.26},restitution:.05,retention:.48}
         ];
     });
-    const withinGreenRange=({x,z},yards)=>withinArea(paths.green,x/unit,z/unit,yards*.9144/unit);
-    return {...definition,greenBounds,withinGreenRange,ground,surface,lieAt,aimTarget,isOutOfBounds,obstacles,wall:[],waterHeight:definition.waterHeight??-Infinity};
+    return {...definition,greenBounds,ground,surface,lieAt,aimTarget,isOutOfBounds,obstacles,wall:[],waterHeight:definition.waterHeight??-Infinity};
 }

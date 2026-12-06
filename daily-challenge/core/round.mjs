@@ -50,9 +50,7 @@ export function createRound(course,{tee=course.tees[0].id,pin=course.pins[0].id,
     if(weather)settings.wind=weather.sample(state.windTick*stepTime,course.bearing??0);
     let from,measurement,fromTeed;
     const getLie=()=>shotLie(course,state,startingTee);
-    const texasWedgeReady=(lie=getLie())=>Boolean(allowTexasWedge&&!lie.teed&&
-        ['fairway','surround','rough','sand','tee','path','bridge'].includes(lie.surface)&&
-        course.withinGreenRange?.(state.ball,texasWedgeRange));
+    const texasWedgeReady=(lie=getLie())=>allowTexasWedge&&lie.surface!=='green';
     const precisionShot=(club,shotType)=>club==='LW'&&shotType!=='run'&&!chipProfile(shotType)&&!getLie().teed&&
         Math.hypot(state.ball.x-settings.pin.x,state.ball.z-settings.pin.z)<=50*.9144;
     function hit(club,power,heading,position=0,shotType=''){
