@@ -199,7 +199,10 @@ function bankGrade(x,z,banks,shared){
             // without raising the original cap toward 2 or the grass island.
             const towardEight=ease((rim.nz-.40)/.52)*ease((rim.z-627)/13);
             const eightCap=ease((d+.97)/1.24)*(1-ease((d-.27)/1.38));
-            lip=Math.max(lip,.22*towardEight*eightCap);
+            // The grass between the barranca and the toe is ordinary,
+            // mostly level rough. End the green-facing cap before it.
+            const shortRough=ease((nearestEdge(ditchEdge,rim.x,rim.z).distance-1.8)/2.0);
+            lip=Math.max(lip,.22*towardEight*eightCap*shortRough);
         }
         if(inside)turf*=1-ease(rim.distance/1.6);
     }
@@ -224,7 +227,7 @@ export const hole2={
         fairway,surround:collar,green,sand:leftSand+' '+rightSand,sandIsland
     },
     landforms:[{
-        id:'barranca',name:'Barranca',shape:ditch,
+        id:'barranca',name:'Barranca',shape:ditch,sharedLieTexture:true,
         depth:1.524,bankWidth:4.2,
         lies:{cellSize:2.4,seed:202,profiles:[
             {id:'smooth',label:'Smooth lie',material:'fairway',speed:.95,spin:.90,launch:0,color:'#6b7950'},

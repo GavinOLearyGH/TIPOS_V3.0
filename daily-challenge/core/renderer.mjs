@@ -1,5 +1,6 @@
 import {ballRadius,clamp,ease} from './physics.mjs';
 import {createVisuals} from './visuals.mjs';
+import {geometryPath} from './geometry.mjs';
 import {sampleTerrain,meshTerrain,terrainVisible,terrainWallSeam} from './terrain-tiles.mjs';
 
 // Crown dimensions are relative to the existing tree height. These profiles
@@ -53,17 +54,21 @@ function paintHole(c,course,foreground,pass=null){
         c.fill(new Path2D(course.shapes[kind]));
     }
     if(!pass||pass==='hazards')for(const feature of course.landforms??[]){
-        if(!foreground){
-            c.fillStyle=feature.lies.profiles[0].color;
-            c.fill(new Path2D(feature.shape));
-            continue;
-        }
-        c.save();c.clip(new Path2D(feature.shape));
-        const step=feature.lies.cellSize/unit;
-        const bounds=course.bounds;
-        for(let x=Math.floor(bounds.minX/feature.lies.cellSize)*step;x<bounds.maxX/unit;x+=step)for(let z=Math.floor(bounds.minZ/feature.lies.cellSize)*step;z<bounds.maxZ/unit;z+=step){
-            const profile=course.lieAt((x+step/2)*unit,(z+step/2)*unit);
-            if(profile?.feature===feature.id){c.fillStyle=profile.color;c.fillRect(x,z,step+.3,step+.3);}
+        const shape=new Path2D(feature.shape);
+        c.fillStyle=feature.lies.profiles[0].color;
+        c.fill(shape);
+        if(!foreground&&!feature.sharedLieTexture)continue;
+        c.save();c.clip(shape);
+        // Use the owning hole's fixed lie grid from both sides of a shared
+        // feature, with work bounded by the feature rather than the hole.
+        const rings=geometryPath(feature.shape),step=feature.lies.cellSize/unit;
+        const minX=Math.floor(Math.min(...rings.map(r=>r.minX))/step);
+        const minZ=Math.floor(Math.min(...rings.map(r=>r.minZ))/step);
+        const maxX=Math.ceil(Math.max(...rings.map(r=>r.maxX))/step);
+        const maxZ=Math.ceil(Math.max(...rings.map(r=>r.maxZ))/step);
+        for(let i=minX;i<maxX;i++)for(let j=minZ;j<maxZ;j++){
+            const profile=course.lieAt((i+.5)*feature.lies.cellSize,(j+.5)*feature.lies.cellSize);
+            if(profile?.feature===feature.id){c.fillStyle=profile.color;c.fillRect(i*step,j*step,step+.3,step+.3);}
         }
         c.restore();
     }

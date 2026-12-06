@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {containsPoint,geometryPath} from '../daily-challenge/core/geometry.mjs';
-import {advance,clamp,strike} from '../daily-challenge/core/physics.mjs';
+import {advance,clamp,groundGradient,strike} from '../daily-challenge/core/physics.mjs';
 import {createConnectedCourse,makeConnectedView} from '../daily-challenge/course/connected-view.mjs';
 
 const two=createConnectedCourse(2),eight=createConnectedCourse(8);
@@ -40,8 +40,32 @@ for(const [f,a,type,height] of [[-22.3,24.65,'fairway',-1.207425374],[-20.95,24.
     [-21.25,29.2,'fairway',-1.41242749],[-18.7,29.25,'fairway',-.562285254],[-16.9,30.4,'rough',-.0673639314]]){
     check(at(f,a),type,'barranca',height);
 }
-for(const [f,a,h] of [[-17.45,25,.120729505],[-16.4,28,.064878244],[-15.6,30,.027375766]]){
+for(const [f,a,h] of [[-17.45,25,.120729505],[-16.4,28,.064878244],[-15.6,30,.026932111]]){
     check(at(f,a),'rough',undefined,h);
+}
+
+// Follow the ditch-facing apron at several points along the aerial strip.
+const survey=([x,z])=>[(x*k-g.x)/yd,(z*k-g.z)/yd];
+function intersections(ring,across){
+    return segments(ring).flatMap(([a,b])=>{
+        const [x,z]=survey(a),[tx,tz]=survey(b);
+        return (z>across)===(tz>across)?[]:[x+(tx-x)*(across-z)/(tz-z)];
+    }).sort((a,b)=>a-b);
+}
+for(const across of [12,16,20,25,28,29,30,31,31.2]){
+    const start=intersections(ditch,across).at(-1),end=intersections(sand,across)[0];
+    const band=[.15,.35,.55,.75,.90].map(t=>at(start+t*(end-start),across));
+    const heights=band.map(({x,z})=>two.ground(x,z));
+    assert(Math.max(...heights)-Math.min(...heights)<.04, 'The ordinary rough is almost level across the strip');
+    for(const p of band){
+        const q=inEight(p);
+        assert.equal(two.surface(p.x,p.z),'rough');
+        assert.equal(eight.surface(q.x,q.z),'rough');
+        assert.equal(two.lieAt(p.x,p.z),null);
+        assert.equal(eight.lieAt(q.x,q.z),null);
+        const grade=groundGradient(two.ground,p.x,p.z);
+        assert(Math.hypot(grade.x,grade.z)<.065,'No raised lip across the playable part of the strip');
+    }
 }
 
 const settings={pin:null,greenSpeed:1.18,firmness:1,wetness:0,wind:{x:0,z:0}};
