@@ -290,6 +290,63 @@ function finishingShelf(original,x,z){
     return mix(aboveRough,finishLevel,pads);
 }
 
+// The 10th's longitudinal profile was ending in a raised shelf where
+// it met the 9th's surround. Shape both sides of that transition together,
+// holding the existing 9th complex and gently rejoining 10 at its fairway.
+const [ninth,tenth]=[9,10].map(number=>entries[number-1]);
+const turnUnit=tenth.unit;
+const turnStations=[
+    // Plan x, crest z, low-side edge toward 9, far-side edge, crest height.
+    [-95,569,352,740,.04],[-45,569,351,744,.39],[30,579,348,746,1.65],
+    [105,579,346,746,2.89],[185,574,345,744,3.34],[278,550,345,732,3.19],
+    [395,533,347,707,3.08],[510,514,353,675,2.98],[620,495,356,631,2.94],
+    [730,474,362,610,2.81],[815,461,365,597,2.65]
+];
+const turnShape=createTerrainProfile(turnStations);
+const turnPadSpecs=[[185,574,3.41],[278,550,3.26],[515,514,3.04]];
+const turnPads=tenth.areas[2].map(ring=>teeFootprint(tenth,ring));
+const turnNeighbors=[ninth,eighteenth].flatMap(entry=>entry.areas.slice(0,6).flatMap(
+    rings=>rings.map(ring=>teeFootprint(entry,ring))));
+const turnBounds=extent([[-95,340],[-95,750],[815,340],[815,750]]
+    .map(([x,z])=>toWorld(tenth.transform,x*turnUnit,z*turnUnit)));
+const turnEdgeSections=Math.ceil(910/4);
+const turnEdges=createTerrainProfile(Array.from({length:turnEdgeSections+1},(_,i)=>{
+    const x=mix(-95,815,i/turnEdgeSections);
+    const [,left,right]=turnShape(x);
+    const at=z=>{const p=toWorld(tenth.transform,x*turnUnit,z*turnUnit);return blendedGround(p.x,p.z);};
+    return [x,at(left),at(right)];
+}));
+function turnTransition(original,x,z){
+    if(x<=turnBounds.minX||x>=turnBounds.maxX||z<=turnBounds.minZ||z>=turnBounds.maxZ)return original;
+    const local=toLocal(tenth.transform,x,z);
+    const px=local.x/turnUnit,pz=local.z/turnUnit;
+    if(px<=-95||px>=815||pz<=345||pz>=746)return original;
+    const [center,left,right,crest]=turnShape(px);
+    if(pz<=left||pz>=right)return original;
+    const along=ease((px+95)/52)*(1-ease((px-608)/207));
+    const cross=ease((pz-left)/46)*ease((right-pz)/48);
+    let clearance=1;
+    for(const area of turnNeighbors){
+        if(distanceFromBounds(area.bounds,x,z)>=5)continue;
+        clearance=Math.min(clearance,ease((distanceToPad(area,x,z,5)-.85)/4.15));
+    }
+    if(!clearance)return original;
+    const [lowSide,farSide]=turnEdges(px);
+    const sideHeight=pz<center?lowSide:farSide;
+    const sideWidth=pz<center?center-left:right-center;
+    let grade=mix(crest,sideHeight,ease((Math.abs(pz-center)-12)/(sideWidth-12)));
+    for(let i=0;i<turnPads.length;i++){
+        const padWeight=1-ease(distanceToPad(turnPads[i],x,z,6)/6);
+        if(!padWeight)continue;
+        const [tx,tz,height]=turnPadSpecs[i];
+        // A small drainage pitch on the pad, with the rest of the grade
+        // carried in the surrounding rough instead of a sharp tee bank.
+        const pad=height+turnUnit*(-.005*(px-tx)+.004*(pz-tz));
+        grade=mix(grade,pad,padWeight);
+    }
+    return mix(original,grade,along*cross*clearance);
+}
+
 // Grade the entire shared right shoulder. Cross-sections run off 5's
 // real mow line and meet the existing dry terrain on 6, with a wider
 // transition through the approach than the old route-weighted blend.
@@ -416,7 +473,7 @@ function approachGround(x,z){
     return blendedGround(x,z);
 }
 function worldGround(x,z){
-    const original=fifthRightShoulder(finishingShelf(approachGround(x,z),x,z),x,z);
+    const original=turnTransition(fifthRightShoulder(finishingShelf(approachGround(x,z),x,z),x,z),x,z);
     const p=toLocal(seventh.transform,x,z);
     if(p.x<=roughStart||p.x>=roughEnd)return original;
     const station=(p.x-roughStart)/(roughEnd-roughStart)*roughSections,i=Math.floor(station);
