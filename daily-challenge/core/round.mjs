@@ -21,9 +21,9 @@ const shortShots={
     soft:{label:'Soft Landing',launchScale:1.08,speedScale:.64,spinScale:1.05,rollScale:1.30,landingRelease:.28}
 };
 
-export function canPlayShortShot(club,lie,ball,pin,chipPreview=false){
-    // Only the new Practice chip choices get the longer selection range.
-    const range=chipPreview?50:35;
+export function canPlayShortShot(club,lie,ball,pin,useNewChips=false){
+    // Keep the 35-yard limit for legacy chip profiles and earlier ranked rules.
+    const range=useNewChips?50:35;
     return !lie.teed&&['fairway','surround','rough'].includes(lie.surface)
         &&clubs[club]?.carry<=135&&Math.hypot(pin.x-ball.x,pin.z-ball.z)<=range*.9144;
 }
@@ -36,7 +36,7 @@ export function estimateShortCarry(club,power,lie,shotType){
 }
 
 export function createRound(course,{tee=course.tees[0].id,pin=course.pins[0].id,
-    windDirection=0,windMph=0,greenSpeed=1,windProfile=null,windTick=0,dailyWeather,allowDriverOverdrive=false,allowChipPreview=false}={}){
+    windDirection=0,windMph=0,greenSpeed=1,windProfile=null,windTick=0,dailyWeather,allowDriverOverdrive=false,allowChipShots=false}={}){
     const startingTee=course.tees.find(item=>item.id===tee);
     const startingPin=course.pins.find(item=>item.id===pin);
     if(!startingTee||!startingPin)throw Error('Unknown tee or pin');
@@ -57,7 +57,7 @@ export function createRound(course,{tee=course.tees[0].id,pin=course.pins[0].id,
         const lie=getLie(),profile=lie.profile,suitability=clubLie(club,lie);
         if(power>1&&(!allowDriverOverdrive||shotType||!isDriverOverdrive(club,power,lie.id)))return false;
         const chip=chipProfile(shotType);
-        if(chip&&(!allowChipPreview||chipUnavailable(shotType,club,lie)))return false;
+        if(chip&&(!allowChipShots||chipUnavailable(shotType,club,lie)))return false;
         const shortShot=chip??(Object.hasOwn(shortShots,shotType)?shortShots[shotType]:null);
         if(shotType!==''&&(!shortShot||!canPlayShortShot(club,lie,state.ball,settings.pin,Boolean(chip))))return false;
         from={x:state.ball.x,z:state.ball.z};

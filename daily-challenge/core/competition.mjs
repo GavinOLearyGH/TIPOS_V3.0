@@ -6,6 +6,7 @@ import {stepTime,greenStimp} from './physics.mjs';
 import {holeByNumber,playableHoles} from '../course/catalog.mjs';
 import {roundHoles,roundTee,roundTieHole,roundModes} from './series.mjs';
 import {isDriverOverdrive} from './execution.mjs';
+import {chipProfile} from './short-game.mjs';
 export const competitionVersion='three-v1';
 const courses=new Map();
 const rotationStart='2026-11-24';
@@ -16,9 +17,17 @@ export const sharedConditionsStart='2026-12-05';
 // Pages adopts the rule on a new Eastern challenge day. A saved session's
 // rules and immutable build, rather than the current date, govern its shots.
 export const officialOverdriveStart='2026-12-05';
-const overdriveRule='overdrive-v1';
-const dailyRules=day=>day>=officialOverdriveStart?{rules:{driverOverdrive:overdriveRule}}:{};
+export const officialChipStart='2026-12-07';
+const overdriveRule='overdrive-v1',chipRule='chip-shots-v1';
+function dailyRules(day,kind){
+ const rules={};
+ if(day>=officialOverdriveStart)rules.driverOverdrive=overdriveRule;
+ if(day>=officialChipStart&&Object.hasOwn(roundModes,kind))rules.chipShots=chipRule;
+ return Object.keys(rules).length?{rules}:{};
+}
 export const competitionAllowsOverdrive=session=>session?.rules?.driverOverdrive===overdriveRule;
+export const competitionAllowsChipShots=session=>Object.hasOwn(roundModes,session?.kind)&&session?.rules?.chipShots===chipRule;
+const gameplayOptions=session=>({allowDriverOverdrive:competitionAllowsOverdrive(session),allowChipShots:competitionAllowsChipShots(session)});
 const fullCourse=Array.from({length:18},(_,index)=>index+1);
 const frontNine=fullCourse.slice(0,9);
 const versionFor=kind=>kind==='eighteen'?'eighteen-v1':kind==='nine'?'nine-v1':competitionVersion;
@@ -63,9 +72,9 @@ export function dailyAceHole(day){
  const {rotation:{parThrees},index}=scheduledRotation(day);
  return parThrees[(index+1)%parThrees.length];
 }
-function scheduledRound(number,setup,tick=0,allowDriverOverdrive=false){
+function scheduledRound(number,setup,tick=0,gameplay={}){
  if(!courses.has(number))courses.set(number,createConnectedCourse(number));
- return createRound(courses.get(number),{tee:roundTee(setup.tee,number),greenSpeed:Number(setup.speed),windProfile:setup,windTick:tick,dailyWeather:setup.weather,allowDriverOverdrive});
+ return createRound(courses.get(number),{tee:roundTee(setup.tee,number),greenSpeed:Number(setup.speed),windProfile:setup,windTick:tick,dailyWeather:setup.weather,...gameplay});
 }
 const formatter=new Intl.DateTimeFormat('en',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'});
 export function dayKey(now=new Date()){
@@ -100,8 +109,8 @@ export function dailySetup(day,kind='three',weather){
 }
 const copy=value=>JSON.parse(JSON.stringify(value));
 function roundFor(session,tick=session.state.windTick){
- const enabled=competitionAllowsOverdrive(session);
- const round=session.kind==='ace'?aceRound(session.hole,session.setup,tick,enabled):scheduledRound(session.hole,session.setup,tick,enabled);
+ const gameplay=gameplayOptions(session);
+ const round=session.kind==='ace'?aceRound(session.hole,session.setup,tick,gameplay.allowDriverOverdrive):scheduledRound(session.hole,session.setup,tick,gameplay);
  Object.assign(round.state,copy(session.state),{windTick:tick});return round;
 }
 function validOfficialPower(session,{club,power,shotType}){
@@ -112,11 +121,16 @@ function validOfficialPower(session,{club,power,shotType}){
  return competitionAllowsOverdrive(session)&&!shotType&&session.state.teed===true&&
   isDriverOverdrive(club,power,'teed')&&Math.abs(power*100-Math.round(power*100))<=1e-6;
 }
+function validOfficialShotType(session,shotType=''){
+ if(shotType==='')return true;
+ if(session.kind==='ace')return false;
+ return competitionAllowsChipShots(session)?Boolean(chipProfile(shotType)):shotType==='run'||shotType==='soft';
+}
 export function newCompetition(day,build,id,kind='three',weather){
  if(kind==='ace')return newAceCompetition(day,build,id,weather);
  if(!Object.hasOwn(roundModes,kind))throw Error('Unknown competition');
  const setup=dailySetup(day,kind,weather),holes=dailyLineup(day,kind),hole=holes[0],round=scheduledRound(hole,setup);
- return {kind,version:versionFor(kind),day,build,id,setup,...dailyRules(day),holes,hole,state:copy(round.state),results:[],shots:[],revision:0,status:'in-progress',tieValid:false,tieMM:null};
+ return {kind,version:versionFor(kind),day,build,id,setup,...dailyRules(day,kind),holes,hole,state:copy(round.state),results:[],shots:[],revision:0,status:'in-progress',tieValid:false,tieMM:null};
 }
 export function totalScore(session){return session.results.reduce((sum,row)=>sum+row.strokes,0)+(session.status==='completed'?0:session.state.strokes);}
 export function applyCompetitionShot(original,shot){
@@ -125,7 +139,7 @@ export function applyCompetitionShot(original,shot){
  const version=versionFor(original.kind);
  const holes=roundHoles(original),index=holes.indexOf(original.hole),final=index===holes.length-1;
  if(original.version!==version||original.status!=='in-progress'||index<0)throw Error('This official round is already complete');
- if(shot.hole!==original.hole||!fullBag.includes(shot.club)||!validOfficialPower(original,shot)||
+ if(shot.hole!==original.hole||!fullBag.includes(shot.club)||!validOfficialPower(original,shot)||!validOfficialShotType(original,shot.shotType)||
   !Number.isFinite(shot.heading)||Math.abs(shot.heading)>Math.PI||
   !Number.isFinite(shot.position)||Math.abs(shot.position)>1||!Number.isSafeInteger(shot.releaseTick)||shot.releaseTick<original.state.windTick||
   shot.releaseTick>original.state.windTick+240*3600*6||original.shots.length>=60*holes.length)throw Error('Invalid official shot');
@@ -144,7 +158,7 @@ export function applyCompetitionShot(original,shot){
   if(final)session.status='completed';
   else{
    session.hole=holes[index+1];
-   const next=scheduledRound(session.hole,session.setup,round.state.windTick);
+   const next=scheduledRound(session.hole,session.setup,round.state.windTick,gameplayOptions(session));
    session.state=copy(next.state);return session;
   }
  }
@@ -167,7 +181,7 @@ export function dailyAceSetup(day,weather){
 }
 function newAceCompetition(day,build,id,weather){
  const hole=dailyAceHole(day),setup=dailyAceSetup(day,weather);
- const session={kind:'ace',version:'ace-v2',day,build,id,setup,...dailyRules(day),hole,results:[],shots:[],revision:0,status:'in-progress',tieValid:false,tieMM:null};
+ const session={kind:'ace',version:'ace-v2',day,build,id,setup,...dailyRules(day,'ace'),hole,results:[],shots:[],revision:0,status:'in-progress',tieValid:false,tieMM:null};
  session.state=copy(aceRound(hole,setup).state);return session;
 }
 function aceRound(hole,setup,tick=0,allowDriverOverdrive=false){
@@ -178,7 +192,7 @@ function aceRound(hole,setup,tick=0,allowDriverOverdrive=false){
 function applyAceShot(original,shot){
  if(original.version!=='ace-v2'||original.status!=='in-progress'||shot.hole!==original.hole)throw Error('This official shot is already complete');
  const session=copy(original),round=roundFor(session,shot.releaseTick);
- if(!fullBag.includes(shot.club)||!validOfficialPower(original,shot)||
+ if(!fullBag.includes(shot.club)||!validOfficialPower(original,shot)||!validOfficialShotType(original,shot.shotType)||
  !Number.isFinite(shot.heading)||Math.abs(shot.heading)>Math.PI||!Number.isFinite(shot.position)||Math.abs(shot.position)>1||
  !Number.isSafeInteger(shot.releaseTick)||shot.releaseTick<original.state.windTick||shot.releaseTick>original.state.windTick+240*3600*6)throw Error('Invalid official shot');
  if(!round.hit(shot.club,shot.power,shot.heading,shot.position,shot.shotType))throw Error('Shot could not start');

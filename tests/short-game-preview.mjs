@@ -16,7 +16,7 @@ const rig=({builder=createRound,enabled=true,club='SW',lie='fairway',heavy=false
         ground:x=>slope*Math.max(0,x-edge),surface:x=>x>=edge?'green':x>=edge-fringeWidth?'surround':lie,
         lieAt:x=>heavy&&x<edge?{id:'heavy',speed:.72,spin:.24}:null,
         bounds:{minX:-150,maxX:190,minZ:-60,maxZ:60}};
-    const round=builder(course,{allowChipPreview:enabled,greenSpeed});
+    const round=builder(course,{allowChipShots:enabled,greenSpeed});
     round.settings.firmness=firmness;
     round.settings.wetness=wetness;
     round.state.ball=newBall({x:0,z:0},course.ground);
@@ -128,7 +128,7 @@ const firstHole=createConnectedCourse(1),firstPin=firstHole.pins[0];
 const onCourseStart={x:firstPin.x-19*yard,z:firstPin.z-8*yard};
 const onCourseHeading=Math.atan2(firstPin.z-onCourseStart.z,firstPin.x-onCourseStart.x);
 function onCourseSpin(builder,firmness){
-    const r=builder(firstHole,{allowChipPreview:true,greenSpeed:firmness?1.24:1});
+    const r=builder(firstHole,{allowChipShots:true,allowChipPreview:true,greenSpeed:firmness?1.24:1});
     // Offset the cup to measure the release without a capture.
     r.settings.pin={...r.settings.pin,z:r.settings.pin.z+2};
     r.settings.firmness=firmness;
@@ -178,7 +178,7 @@ assert(from);
 seeded.state.teed=false;
 seeded.state.ball=newBall(from,hole.ground);
 const shot={hole:hole.number,club:'SW',power:.4,heading:Math.atan2(pin.z-from.z,pin.x-from.x),position:0,releaseTick:0};
-assert.throws(()=>applyCompetitionShot(seeded,{...shot,shotType:spin}),/could not start/);
+assert.throws(()=>applyCompetitionShot(seeded,{...shot,shotType:spin}),/Invalid official shot/);
 assert.equal(applyCompetitionShot(seeded,{...shot,shotType:'run'}).revision,1);
 for(const type of ['', 'run','soft']){
     const a=rig({enabled:false,club:'LW',power:.57,position:.31});
@@ -187,4 +187,4 @@ for(const type of ['', 'run','soft']){
     assert.deepEqual(a.finish(),b.finish(),'Standard and old saved shot IDs keep their exact original outcomes');
 }
 
-console.log('Practice-only golden chip zones, matched carry, smooth timing misses, spin and blade outcomes, and unchanged ranked replay verified.');
+console.log('Golden chip zones, matched carry, smooth timing misses, spin and blade outcomes, and unchanged legacy replay verified.');

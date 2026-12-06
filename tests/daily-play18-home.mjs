@@ -10,13 +10,18 @@ const updates=await readFile(new URL('../daily-challenge/updates.html',import.me
 const announcementEdition=html.match(/id="whats-new"[^>]*data-release="([^"]+)"/)[1];
 const announcementMarkup=html.match(/<section id="whats-new"[\s\S]*?<\/section>/)[0];
 const announcementTopics=[...announcementMarkup.matchAll(/<li><strong>([^<]+)<\/strong>/g)].map(match=>match[1]);
-assert.deepEqual(announcementTopics,['Introducing Overdrive.','Patchman stays in the game.','One daily weather setup.',
-    'Fresh daily lineups.','Play 18.','The back nine is here.','More detail across the course.']);
-assert.match(announcementMarkup,/Shot 1 · Driver · 110% · Overdrive miss · Late · fades right · reduced spin · From Tee box/);
+assert.deepEqual(announcementTopics,['Play all 18 at Springhaven.','Hole 9, rebuilt from the yardage book.',
+    'More ways to play the short game.','Read the green before you chip.','Fresh lineups, shared conditions.',
+    'Go past 100% with Driver Overdrive.','See what happened with Patchman.']);
+assert.match(announcementMarkup,/Within 50 yards.*Chip &amp; Roll, Chip &amp; Sit, or Chip &amp; Spin.*ranked Play 3, Play 9, and Play 18.*December 7/);
+assert.match(announcementMarkup,/Tap <strong>Last shot<\/strong>/);
+assert.doesNotMatch(announcementMarkup,/whats-new-example|Overdrive miss/);
 assert.match(announcementMarkup,/href="\.\/updates.html"/);
 assert.doesNotMatch(html.match(/<footer[\s\S]*?<\/footer>/)[0],/updates\.html/);
 assert(updates.includes('id="'+announcementEdition+'"'),'The current home edition is in the archive');
 assert.match(updates,/id="springhaven-full-course-v1"/);
+assert(updates.indexOf('id="'+announcementEdition+'"')<updates.indexOf('id="driver-overdrive-v1"'),'Newest edition is listed first');
+assert.match(updates,/id="driver-overdrive-v1"/,'Earlier editions stay available');
 const guideMarkup=html.match(/<section id="guide"[\s\S]*?<\/section>/)[0];
 assert.equal((guideMarkup.match(/<svg[^>]+aria-hidden="true"/g)??[]).length,3);
 assert.deepEqual([...guideMarkup.matchAll(/<strong>([^<]+)<\/strong>/g)].map(match=>match[1]),
@@ -64,7 +69,7 @@ const preview=mount('https://example.github.io/game/daily-challenge/?board=eight
 globalThis.fetch=async()=>Response.json(forecast);
 state.set('irish-par-nine:'+day,JSON.stringify({...session('nine',day,'Nine Golfer',35),device:'mobile'}));
 state.set('irish-par-eighteen:'+yesterday,JSON.stringify(session('eighteen',yesterday,'Yesterday Golfer',68)));
-state.set('irish-par-whats-new:springhaven-full-course-v1','true');
+state.set('irish-par-whats-new:driver-overdrive-v1','true');
 await import(home.href+'?preview-home-test');
 await waitFor(()=>preview('eighteen-setup').textContent.includes('9 mph'));
 const summaryLabels=()=>preview('winners-list').children.map(row=>row.children[0].textContent);

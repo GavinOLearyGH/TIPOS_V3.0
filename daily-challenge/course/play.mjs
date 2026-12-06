@@ -8,7 +8,7 @@ import {gameLinks} from '../core/navigation.mjs';
 import {dayKey,read,write,startOfficial,submitOfficialShot,publishThree,officialURL,appRoot,totalScore,practiceConditions,challengeWeather,localOnly} from '../core/daily-client.mjs';
 import {playDevice} from '../core/play-device.mjs';
 import {challengeShare} from '../core/challenge-share.mjs';
-import {restoreCompetitionRound,dailyAceHole,dailyAceSetup,dailyConditions,competitionAllowsOverdrive} from '../core/competition.mjs';
+import {restoreCompetitionRound,dailyAceHole,dailyAceSetup,dailyConditions,competitionAllowsOverdrive,competitionAllowsChipShots} from '../core/competition.mjs';
 import {turnHeading} from '../core/view-controls.mjs';
 import {randomWindSetup,windSetup} from '../core/wind.mjs';
 import {strikePosition,strikeRate,perfectTimingWindow,canDriverOverdrive,isPerfectOverdrive} from '../core/execution.mjs';
@@ -145,16 +145,16 @@ const editable=()=>renderer&&round&&!active()&&!tour&&!round.state.complete&&!$(
 const allowDriverOverdrive=()=>!officialSession||competitionAllowsOverdrive(officialSession);
 const overdriveReady=()=>allowDriverOverdrive()&&round&&canDriverOverdrive($('club').value,round.getLie().id);
 $('overdrive-help').hidden=!allowDriverOverdrive();
-const allowChipPreview=!officialSession&&!practiceAceDay;
+const allowChipShots=officialSession?competitionAllowsChipShots(officialSession):!practiceAceDay;
 const legacyShot=$('short-shot'),chipToggle=$('chip-shot-toggle'),chipPicker=$('chip-shot-picker');
 const chipHUD=chipPicker.parentElement;
 const chipButtons=Array.from(chipPicker.querySelectorAll('[data-chip-type]'),button=>
     ({button,type:button.dataset.chipType,description:button.querySelector('span').textContent}));
 let chipSelection='',chipNotice='';
 function shotTypeForLie(lie=round.getLie()){
-    if(!allowChipPreview)return legacyShot.disabled?'':legacyShot.value;
+    if(!allowChipShots)return legacyShot.disabled?'':legacyShot.value;
     const club=$('club').value;
-    return chipSelection&&canPlayShortShot(club,lie,round.state.ball,round.settings.pin,allowChipPreview)
+    return chipSelection&&canPlayShortShot(club,lie,round.state.ball,round.settings.pin,allowChipShots)
         &&!chipUnavailable(chipSelection,club,lie)?chipSelection:'';
 }
 function anchorChipPicker(){
@@ -176,15 +176,15 @@ function closeChipPicker(restoreFocus=false){
     return true;
 }
 function syncShotChoices(lie,available,locked){
-    legacyShot.closest('label').hidden=allowChipPreview||!available||locked;
+    legacyShot.closest('label').hidden=allowChipShots||!available||locked;
     legacyShot.disabled=legacyShot.closest('label').hidden;
     if(!available)legacyShot.value='';
     const club=$('club').value;
-    const usesChipPicker=allowChipPreview&&available&&chipTypes.some(type=>!chipUnavailable(type,club,lie));
+    const usesChipPicker=allowChipShots&&available&&chipTypes.some(type=>!chipUnavailable(type,club,lie));
     $('chip-shot-control').hidden=!usesChipPicker||locked;
     chipToggle.disabled=$('chip-shot-control').hidden;
     if(chipToggle.disabled)closeChipPicker();
-    if(allowChipPreview&&!locked&&chipSelection&&!shotTypeForLie(lie)){
+    if(allowChipShots&&!locked&&chipSelection&&!shotTypeForLie(lie)){
         chipNotice=usesChipPicker?'That chip isn’t available with this club or lie. Standard selected.':'';
         chipSelection='';
     }
@@ -390,7 +390,7 @@ function updateHUD(){
     const locked=moving||!!tour||officialBusy;
     shotHUD.setBlocked(locked);
     for(const id of ['club','reset','hole','tee','pin','wind','wind-speed','green-speed','apply'])$(id).disabled=locked||!renderer;
-    const available=canPlayShortShot($('club').value,lie,ball,round.settings.pin,allowChipPreview);
+    const available=canPlayShortShot($('club').value,lie,ball,round.settings.pin,allowChipShots);
     syncShotChoices(lie,available,locked||round.state.complete);
     $('club').disabled=locked||round.state.complete||!renderer;
     $('reload-build').disabled=active();
@@ -438,7 +438,7 @@ function startRound(){
     if($('complete').open)$('complete').close();
     if(!officialSession&&!practiceAceDay&&!series?.practiceDay)weatherSetup=windSetup({...weatherSetup,windAngle:$('wind').value,mph:$('wind-speed').value});
     round=officialSession?restoreCompetitionRound(officialSession):createRound(course,{tee:$('tee').value,pin:$('pin').value,windProfile:weatherSetup,windTick:holeWindTick,
-        greenSpeed:Number($('green-speed').value),dailyWeather:roundWeather(),allowDriverOverdrive:allowDriverOverdrive(),allowChipPreview});
+        greenSpeed:Number($('green-speed').value),dailyWeather:roundWeather(),allowDriverOverdrive:allowDriverOverdrive(),allowChipShots});
     const tee=course.tees.find(item=>item.id===$('tee').value);
     $('setup-label').textContent=openPlay?'Hole 1 · '+tee.name+' tee':crossCountry?crossCountry.name+' · '+tee.name+' · '+crossCountry.yards+' yd':
         tee.name+' · '+yards(distance(tee,round.settings.pin))+' yd · '+round.settings.pin.id+' pin';
@@ -465,7 +465,7 @@ function shoot(){
     const club=$('club').value,lie=round.getLie(),overdrive=charge>1;
     const perfect=Math.abs(position)<perfectTimingWindow(club,charge,lie.id);
     const perfectOverdrive=isPerfectOverdrive(club,charge,lie.id,position);
-    const perfectChip=allowChipPreview&&isPerfectChip(shotType,charge,position,lie);
+    const perfectChip=allowChipShots&&isPerfectChip(shotType,charge,position,lie);
     const played=round.hit(club,charge,heading,position,shotType);
     cancel();
     if(!played){if(officialSession){pendingShot=null;try{localStorage.removeItem(pendingKey());}catch{}}return;}
