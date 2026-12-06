@@ -22,7 +22,13 @@ const leftSand=graphTrace('M87 475 Q133 453 171 484 Q214 514 211 567 Q199 617 22
 // One shared bunker, with independent green-facing edges for 2 and 8.
 // Extend only the far arc toward 8; the Hole 2 edge and inner island stay put.
 const originalRightSand=graphTrace('M787 431 Q857 386 905 407 Q922 423 927 469 Q968 590 1035 710 L1069 833 L1071 975 L1040 991 Q987 953 924 962 Q875 977 825 977 Q764 967 722 940 Q682 917 676 881 Q671 854 688 810 Q697 781 688 738 Q683 698 693 632 Q705 532 751 472 Q770 443 787 431 Z');
-const rightSand=graphTrace('M787 431 Q865 382 947 383 Q1007 388 1021 426 Q1080 545 1138 664 L1151 797 Q1167 925 1071 975 L1040 991 Q987 953 924 962 Q875 977 825 977 Q764 967 722 940 Q682 917 676 881 Q671 854 688 810 Q697 781 688 738 Q683 698 693 632 Q705 532 751 472 Q770 443 787 431 Z');
+// Round the ditch-facing toe inside the grass bank. The sand and
+// barranca are separate here, not overlapping surfaces with paint priority.
+const rightSand=graphTrace(
+    'M787 431 Q865 382 947 383 Q1007 388 1021 426 Q1080 545 1138 664 L1151 797 '+
+    'Q1149 811 1114 824 Q1067 846 1016 862 Q934 891 870 907 Q792 926 730 933 '+
+    'Q706 935 687 923 Q671 910 676 881 Q671 854 688 810 Q697 781 688 738 '+
+    'Q683 698 693 632 Q705 532 751 472 Q770 443 787 431 Z');
 const sandIsland=graphTrace('M825 650 Q848 636 870 657 Q901 679 881 716 Q867 742 892 774 Q917 820 883 838 Q859 842 821 813 Q788 790 808 755 Q828 726 807 701 Q782 669 825 650 Z');
 
 // Distances along the approach line use the book's 50-yard layup-to-bank
