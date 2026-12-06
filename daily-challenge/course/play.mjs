@@ -91,7 +91,7 @@ if(isCrossCountry){
 }
 const canvas=$('scene'),minimap=$('map'),stage=$('stage');
 stage.append($('complete'));
-const overviewLayer=$('course-overview-ui'),overviewButton=$('open-overview'),closeOverviewButton=$('close-overview');
+const overviewLayer=$('course-overview-ui'),closeOverviewButton=$('close-overview');
 const overviewNeedle=$('overview-needle');
 const overviewLabels=view.overview.landmarks.map(point=>{
     const label=document.createElement('span');
@@ -405,9 +405,7 @@ function updateHUD(){
     $('reload-build').disabled=active();
     $('face-pin').disabled=!editable()||!!drag||!!turnDrag;
     $('flyover').disabled=active()||!renderer||$('complete').open||officialBusy||Boolean(officialSession&&pendingShot);
-    $('flyover').textContent=tour?.drone?'Back to Shot':tour?.reading?'Back to shot':tour?'Skip flyover':nearGreen?'Green view':openPlay?'Drone view':crossCountry?'Green view':'Flyover';
-    overviewButton.hidden=openPlay||Boolean(tour);
-    overviewButton.disabled=!editable();
+    $('flyover').textContent=tour?.drone?'Back to Shot':tour?.reading?'Back to shot':tour?'Skip flyover':nearGreen?'Green view':openPlay?'Target view':crossCountry?'Green view':'Flyover';
     $('cross-target').disabled=locked||!renderer||$('complete').open;
     $('stage').classList.toggle('drone-view',Boolean(tour?.drone));
     if(tour?.reading)$('stage').classList.add('reading-green');
@@ -565,30 +563,23 @@ function cameraForBall(){
     return shotCamera(visible,ground,drag?drag.heading:heading,near,active()&&ball.time>.3&&ball.mode!=='drop');
 }
 function stopTour(){
-    const overview=tour?.overview?tour:null;
+    if(tour?.overview){
+        location.replace(links.practice);
+        return;
+    }
     tour=null;$('fade').hidden=true;$('tour-label').hidden=true;
-    if(overview){
-        stage.classList.remove('course-overview');
-        overviewLayer.hidden=true;
-        canvas.setAttribute('tabindex','0');
-    }
     clearDrone();updateHUD();updatePower();
-    if(overview){
-        window.scrollTo({left:overview.scrollX,top:overview.scrollY,behavior:'instant'});
-        overviewButton.focus({preventScroll:true});
-    }
 }
 function startCourseOverview(){
     if(openPlay||!editable()||drag||turnDrag||keyStarted!==null)return;
     shotHUD.close();closeChipPicker();cancel();
-    tour={overview:true,start:null,layout:'',drawnAt:-Infinity,settled:false,scrollX:window.scrollX,scrollY:window.scrollY};
+    tour={overview:true,start:null,layout:'',drawnAt:-Infinity,settled:false};
     stage.classList.add('course-overview');
     overviewLayer.hidden=false;
     canvas.setAttribute('tabindex','-1');
     updateHUD();
     closeOverviewButton.focus({preventScroll:true});
 }
-overviewButton.onclick=startCourseOverview;
 closeOverviewButton.onclick=stopTour;
 $('flyover').onclick=()=>{
     if(tour){stopTour();return;}
@@ -1072,10 +1063,7 @@ try{
         url.searchParams.delete('expanded');
         history.replaceState(history.state,'',url.href);
     }
-    if(!officialSession&&requested.get('overview')==='1'){
-        const url=new URL(location.href);
-        url.searchParams.delete('overview');
-        history.replaceState(history.state,'',url.href);
+    if(!officialSession&&!series&&!practiceAceDay&&!isCrossCountry&&requested.get('overview')==='1'){
         startCourseOverview();
     }
     if(officialSession){

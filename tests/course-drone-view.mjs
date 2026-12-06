@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {createConnectedCourse,makeConnectedView} from '../daily-challenge/course/connected-view.mjs';
 import {courseOverviewCamera,overviewDuration} from '../daily-challenge/course/course-overview.mjs';
 
@@ -16,6 +17,12 @@ function project(point,camera,aspect){
     return [1.72*dot(ray,right)/depth/aspect,1.72*dot(ray,up)/depth];
 }
 assert(overviewDuration>=12000&&overviewDuration<=15000);
+const page=name=>readFileSync(new URL('../daily-challenge/course/'+name+'.html',import.meta.url),'utf8');
+const hud=page('play').match(/<div class="view-tools"[^>]*>(.*?)<\/div>/s)[1];
+assert.match(hud,/>Flyover</);
+assert.doesNotMatch(hud,/Drone View|overview/i);
+assert.match(page('index'),/href="\.\/play\.html\?overview=1">Drone View</);
+assert.match(page('play'),/id="close-overview"[^>]*>Back to Practice</);
 for(const number of [1,10,17]){
     const course=createConnectedCourse(number),view=makeConnectedView(course),overview=view.overview;
     assert.equal(view.layers.length,18);
