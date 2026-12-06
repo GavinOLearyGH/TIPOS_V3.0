@@ -1,5 +1,5 @@
 import {clamp,ease,mix} from '../../core/physics.mjs';
-import {geometryPath,containsPoint} from '../../core/geometry.mjs';
+import {geometryPath,containsPoint,sampleGeometryPath} from '../../core/geometry.mjs';
 import {createPuttingContours} from '../terrain-profile.mjs';
 
 // Preserve the registered aerial axis. The book measures from the green crosshair.
@@ -95,6 +95,65 @@ function edgeDistance(x,z){
 const centerContour=contour(0,0);
 const frontHeight=1+contour(0,front)-centerContour;
 const teeHeight=frontHeight-2;
+const bunkerBanks=[frontLeft,backLeft,rightSand].map((shape,i)=>{
+    const [ring]=geometryPath(shape);
+    // Some traced curves return to their start before the close command.
+    // Drop the repeated point so the last segment has a measurable length.
+    const last=ring.at(-1),prev=ring.at(-2);
+    const outline=last[0]===prev[0]&&last[1]===prev[1]?ring.slice(0,-1):ring;
+    const edge=sampleGeometryPath(outline,i===2?155:96),end=edge.length-1;
+    const winding=Math.sign(edge.slice(1).reduce((area,b,j)=>area+edge[j].x*b.z-b.x*edge[j].z,0));
+    edge.forEach((p,j)=>{
+        const a=edge[(j+end-1)%end],b=edge[(j+1)%end];
+        const dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz)||1;
+        p.nx=winding*dz/length;p.nz=-winding*dx/length;
+    });
+    return {ring,edge,height:[.32,.27,.35][i],width:[1.85,1.60,2.05][i]};
+});
+
+function closestBunkerEdge(edge,x,z){
+    let best=Infinity,px=x,pz=z,nx=0,nz=0;
+    for(let i=1;i<edge.length;i++){
+        const a=edge[i-1],b=edge[i],dx=b.x-a.x,dz=b.z-a.z;
+        const t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1),0,1);
+        const qx=a.x+t*dx,qz=a.z+t*dz,d2=(x-qx)**2+(z-qz)**2;
+        if(d2<best){
+            best=d2;px=qx;pz=qz;
+            nx=mix(a.nx,b.nx,t);nz=mix(a.nz,b.nz,t);
+        }
+    }
+    return {x:px,z:pz,nx,nz,distance:Math.sqrt(best)*k};
+}
+
+function shapeSurround(x,z,across,forward,distance,rearFill){
+    if(distance===0)return 0;
+    const clearance=ease(distance/.69);
+    const keepEntrance=1-(1-ease((Math.abs(across)-3.7)/2.0))*ease((front+2-forward)/2);
+    // Read the apron hatches as a short rise on either side of the same
+    // low, playable line. The grass lips don't fill this center entrance.
+    const apron=.084*keepEntrance*(1-ease((Math.abs(across)-5)/2.7))
+        *ease((forward-front+8)/4.5)*(1-ease((forward-front+3.5)/3.5))*clearance;
+    let bank=0,shoulder=rearFill+apron;
+    for(const [i,{ring,edge,height,width}] of bunkerBanks.entries()){
+        const margin=width/k;
+        if(x<ring.minX-margin||x>ring.maxX+margin||z<ring.minZ-margin||z>ring.maxZ+margin)continue;
+        const rim=closestBunkerEdge(edge,x,z);
+        const inside=containsPoint([ring],x,z);
+        if(inside)shoulder*=1-ease(rim.distance/1.45);
+        if(rim.distance>width)continue;
+        const d=inside?-rim.distance:rim.distance;
+        const gx=pin[0]-rim.x,gz=pin[1]-rim.z;
+        const facing=ease(((gx*rim.nx+gz*rim.nz)/(Math.hypot(gx,gz)||1)-.26)/.62);
+        const rimAcross=(-fz*(rim.x-pin[0])+fx*(rim.z-pin[1]))/yardsToPlan;
+        // Round each independent green-facing cap. Stop the right cap at
+        // the outside wing, where the sand should stay broad and low.
+        const span=i===2?1-ease((rimAcross-14.0)/3.4):1;
+        const wrap=ease((d+1.23)/1.53)*(1-ease((d-.30)/(width-.30)));
+        bank=Math.max(bank,height*facing*span*wrap*clearance*keepEntrance);
+    }
+    return shoulder+bank;
+}
+
 function greenComplex(x,z){
     const dx=(x-pin[0])/yardsToPlan,dz=(z-pin[1])/yardsToPlan;
     const across=-fz*dx+fx*dz,forward=fx*dx+fz*dz;
@@ -102,18 +161,23 @@ function greenComplex(x,z){
     if(Math.abs(across)>48||Math.abs(forward)>48)return teeGrade*.9144;
     const distance=edgeDistance(x,z);
     const entrance=Math.exp(-((across/4.6)**4))*ease((front+2-forward)/2);
-    const blend=1-ease((distance-.15)/(5.5+8*entrance));
-    // Fade locally into the collar, but keep the tee-to-front profile and
-    // the playable center apron exactly as they were.
+    const skirt=5.5+8*entrance;
+    const blend=1-ease((distance-.15)/skirt);
+    const platform=1+contour(across,forward)-centerContour;
+    // Keep the measured surface intact. Spread the off-green rear
+    // fallaway through the rough without raising the back-left sand floor.
+    const rear=ease((forward-8)/6)*(1-ease((Math.abs(across)-8)/8));
+    const easedRear=1-ease((distance-.15)/(skirt+4.6*rear));
+    const rearFill=(easedRear-blend)*platform*.9144;
     const correctionBlend=ease((forward-front)/2.8)*(1-ease(distance/3.2));
-    return (teeGrade+mix(0,1+contour(across,forward)-centerContour,blend)
-        +(correction(across,forward)-centerCorrection)*correctionBlend)*.9144;
+    const base=(teeGrade+platform*blend+(correction(across,forward)-centerCorrection)*correctionBlend)*.9144;
+    return base+shapeSurround(x,z,across,forward,distance,rearFill);
 }
 const greenAnchor=point(...pin);
 export const hole3={
     id:'springhaven-3',number:3,bearing:157,name:'The Springhaven Club - Hole 3',title:'The protected green',par:3,
     description:'A par three with a narrow run-up, a wider back section and three greenside bunkers.',
-    about:'The green outline, tee distances and putting gradients follow the yardage book. The long right bunker follows the full-hole view. Bunker depths and grades away from the measured green are estimated.',
+    about:'The green outline, tee distances and putting gradients follow the yardage book. The long right bunker follows the full-hole view. Green-facing bunker lips and the rear shoulder follow the hatched surround. Bunker depths, lip heights and off-green grades are modeled estimates.',
     plan:{width:2048,height:1163,metresPerUnit:k},
     bounds:{minX:125*k,maxX:2045*k,minZ:350*k,maxZ:975*k},
     airClearance:16,renderStep:.55,pathWidth:0,
@@ -135,6 +199,6 @@ export const hole3={
     terrain:{baseRipple:0,rippleLength:90,bunkerDepth:.85,bunkerBlend:1.8,elevation:greenComplex},
     survey:{depthYards:28,teeToFrontRiseYards:2,actualFront:point(...survey(0,front))},
     green:{front:survey(0,front)[0],depth:28*yardsToPlan,center:pin,blend:[260,190],backToFrontRise:0},
-    provisional:['Bunker depths and lips','Tree heights','Grades between slope readings'],
+    provisional:['Bunker depths and lip heights','Tree heights','Grades between slope readings'],
     sources:['Supplied Springhaven Hole 3 yardage-book pages','Supplied Hole 3 aerial']
 };
