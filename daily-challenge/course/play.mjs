@@ -29,12 +29,12 @@ import {turfLabel,greenSurfaceLabel} from '../core/daily-weather.mjs';
 import {createRenderer,makeAtlas} from '../core/renderer.mjs';
 import {clubs,ballRadius,stepTime,clamp,mix,ease,newBall,estimatePutt,greenSpeedLabel} from '../core/physics.mjs';
 
-applyClubTheme();
+const requested=new URLSearchParams(location.search);
+const theme=applyClubTheme(requested.get('overview')==='1'?'springhaven':undefined);
 
 const $=id=>document.getElementById(id);
 const links=gameLinks(location.href);links.home+='?build='+buildId;links.practice+='?build='+buildId;
 for(const [id,href] of [['game-home',links.home],['course-home',links.practice],['complete-home',links.home],['practice-home',links.practice]])$(id).href=href;
-const requested=new URLSearchParams(location.search);
 let officialSession=null,officialBusy=false,pendingShot=null;
 const isCrossCountry=requested.has('cross'),openPlay=requested.get('cross')==='open';
 const officialDay=isCrossCountry?null:requested.get('ace')??requested.get('official');
@@ -564,7 +564,9 @@ function cameraForBall(){
 }
 function stopTour(){
     if(tour?.overview){
-        location.replace(links.practice);
+        const url=new URL(links.practice);
+        url.searchParams.set('theme',theme);
+        location.replace(url.href);
         return;
     }
     tour=null;$('fade').hidden=true;$('tour-label').hidden=true;

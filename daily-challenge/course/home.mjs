@@ -10,9 +10,12 @@ import {createConnectedCourse,courseWindAngle} from './connected-view.mjs';
 import {playableHoles as courseCatalog} from './catalog.mjs';
 import {surfaceColors} from '../core/renderer.mjs';
 
-applyClubTheme();
+const theme=applyClubTheme('springhaven');
 const links=gameLinks(location.href);links.home+='?build='+buildId;links.practice+='?build='+buildId;
 document.getElementById('daily-home').href=links.home;
+const overview=new URL(links.player);
+overview.search=new URLSearchParams({overview:'1',theme,build:buildId});
+document.getElementById('practice-overview').href=overview.href;
 refreshParentWorker();
 document.getElementById('build-version').textContent='Build '+buildId;
 const wind=document.getElementById('practice-wind'),mph=document.getElementById('practice-mph'),speed=document.getElementById('practice-speed');
@@ -66,7 +69,7 @@ for(const hole of courseCatalog){
     for(const position of pins)pin.add(new Option(position.name??position.id.replace(/([A-Z])/g,' $1'),position.id));
     pin.closest('label').hidden=pins.length===1;
     function updateLink(){
-        const query=new URLSearchParams({hole:hole.number,tee:select.value,pin:pin.value,build:buildId});
+        const query=new URLSearchParams({hole:hole.number,tee:select.value,pin:pin.value,theme,build:buildId});
         if(mode.value==='custom'){
             query.set('windAngle',String(courseWindAngle(Number(wind.value))));
             query.set('mph',String(windMph()));

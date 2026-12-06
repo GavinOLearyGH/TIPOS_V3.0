@@ -33,7 +33,9 @@ for(const [id,values] of [['practice-weather',['clear','rain']],['practice-condi
 const cards=[];
 element('hole-template').content={cloneNode(){const card=new Card();cards.push(card);return card;}};
 globalThis.document={documentElement:new Element(),getElementById:element,createElementNS:()=>new Element()};
-globalThis.location=new URL('https://example.github.io/Game/daily-challenge/course/?theme=springhaven');
+globalThis.location=new URL('https://example.github.io/Game/daily-challenge/course/');
+const stored=new Map([['irish-par-theme','irish-par']]);
+globalThis.sessionStorage={getItem:key=>stored.get(key)??null,setItem:(key,value)=>stored.set(key,value)};
 globalThis.localStorage={getItem:()=>null,setItem(){}};
 const day=dayKey();
 globalThis.fetch=async()=>Response.json({day,sky:'rain',temperature:61,mph:9,gust:16,from:225,recentPrecipMm:12,source:'NWS'});
@@ -44,7 +46,12 @@ for(let i=0;i<50&&!element('practice-summary').textContent.includes('9 mph');i++
 assert.match(element('practice-summary').textContent,/9 mph/);
 assert.equal(element('practice-custom-conditions').hidden,true);
 assert.equal(cards.length,18);
+assert.equal(document.documentElement.dataset.clubTheme,'springhaven','An old automatic green theme is not a user choice');
+const overviewLink=new URL(element('practice-overview').href);
+assert.equal(overviewLink.searchParams.get('overview'),'1');
+assert.equal(overviewLink.searchParams.get('theme'),'springhaven','The Drone View link carries the Practice theme');
 const link=()=>new URL(cards[0].querySelector('.play-hole').href).searchParams;
+assert.equal(link().get('theme'),'springhaven');
 assert.equal(link().get('conditions'),day);
 assert.equal(link().has('mph'),false,'Today’s Conditions stays linked to the full daily setup, not rounded controls');
 
