@@ -9,10 +9,10 @@ const html=await readFile(new URL('../daily-challenge/index.html',import.meta.ur
 const updates=await readFile(new URL('../daily-challenge/updates.html',import.meta.url),'utf8');
 const announcementEdition=html.match(/id="whats-new"[^>]*data-release="([^"]+)"/)[1];
 const announcementMarkup=html.match(/<section id="whats-new"[\s\S]*?<\/section>/)[0];
-assert.match(announcementMarkup,/<strong>Texas Wedge\.<\/strong> Off the green,.*up to 40 yards total\. On the green, you’ll see Putter/);
+assert.match(announcementMarkup,/<strong>Texas wedge<\/strong> is now available when off the green\. Conditions impact the roll and there is a maximum distance\./);
 const announcementTopics=[...announcementMarkup.matchAll(/<li><strong>([^<]+)<\/strong>/g)].map(match=>match[1]);
-assert.deepEqual(announcementTopics,['Texas Wedge.','Play all 18 at Springhaven.','Hole 9, rebuilt from the yardage book.',
-    'More ways to play the short game.','Read the green before you chip.','Fresh lineups, shared conditions.',
+assert.deepEqual(announcementTopics,['Play all 18 at Springhaven.','Hole 9, rebuilt from the yardage book.',
+    'More ways to play the short game.','Read the green before you chip.','Texas wedge','Fresh lineups, shared conditions.',
     'Introducing Driver Overdrive.','See what happened with Patchman.']);
 assert.match(announcementMarkup,/Within 50 yards.*Chip &amp; Roll, Chip &amp; Sit, or Chip &amp; Spin.*id="whats-new-chip-availability"/);
 const chipAvailabilityFallback=announcementMarkup.match(/<span id="whats-new-chip-availability">([^<]+)<\/span>/)[1];
