@@ -44,7 +44,9 @@ function readPutt(course,ball,pin){
     return overall?pace+(overall>0?' · Right to left':' · Left to right'):pace;
 }
 
-function readTexasWedge(course,ball,pin){
+function readTexasWedge(course,ball,pin,startingLie){
+    if(startingLie==='rough')return 'Rough slows the roll';
+    if(startingLie==='sand')return 'Sand slows the roll sharply';
     const dx=pin.x-ball.x,dz=pin.z-ball.z,length=Math.hypot(dx,dz);
     const steps=Math.max(1,Math.ceil(length/.3));
     for(let i=1;i<=steps;i++){
@@ -66,7 +68,7 @@ function readTexasWedge(course,ball,pin){
 
 export function caddieMessage(course,{ball,pin,club,firmness,nearGreen,lastShot,shortShot,texasWedge}){
     const lie=course.surface(ball.x,ball.z);
-    if(club==='Putter')return texasWedge?readTexasWedge(course,ball,pin):lie==='green'?readPutt(course,ball,pin):'';
+    if(club==='Putter')return texasWedge?readTexasWedge(course,ball,pin,lie):lie==='green'?readPutt(course,ball,pin):'';
     const distance=Math.hypot(pin.x-ball.x,pin.z-ball.z);
     if(nearGreen&&['run','chip-roll'].includes(shortShot)&&(lie==='fairway'||lie==='surround')&&clearRunUp(course,ball,pin,distance)){
         return 'Play the run-up between the bunkers.';

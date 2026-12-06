@@ -4,7 +4,7 @@ import {relativeWind} from './wind-setup.mjs';
 import {isDriverOverdrive,resolveExecution} from './execution.mjs';
 import {chipProfile,chipUnavailable,resolveChipContact} from './short-game.mjs';
 import {shotLie,clubLie,contactProfile} from './club-lie.mjs';
-import {clubs,calibrateClub,newBall,strike,advance,stepTime,windVector,flightProfile} from './physics.mjs';
+import {clubs,calibrateClub,newBall,strike,advance,stepTime,windVector,flightProfile,texasWedgeRange} from './physics.mjs';
 
 // Carry targets for the first course prototype. Existing iron calibration is reused.
 for(const [name,carry,loft,apex,roll] of [
@@ -15,7 +15,7 @@ for(const [name,carry,loft,apex,roll] of [
     clubs[name]=config;
 }
 export const texasWedgeLabel='Texas Wedge';
-export const texasWedgeRange=20;
+export {texasWedgeRange};
 export const fullBag=['Driver','3 Wood','4 Hybrid','4 Iron','5 Iron','6 Iron','7 Iron','8 Iron','9 Iron','PW','GW','SW','LW','Putter'];
 
 const shortShots={
@@ -38,7 +38,7 @@ export function estimateShortCarry(club,power,lie,shotType){
 }
 
 export function createRound(course,{tee=course.tees[0].id,pin=course.pins[0].id,
-    windDirection=0,windMph=0,greenSpeed=1,windProfile=null,windTick=0,dailyWeather,allowDriverOverdrive=false,allowChipShots=false,allowTexasWedge=false}={}){
+    windDirection=0,windMph=0,greenSpeed=1,windProfile=null,windTick=0,dailyWeather,allowDriverOverdrive=false,allowChipShots=false,allowTexasWedge=true}={}){
     const startingTee=course.tees.find(item=>item.id===tee);
     const startingPin=course.pins.find(item=>item.id===pin);
     if(!startingTee||!startingPin)throw Error('Unknown tee or pin');
@@ -50,8 +50,9 @@ export function createRound(course,{tee=course.tees[0].id,pin=course.pins[0].id,
     if(weather)settings.wind=weather.sample(state.windTick*stepTime,course.bearing??0);
     let from,measurement,fromTeed;
     const getLie=()=>shotLie(course,state,startingTee);
-    const texasWedgeReady=(lie=getLie())=>Boolean(allowTexasWedge&&!lie.teed&&!lie.profile&&
-        ['fairway','surround'].includes(lie.surface)&&course.withinGreenRange?.(state.ball,texasWedgeRange));
+    const texasWedgeReady=(lie=getLie())=>Boolean(allowTexasWedge&&!lie.teed&&
+        ['fairway','surround','rough','sand','tee','path','bridge'].includes(lie.surface)&&
+        course.withinGreenRange?.(state.ball,texasWedgeRange));
     const precisionShot=(club,shotType)=>club==='LW'&&shotType!=='run'&&!chipProfile(shotType)&&!getLie().teed&&
         Math.hypot(state.ball.x-settings.pin.x,state.ball.z-settings.pin.z)<=50*.9144;
     function hit(club,power,heading,position=0,shotType=''){

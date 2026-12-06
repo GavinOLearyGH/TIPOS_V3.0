@@ -352,7 +352,7 @@ function updateWindDisplay(){
     drawWindIndicator($('wind-arrow'),$('wind-text'),round.settings.wind,heading);
 }
 function nearTargetGreen(){
-    return (openTarget??holeTarget).canRead(round.state.ball);
+    return usingTexasWedge||(openTarget??holeTarget).canRead(round.state.ball);
 }
 function hudScore(){
     if(officialSession?.kind==='ace'){
@@ -392,13 +392,12 @@ function updateHUD(){
     const {strokes,penalties}=round.state;
     $('hole-strokes').textContent=strokes+' '+(strokes===1?'stroke':'strokes')+
         (penalties?' · '+penalties+' penalty':'');
-    const nearGreen=nearTargetGreen();
     if(!moving){
-        const available=round.texasWedgeReady(lie);
-        const label=available?texasWedgeLabel:'Putter';
+        usingTexasWedge=$('club').value==='Putter'&&round.texasWedgeReady(lie);
+        const label=usingTexasWedge?texasWedgeLabel:'Putter';
         if(putterOption.textContent!==label)putterOption.textContent=label;
-        usingTexasWedge=available&&$('club').value==='Putter';
     }
+    const nearGreen=nearTargetGreen();
     const message=moving||tour||round.state.complete||officialBusy?'':caddieMessage(course,{
         ball,pin,club:$('club').value,shortShot:shotTypeForLie(lie),texasWedge:usingTexasWedge,
         firmness:round.settings.firmness,nearGreen,lastShot:round.state.history.at(-1)?.metrics
@@ -463,7 +462,7 @@ function startRound(){
     if($('complete').open)$('complete').close();
     if(!officialSession&&!practiceAceDay&&!series?.practiceDay)weatherSetup=windSetup({...weatherSetup,windAngle:$('wind').value,mph:$('wind-speed').value});
     round=officialSession?restoreCompetitionRound(officialSession):createRound(course,{tee:$('tee').value,pin:$('pin').value,windProfile:weatherSetup,windTick:holeWindTick,
-        greenSpeed:Number($('green-speed').value),dailyWeather:roundWeather(),allowDriverOverdrive:allowDriverOverdrive(),allowChipShots,allowTexasWedge:!practiceAceDay});
+        greenSpeed:Number($('green-speed').value),dailyWeather:roundWeather(),allowDriverOverdrive:allowDriverOverdrive(),allowChipShots});
     const tee=course.tees.find(item=>item.id===$('tee').value);
     $('setup-label').textContent=openPlay?'Hole 1 · '+tee.name+' tee':crossCountry?crossCountry.name+' · '+tee.name+' · '+crossCountry.yards+' yd':
         tee.name+' · '+yards(distance(tee,round.settings.pin))+' yd · '+round.settings.pin.id+' pin';

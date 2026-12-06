@@ -108,19 +108,24 @@ function calibrateClub(club){
     }
 }
 for(const name of bag.slice(0,-1))calibrateClub(clubs[name]);
+export const texasWedgeRange=40;
 const shortGrassPuttBrake={fairway:.74,surround:.56};
-const texasWedgeBrake=(lie,wetness)=>shortGrassPuttBrake[lie]*(1+.22*wetness);
-function putterSpeed(power,texasWedge=false){
-    // Add headroom for a long run-up without making a light fringe tap jump.
-    return mix(clubs.Putter.minimum,clubs.Putter.speed,power**1.12)+(texasWedge?1.8*power**2:0);
+const texasWedgeBrake=(lie,wetness)=>Object.hasOwn(shortGrassPuttBrake,lie)?
+    shortGrassPuttBrake[lie]*(1+.22*wetness):(surfaces[lie]??surfaces.rough).brake;
+const texasWedgeHeadroom=Object.fromEntries(Object.entries(shortGrassPuttBrake).map(([lie,brake])=>
+    [lie,Math.sqrt(2*brake*texasWedgeRange*.9144+restSpeed**2)-clubs.Putter.speed]));
+function putterSpeed(power,texasWedgeLie){
+    // Full power is 40 yards on flat, dry, short grass. Light taps stay
+    // gentle, and tougher lies get no extra launch speed.
+    return mix(clubs.Putter.minimum,clubs.Putter.speed,power**1.12)+(texasWedgeHeadroom[texasWedgeLie]??0)*power**2;
 }
 export function estimateTexasWedge(power,lie,wetness=0){
     if(power<=0)return 0;
-    return Math.max(0,putterSpeed(power,true)**2-restSpeed**2)/(2*texasWedgeBrake(lie,wetness));
+    return Math.max(0,putterSpeed(power,lie)**2-restSpeed**2)/(2*texasWedgeBrake(lie,wetness));
 }
 function strike(point,ground,club,power,heading,lie,lieProfile=null,shortShot=null,speedScale=1,texasWedge=false){
     const config=clubs[club],putt=club==='Putter';
-    const speed=putt?putterSpeed(power,texasWedge):config.speed*(.12+.88*power**.87)*(shortShot?.speedScale??1)*speedScale;
+    const speed=putt?putterSpeed(power,texasWedge?lie:undefined):config.speed*(.12+.88*power**.87)*(shortShot?.speedScale??1)*speedScale;
     const loftedWedge=config.loft>=33;
     const fromSand=lie==='sand',fromRough=lie==='rough';
     const penalty=putt?1:lieProfile?.speed??(fromSand?(loftedWedge?.74:.49):fromRough?.87:1);

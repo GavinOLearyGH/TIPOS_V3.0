@@ -19,7 +19,7 @@ export const sharedConditionsStart='2026-12-05';
 export const officialOverdriveStart='2026-12-05';
 export const officialChipStart='2026-12-07';
 export const officialTexasWedgeStart='2026-12-07';
-const overdriveRule='overdrive-v1',chipRule='chip-shots-v1',texasWedgeRule='texas-wedge-v1';
+const overdriveRule='overdrive-v1',chipRule='chip-shots-v1',texasWedgeRule='texas-wedge-v2';
 function dailyRules(day,kind){
  const rules={};
  if(day>=officialOverdriveStart)rules.driverOverdrive=overdriveRule;
@@ -191,7 +191,7 @@ function newAceCompetition(day,build,id,weather){
 function aceRound(hole,setup,tick=0,allowDriverOverdrive=false){
  const course=createConnectedCourse(hole),pin=setup.cup?'daily':setup.pin;
  if(setup.cup)course.pins=[...course.pins,{id:'daily',...setup.cup}];
- return createRound(course,{tee:setup.tee,pin,greenSpeed:Number(setup.speed),windProfile:setup,windTick:tick,dailyWeather:setup.weather,allowDriverOverdrive});
+ return createRound(course,{tee:setup.tee,pin,greenSpeed:Number(setup.speed),windProfile:setup,windTick:tick,dailyWeather:setup.weather,allowDriverOverdrive,allowTexasWedge:false});
 }
 function applyAceShot(original,shot){
  if(original.version!=='ace-v2'||original.status!=='in-progress'||shot.hole!==original.hole)throw Error('This official shot is already complete');
