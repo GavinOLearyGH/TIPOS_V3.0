@@ -271,6 +271,48 @@ const distanceToPad=({bounds,points,rings},x,z,fade)=>{
     if(distanceFromBounds(bounds,x,z)>=fade)return fade;
     return containsPoint(rings,x,z)?0:distanceToRoute(points,x,z);
 };
+
+// The 17th plays from a high shoulder down to the foot of its existing
+// uphill fairway. Carry it through the shared rough from 16, with the
+// putting complex and pond left on their own grade.
+const seventeenthUnit=seventeenth.unit;
+const startPads=seventeenth.areas[2].map(ring=>teeFootprint(seventeenth,ring));
+const startPadLevels=[2.40,2.02,1.66]; // Back, shared Rawlins/Butler, forward.
+const previousComplex=entries[15].areas.flatMap(rings=>rings.map(ring=>teeFootprint(entries[15],ring)));
+const startShoulder=createTerrainProfile([
+    // Plan x, shoulder center z, center height, left edge, right edge.
+    [40,555,1.12,501,687],[100,562,1.50,496,723],[149,570,2.01,489,758],
+    [175,563,2.24,476,774],[192,551,2.33,455,783],
+    [242,568,2.19,412,814],[307,573,2.02,397,841],
+    [370,544,1.95,383,820],[431,519,1.80,367,759],[486,498,1.63,343,716],
+    [541,488,1.19,326,690],[593,462,.70,312,660],[650,450,.34,303,632],
+    [715,439,.13,293,600],[775,435,.13,288,570]
+]);
+function seventeenthStart(original,x,z){
+    const p=toLocal(seventeenth.transform,x,z),px=p.x/seventeenthUnit,pz=p.z/seventeenthUnit;
+    if(px<=40||px>=775||pz<=288||pz>=841)return original;
+    const [center,height,left,right]=startShoulder(px);
+    if(pz<=left||pz>=right)return original;
+    let clearance=1;
+    for(const area of previousComplex){
+        const fade=9;
+        if(distanceFromBounds(area.bounds,x,z)>=fade)continue;
+        clearance=Math.min(clearance,ease((distanceToPad(area,x,z,fade)-1.25)/(fade-1.25)));
+    }
+    if(!clearance)return original;
+    const side=pz<center?center-left:right-center;
+    const levelWidth=pz<center?mix(17,40,ease((px-155)/109)):40;
+    const cross=1-ease((Math.abs(pz-center)-levelWidth)/(side-levelWidth));
+    const along=ease((px-40)/112)*(1-ease((px-625)/150));
+    let grade=mix(original,height,along*cross);
+    for(let i=0;i<startPads.length;i++){
+        const feather=i===0?6.5:9;
+        const weight=1-ease(distanceToPad(startPads[i],x,z,feather)/feather);
+        if(weight)grade=mix(grade,startPadLevels[i],weight);
+    }
+    return mix(original,grade,clearance);
+}
+
 const finishBounds=extent([finishStart,finishEnd,...finishPads.flatMap(pad=>pad.points)]);
 function finishingShelf(original,x,z){
     if(x<finishBounds.minX-26||x>finishBounds.maxX+26||z<finishBounds.minZ-26||z>finishBounds.maxZ+26)return original;
@@ -473,7 +515,7 @@ function approachGround(x,z){
     return blendedGround(x,z);
 }
 function worldGround(x,z){
-    const original=turnTransition(fifthRightShoulder(finishingShelf(approachGround(x,z),x,z),x,z),x,z);
+    const original=seventeenthStart(turnTransition(fifthRightShoulder(finishingShelf(approachGround(x,z),x,z),x,z),x,z),x,z);
     const p=toLocal(seventh.transform,x,z);
     if(p.x<=roughStart||p.x>=roughEnd)return original;
     const station=(p.x-roughStart)/(roughEnd-roughStart)*roughSections,i=Math.floor(station);
@@ -551,7 +593,12 @@ const perimeterGroups=[
     [[105,716],[121,739],[112,763],[135,775]],
     [[85,609],[92,631],[76,646],[100,664]],
     [[9,463],[1,485],[19,511],[10,532]],
-    [[37,332],[25,353],[37,373],[18,392],[24,416]]
+    [[37,332],[25,353],[37,373],[18,392],[24,416]],
+    [[-12,1097],[1,1110],[12,1100],[-19,1084],[-2,1121]],
+    [[-69,987],[-81,989],[-83,975],[-96,977]],
+    [[-257,740],[-267,734],[-262,725],[-274,719]],
+    [[495,747],[502,761],[481,763],[486,776]],
+    [[411,-5],[399,6],[398,-31],[387,-27]]
 ];
 const backdropProfiles=['oak','maple','tuliptree','maple','pine'];
 const perimeterCandidates=[

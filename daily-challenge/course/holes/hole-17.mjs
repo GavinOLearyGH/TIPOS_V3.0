@@ -120,6 +120,21 @@ function boundaryTree(x,height){
     const {z,nx,nz}=fenceStation(x),offset=.55/unit;
     return {...point(x-offset*nx,z-offset*nz),height,boundaryTree:true};
 }
+// Stagger the woodland outside the stakes without adding ball collisions.
+const boundaryWoodland=[
+    [168,12,13,'oak'],[188,18,11,'maple'],[207,10,16,'tuliptree'],
+    [224,22,17,'oak'],[244,14,13,'maple'],[268,9,9,'dogwood'],
+    [313,11,15,'oak'],[334,21,17,'tuliptree'],[356,13,12,'maple'],
+    [377,20,15,'pine'],[405,10,12,'maple'],[440,15,16,'oak'],
+    [485,10,14,'tuliptree'],[510,19,17,'oak'],[539,13,11,'maple'],
+    [562,20,15,'tuliptree'],[584,11,10,'maple'],[643,13,15,'oak'],
+    [667,20,17,'pine'],[693,9,11,'maple'],[720,16,14,'tuliptree'],
+    [757,12,13,'oak'],[814,15,14,'sycamore'],[845,21,16,'oak'],
+    [893,14,11,'maple'],[960,12,13,'sycamore'],[1005,20,15,'oak']
+].map(([station,setback,height,profile])=>{
+    const {x,z,nx,nz}=fenceStation(station),offset=setback/unit;
+    return {...point(x-nx*offset,z-nz*offset),height,profile,backdrop:true};
+});
 const drainageStations=fenceLine.flatMap(([x,z],i)=>{
     if(x<840||x>1600)return [];
     const [fromX,fromZ]=fenceLine[i-1], [toX,toZ]=fenceLine[i+1];
@@ -185,7 +200,7 @@ const greenAnchor=point(...anchor);
 export const hole17={
     id:'springhaven-17',number:17,name:'The Springhaven Club - Hole 17',
     title:'Around the corner',par:4,
-    description:'An uphill dogleg right with a shallow grassy ditch and a creek along the right boundary. Two greenside bunkers flank the entrance, with a steep band just inside the front of the green.',
+    description:'Play down from the raised tees to an uphill dogleg right, with a shallow grassy ditch and creek along the right boundary. Two greenside bunkers flank the entrance, with a steep band just inside the front of the green.',
     about:'The tee yardages and 33-yard green follow the Springhaven yardage book. The green slopes follow the book’s arrows and numbered banks. The shallow ditch follows the aerial, with estimated depth and rounded banks.',
     plan:{width:1920,height:1087,metresPerUnit:unit},
     bounds:{minX:120*unit,maxX:1905*unit,minZ:190*unit,maxZ:720*unit},
@@ -215,6 +230,7 @@ export const hole17={
     waterHeight,waterBounds,
     boundaryEdge:fence,
     boundaryStakes:sampleGeometryPath(geometryPath(fence)[0],28).map(({x,z})=>point(x,z)),
+    backdropTrees:boundaryWoodland,
     scenery:{trees:[
         ...[[396,9],[511,10],[620,11],[733,10],[865,10]].map(([x,height])=>boundaryTree(x,height)),
         ...[[995,477,11],
