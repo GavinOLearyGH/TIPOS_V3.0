@@ -1,4 +1,5 @@
-import {ease,mix} from '../../core/physics.mjs';
+import {clamp,ease,mix} from '../../core/physics.mjs';
+import {containsPoint,geometryPath,sampleGeometryPath} from '../../core/geometry.mjs';
 import {createTerrainRidges} from '../terrain-profile.mjs';
 
 // Register the yardage book to the existing tee-to-green aerial axis.
@@ -60,14 +61,14 @@ const gradeStations=[[-550,1],[-468,1],[-320,4],[-274,3],[-229,3],[-206,2],[-137
 // The hatches locate the rolls; their height and bank directions are estimated.
 // Keep the long centerline grade and the barranca banks independent of these.
 const fairwayRelief=createTerrainRidges(k,[
-    [...plan(17,-308),-.58,12,6,.16],    // Diagonal before A
-    [...plan(21,-279),1.27,12,5.8,.19],  // Short cross-fairway roll at A
+    [...plan(17,-308),-.58,13,5.4,.20],    // Diagonal before A
+    [...plan(21,-279),1.27,11,4.8,.22],  // Short cross-fairway roll at A
     [...plan(22,-259),1.31,9,5.5,.09],   // Softer shoulder beyond A
-    [...plan(23,-180),.24,17,6.4,.20],   // Longer right-center roll beyond B
-    [...plan(-3,-166),.08,8,5,.12],      // Offset left shoulder, not a full-width ridge
-    [...plan(-4,-140),1.12,6.5,4.5,.11],
-    [...plan(17,-135),1.23,7,4.5,.13],   // Staggered cross-fairway band
-    [...plan(-6,-92),.94,6.5,4.6,.085]   // Light touch near the final layup crosshair
+    [...plan(23,-180),.32,19,5.3,.29],   // Longer right-center roll beyond B
+    [...plan(-3,-166),.08,7.5,3.9,.16],      // Offset left shoulder, not a full-width ridge
+    [...plan(-4,-140),1.12,6.5,3.85,.15],
+    [...plan(17,-135),1.23,7,3.8,.18],   // Staggered cross-fairway band
+    [...plan(-6,-92),.94,6.5,3.9,.13]   // Light touch near the final layup crosshair
 ]);
 function fairwayGrade(x,z){
     const forward=(x-1780)/yardsToPlan;
@@ -119,11 +120,78 @@ function greenContour(x,z){
     height+=.0132*dz*Math.exp(-.5*(dx*dx+(dz/2.1)**2));
     return (.43+height)*edge*.9144;
 }
+const greenRings=geometryPath(green),ditchRings=geometryPath(ditch);
+const greenEdge=sampleGeometryPath(greenRings[0],120);
+function nearestEdge(edge,x,z){
+    let best=Infinity,px=x,pz=z,nx=0,nz=0;
+    for(let i=1;i<edge.length;i++){
+        const a=edge[i-1],b=edge[i],dx=b.x-a.x,dz=b.z-a.z;
+        const t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1),0,1);
+        const qx=a.x+t*dx,qz=a.z+t*dz,d2=(x-qx)**2+(z-qz)**2;
+        if(d2<best){
+            best=d2;px=qx;pz=qz;
+            if(a.nx!==undefined){
+                nx=mix(a.nx,b.nx,t);
+                nz=mix(a.nz,b.nz,t);
+            }
+        }
+    }
+    return {x:px,z:pz,distance:Math.sqrt(best)*k,nx,nz};
+}
+const ditchEdge=sampleGeometryPath(ditchRings[0],110);
+const bunkerBanks=[leftSand,rightSand].map((shape,i)=>{
+    const [ring]=geometryPath(shape),edge=sampleGeometryPath(ring,i?146:90),end=edge.length-1;
+    const winding=Math.sign(edge.slice(1).reduce((area,b,j)=>area+edge[j].x*b.z-b.x*edge[j].z,0));
+    edge.forEach((p,j)=>{
+        const a=edge[(j+end-1)%end],b=edge[(j+1)%end];
+        const dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz)||1;
+        p.nx=winding*dz/length;p.nz=-winding*dx/length;
+    });
+    return {ring,edge,height:i?.24:.29,width:i?.82:1.9,crest:i?.13:.34};
+});
+
+function elevation(x,z){
+    const base=fairwayGrade(x,z),forward=(x-1780)/yardsToPlan,across=(z-558)/yardsToPlan;
+    if(forward<-28||forward>23||Math.abs(across)>33||containsPoint(greenRings,x,z)
+        ||containsPoint(ditchRings,x,z))return base;
+    const greenSide=nearestEdge(greenEdge,x,z);
+    const distance=greenSide.distance;
+    const clearance=ease(distance/.66);
+    // The book's outside rear band wraps around the back-left corner but
+    // blends out before reaching the separate green-facing bunker banks.
+    const rearHeading=ease(((greenSide.x-1780)/yardsToPlan-3.9)/5.7);
+    const rearShoulder=.19*rearHeading*ease(distance/2.1)*(1-ease((distance-2.1)/4.1));
+    // Shape only the turf after the carry. Protect the far wall of the
+    // dry ditch as well as the lower center route onto the front tier.
+    const center=ease((Math.abs(across)-2.8)/5.1);
+    const apronWidth=1-ease((Math.abs(across)-8)/3);
+    const apron=.105*(.44+.56*center)*apronWidth*ease((forward+23)/4.2)
+        *(1-ease((forward+18.15)/1.5))*clearance;
+    const ditchClearance=forward<-14?ease(nearestEdge(ditchEdge,x,z).distance/1.6):1;
+    let lip=0,turf=rearShoulder+apron;
+    for(const {ring,edge,height,width,crest} of bunkerBanks){
+        const margin=Math.max(width,1.25)/k;
+        if(x<ring.minX-margin||x>ring.maxX+margin||z<ring.minZ-margin||z>ring.maxZ+margin)continue;
+        const rim=nearestEdge(edge,x,z);
+        const inside=containsPoint([ring],x,z);
+        const d=inside?-rim.distance:rim.distance;
+        const gx=1780-rim.x,gz=558-rim.z;
+        const facing=(gx*rim.nx+gz*rim.nz)/(Math.hypot(gx,gz)||1);
+        // Let the sand face fall away under a green-facing grass cap. The
+        // right grass strip is narrow, so its cap is narrow too. The island
+        // is entirely outside the support of this outer-rim profile.
+        const grassCap=ease((facing-.27)/.59)*ease((d+1.23)/(1.23+crest))
+            *(1-ease((d-crest)/(width-crest)));
+        lip=Math.max(lip,height*grassCap*ease(distance/(width<1?.45:.66)));
+        if(inside)turf*=1-ease(rim.distance/1.6);
+    }
+    return base+ditchClearance*(turf+lip);
+}
 const greenAnchor=point(0,0);
 export const hole2={
     id:'springhaven-2',number:2,bearing:177,name:'The Springhaven Club - Hole 2',title:'The barranca',par:5,
     description:'A long par 5. Position your approach to carry the playable barranca and reach a two-tier green guarded by two bunkers.',
-    about:'The barranca is playable, approximately 5 ft deep, with fixed patches of smooth, heavy and tight lies. Tee distances, fairway grades, ditch crossing and green contours use the February 2025 yardage book. Bank profiles, bunker depths and grades between survey points are estimated.',
+    about:'The barranca is playable, approximately 5 ft deep, with fixed patches of smooth, heavy and tight lies. Tee distances, fairway grades, ditch crossing and green contours use the February 2025 yardage book. The unnumbered hatches guide localized fairway and surround grades. Bank profiles, bunker lip heights and depths are modeled estimates.',
     plan:{width:2004,height:1133,metresPerUnit:k},
     bounds:{minX:125*k,maxX:1930*k,minZ:460*k,maxZ:745*k},
     airClearance:16,renderStep:.9,pathWidth:1.8,
@@ -152,7 +220,7 @@ export const hole2={
         'M1826 654Q1898 602 1931 588'
     ],
     scenery:{trees,buildings:[{x:109*k,z:676*k,width:15,height:5,depth:10}]},
-    terrain:{baseRipple:0,rippleLength:80,elevation:fairwayGrade,bunkerDepth:.65,bunkerBlend:2},
+    terrain:{baseRipple:0,rippleLength:80,elevation,bunkerDepth:.65,bunkerBlend:2},
     green:{front:1780-31*328/606*yardsToPlan,depth:31*yardsToPlan,center:[1780,558],blend:[110,103],
         backToFrontRise:0,contour:greenContour},
     provisional:['Tee offsets and fairway widths between survey references','Barranca bank profiles and lie patch locations','Tree heights and bunker depths'],
