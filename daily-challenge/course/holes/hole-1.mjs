@@ -1,4 +1,5 @@
-import {ease} from '../../core/physics.mjs';
+import {clamp,ease} from '../../core/physics.mjs';
+import {containsPoint,geometryPath,sampleGeometryPath} from '../../core/geometry.mjs';
 import {createTerrainRidges} from '../terrain-profile.mjs';
 
 // Keep the existing engine scale and register the new overhead to the back tee
@@ -70,22 +71,80 @@ function greenContour(x,z){
     return height*edge*.9144;
 }
 
-// Register the unnumbered hatch bands by yards to the front (13 yd ahead of
-// the center reference). Relief is estimated; the hatches don't give heights.
+// The book locates these bands but doesn't give their height. Keep the
+// longer landing-area shoulder and the 94/95-yard diagonal independent.
 const fairwayRelief=createTerrainRidges(k,[
-    [...plan(-25,-178),.16,18,5.8,.19],   // Long band beside and below the left bunker
-    [...plan(-17,-106),-.69,6.8,4.4,.14]  // Short diagonal above the landing area
+    [...plan(-13,-177),.14,15.5,6.2,.22],
+    [...plan(-12,-107),-.69,6.5,3.3,.24]
 ]);
+const surroundRelief=createTerrainRidges(k,[
+    [...plan(-11,14.8),.60,4.2,2.0,.14],   // rear-left shoulder
+    [...plan(6.7,16),1.10,4.1,2.25,.16],   // separate rear-right shoulder
+    [...plan(-14.1,5),.09,4.2,2.0,.13],   // left shoulder above the bunker
+    [...plan(22.7,11),1.33,4.6,2.3,.10]   // rough behind the long right bunker
+]);
+const [greenRing]=geometryPath(green);
+const greenEdge=sampleGeometryPath(greenRing,90);
+function nearestEdge(edge,x,z){
+    let best=Infinity,px=x,pz=z,nx=0,nz=0;
+    for(let i=1;i<edge.length;i++){
+        const a=edge[i-1],b=edge[i],dx=b.x-a.x,dz=b.z-a.z;
+        const t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1),0,1);
+        const qx=a.x+t*dx,qz=a.z+t*dz,d2=(x-qx)**2+(z-qz)**2;
+        if(d2<best){
+            best=d2;px=qx;pz=qz;
+            if(a.nx!==undefined){
+                nx=a.nx+t*(b.nx-a.nx);
+                nz=a.nz+t*(b.nz-a.nz);
+            }
+        }
+    }
+    return {x:px,z:pz,distance:Math.sqrt(best)*k,nx,nz};
+}
+
+const bunkers=[...geometryPath(fairwaySand),...geometryPath(greenSand)].map((ring,i)=>{
+    const edge=sampleGeometryPath(ring,96),end=edge.length-1;
+    const winding=Math.sign(edge.slice(1).reduce((area,b,j)=>area+edge[j].x*b.z-b.x*edge[j].z,0));
+    edge.forEach((p,j)=>{
+        const a=edge[(j+end-1)%end],b=edge[(j+1)%end];
+        const dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz)||1;
+        p.nx=winding*dz/length;p.nz=-winding*dx/length;
+    });
+    return {ring,edge,height:[.43,.29,.34][i],width:[3.30,2.10,2.55][i]};
+});
+
 function fairwayGrade(x,z){
     const forward=(x-1495)/yardsToPlan;
     const across=(z-503)/yardsToPlan;
+    const base=.9144*(-.32+.28*ease((forward+390)/140)+.11*ease((forward+210)/140));
+    const nearGreen=Math.abs(across)<34&&Math.abs(forward)<26;
+    const onGreen=nearGreen&&containsPoint([greenRing],x,z);
+    // Don't change the printed breaks or the putting surface that fits them.
+    if(onGreen)return base;
+    const clearance=nearGreen?ease(nearestEdge(greenEdge,x,z).distance/.75):1;
     const side=ease((Math.abs(across)-3)/5);
     const width=1-ease((Math.abs(across)-9)/5);
-    // Spread the rise through the mown approach. The shoulders are a little
-    // fuller between the bunkers, but the center is still an open run-up.
-    const apron=(.042+.027*side)*width*ease((forward+30)/8)*(1-ease((forward+22)/9));
-    return .9144*(-.32+.28*ease((forward+390)/140)+.11*ease((forward+210)/140))
-        +fairwayRelief(x,z)+apron;
+    // Hatching on the front apron. Let a low runner come through the middle.
+    const apron=(.048+.10*side)*width*ease((forward+28)/9)*(1-ease((forward+19)/6));
+    let hatch=fairwayRelief(x,z)+(nearGreen?clearance*(surroundRelief(x,z)+apron):0);
+    let lip=0;
+    for(const bunker of bunkers){
+        const {ring,edge,height,width}=bunker, margin=width/k;
+        if(x<ring.minX-margin||x>ring.maxX+margin||z<ring.minZ-margin||z>ring.maxZ+margin)continue;
+        const rim=nearestEdge(edge,x,z);
+        if(rim.distance>width)continue;
+        const inside=containsPoint([ring],x,z);
+        const d=inside?-rim.distance:rim.distance;
+        // The crest is where the edge's outward normal points toward the
+        // green, not automatically the far edge of every sand shape.
+        const gx=1495-rim.x,gz=503-rim.z;
+        const facing=(gx*rim.nx+gz*rim.nz)/(Math.hypot(gx,gz)||1);
+        const greenSide=ease((facing-.14)/.72);
+        const cap=ease((d+1.15)/1.55)*(1-ease((d-.4)/(width-.4)));
+        lip=Math.max(lip,height*greenSide*cap*clearance);
+        if(inside)hatch*=1-ease(rim.distance/1.7);
+    }
+    return base+hatch+lip;
 }
 const greenAnchor={x:1495*k,z:503*k};
 export const hole1={
@@ -120,7 +179,7 @@ export const hole1={
     terrain:{baseRipple:.018,rippleLength:65,elevation:fairwayGrade,bunkerDepth:.6,bunkerBlend:1.8},
     green:{front:1495-26*259/489*yardsToPlan,depth:26*yardsToPlan,center:[1495,503],
         blend:[104,96],backToFrontRise:0,contour:greenContour},
-    about:'The fairway and trees follow the overhead and yardage book. The 26-yard green uses a surface fitted to the printed slope arrows. Bunker depths, fairway grades and the ground between slope readings are estimated.',
-    provisional:['Fairway elevations between survey references','Bunker depth and lips','Exact OB boundary','Tee marker positions within pads'],
+    about:'The fairway and trees follow the overhead and yardage book. The 26-yard green uses a surface fitted to the printed slope arrows. Unnumbered hatches guide the terrain around the fairway and green. Green-facing bunker lips and their heights are modeled estimates.',
+    provisional:['Fairway elevations between survey references','Bunker floor depths and lip heights','Exact OB boundary','Tee marker positions within pads'],
     sources:['February 2025 Springhaven yardage book','User supplied Hole 1 overhead','Springhaven club hole guide']
 };
