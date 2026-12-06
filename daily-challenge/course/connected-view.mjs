@@ -716,7 +716,7 @@ function makeWorldCourse(number){
     };
     const backdropTrees=sharedBackdrop.map(tree=>({...tree,...local(tree.x,tree.z)}))
         .filter(tree=>distanceFromBounds(bounds,tree.x,tree.z)===0);
-    const overview={bounds:mapBounds,local,scale:current.atlasScale,landmarks:overviewLandmarks.map(({label,x,z})=>{
+    const overview={bounds:mapBounds,outline:propertyPoints,local,scale:current.atlasScale,landmarks:overviewLandmarks.map(({label,x,z})=>{
         const p=local(x,z);
         return {label,...p,y:renderHeight(p.x,p.z)+2};
     })};

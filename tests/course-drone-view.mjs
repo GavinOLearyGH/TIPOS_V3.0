@@ -25,22 +25,27 @@ for(const number of [1,10,17]){
         return {...at,y:view.ground(at.x,at.z)};
     }));
     for(const aspect of [320/900,390/780,1,16/9,21/9]){
-        const start=courseOverviewCamera(overview,aspect,0),end=courseOverviewCamera(overview,aspect,1);
-        const initial=cameraBasis(start),final=cameraBasis(end);
-        assert(Math.hypot(...diff(initial.forward,final.forward))<1e-10,'The drone never turns');
-        assert(Math.hypot(...diff(end.target,start.target))*overview.scale>50,'The camera glides across the map');
-        assert.deepEqual(courseOverviewCamera(overview,aspect,2),end,'The camera holds after the glide');
-        for(const progress of [0,.25,.5,.75,1]){
-            const camera=courseOverviewCamera(overview,aspect,progress);
+        const orbit=courseOverviewCamera(overview,aspect),start=orbit(0),end=orbit(1);
+        assert.equal(start.northAngle,0,'The orbit starts north-up');
+        assert(end.northAngle>35&&end.northAngle<45,'The orbit turns about 40 degrees');
+        assert.deepEqual(start.target,end.target,'The orbit keeps the course centered');
+        assert.deepEqual(orbit(2),end,'The camera holds after the orbit');
+        for(const progress of Array.from({length:13},(_,i)=>i/12)){
+            const camera=orbit(progress);
+            assert(Math.abs(Math.hypot(...diff(camera.eye,camera.target))-Math.hypot(...diff(start.eye,start.target)))<1e-8,
+                'The camera uses a fixed lens and orbit radius');
             for(const p of [...features,...overview.landmarks]){
                 assert(project(p,camera,aspect).every(v=>Math.abs(v)<.92),
                     'Every tee, green and landmark fits on screen throughout the movement');
+                assert(Math.hypot(p.x-camera.overviewCenter[0],p.z-camera.overviewCenter[1])<camera.overviewRadius,
+                    'Tee boxes, pins and landmarks are inside the fully visible circular terrain');
             }
-            const {minZ,maxZ,minX,maxX}=overview.bounds,centerX=(minX+maxX)/2;
-            const north=project({...overview.local(centerX,minZ),y:0},camera,aspect);
-            const south=project({...overview.local(centerX,maxZ),y:0},camera,aspect);
-            assert(north[1]>south[1]&&Math.abs(north[0]-south[0])<.16,'North stays up');
+            const {minZ,maxZ,minX,maxX}=overview.bounds,centerX=(minX+maxX)/2,centerZ=(minZ+maxZ)/2;
+            const north=project({...overview.local(centerX,centerZ-100),y:0},camera,aspect);
+            const center=project({...overview.local(centerX,centerZ),y:0},camera,aspect);
+            const bearing=Math.atan2((north[0]-center[0])*aspect,north[1]-center[1])*180/Math.PI;
+            assert(Math.abs(camera.northAngle-bearing)<1e-8,'The compass points toward projected map north');
         }
     }
 }
-console.log('The 13-second north-up glide keeps all 18 holes and landmarks in frame from any hole or viewport.');
+console.log('The 13-second orbit keeps all 18 holes in frame and matches the compass to geographic north.');

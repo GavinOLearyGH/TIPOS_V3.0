@@ -12,7 +12,7 @@
         document.querySelector('meta[name="theme-color"]').content=theme==='springhaven'?'#f6f6f3':'#111d17';
     }
     try{globalThis.sessionStorage.setItem(key,theme);}catch{}
-})();})();</script><meta name="course-build" content="0.3.0-a77e85afbc"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>The Irish Par · Course Play</title><link rel="stylesheet" href="./releases/0.3.0-a77e85afbc/course/style.css"></head>
+})();})();</script><meta name="course-build" content="0.3.0-51a567a91d"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>The Irish Par · Course Play</title><link rel="stylesheet" href="./releases/0.3.0-51a567a91d/course/style.css"></head>
 <body class="course-play"><main>
 <header><div><div class="brand"><span class="irish-par-wordmark">THE IRISH PAR</span><span class="springhaven-wordmark">THE SPRINGHAVEN CLUB</span></div><div class="club-name">The Springhaven Club</div><h1 class="play-title" id="hole-title">Hole</h1></div><nav class="game-nav" aria-label="Game navigation"><a id="game-home" href="../">Home</a><a id="course-home" href="./">Practice</a></nav></header>
 <div class="context"><span id="setup-label"></span><span id="hole-strokes"></span></div>
@@ -67,7 +67,12 @@
 <span id="tour-label" hidden>Green read · Downhill direction</span><div id="fade" hidden></div>
 <section id="course-overview-ui" aria-label="Course Drone View" hidden>
 <div id="overview-title">Springhaven <span>· Drone View</span></div>
-<span id="overview-north" aria-label="North is up">↑ N</span>
+<div id="overview-north" role="img" aria-label="Compass pointing north">
+<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+  <circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" opacity=".45"/>
+  <g id="overview-needle"><path d="M16 4 21 16 16 14 11 16Z" fill="currentColor"/><path d="M16 28 11 16 16 18 21 16Z" fill="currentColor" opacity=".4"/></g>
+</svg><span aria-hidden="true">N</span>
+</div>
 <div id="overview-landmarks" aria-hidden="true"></div>
 <button id="close-overview" type="button">Back to Play</button>
 </section>
@@ -95,4 +100,4 @@
 <section id="official-result" hidden><p id="official-detail"></p><label id="official-name-label">Display name<input id="official-name" maxlength="28" autocomplete="nickname"></label><button id="publish-official" class="primary" type="button">Post to leaderboard</button><p id="official-post-status" role="status"></p></section>
 <section id="friend-share" hidden><button id="share-challenge" class="primary" type="button">Challenge a Friend</button><p id="friend-share-status" role="status"></p><label id="friend-copy" hidden>Copy challenge invitation<textarea id="friend-copy-text" readonly rows="4"></textarea></label></section>
 <div class="actions"><a id="official-board" class="button" hidden>View leaderboard</a><button id="choose-open-target" type="button" hidden>Choose another target</button><button id="series-replay" hidden>Replay this setup</button><button id="series-new" hidden>Play a new setup</button><a class="button" id="next-hole" hidden>Next hole</a><button class="primary" id="replay">Replay hole</button><a id="practice-home" class="button" href="./">Choose a practice hole</a><a id="complete-home" class="button" href="../">Home</a></div></dialog>
-</main><script type="module" src="./releases/0.3.0-a77e85afbc/course/play.mjs"></script></body></html>
+</main><script type="module" src="./releases/0.3.0-51a567a91d/course/play.mjs"></script></body></html>

@@ -171,13 +171,23 @@ export function createRenderer(canvas,course,atlas,view,weather){
         }`;
     const fragment=`
         precision highp float;varying vec3 world,color;varying float depth;
-        uniform sampler2D atlas;uniform float kind,opacity,droneView,courseOverview;uniform vec3 haze,skyHorizon,skyZenith,right,up,forward;uniform float daylight,ratio;
+        uniform sampler2D atlas;uniform float kind,opacity,droneView,courseOverview;uniform vec3 haze,skyHorizon,skyZenith,eye,right,up,forward,overviewCircle;uniform float daylight,ratio;
+        float courseEdge(vec2 at){
+            return 1.-smoothstep(1.,1.22,length(at-overviewCircle.xy)/overviewCircle.z);
+        }
+        vec3 overviewGround(vec2 at){
+            vec3 rough=mix(vec3(.306,.424,.251)*.9775*daylight,haze,.072);
+            return rough*mix(.89,1.,courseEdge(at));
+        }
         void main(){
-            vec3 distantGround=vec3(.278,.375,.245)*daylight;
             if(kind>4.5){
-                if(courseOverview>.5){gl_FragColor=vec4(distantGround,1.);return;}
                 // Use the camera ray so the fade stays with the horizon as the camera tilts.
                 vec3 ray=normalize(forward+(world.x*ratio*right+world.y*up)/1.72);
+                if(courseOverview>.5){
+                    vec2 at=eye.xz+ray.xz*(eye.y/max(.01,-ray.y));
+                    gl_FragColor=vec4(overviewGround(at),1.);
+                    return;
+                }
                 float gradient=smoothstep(-.03,.48,ray.y);
                 gl_FragColor=vec4(mix(skyHorizon,skyZenith,gradient),1.);
                 return;
@@ -196,7 +206,8 @@ export function createRenderer(canvas,course,atlas,view,weather){
                 else{if(${course.meshes||view?.waterLayers?.length?'true':'false'}&&kind<1.5&&pond)discard;if(pond)sampleColor=vec3(.36,.49,.30);ink=sampleColor*color*(.95+grain);}
             }
             vec3 lit=mix(ink*(kind>.5?daylight:1.),haze,clamp((depth-115.)/180.,0.,.48)*(1.-droneView*.85));
-            gl_FragColor=vec4(mix(distantGround,lit,extentFade),opacity);
+            if(courseOverview>.5)lit=mix(overviewGround(world.xz),lit,extentFade*courseEdge(world.xz));
+            gl_FragColor=vec4(lit,opacity);
         }`;
     const program=gl.createProgram();
     for(const [kind,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
@@ -207,7 +218,7 @@ export function createRenderer(canvas,course,atlas,view,weather){
     gl.linkProgram(program);
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
-    const uniforms=Object.fromEntries(['eye','right','up','forward','ratio','depthScale','droneView','courseOverview','kind','opacity','haze','daylight','skyHorizon','skyZenith'].map(name=>[name,gl.getUniformLocation(program,name)]));
+    const uniforms=Object.fromEntries(['eye','right','up','forward','ratio','depthScale','droneView','courseOverview','overviewCircle','kind','opacity','haze','daylight','skyHorizon','skyZenith'].map(name=>[name,gl.getUniformLocation(program,name)]));
     function setWeather(weather){
         const [background,haze,light]=dailySkies[weather?.sky]??defaultSky;
         gl.uniform3fv(uniforms.skyHorizon,background.map((channel,i)=>channel+(haze[i]-channel)*.72));
@@ -431,7 +442,7 @@ export function createRenderer(canvas,course,atlas,view,weather){
             gl.drawElements(gl.TRIANGLES,buffer.count,gl.UNSIGNED_SHORT,0);
         }else gl.drawArrays(gl.TRIANGLES,0,buffer.count);
     }
-    function frame({eye,target,ball,pin,aim,trail=[],orangeTrail=false,greenGrid=false,gridRegion,time=0,flying=false,readOpacity=null,selectedTarget=null,drone=false,overviewFar=0}){
+    function frame({eye,target,ball,pin,aim,trail=[],orangeTrail=false,greenGrid=false,gridRegion,time=0,flying=false,readOpacity=null,selectedTarget=null,drone=false,overviewFar=0,overviewCenter,overviewRadius}){
         const ratio=Math.min(devicePixelRatio||1,1.5);
         const width=Math.max(1,Math.round(canvas.clientWidth*ratio)),height=Math.max(1,Math.round(canvas.clientHeight*ratio));
         if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
@@ -442,6 +453,7 @@ export function createRenderer(canvas,course,atlas,view,weather){
         gl.uniform1f(uniforms.ratio,camera.ratio);
         gl.uniform1f(uniforms.droneView,Number(drone||Boolean(overviewFar)));
         gl.uniform1f(uniforms.courseOverview,Number(Boolean(overviewFar)));
+        if(overviewFar)gl.uniform3f(uniforms.overviewCircle,...overviewCenter,overviewRadius);
         gl.uniform1f(uniforms.depthScale,overviewFar?1+.14/overviewFar:drone?1.00007:view?1.0002:1.0003);
         gl.clear(gl.DEPTH_BUFFER_BIT);
         gl.disable(gl.DEPTH_TEST);

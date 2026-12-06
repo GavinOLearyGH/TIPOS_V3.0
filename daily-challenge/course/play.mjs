@@ -92,6 +92,7 @@ if(isCrossCountry){
 const canvas=$('scene'),minimap=$('map'),stage=$('stage');
 stage.append($('complete'));
 const overviewLayer=$('course-overview-ui'),overviewButton=$('open-overview'),closeOverviewButton=$('close-overview');
+const overviewNeedle=$('overview-needle');
 const overviewLabels=view.overview.landmarks.map(point=>{
     const label=document.createElement('span');
     label.textContent=point.label;
@@ -616,9 +617,11 @@ function drawCourseOverview(now){
     const layout=width+':'+height+':'+devicePixelRatio;
     const atEnd=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||now-tour.start>=overviewDuration;
     if(layout===tour.layout&&(atEnd?tour.settled:now-tour.drawnAt<32))return;
+    if(layout!==tour.layout)tour.camera=courseOverviewCamera(view.overview,Math.max(1,width)/Math.max(1,height));
     tour.layout=layout;tour.drawnAt=now;tour.settled=atEnd;
-    const camera=courseOverviewCamera(view.overview,Math.max(1,width)/Math.max(1,height),atEnd?1:(now-tour.start)/overviewDuration);
+    const camera=tour.camera(atEnd?1:(now-tour.start)/overviewDuration);
     renderer.frame(camera);
+    overviewNeedle.setAttribute('transform','rotate('+camera.northAngle+' 16 16)');
     for(const {label,point} of overviewLabels){
         const at=renderer.project(point);
         label.hidden=!at;
