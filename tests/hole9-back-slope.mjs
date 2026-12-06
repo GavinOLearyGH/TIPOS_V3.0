@@ -41,13 +41,12 @@ assert.equal(ball.mode,'rest');
 assert.equal(lie(ball),'green');
 
 for(const [side,forward,surface,original] of [
-    [-8,-16,'fairway',.621296],[-12,-9,'surround',1.346680],
-    [9,-18,'sand',-.046848],[-5,-16,'sand',-.044707],[0,-13,'sand',.219370],
+    [-8,-16,'fairway',.621296],[9,-18,'sand',-.046848],
     [-8,5,'green',1.878388],[0,0,'green',1.832646],[5,5,'green',1.845285],
     [0,12,'green',2.108612],[-4,12,'green',2.076946]
 ]){
     const point=at(side,forward);
     assert.equal(lie(point),surface);
-    assert(Math.abs(height(point)-original)<.00001,'The original front approach, bunkers and putting surface stay intact');
+    assert(Math.abs(height(point)-original)<.00001,'The open run-up, deep bunker floor and unmodified green readings stay intact');
 }
-console.log('Hole 9 rear fallaway, 62-foot sightline and wedge recovery passed. Front and green samples are unchanged.');
+console.log('Hole 9 rear fallaway, 62-foot sightline and wedge recovery passed. Unaffected slopes and run-up stay unchanged.');

@@ -65,28 +65,71 @@ function contour(across,forward){
 
 const greenOutline=geometryPath(green);
 const greenEdge=sampleGeometryPath(greenOutline[0],65);
-function distanceFromGreen(x,z){
-    if(containsPoint(greenOutline,x,z))return 0;
-    let closest=Infinity;
-    for(let i=1;i<greenEdge.length;i++){
-        const a=greenEdge[i-1],b=greenEdge[i],dx=b.x-a.x,dz=b.z-a.z;
-        const t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz),0,1);
-        closest=Math.min(closest,Math.hypot(x-a.x-dx*t,z-a.z-dz*t));
+const rightSandOutline=geometryPath(rightSand);
+const rightSandEdge=sampleGeometryPath(rightSandOutline[0],120);
+const toYards=(x,z)=>{
+    const dx=(x-pin[0])/yardsToPlan,dz=(z-pin[1])/yardsToPlan;
+    return [forwardX*dz-forwardZ*dx,forwardX*dx+forwardZ*dz];
+};
+function closestOnEdge(edge,x,z){
+    let best=Infinity,px=x,pz=z;
+    for(let i=1;i<edge.length;i++){
+        const a=edge[i-1],b=edge[i],dx=b.x-a.x,dz=b.z-a.z;
+        const t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1),0,1);
+        const qx=a.x+dx*t,qz=a.z+dz*t,square=(x-qx)**2+(z-qz)**2;
+        if(square<best){best=square;px=qx;pz=qz;}
     }
-    return closest/yardsToPlan;
+    return {x:px,z:pz,distance:Math.sqrt(best)/yardsToPlan};
 }
 
 const greenHeight=2.05;
 const centerContour=contour(0,0);
+const platformAt=(across,forward)=>greenHeight+contour(across,forward)-centerContour;
 const frontHeight=greenHeight+contour(0,actualFront)-centerContour;
 const teeHeight=frontHeight-1;
 
+function leftShoulder(across,forward){
+    if(across>-5||across<-18||forward<-12.5||forward>4)return 0;
+    const length=ease((forward+12.5)/5)*(1-ease((forward+3.5)/7.5));
+    // The 5.2 hatch climbs from sand to a single crest in the rough, then
+    // spills onto the green. There is no separate trough on the left.
+    // Follow the green-facing edge, then taper through the grass as the
+    // bunker turns away. Don't follow the sand's tight end curves uphill.
+    const crest=-11.55-.35*ease((forward+9)/4)-.52*ease((forward+5)/6);
+    const width=across<crest?2.2:6.8;
+    // Keep the low line through the entrance open before the shoulder
+    // can feed across the putting surface farther up the green.
+    const opening=1-ease((across+9.5)/3.3)*(1-ease((forward+9)/3));
+    return .80*length*opening*(1-ease(Math.abs(across-crest)/width));
+}
+
+function gradeRightApproach(base,x,z,across,forward,greenSide){
+    if(!greenSide||across<-3.5||across>22||forward<-22||forward>6||greenSide.distance>8)return base;
+    const [edgeAcross,edgeForward]=toYards(greenSide.x,greenSide.z);
+    const facing=ease((edgeAcross+3.0)/3.3)*(1-ease((edgeForward+1.2)/5));
+    if(!facing)return base;
+    const {distance:rimDistance}=closestOnEdge(rightSandEdge,x,z);
+    const distance=greenSide.distance,inSand=containsPoint(rightSandOutline,x,z);
+    if(inSand&&rimDistance>=1.55)return base;
+    const gap=Math.max(.45,distance+(inSand?-rimDistance:rimDistance));
+    const blend=facing*(1-ease((gap-4.7)/2.1))*ease(distance/.44);
+    if(!blend)return base;
+    const t=inSand?1:distance/gap;
+    const shelfDrop=Math.min(.14,.065+.025*gap);
+    // Start below the 7.2 front-right hatch, then rise through the rough
+    // to a rounded grass crest. The narrow face fades back to the old floor.
+    const profile=platformAt(edgeAcross,edgeForward)-shelfDrop*ease(t/.29)
+        +.27*ease((t-.59)/.28)-.056*ease((t-.87)/.13);
+    if(inSand)return mix(base,profile-.34*ease(rimDistance/1.3),blend*(1-ease(rimDistance/1.55)));
+    return mix(base,profile,blend);
+}
+
 function greenComplex(x,z){
-    const dx=(x-pin[0])/yardsToPlan,dz=(z-pin[1])/yardsToPlan;
-    const across=forwardX*dz-forwardZ*dx,forward=forwardX*dx+forwardZ*dz;
+    const [across,forward]=toYards(x,z);
     const teeGrade=teeHeight*ease((-forward-62)/60);
     if(Math.abs(across)>41||Math.abs(forward)>41)return teeGrade*.9144;
-    const distance=distanceFromGreen(x,z);
+    const greenSide=containsPoint(greenOutline,x,z)?null:closestOnEdge(greenEdge,x,z);
+    const distance=greenSide?.distance??0;
     const entranceCenter=playableFront[0]-4*ease((actualFront-forward)/11);
     const entrance=Math.exp(-(((across-entranceCenter)/3.8)**4))*ease((actualFront+3-forward)/3);
     // Spread the rear fallaway through the rough. Keep the sides and bunkers
@@ -94,18 +137,20 @@ function greenComplex(x,z){
     const rear=ease((forward-4)/4)*(1-ease((Math.abs(across)-10)/9));
     const skirt=6+8*entrance+12.5*rear;
     const lowGround=.08*ease((25-distance)/6);
-    const platform=greenHeight+contour(across,forward)-centerContour;
+    const platform=platformAt(across,forward);
     // Continue the grass bank down to the surrounding ground, with a gentler
     // transition on the approach through the gap between the two bunkers.
     const blend=1-ease((distance-.18)/skirt);
-    return (teeGrade+mix(lowGround,platform,blend))*.9144;
+    const base=mix(lowGround,platform,blend);
+    const banks=gradeRightApproach(base,x,z,across,forward,greenSide)+leftShoulder(across,forward);
+    return (teeGrade+banks)*.9144;
 }
 
 const greenAnchor=point(...pin);
 export const hole9={
     id:'springhaven-9',number:9,name:'The Springhaven Club - Hole 9',
     title:'The elevated green',par:3,
-    description:'A raised par 3 with a narrow run-up between two bunkers. The putting surface falls toward several edges, with a steep front-right shoulder.',
+    description:'A raised par 3 with a narrow run-up between two bunkers. A left shoulder feeds onto the green, and a grass lip guards the collection strip short-right.',
     about:'Green outline, tee distances and slope readings follow the February 2025 yardage book. The green surface is fitted between the printed readings. Bunker floor depths and surrounding grades are estimated.',
     plan:{width:2048,height:684,metresPerUnit:k},
     bounds:{minX:0,maxX:2048*k,minZ:0,maxZ:684*k},
