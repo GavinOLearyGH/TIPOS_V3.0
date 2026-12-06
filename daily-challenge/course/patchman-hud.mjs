@@ -4,6 +4,11 @@ export function patchmanDistances(metrics){
     return Object.fromEntries(['carry','bounceRoll','total'].map(key=>[key,metrics?(metrics[key]/unit).toFixed(1)+suffix:'—']));
 }
 
+export function patchmanShotDetail({count,club,shotType,power,contact,startingLie,outcome,saved=false}){
+    return [count?'Shot '+count:null,club,shotType,Number.isFinite(power)?Math.round(power*100)+'%':null,contact,
+        startingLie?'From '+startingLie:null,outcome,saved?'Saved':null].filter(Boolean).join(' · ');
+}
+
 export function attachShotHUD(toggle,panel){
     let blocked=false,total=null;
     const distance=toggle.querySelector('[data-shot-distance]');

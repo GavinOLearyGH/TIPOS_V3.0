@@ -32,7 +32,7 @@ dialog{color:var(--ink);background:var(--panel);border:1px solid var(--line);bor
 .hud>span{padding:7px 10px;overflow-wrap:anywhere}
 .hud>span+span{border-left:1px solid #ffffff24}
 .view-tools{display:grid;grid-template-columns:var(--rail) minmax(0,1fr) var(--rail);min-width:0}
-#face-pin{grid-column:1}#flyover{grid-column:3}
+:is(#face-pin,#range-face-target){grid-column:1}#flyover{grid-column:3}
 .view-tools button{width:100%;min-width:0;min-height:44px;padding:5px 2px;font-size:12px;background:#182a20ed;pointer-events:auto}
 .side-panels{display:grid;grid-template-columns:var(--rail) minmax(0,1fr) var(--rail);min-height:0}
 .power-rail,.map{height:100%;min-height:0;width:100%;border:1px solid #ffffff44;border-radius:8px;background:#142018de;overflow:hidden}
@@ -71,10 +71,10 @@ dialog{color:var(--ink);background:var(--panel);border:1px solid var(--line);bor
 }
 
 /* A continuous arrow shares the exact wind vector supplied to the physics. */
-#wind-label{display:inline-flex;align-items:center;gap:6px;min-width:0}
-#wind-arrow{display:inline-block;flex:none;font-size:18px;line-height:1;transform-origin:center;color:var(--gold)}
-#wind-text{font-variant-numeric:tabular-nums}
-@media(max-width:390px){#wind-label{flex:1 1 auto}#wind-text{font-size:10px}}
+:is(#wind-label,#range-wind-status){display:inline-flex;align-items:center;gap:6px;min-width:0}
+:is(#wind-arrow,#range-wind-arrow){display:inline-block;flex:none;font-size:18px;line-height:1;transform-origin:center;color:var(--gold)}
+:is(#wind-text,#range-wind-reading){font-variant-numeric:tabular-nums}
+@media(max-width:390px){:is(#wind-label,#range-wind-status){flex:1 1 auto}:is(#wind-text,#range-wind-reading){font-size:10px}}
 
 /* Shared navigation and result actions across practice and official modes. */
 .game-nav{display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:flex-end;font-size:14px}
@@ -301,9 +301,9 @@ body:has(.stage:is(.is-expanded,.course-overview)) {overflow:hidden}
 }
 .hud-status > span{padding:7px 10px}
 .hud-status > span+span{border-left:1px solid #ffffff24}
-.hud-status > :is(#hud-hole,#wind-label){white-space:nowrap}
-.hud-status #hud-hole{font-weight:700}
-.hud-status #lie{overflow-wrap:anywhere}
+.hud-status > :is(#hud-hole,#range-hud-title,#wind-label,#range-wind-status){white-space:nowrap}
+.hud-status :is(#hud-hole,#range-hud-title){font-weight:700}
+.hud-status :is(#lie,#range-lie-label){overflow-wrap:anywhere}
 .hud-status #score-label{justify-self:end}
 .hud-tip{
  display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px;
@@ -311,8 +311,8 @@ body:has(.stage:is(.is-expanded,.course-overview)) {overflow:hidden}
  color:var(--muted);font-size:12px;line-height:1.3;
 }
 .hud-tip strong{color:var(--gold)}
-.hud-tip #distance{white-space:nowrap;color:inherit;font-weight:600}
-.hud-tip #caddie-read:not([hidden])::before{content:' · '}
+.hud-tip :is(#distance,#range-target-distance){white-space:nowrap;color:inherit;font-weight:600}
+.hud-tip :is(#caddie-read,#range-tip):not([hidden])::before{content:' · '}
 #hud-hole-compact{display:none}
 @media(max-width:650px){
  .hud-status > span{padding:6px}
@@ -325,8 +325,8 @@ body:has(.stage:is(.is-expanded,.course-overview)) {overflow:hidden}
 }
 @media(max-width:375px){
  .hud-status > span{padding-inline:4px}
- .hud-status #wind-label{gap:3px}
- .hud-status #wind-arrow{font-size:14px}
+ .hud-status :is(#wind-label,#range-wind-status){gap:3px}
+ .hud-status :is(#wind-arrow,#range-wind-arrow){font-size:14px}
 }
 
 /* Keep the club on the lower left and Patchman on the lower right.
@@ -399,14 +399,17 @@ body:has(.stage:is(.is-expanded,.course-overview)) {overflow:hidden}
 
 /* On a phone the left-hand controls share one column outside the pullback lane. */
 @media (max-width:650px), (hover:none) and (pointer:coarse) and (max-height:650px){
- .course-play:not(.range-play) .game-hud{--chip-stack-width:104px;--chip-stack-gap:6px}
+ .course-play .game-hud{--shot-stack-width:104px;--shot-stack-gap:6px}
  .course-play:not(.range-play) .shot-selectors #club{width:112px;padding-inline:5px}
- .course-play:not(.range-play) .shot-selectors:has(#chip-shot-control:not([hidden])){
-  flex-flow:column-reverse nowrap;align-items:stretch;width:var(--chip-stack-width);gap:var(--chip-stack-gap)
+ .course-play:not(.range-play) .shot-selectors:has(#chip-shot-control:not([hidden])),
+ .range-play .shot-selectors{
+  flex-flow:column-reverse nowrap;align-items:stretch;width:var(--shot-stack-width);gap:var(--shot-stack-gap)
  }
  .course-play:not(.range-play) .shot-selectors:has(#chip-shot-control:not([hidden])) #club,
- .course-play:not(.range-play) .shot-selectors #chip-shot-toggle{width:100%}
- .course-play:not(.range-play) .game-hud:has(#chip-shot-control:not([hidden])) .shot-summary{
-  bottom:calc(2 * var(--shot-control-height) + var(--chip-stack-gap) + var(--shot-panel-gap))
+ .course-play:not(.range-play) .shot-selectors #chip-shot-toggle,
+ .range-play .shot-selectors :is(#range-club,#range-lie){width:100%}
+ .course-play:not(.range-play) .game-hud:has(#chip-shot-control:not([hidden])) .shot-summary,
+ .range-play .game-hud .shot-summary{
+  bottom:calc(2 * var(--shot-control-height) + var(--shot-stack-gap) + var(--shot-panel-gap))
  }
 }

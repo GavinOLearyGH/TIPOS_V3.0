@@ -1,5 +1,5 @@
 import {attachGameFullscreen,fitExpandedPull} from './game-fullscreen.mjs';
-import {attachShotHUD,patchmanDistances} from './patchman-hud.mjs';
+import {attachShotHUD,patchmanDistances,patchmanShotDetail} from './patchman-hud.mjs';
 import {caddieMessage} from './caddie.mjs';
 import {applyClubTheme} from '../core/club-theme.mjs';
 import {drawWindIndicator,drawStrikeMeter,drawShotMap,updatePowerRail} from '../core/shot-hud.mjs';
@@ -512,8 +512,8 @@ function showLastShot(last,count,saved=false){
     shotHUD.setLastShot(metrics?distances.total:null);
     if(!metrics){$('shot-summary-detail').textContent='';return;}
     const outcome={out:'Out of bounds · 1 penalty stroke',water:'Water · 1 penalty stroke',holed:'Holed'}[last.outcome];
-    $('shot-summary-detail').textContent=['Shot '+count,metrics.club,metrics.shotType,Math.round(metrics.power*100)+'%',metrics.contact,
-        'From '+(metrics.startingLieLabel??lieNames[metrics.startingLie]),outcome,saved?'Saved':null].filter(Boolean).join(' · ');
+    $('shot-summary-detail').textContent=patchmanShotDetail({...metrics,count,
+        startingLie:metrics.startingLieLabel??lieNames[metrics.startingLie],outcome,saved});
 }
 function finishShot(){
     if(officialSession){finishOfficialShot();return;}

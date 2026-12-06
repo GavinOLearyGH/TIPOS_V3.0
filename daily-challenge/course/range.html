@@ -12,17 +12,16 @@
         document.querySelector('meta[name="theme-color"]').content=theme==='springhaven'?'#f6f6f3':'#111d17';
     }
     try{globalThis.sessionStorage.setItem(key,theme);}catch{}
-})();})();</script><meta name="course-build" content="0.3.0-f845861937"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Driving range · Irish Par Golf</title><link rel="stylesheet" href="./releases/0.3.0-f845861937/course/style.css"><style>
+})();})();</script><meta name="course-build" content="0.3.0-01e6ab7e3a"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Driving range · Irish Par Golf</title><link rel="stylesheet" href="./releases/0.3.0-01e6ab7e3a/course/style.css"><style>
 .range-play .stage{border-color:#998458}
 .range-play .range-overview .hud,.range-play .range-overview .side-panels,.range-play .range-overview .shot-controls{visibility:hidden}
 .range-play .range-overview .view-tools{position:absolute;top:0;right:calc(var(--expand-size) + 8px);display:block}
 .range-play .range-overview #flyover{padding-inline:12px;white-space:nowrap}
 .range-play .hud{position:relative;z-index:1}
-#range-target{margin-left:auto;font-size:inherit;min-height:44px;max-width:43%;padding:5px 7px;color:var(--gold);border:0;border-radius:0;background:transparent;pointer-events:auto}
+#range-target{justify-self:end;font-size:inherit;min-height:44px;min-width:44px;max-width:100%;padding:4px 6px;color:var(--gold);border:0;border-left:1px solid #ffffff24;border-radius:0;background:transparent;pointer-events:auto}
 #range-target:focus-visible{outline-offset:-3px}
 #range-target option{background:var(--panel);color:var(--ink)}
-#range-wind-status{display:inline-flex;align-items:center;gap:7px}
-#range-wind-arrow{display:inline-block;font-size:18px;line-height:1}
+.range-overview #range-face-target{display:none}
 .range-conditions-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 12px;margin-bottom:12px}
 .range-conditions-bar p{margin:0;color:var(--muted);font-size:14px}
 .range-conditions-actions{grid-column:2;grid-row:1 / span 2;display:flex;flex-wrap:wrap;gap:8px}
@@ -63,23 +62,22 @@
 </button>
 <div class="game-hud">
 <div class="hud" role="group" aria-label="Shot conditions">
-<span id="range-lie-label">Mat</span>
-<select id="range-target" aria-label="Target distance" disabled><option value="" selected disabled>Target</option></select>
-<span id="range-wind-status"><span id="range-wind-arrow" aria-hidden="true" hidden>↑</span><span id="range-wind-reading">Shot wind: Calm</span></span>
+<div class="hud-status"><span id="range-hud-title">Range</span><span id="range-lie-label">Mat</span><span id="range-wind-status" title="Arrow shows where the wind blows relative to your aim."><b id="range-wind-arrow" aria-hidden="true" hidden>↑</b><span id="range-wind-reading">Calm</span></span><select id="range-target" aria-label="Target distance" disabled><option value="" selected disabled>Target</option></select></div>
+<div class="hud-tip"><strong>TIP Says</strong><span class="hud-tip-copy"><span id="range-target-distance">No target selected</span><span id="range-tip" role="status">Choose a basket to aim at</span></span></div>
 </div>
 <div class="side-panels">
 <div class="power-rail" aria-label="Shot power"><span class="rail-label">Power</span><span id="power-label">0%</span><div id="power" role="progressbar" aria-label="Shot power" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="power-fill"></i></div></div>
 <div class="map"><canvas id="map" width="180" height="510" role="img" aria-label="Overhead range map with targets, shot trail and live ball position"></canvas></div>
 </div>
-<div class="view-tools" role="group" aria-label="Range controls"><button id="flyover" type="button" aria-label="Range overview">Overview</button></div>
+<div class="view-tools" role="group" aria-label="Range controls"><button id="range-face-target" type="button" disabled>Face target</button><button id="flyover" type="button" aria-label="Range overview">Overview</button></div>
 <div class="shot-controls">
-<div class="shot-selectors"><label class="range-selector"><select id="range-club" aria-label="Club and stock carry"></select></label><label class="range-selector"><select id="range-lie" aria-label="Practice lie"></select></label></div>
+<div class="shot-selectors"><div class="club-control"><small id="club-risk" hidden role="status"></small><select id="range-club" aria-label="Club and stock carry"></select></div><label class="range-selector"><select id="range-lie" aria-label="Practice lie"></select></label></div>
 <button id="last-shot-toggle" type="button" aria-expanded="false" aria-controls="shot-summary" hidden><span>Last shot</span><span data-shot-distance hidden></span></button>
 </div>
 <section class="shot-summary" id="shot-summary" aria-labelledby="shot-summary-title" hidden>
 <div class="shot-summary-heading"><h2 id="shot-summary-title">Patchman</h2><span id="range-data-detail" hidden></span></div>
 <dl><div><dt>Carry</dt><dd id="range-carry">—</dd></div><div><dt>Bounce + roll</dt><dd id="range-roll">—</dd></div><div><dt>Total travel</dt><dd id="range-total">—</dd></div></dl>
-<p id="range-result" class="shot-outcome" role="status"></p>
+<p id="range-result" class="shot-outcome"></p>
 </section>
 </div>
 <div id="ball-ring" hidden></div><div id="aim-ring" hidden></div><div id="pull-handle" hidden></div><div id="pull-line" hidden></div><div id="pull-aim" hidden></div>
@@ -100,4 +98,4 @@
 <p class="keyboard-help">Keyboard · ← → to aim · Hold Space for power, release to hit · Esc cancels</p>
 <p>Driver Overdrive · Pull past 100% from the tee for a smaller target and faster timing. Ease forward to return to 100%. <span class="keyboard-help">On a keyboard, hold Shift with Space.</span></p>
 </details>
-</main><script type="module" src="./releases/0.3.0-f845861937/course/range.mjs"></script></body></html>
+</main><script type="module" src="./releases/0.3.0-01e6ab7e3a/course/range.mjs"></script></body></html>

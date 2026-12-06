@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta name="course-build" content="0.3.0-01e6ab7e3a"><script>(()=>{const key='irish-par-theme',choiceKey='irish-par-theme-choice';
+    const requested=new URLSearchParams(location.search).get('theme');
+    const fallback='springhaven';
+    const valid=value=>value==='springhaven'||value==='irish-par';
+    let theme=fallback??'irish-par';
+    try{
+        const choice=sessionStorage.getItem(choiceKey);
+        theme=valid(choice)?choice:fallback??(sessionStorage.getItem(key)==='springhaven'?'springhaven':'irish-par');
+    }catch{}
+    if(valid(requested))theme=requested;
+    document.documentElement.dataset.clubTheme=theme;
+    try{
+        sessionStorage.setItem(key,theme);
+        if(valid(requested))sessionStorage.setItem(choiceKey,requested);
+    }catch{}
+})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>The Irish Par · Practice</title><link rel="stylesheet" href="./style.css"></head>
+<body><main class="home"><header><div class="brand"><span class="irish-par-wordmark">THE IRISH PAR</span><span class="springhaven-wordmark">THE SPRINGHAVEN CLUB</span></div><a id="daily-home" href="../daily-challenge/">Home</a></header>
+<section class="intro"><p class="brand">PRACTICE</p><h1>The Springhaven Club</h1><p class="muted">Choose a hole and your tee, then play every shot through to the cup. Practice as often as you like.</p><div class="actions"><a class="button" id="practice-overview" href="./play.html?overview=1">Drone View</a></div></section>
+<details id="practice-settings"><summary>Practice Settings <span id="practice-summary" class="muted"></span></summary>
+<label class="practice-condition-mode">Conditions<select id="practice-condition-mode"><option value="today">Today’s Conditions</option><option value="custom">Custom</option></select></label>
+<div id="practice-custom-conditions" class="practice-conditions" hidden>
+<label>Weather<select id="practice-weather"><option value="clear">Sunny</option><option value="partly cloudy">Partly cloudy</option><option value="overcast">Overcast</option><option value="rain">Rain</option><option value="fog">Fog</option><option value="snow">Snow</option></select></label>
+<label>Wind from<select id="practice-wind"></select></label>
+<label>Wind speed (mph)<input id="practice-mph" type="number" min="0" max="25" value="0"></label>
+<label>Green speed<select id="practice-speed"></select></label>
+</div></details>
+<div id="holes" class="hole-list"></div>
+<template id="hole-template"><article class="hole-card"><div class="hole-art"></div><div>
+<p class="brand hole-number"></p><h2></h2><p class="muted hole-description"></p>
+<div class="setup"><label>Your tee<select class="practice-tee"></select></label><label>Pin<select class="practice-pin"></select></label></div><div class="actions"><a class="button play-hole" href="./play.html">Practice hole</a></div>
+</div></article></template>
+<p class="muted">Course prototype · Green contours and terrain details are being refined.</p>
+<p class="build-line" id="build-version"></p></main>
+<script type="module" src="./home.mjs"></script></body></html>

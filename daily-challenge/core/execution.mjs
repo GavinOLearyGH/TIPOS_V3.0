@@ -1,5 +1,5 @@
-import {clamp,clubs} from './physics.mjs';
-import {clubLie} from './club-lie.mjs';
+import {clamp,clubs,strike} from './physics.mjs';
+import {clubLie,contactProfile} from './club-lie.mjs';
 // Full-power window targets before compressing the range of bar widths.
 const fullPowerWindows={
     '3 Wood':72,'4 Hybrid':75,'3 Iron':73,'4 Iron':78,'5 Iron':84,'6 Iron':92,
@@ -99,4 +99,18 @@ export function resolveExecution(club,power,position=0,lie='fairway',precision=f
         lift:1-.08*error,
         label:overdrive?(error?'Overdrive miss · '+missLabel+' · reduced spin':'Overdrive · Clean strike'):
             bonus?'Perfect timing':error===0?(miss?'Reduced check':'Clean strike'):missLabel+' · reduced spin'};
+}
+
+// Both play surfaces apply the same contact result to the actual launch.
+export function launchContact(point,ground,club,heading,lie,contact,{shortShot=null,precision=false,texasWedge=false}={}){
+    const ball=strike(point,ground,club,contact.power,heading+contact.heading,lie.surface,
+        contactProfile(club,lie),contact.profile??shortShot,contact.speedScale,texasWedge);
+    if(precision){
+        ball.cleanSpin=ball.spin;
+        ball.releaseMiss=contact.releaseMiss;
+    }
+    ball.spin*=contact.spin??1;
+    ball.lift*=(contact.lift??1)*clubLie(club,lie).lift;
+    ball.curve=contact.curve??0;
+    return ball;
 }

@@ -1,7 +1,7 @@
 import {turfWetness,greenFirmness} from './daily-weather.mjs';
 import {createWind} from './wind.mjs';
 import {relativeWind} from './wind-setup.mjs';
-import {isDriverOverdrive,resolveExecution} from './execution.mjs';
+import {isDriverOverdrive,launchContact,resolveExecution} from './execution.mjs';
 import {chipProfile,chipUnavailable,resolveChipContact} from './short-game.mjs';
 import {shotLie,clubLie,contactProfile} from './club-lie.mjs';
 import {clubs,calibrateClub,newBall,strike,advance,stepTime,windVector,flightProfile,texasWedgeRange} from './physics.mjs';
@@ -69,15 +69,7 @@ export function createRound(course,{tee=course.tees[0].id,pin=course.pins[0].id,
         fromTeed=lie.teed;state.teed=false;
         const contact=chip?resolveChipContact(shotType,power,position,lie):
             resolveExecution(club,power,position,lie.id,precision,!shortShot);
-        state.ball=strike(from,course.ground,club,contact.power,heading+contact.heading,lie.surface,
-            contactProfile(club,lie),contact.profile??shortShot,contact.speedScale,texasWedge);
-        if(precision){
-            state.ball.cleanSpin=state.ball.spin;
-            state.ball.releaseMiss=contact.releaseMiss;
-        }
-        state.ball.spin*=contact.spin??1;
-        state.ball.lift*=(contact.lift??1)*suitability.lift;
-        state.ball.curve=contact.curve??0;
+        state.ball=launchContact(from,course.ground,club,heading,lie,contact,{shortShot,precision,texasWedge});
         measurement={club,power,...((shortShot||texasWedge)&&{shotType:texasWedge?texasWedgeLabel:shortShot.label}),wind:weather?{...weather.setup,releaseTick:state.windTick,x:settings.wind.x,z:settings.wind.z}:null,contact:contact.label+(suitability.note?' · '+suitability.note:''),startingLie:course.surface(from.x,from.z),
             startingLieLabel:profile?profile.featureName+' · '+profile.label:null,
             carry:0,bounceRoll:0,landed:club==='Putter'};

@@ -1,5 +1,5 @@
 import {attachGameFullscreen,fitExpandedPull} from './game-fullscreen.mjs';
-import {attachShotHUD,patchmanDistances} from './patchman-hud.mjs';
+import {attachShotHUD,patchmanDistances,patchmanShotDetail} from './patchman-hud.mjs';
 import {applyClubTheme,themedURL} from '../core/club-theme.mjs';
 import {gameRoot} from '../core/navigation.mjs';
 import {challengeKey,challengeWeather,dayKey,practiceConditions,read} from '../core/daily-client.mjs';
@@ -7,11 +7,11 @@ import {dailyAceSetup,dailySetup,dailyConditions,sharedConditionsStart} from '..
 import {greenFirmness,turfWetness,weatherSummary} from '../core/daily-weather.mjs';
 import {precipitationOverlay} from './precipitation.mjs';
 import {drawWindIndicator,drawStrikeMeter,drawShotMap,updatePowerRail} from '../core/shot-hud.mjs';
-import {advance,clubs,newBall,strike,stepTime,clamp,mix} from '../core/physics.mjs';
+import {advance,clubs,newBall,stepTime,clamp,mix} from '../core/physics.mjs';
 import {createWind} from '../core/wind.mjs';
 import {fullBag} from '../core/round.mjs';
-import {clubLie,contactProfile} from '../core/club-lie.mjs';
-import {resolveExecution,strikePosition,strikeRate,canDriverOverdrive,isPerfectOverdrive} from '../core/execution.mjs';
+import {clubLie} from '../core/club-lie.mjs';
+import {launchContact,resolveExecution,strikePosition,strikeRate,canDriverOverdrive,isPerfectOverdrive} from '../core/execution.mjs';
 import {ballPullPower,dragHeading,shotCamera,startBallPull,pullDepth,shotPower,reserveOverdrivePull,keyboardPower,drawShotPullGuide} from '../core/controls.mjs';
 import {turnHeading} from '../core/view-controls.mjs';
 import {createRenderer,makeAtlas} from '../core/renderer.mjs';
@@ -30,7 +30,7 @@ if(warmupCard){
     $('home').textContent='Back to today’s challenge';
 }
 const canvas=get('scene'),club=$('club'),lie=$('lie'),result=$('result'),overview=get('flyover');
-const stage=$('stage');
+const stage=$('stage'),faceTarget=$('face-target'),clubRisk=get('club-risk');
 const shotHUD=attachShotHUD(get('last-shot-toggle'),get('shot-summary'));
 const minimap=get('map'),targetSelect=$('target'),targetMarker=$('target-marker');
 for(const {yards} of rangeTargets)targetSelect.add(new Option(yards+' yd',yards));
@@ -49,7 +49,7 @@ let renderer,atlas;
 try{atlas=makeAtlas(rangeCourse);renderer=createRenderer(canvas,rangeCourse,atlas);}
 catch(error){$('render-error').textContent=error.message;$('render-error').hidden=false;club.disabled=lie.disabled=overview.disabled=true;}
 const ground=rangeCourse.ground,settings={greenSpeed:1,wind:{x:0,z:0}};
-let selectedTarget=null,ball,trail=[],orangeTrail=false,lastMap=-Infinity,gesture=null,turnDrag=null,shot=null,power=0,heading=0,view=false,lastTime=0,accumulator=0;
+let selectedTarget=null,shotCount=0,ball,trail=[],orangeTrail=false,lastMap=-Infinity,gesture=null,turnDrag=null,shot=null,power=0,heading=0,view=false,lastTime=0,accumulator=0;
 const active=()=>shot&&!shot.done;
 const overdriveReady=()=>canDriverOverdrive(club.value,rangeLies[lie.value].id);
 const {exitFallback}=attachGameFullscreen(stage,canvas,get('expand-course'),()=>{
@@ -99,9 +99,19 @@ function restoreToday(){
     sky.value=todaySetup.weather?.sky??'clear';
     applyWeather();
 }
+function updateRangeTip(message=''){
+    $('target-distance').textContent=selectedTarget?'Target '+selectedTarget.yards+' yd':'No target selected';
+    $('tip').textContent=message||(selectedTarget?'Stock carry '+clubs[club.value].carry+' yd':'Choose a basket to aim at');
+}
+function updateClubRisk(){
+    const note=clubLie(club.value,rangeLies[lie.value]).note;
+    clubRisk.textContent=note;
+    clubRisk.hidden=!note;
+}
 function showShotData(outcome){
-    const distances=patchmanDistances({carry:shot.carry,bounceRoll:shot.roll,total:shot.carry+shot.roll});
+    const distances=patchmanDistances({club:shot.club,carry:shot.carry,bounceRoll:shot.roll,total:shot.carry+shot.roll});
     result.textContent='Finish: '+outcome;
+    updateRangeTip(outcome);
     $('carry').textContent=distances.carry;
     $('roll').textContent=distances.bounceRoll;
     $('total').textContent=distances.total;
@@ -119,6 +129,7 @@ function cancelAim(){
 }
 function placeBall(){
     $('lie-label').textContent=lie.value;
+    updateClubRisk();
     ball=newBall(rangeStart,ground);
     cancelAim();shot=null;accumulator=0;
     club.disabled=lie.disabled=targetSelect.disabled=false;
@@ -142,15 +153,15 @@ function fire(now){
     const start={...rangeStart,...rangeLies[lie.value]},name=club.value;
     orangeTrail=isPerfectOverdrive(name,power,start.id,timing);
     trail=orangeTrail?[{x:ball.x,y:ball.y,z:ball.z}]:[];lastMap=-Infinity;
-    const overdrive=power>1,contact=resolveExecution(name,power,timing,start.id),suitability=clubLie(name,start);
-    shot={start,heading,firstContact:null,carry:0,roll:0,done:false};
+    const contact=resolveExecution(name,power,timing,start.id);
+    const feedback=orangeTrail?'Overdrive · Perfect timing':contact.label;
+    shot={start,heading,club:name,firstContact:null,carry:0,roll:0,done:false};
     shotHUD.setBlocked(true);
     setWeatherControlsDisabled(true);
-    ball=strike(start,ground,name,overdrive?contact.power:power,heading+contact.heading,start.surface,contactProfile(name,start),null,contact.speedScale);
-    ball.spin*=contact.spin;ball.lift*=contact.lift*suitability.lift;ball.curve=contact.curve;
+    ball=launchContact(rangeStart,ground,name,heading,start,contact);
+    $('data-detail').textContent=patchmanShotDetail({count:++shotCount,club:name,power,contact:feedback,startingLie:lie.value});
     power=0;club.disabled=lie.disabled=targetSelect.disabled=true;
-    const feedback=orangeTrail?'Overdrive · Perfect timing':overdrive||contact.error===0?contact.label:timing<0?'Early release · Draw':'Late release · Fade';
-    $('data-detail').textContent=name+' · '+feedback;
+    updateRangeTip('Ball in flight');
     $('data-detail').hidden=false;
     for(const field of ['carry','roll','total'])$(field).textContent='—';
     result.textContent='Ball in flight…';
@@ -199,6 +210,8 @@ function frame(now){
     if(!active())accumulator=0;
     shotHUD.setBlocked(Boolean(active()||view||conditionsDialog.open));
     if(shot?.done&&now>=shot.returnAt)placeBall();
+    const disableFaceTarget=!ready()||!selectedTarget||Boolean(gesture||turnDrag);
+    if(faceTarget.disabled!==disableFaceTarget)faceTarget.disabled=disableFaceTarget;
     if(gesture?.keyboard)setPower(keyboardPower(now-gesture.start,gesture.overdriveKey&&overdriveReady()),now);
     updatePowerRail(get,power);
     drawStrikeMeter(get,Boolean(gesture),club.value,power,rangeLies[lie.value].id,gesture?strikeClock(now):0);
@@ -341,11 +354,19 @@ window.addEventListener('keyup',event=>{
 window.addEventListener('blur',()=>{cancelAim();lastTime=0;});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAim();lastTime=0;accumulator=0;});
 const targetHeading=()=>selectedTarget?Math.atan2(selectedTarget.z-rangeStart.z,selectedTarget.x-rangeStart.x):0;
-targetSelect.onchange=()=>{
-    selectedTarget=rangeTargets.find(target=>target.yards===Number(targetSelect.value))??null;
+function faceSelectedTarget(){
     heading=targetHeading();
     lastMap=-Infinity;
     updateWindReading();
+}
+targetSelect.onchange=()=>{
+    cancelAim();
+    selectedTarget=rangeTargets.find(target=>target.yards===Number(targetSelect.value))??null;
+    faceSelectedTarget();
+    updateRangeTip();
+};
+faceTarget.onclick=()=>{
+    if(ready()&&selectedTarget&&!gesture&&!turnDrag)faceSelectedTarget();
 };
 windSpeed.onchange=windDirection.onchange=sky.onchange=()=>{
     isCustom=true;
@@ -354,13 +375,15 @@ windSpeed.onchange=windDirection.onchange=sky.onchange=()=>{
 };
 changeConditions.onclick=()=>{cancelAim();conditionsDialog.showModal();};
 restoreConditions.onclick=()=>{cancelAim();restoreToday();changeConditions.focus();};
-lie.onchange=placeBall;
+lie.onchange=()=>{placeBall();updateRangeTip();};
 club.onchange=()=>{
     if(gesture||turnDrag)cancelAim();
     if(club.value==='Driver'&&lie.value==='Mat'){
         lie.value='Tee';
         placeBall();
     }
+    updateClubRisk();
+    updateRangeTip();
 };
 overview.onclick=()=>{
     view=!view;cancelAim();
