@@ -50,4 +50,16 @@ function sampleGeometryPath(points,count){
         return {x:mix(points[i-1][0],points[i][0],t),z:mix(points[i-1][1],points[i][1],t)};
     });
 }
-export {geometryPath,containsPoint,sampleGeometryPath};
+// Coordinates and radius use the same units as the traced paths.
+function withinArea(paths,x,z,radius){
+    return containsPoint(paths,x,z)||paths.some(points=>{
+        if(x<points.minX-radius||x>points.maxX+radius||z<points.minZ-radius||z>points.maxZ+radius)return false;
+        return points.some(([ax,az],i)=>{
+            const [bx,bz]=points[(i+1)%points.length],dx=bx-ax,dz=bz-az,L=dx*dx+dz*dz;
+            if(!L)return false;
+            const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/L));
+            return (x-ax-t*dx)**2+(z-az-t*dz)**2<=radius**2+1e-9;
+        });
+    });
+}
+export {geometryPath,containsPoint,sampleGeometryPath,withinArea};

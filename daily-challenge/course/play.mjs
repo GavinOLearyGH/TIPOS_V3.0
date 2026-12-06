@@ -22,12 +22,12 @@ import {flyoverPath,flyoverCamera,puttingGreenCamera} from './flyover.mjs';
 import {courseOverviewCamera,overviewDuration} from './course-overview.mjs';
 import {puttingRead} from './putting-read.mjs';
 import {crossCountrySelection,createCrossCountryGame,openPlayTarget,droneCamera} from './cross-country.mjs';
-import {createRound,fullBag,canPlayShortShot,estimateShortCarry} from '../core/round.mjs';
+import {createRound,fullBag,canPlayShortShot,estimateShortCarry,texasWedgeLabel} from '../core/round.mjs';
 import {chipProfile,chipTiming,chipTypes,chipUnavailable,isPerfectChip} from '../core/short-game.mjs';
 import {precipitationOverlay} from './precipitation.mjs';
 import {turfLabel,greenSurfaceLabel} from '../core/daily-weather.mjs';
 import {createRenderer,makeAtlas} from '../core/renderer.mjs';
-import {clubs,ballRadius,stepTime,clamp,mix,ease,newBall,estimatePutt,greenSpeedLabel} from '../core/physics.mjs';
+import {clubs,ballRadius,stepTime,clamp,mix,ease,newBall,estimatePutt,estimateTexasWedge,greenSpeedLabel} from '../core/physics.mjs';
 
 const requested=new URLSearchParams(location.search);
 const theme=applyClubTheme(requested.get('overview')==='1'?'springhaven':undefined);
@@ -72,6 +72,7 @@ if(openPlay){
     course.tees=[course.tees.find(tee=>tee.id==='rawlins')];
     course.aimTarget=(_,pin)=>pin;
     course.pins=[openTarget.pin];
+    course.withinGreenRange=(ball,yards)=>openTarget.canRead(ball,yards);
 }
 if(isCrossCountry){
     const routeURL=new URL('course/cross-country.html',appRoot());
@@ -118,6 +119,8 @@ $('hole').value=String(course.number);
 options('tee',course.tees.map(tee=>[tee.id,tee.name+' · '+tee.yards+' yd']));
 options('pin',course.pins.map(pin=>[pin.id,pin.id.replace(/([A-Z])/g,' $1')]));
 options('club',fullBag.map(name=>[name,name+(clubs[name].carry?' · '+clubs[name].carry+' yd':'')]));
+const putterOption=$('club').options[fullBag.indexOf('Putter')];
+let usingTexasWedge=false;
 options('wind',Array.from({length:12},(_,index)=>[index*30,(index||12)+' o’clock'+(index===0?' · toward green':index===3?' · right':index===6?' · toward tee':index===9?' · left':'')]));
 function setWindAngle(value){
     if(![...$('wind').options].some(option=>option.value===String(value)))$('wind').add(new Option(value+'° · previous setup',value));
@@ -390,8 +393,14 @@ function updateHUD(){
     $('hole-strokes').textContent=strokes+' '+(strokes===1?'stroke':'strokes')+
         (penalties?' · '+penalties+' penalty':'');
     const nearGreen=nearTargetGreen();
+    if(!moving){
+        const available=round.texasWedgeReady(lie);
+        const label=available?texasWedgeLabel:'Putter';
+        if(putterOption.textContent!==label)putterOption.textContent=label;
+        usingTexasWedge=available&&$('club').value==='Putter';
+    }
     const message=moving||tour||round.state.complete||officialBusy?'':caddieMessage(course,{
-        ball,pin,club:$('club').value,shortShot:shotTypeForLie(lie),
+        ball,pin,club:$('club').value,shortShot:shotTypeForLie(lie),texasWedge:usingTexasWedge,
         firmness:round.settings.firmness,nearGreen,lastShot:round.state.history.at(-1)?.metrics
     })||lieDetail;
     $('caddie-read').hidden=!message;
@@ -416,11 +425,16 @@ function updateHUD(){
 }
 function updatePower(){
     updatePowerRail($,charge);
-    $('putt-roll').textContent='';
+    const readout=$('putt-roll');
+    readout.textContent='';readout.removeAttribute('title');
     if(!editable())return;
     const club=$('club').value,lie=round.getLie(),shotType=shotTypeForLie(lie);
     if(club==='Putter'&&charge>=.025){
-        $('putt-roll').textContent=feet(estimatePutt(charge,1))+' ft flat';
+        if(usingTexasWedge){
+            const metres=estimateTexasWedge(charge,lie.surface,round.settings.wetness);
+            readout.textContent=(metres/.9144).toFixed(1)+' yd flat';
+            readout.title='Estimated roll on the starting grass, without slope or a green transition';
+        }else readout.textContent=feet(estimatePutt(charge,1))+' ft flat';
     }else if((!legacyShot.disabled||!chipToggle.disabled)&&(shotType||charge>=.025)){
         const pulling=charge>=.025;
         const carry=estimateShortCarry(club,pulling?charge:1,lie,shotType);
@@ -449,7 +463,7 @@ function startRound(){
     if($('complete').open)$('complete').close();
     if(!officialSession&&!practiceAceDay&&!series?.practiceDay)weatherSetup=windSetup({...weatherSetup,windAngle:$('wind').value,mph:$('wind-speed').value});
     round=officialSession?restoreCompetitionRound(officialSession):createRound(course,{tee:$('tee').value,pin:$('pin').value,windProfile:weatherSetup,windTick:holeWindTick,
-        greenSpeed:Number($('green-speed').value),dailyWeather:roundWeather(),allowDriverOverdrive:allowDriverOverdrive(),allowChipShots});
+        greenSpeed:Number($('green-speed').value),dailyWeather:roundWeather(),allowDriverOverdrive:allowDriverOverdrive(),allowChipShots,allowTexasWedge:!practiceAceDay});
     const tee=course.tees.find(item=>item.id===$('tee').value);
     $('setup-label').textContent=openPlay?'Hole 1 · '+tee.name+' tee':crossCountry?crossCountry.name+' · '+tee.name+' · '+crossCountry.yards+' yd':
         tee.name+' · '+yards(distance(tee,round.settings.pin))+' yd · '+round.settings.pin.id+' pin';
@@ -739,7 +753,7 @@ function frame(now){
         aim:ready&&!drag?{x:ball.x+Math.cos(heading)*aimLength,z:ball.z+Math.sin(heading)*aimLength,
             y:course.ground(ball.x+Math.cos(heading)*aimLength,ball.z+Math.sin(heading)*aimLength),near}:null,
         readOpacity:view?.readOpacity??null,
-        greenGrid:view?.greenGrid??(ready&&greenTarget.canRead(ball,10)),
+        greenGrid:view?.greenGrid??(ready&&(usingTexasWedge||greenTarget.canRead(ball,10))),
         gridRegion:greenTarget.gridRegion,flying:active(),drone:Boolean(tour?.drone)});
     drawPrecipitation?.(now,Boolean(tour?.drone));
     if(tour?.drone)drawDrone();

@@ -18,16 +18,20 @@ export const sharedConditionsStart='2026-12-05';
 // rules and immutable build, rather than the current date, govern its shots.
 export const officialOverdriveStart='2026-12-05';
 export const officialChipStart='2026-12-07';
-const overdriveRule='overdrive-v1',chipRule='chip-shots-v1';
+export const officialTexasWedgeStart='2026-12-07';
+const overdriveRule='overdrive-v1',chipRule='chip-shots-v1',texasWedgeRule='texas-wedge-v1';
 function dailyRules(day,kind){
  const rules={};
  if(day>=officialOverdriveStart)rules.driverOverdrive=overdriveRule;
  if(day>=officialChipStart&&Object.hasOwn(roundModes,kind))rules.chipShots=chipRule;
+ if(day>=officialTexasWedgeStart&&Object.hasOwn(roundModes,kind))rules.texasWedge=texasWedgeRule;
  return Object.keys(rules).length?{rules}:{};
 }
 export const competitionAllowsOverdrive=session=>session?.rules?.driverOverdrive===overdriveRule;
 export const competitionAllowsChipShots=session=>Object.hasOwn(roundModes,session?.kind)&&session?.rules?.chipShots===chipRule;
-const gameplayOptions=session=>({allowDriverOverdrive:competitionAllowsOverdrive(session),allowChipShots:competitionAllowsChipShots(session)});
+export const competitionAllowsTexasWedge=session=>Object.hasOwn(roundModes,session?.kind)&&session?.rules?.texasWedge===texasWedgeRule;
+const gameplayOptions=session=>({allowDriverOverdrive:competitionAllowsOverdrive(session),
+ allowChipShots:competitionAllowsChipShots(session),allowTexasWedge:competitionAllowsTexasWedge(session)});
 const fullCourse=Array.from({length:18},(_,index)=>index+1);
 const frontNine=fullCourse.slice(0,9);
 const versionFor=kind=>kind==='eighteen'?'eighteen-v1':kind==='nine'?'nine-v1':competitionVersion;

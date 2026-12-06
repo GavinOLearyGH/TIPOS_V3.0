@@ -108,12 +108,19 @@ function calibrateClub(club){
     }
 }
 for(const name of bag.slice(0,-1))calibrateClub(clubs[name]);
-function putterSpeed(power){
-    return mix(clubs.Putter.minimum,clubs.Putter.speed,power**1.12);
+const shortGrassPuttBrake={fairway:.74,surround:.56};
+const texasWedgeBrake=(lie,wetness)=>shortGrassPuttBrake[lie]*(1+.22*wetness);
+function putterSpeed(power,texasWedge=false){
+    // Add headroom for a long run-up without making a light fringe tap jump.
+    return mix(clubs.Putter.minimum,clubs.Putter.speed,power**1.12)+(texasWedge?1.8*power**2:0);
 }
-function strike(point,ground,club,power,heading,lie,lieProfile=null,shortShot=null,speedScale=1){
+export function estimateTexasWedge(power,lie,wetness=0){
+    if(power<=0)return 0;
+    return Math.max(0,putterSpeed(power,true)**2-restSpeed**2)/(2*texasWedgeBrake(lie,wetness));
+}
+function strike(point,ground,club,power,heading,lie,lieProfile=null,shortShot=null,speedScale=1,texasWedge=false){
     const config=clubs[club],putt=club==='Putter';
-    const speed=putt?putterSpeed(power):config.speed*(.12+.88*power**.87)*(shortShot?.speedScale??1)*speedScale;
+    const speed=putt?putterSpeed(power,texasWedge):config.speed*(.12+.88*power**.87)*(shortShot?.speedScale??1)*speedScale;
     const loftedWedge=config.loft>=33;
     const fromSand=lie==='sand',fromRough=lie==='rough';
     const penalty=putt?1:lieProfile?.speed??(fromSand?(loftedWedge?.74:.49):fromRough?.87:1);
@@ -122,7 +129,7 @@ function strike(point,ground,club,power,heading,lie,lieProfile=null,shortShot=nu
     const spin=putt?0:(.44+.018*config.loft)*(.45+.55*power**.8)*(lieProfile?.spin??(fromRough?.52:fromSand?.63:1));
     return {...newBall(point,ground),vx:Math.cos(heading)*speed*Math.cos(loft)*penalty,
         vy:Math.sin(loft)*speed*penalty,vz:Math.sin(heading)*speed*Math.cos(loft)*penalty,
-        putted:putt,shortShot,
+        putted:putt,shortShot,...(putt&&texasWedge?{texasWedge:true}:{}),
         ...(shortShot?.spinChip?{spinChipCleanLie:lie==='fairway'||lie==='surround'}:{}),
         lift:(config.lift||0)*(.55+.45*power),spin:spin*(shortShot?.spinScale??1),roll:config.roll*(shortShot?.rollScale??1),grassRelease:config.grassRelease??1,mode:putt?'roll':'air'};
 }
@@ -392,7 +399,10 @@ function advance(ball, course, settings, dt=stepTime){
         let base=(surfaces[rollingLie]||surfaces.rough).brake*(rollingLie==='fairway'&&!ball.putted?1+.30*wetness:1);
         const firmApron=firmness>0&&course.firmApronRoll&&(rollingLie==='fairway'||rollingLie==='surround')?
             course.firmApronRoll(ball.x,ball.z)*ease((greenStimp(greenSpeed)-11)/2)*firmness*(1-ease(wetness/.18)):0;
-        if(firmApron)base=mix(base,.32,firmApron);
+        if(ball.texasWedge&&Object.hasOwn(shortGrassPuttBrake,rollingLie)){
+            base=texasWedgeBrake(rollingLie,wetness);
+            if(firmApron)base=mix(base,.54,firmApron);
+        }else if(firmApron)base=mix(base,.32,firmApron);
         const brake=rollingLie==='green'?
             (ball.putted?greenRollingResistance(greenSpeed):base*11/greenStimp(greenSpeed)):base;
         const remaining=Math.max(0,pace-brake*dt);
@@ -482,8 +492,11 @@ function advance(ball, course, settings, dt=stepTime){
         return;
     }
     if(rollingLie&&rollingLie!==lie&&surfaces[lie]){
-        ball.vx*=surfaces[lie].entry;
-        ball.vz*=surfaces[lie].entry;
+        // A putted ball on short grass loses pace over distance, not all at
+        // once at the fringe seam. Rough and bunkers still take their cut.
+        const entry=ball.texasWedge&&lie==='surround'&&['green','fairway'].includes(rollingLie)?1:surfaces[lie].entry;
+        ball.vx*=entry;
+        ball.vz*=entry;
     }
     if(ball.mode==='air'&&ball.y<=floor+ballRadius){
         land(ball,lie,lieAt,groundAt,from,floor,wetness,firmness);

@@ -1,5 +1,5 @@
 import {ease} from '../core/physics.mjs';
-import {geometryPath,containsPoint} from '../core/geometry.mjs';
+import {geometryPath,containsPoint,withinArea} from '../core/geometry.mjs';
 import {holeByNumber} from './catalog.mjs';
 import {createConnectedCourse,makeConnectedView} from './connected-view.mjs';
 
@@ -66,27 +66,14 @@ export function openPlayTarget(course,view,number){
     const outline=projected.flatMap(path=>path.filter((_,i)=>i%3===0||i===path.length-1).map(point=>({
         ...point,y:course.ground(point.x,point.z)+.1
     })));
-    const inArea=(area,px,pz)=>{
+    const scale=Math.hypot(a,b),scaleSquared=scale**2;
+    const local=(px,pz)=>{
         const dx=px-x,dz=pz-z;
-        return containsPoint(area,(a*dx+b*dz)/unit,(-b*dx+a*dz)/unit);
+        return [(a*dx+b*dz)/(scaleSquared*unit),(-b*dx+a*dz)/(scaleSquared*unit)];
     };
-    const contains=(px,pz)=>inArea(green,px,pz);
+    const contains=(px,pz)=>containsPoint(green,...local(px,pz));
     const onGreen=({x,z})=>contains(x,z);
-    const canRead=({x,z},yards=20)=>{
-        const greenReadDistance=yards/yardsPerMetre;
-        if(x<bounds.minX-greenReadDistance||x>bounds.maxX+greenReadDistance
-            ||z<bounds.minZ-greenReadDistance||z>bounds.maxZ+greenReadDistance)return false;
-        if(contains(x,z))return true;
-        const limit=greenReadDistance**2;
-        return projected.some(path=>path.some((start,i)=>{
-            const end=path[(i+1)%path.length];
-            const dx=end.x-start.x,dz=end.z-start.z;
-            const lengthSquared=dx*dx+dz*dz;
-            if(!lengthSquared)return false;
-            const t=Math.max(0,Math.min(1,((x-start.x)*dx+(z-start.z)*dz)/lengthSquared));
-            return (x-start.x-t*dx)**2+(z-start.z-t*dz)**2<=limit;
-        }));
-    };
+    const canRead=({x,z},yards=20)=>withinArea(green,...local(x,z),yards/yardsPerMetre/(scale*unit));
     return {number,pin,outline,gridRegion:{bounds,contains},onGreen,canRead};
 }
 

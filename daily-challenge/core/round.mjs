@@ -14,6 +14,8 @@ for(const [name,carry,loft,apex,roll] of [
     calibrateClub(config);
     clubs[name]=config;
 }
+export const texasWedgeLabel='Texas Wedge';
+export const texasWedgeRange=20;
 export const fullBag=['Driver','3 Wood','4 Hybrid','4 Iron','5 Iron','6 Iron','7 Iron','8 Iron','9 Iron','PW','GW','SW','LW','Putter'];
 
 const shortShots={
@@ -36,7 +38,7 @@ export function estimateShortCarry(club,power,lie,shotType){
 }
 
 export function createRound(course,{tee=course.tees[0].id,pin=course.pins[0].id,
-    windDirection=0,windMph=0,greenSpeed=1,windProfile=null,windTick=0,dailyWeather,allowDriverOverdrive=false,allowChipShots=false}={}){
+    windDirection=0,windMph=0,greenSpeed=1,windProfile=null,windTick=0,dailyWeather,allowDriverOverdrive=false,allowChipShots=false,allowTexasWedge=false}={}){
     const startingTee=course.tees.find(item=>item.id===tee);
     const startingPin=course.pins.find(item=>item.id===pin);
     if(!startingTee||!startingPin)throw Error('Unknown tee or pin');
@@ -48,6 +50,8 @@ export function createRound(course,{tee=course.tees[0].id,pin=course.pins[0].id,
     if(weather)settings.wind=weather.sample(state.windTick*stepTime,course.bearing??0);
     let from,measurement,fromTeed;
     const getLie=()=>shotLie(course,state,startingTee);
+    const texasWedgeReady=(lie=getLie())=>Boolean(allowTexasWedge&&!lie.teed&&!lie.profile&&
+        ['fairway','surround'].includes(lie.surface)&&course.withinGreenRange?.(state.ball,texasWedgeRange));
     const precisionShot=(club,shotType)=>club==='LW'&&shotType!=='run'&&!chipProfile(shotType)&&!getLie().teed&&
         Math.hypot(state.ball.x-settings.pin.x,state.ball.z-settings.pin.z)<=50*.9144;
     function hit(club,power,heading,position=0,shotType=''){
@@ -60,13 +64,14 @@ export function createRound(course,{tee=course.tees[0].id,pin=course.pins[0].id,
         if(chip&&(!allowChipShots||chipUnavailable(shotType,club,lie)))return false;
         const shortShot=chip??(Object.hasOwn(shortShots,shotType)?shortShots[shotType]:null);
         if(shotType!==''&&(!shortShot||!canPlayShortShot(club,lie,state.ball,settings.pin,Boolean(chip))))return false;
+        const texasWedge=club==='Putter'&&texasWedgeReady(lie);
         from={x:state.ball.x,z:state.ball.z};
         const precision=precisionShot(club,shotType);
         fromTeed=lie.teed;state.teed=false;
         const contact=chip?resolveChipContact(shotType,power,position,lie):
             resolveExecution(club,power,position,lie.id,precision,!shortShot);
         state.ball=strike(from,course.ground,club,contact.power,heading+contact.heading,lie.surface,
-            contactProfile(club,lie),contact.profile??shortShot,contact.speedScale);
+            contactProfile(club,lie),contact.profile??shortShot,contact.speedScale,texasWedge);
         if(precision){
             state.ball.cleanSpin=state.ball.spin;
             state.ball.releaseMiss=contact.releaseMiss;
@@ -74,7 +79,7 @@ export function createRound(course,{tee=course.tees[0].id,pin=course.pins[0].id,
         state.ball.spin*=contact.spin??1;
         state.ball.lift*=(contact.lift??1)*suitability.lift;
         state.ball.curve=contact.curve??0;
-        measurement={club,power,...(shortShot&&{shotType:shortShot.label}),wind:weather?{...weather.setup,releaseTick:state.windTick,x:settings.wind.x,z:settings.wind.z}:null,contact:contact.label+(suitability.note?' · '+suitability.note:''),startingLie:course.surface(from.x,from.z),
+        measurement={club,power,...((shortShot||texasWedge)&&{shotType:texasWedge?texasWedgeLabel:shortShot.label}),wind:weather?{...weather.setup,releaseTick:state.windTick,x:settings.wind.x,z:settings.wind.z}:null,contact:contact.label+(suitability.note?' · '+suitability.note:''),startingLie:course.surface(from.x,from.z),
             startingLieLabel:profile?profile.featureName+' · '+profile.label:null,
             carry:0,bounceRoll:0,landed:club==='Putter'};
         state.strokes++;
@@ -108,5 +113,5 @@ export function createRound(course,{tee=course.tees[0].id,pin=course.pins[0].id,
             state.teed=fromTeed&&Math.hypot(relief.x-from.x,relief.z-from.z)<.05;
         }
     }
-    return {state,settings,hit,step,getLie,precisionShot};
+    return {state,settings,hit,step,getLie,precisionShot,texasWedgeReady};
 }
