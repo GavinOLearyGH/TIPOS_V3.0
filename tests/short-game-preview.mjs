@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {newBall} from '../daily-challenge/core/physics.mjs';
 import {chipTiming,chipTypes,chipUnavailable,isPerfectChip,resolveChipContact} from '../daily-challenge/core/short-game.mjs';
-import {createRound,estimateShortCarry} from '../daily-challenge/core/round.mjs';
+import {canPlayShortShot,createRound,estimateShortCarry} from '../daily-challenge/core/round.mjs';
 import {newCompetition,applyCompetitionShot} from '../daily-challenge/core/competition.mjs';
 import {createConnectedCourse} from '../daily-challenge/course/connected-view.mjs';
 import {createRound as legacyRound} from '../daily-challenge/course/releases/0.3.0-e2867e8e52/core/round.mjs';
@@ -112,7 +112,14 @@ assert(!play(spin,{edge:22*yard}).reverse,'Landing short does not create a green
 assert(chipUnavailable(spin,'SW',{...rough,id:'heavy'}));
 assert(!rig({lie:'rough',heavy:true}).hit(spin));
 assert(!rig({lie:'sand'}).hit(spin));
-assert(!rig({pinYards:35.2}).hit(spin));
+const ball={x:0,z:0},atYards=y=>({x:y*yard,z:0});
+assert(canPlayShortShot('SW',fairway,ball,atYards(35)));
+assert(!canPlayShortShot('SW',fairway,ball,atYards(35.01)));
+assert(canPlayShortShot('SW',fairway,ball,atYards(50),true));
+assert(!canPlayShortShot('SW',fairway,ball,atYards(50.01),true));
+assert(rig({pinYards:49.95}).hit(spin));
+assert(!rig({pinYards:50.01}).hit(spin));
+assert(!rig({pinYards:35.2}).hit('run'),'Legacy shots retain the original 35-yard limit');
 assert(!rig({club:'GW'}).hit(spin));
 const cleanEstimate=estimateShortCarry('SW',.72,fairway,spin);
 assert(Math.abs(cleanEstimate-clean.carry*yard)<.43,'Preview estimates carry, not where the ball stops');

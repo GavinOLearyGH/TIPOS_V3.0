@@ -154,7 +154,7 @@ let chipSelection='',chipNotice='';
 function shotTypeForLie(lie=round.getLie()){
     if(!allowChipPreview)return legacyShot.disabled?'':legacyShot.value;
     const club=$('club').value;
-    return chipSelection&&canPlayShortShot(club,lie,round.state.ball,round.settings.pin)
+    return chipSelection&&canPlayShortShot(club,lie,round.state.ball,round.settings.pin,allowChipPreview)
         &&!chipUnavailable(chipSelection,club,lie)?chipSelection:'';
 }
 function anchorChipPicker(){
@@ -162,10 +162,12 @@ function anchorChipPicker(){
     const hud=chipHUD.getBoundingClientRect(),button=chipToggle.getBoundingClientRect();
     const maxLeft=hud.width-chipPicker.getBoundingClientRect().width;
     chipPicker.style.setProperty('--chip-picker-left',clamp(button.left-hud.left,0,Math.max(0,maxLeft))+'px');
+    chipPicker.style.setProperty('--chip-anchor-bottom',Math.max(0,hud.bottom-button.top)+'px');
 }
 const chipLayout=new ResizeObserver(anchorChipPicker);
 chipLayout.observe(chipHUD);
 chipLayout.observe(chipToggle);
+chipLayout.observe($('club').closest('.shot-selectors'));
 $('last-shot-toggle').addEventListener('click',()=>closeChipPicker(),{capture:true});
 function closeChipPicker(restoreFocus=false){
     if(chipPicker.hidden)return false;
@@ -388,7 +390,7 @@ function updateHUD(){
     const locked=moving||!!tour||officialBusy;
     shotHUD.setBlocked(locked);
     for(const id of ['club','reset','hole','tee','pin','wind','wind-speed','green-speed','apply'])$(id).disabled=locked||!renderer;
-    const available=canPlayShortShot($('club').value,lie,ball,round.settings.pin);
+    const available=canPlayShortShot($('club').value,lie,ball,round.settings.pin,allowChipPreview);
     syncShotChoices(lie,available,locked||round.state.complete);
     $('club').disabled=locked||round.state.complete||!renderer;
     $('reload-build').disabled=active();

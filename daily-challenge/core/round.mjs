@@ -21,9 +21,11 @@ const shortShots={
     soft:{label:'Soft Landing',launchScale:1.08,speedScale:.64,spinScale:1.05,rollScale:1.30,landingRelease:.28}
 };
 
-export function canPlayShortShot(club,lie,ball,pin){
+export function canPlayShortShot(club,lie,ball,pin,chipPreview=false){
+    // Only the new Practice chip choices get the longer selection range.
+    const range=chipPreview?50:35;
     return !lie.teed&&['fairway','surround','rough'].includes(lie.surface)
-        &&clubs[club]?.carry<=135&&Math.hypot(pin.x-ball.x,pin.z-ball.z)<=35*.9144;
+        &&clubs[club]?.carry<=135&&Math.hypot(pin.x-ball.x,pin.z-ball.z)<=range*.9144;
 }
 
 export function estimateShortCarry(club,power,lie,shotType){
@@ -57,7 +59,7 @@ export function createRound(course,{tee=course.tees[0].id,pin=course.pins[0].id,
         const chip=chipProfile(shotType);
         if(chip&&(!allowChipPreview||chipUnavailable(shotType,club,lie)))return false;
         const shortShot=chip??(Object.hasOwn(shortShots,shotType)?shortShots[shotType]:null);
-        if(shotType!==''&&(!shortShot||!canPlayShortShot(club,lie,state.ball,settings.pin)))return false;
+        if(shotType!==''&&(!shortShot||!canPlayShortShot(club,lie,state.ball,settings.pin,Boolean(chip))))return false;
         from={x:state.ball.x,z:state.ball.z};
         const precision=precisionShot(club,shotType);
         fromTeed=lie.teed;state.teed=false;

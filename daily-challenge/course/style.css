@@ -354,8 +354,10 @@ body:has(.stage.is-expanded) {overflow:hidden}
 .chip-shot-eyebrow{display:block;font-size:10px}
 #chip-shot-current{display:block}
 .chip-shot-picker{
- position:absolute;z-index:3;left:var(--chip-picker-left,0px);bottom:calc(var(--shot-control-height) + var(--shot-panel-gap));
- width:min(236px,100%);max-height:calc(100% - 2 * (var(--shot-control-height) + var(--shot-panel-gap)));
+ position:absolute;z-index:3;left:var(--chip-picker-left,0px);
+ bottom:calc(var(--chip-anchor-bottom,var(--shot-control-height)) + var(--shot-panel-gap));
+ width:min(236px,100%);
+ max-height:calc(100% - var(--chip-anchor-bottom,var(--shot-control-height)) - 2 * var(--shot-panel-gap));
  overflow:auto;overscroll-behavior:contain;touch-action:pan-y;pointer-events:auto;padding:8px;
  margin:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)
 }
@@ -376,4 +378,19 @@ body:has(.stage.is-expanded) {overflow:hidden}
  .game-hud .shot-summary{width:100%}
  #last-shot-toggle [data-shot-distance]:not([hidden]){display:block}
  #last-shot-toggle [data-shot-distance]:not([hidden])::before{content:none}
+}
+
+
+/* On a phone the left-hand controls share one column outside the pullback lane. */
+@media (max-width:650px), (hover:none) and (pointer:coarse) and (max-height:650px){
+ .course-play:not(.range-play) .game-hud{--chip-stack-width:104px;--chip-stack-gap:6px}
+ .course-play:not(.range-play) .shot-selectors #club{width:112px;padding-inline:5px}
+ .course-play:not(.range-play) .shot-selectors:has(#chip-shot-control:not([hidden])){
+  flex-flow:column-reverse nowrap;align-items:stretch;width:var(--chip-stack-width);gap:var(--chip-stack-gap)
+ }
+ .course-play:not(.range-play) .shot-selectors:has(#chip-shot-control:not([hidden])) #club,
+ .course-play:not(.range-play) .shot-selectors #chip-shot-toggle{width:100%}
+ .course-play:not(.range-play) .game-hud:has(#chip-shot-control:not([hidden])) .shot-summary{
+  bottom:calc(2 * var(--shot-control-height) + var(--chip-stack-gap) + var(--shot-panel-gap))
+ }
 }
