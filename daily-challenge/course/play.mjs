@@ -22,6 +22,7 @@ import {flyoverPath,flyoverCamera,puttingGreenCamera} from './flyover.mjs';
 import {puttingRead} from './putting-read.mjs';
 import {crossCountrySelection,createCrossCountryGame,openPlayTarget,droneCamera} from './cross-country.mjs';
 import {createRound,fullBag,canPlayShortShot,estimateShortCarry} from '../core/round.mjs';
+import {chipProfile,chipTiming,chipTypes,chipUnavailable} from '../core/short-game.mjs';
 import {precipitationOverlay} from './precipitation.mjs';
 import {turfLabel,greenSurfaceLabel} from '../core/daily-weather.mjs';
 import {createRenderer,makeAtlas} from '../core/renderer.mjs';
@@ -144,6 +145,68 @@ const editable=()=>renderer&&round&&!active()&&!tour&&!round.state.complete&&!$(
 const allowDriverOverdrive=()=>!officialSession||competitionAllowsOverdrive(officialSession);
 const overdriveReady=()=>allowDriverOverdrive()&&round&&canDriverOverdrive($('club').value,round.getLie().id);
 $('overdrive-help').hidden=!allowDriverOverdrive();
+const allowChipPreview=!officialSession&&!practiceAceDay;
+const legacyShot=$('short-shot'),chipToggle=$('chip-shot-toggle'),chipPicker=$('chip-shot-picker');
+const chipButtons=Array.from(chipPicker.querySelectorAll('[data-chip-type]'),button=>
+    ({button,type:button.dataset.chipType,description:button.querySelector('span').textContent}));
+let chipSelection='',chipNotice='';
+function shotTypeForLie(lie=round.getLie()){
+    if(!allowChipPreview)return legacyShot.disabled?'':legacyShot.value;
+    const club=$('club').value;
+    return chipSelection&&canPlayShortShot(club,lie,round.state.ball,round.settings.pin)
+        &&!chipUnavailable(chipSelection,club,lie)?chipSelection:'';
+}
+function closeChipPicker(restoreFocus=false){
+    if(chipPicker.hidden)return false;
+    chipPicker.hidden=true;chipToggle.setAttribute('aria-expanded','false');
+    if(restoreFocus&&!chipToggle.disabled)chipToggle.focus({preventScroll:true});
+    return true;
+}
+function syncShotChoices(lie,available,locked){
+    legacyShot.closest('label').hidden=allowChipPreview||!available||locked;
+    legacyShot.disabled=legacyShot.closest('label').hidden;
+    if(!available)legacyShot.value='';
+    const club=$('club').value;
+    const usesChipPicker=allowChipPreview&&available&&chipTypes.some(type=>!chipUnavailable(type,club,lie));
+    $('chip-shot-control').hidden=!usesChipPicker||locked;
+    chipToggle.disabled=$('chip-shot-control').hidden;
+    if(chipToggle.disabled)closeChipPicker();
+    if(allowChipPreview&&!locked&&chipSelection&&!shotTypeForLie(lie)){
+        chipNotice=usesChipPicker?'That chip isn’t available with this club or lie. Standard selected.':'';
+        chipSelection='';
+    }
+    if(!usesChipPicker&&!locked)chipNotice='';
+    const selected=chipProfile(chipSelection)?.label??'Standard';
+    if($('chip-shot-current').textContent!==selected){
+        $('chip-shot-current').textContent=selected;
+        chipToggle.setAttribute('aria-label','Shot type: '+selected);
+    }
+    if(chipPicker.hidden)return;
+    for(const {button,type,description} of chipButtons){
+        const reason=type?chipUnavailable(type,club,lie):'';
+        button.disabled=Boolean(reason);
+        button.setAttribute('aria-pressed',String(chipSelection===type));
+        const detail=button.querySelector('span');
+        if(detail.textContent!==(reason||description))detail.textContent=reason||description;
+    }
+    const note=$('chip-shot-note');
+    if(note.textContent!==chipNotice)note.textContent=chipNotice;
+    note.hidden=!chipNotice;
+}
+chipToggle.addEventListener('click',()=>{
+    if(closeChipPicker()||!editable())return;
+    cancel();shotHUD.close();chipPicker.hidden=false;chipToggle.setAttribute('aria-expanded','true');
+    syncShotChoices(round.getLie(),true,false);
+    chipButtons.find(({type,button})=>type===chipSelection&&!button.disabled)?.button.focus({preventScroll:true});
+});
+for(const {button,type} of chipButtons)button.addEventListener('click',()=>{
+    if(!editable()||button.disabled)return;
+    chipSelection=type;chipNotice='';closeChipPicker(true);updateHUD();cancel();
+});
+document.addEventListener('pointerdown',event=>{
+    if(!chipPicker.hidden&&!chipPicker.contains(event.target)&&!chipToggle.contains(event.target))closeChipPicker();
+});
+
 
 let strikeStarted=null,strikeElapsed=0,series=null,turnDrag=null;
 try{series=JSON.parse(sessionStorage.getItem('irish-par-series-'+requested.get('series')));}
@@ -231,16 +294,18 @@ function showSeries(){
 }
 function strikeClock(now){
     if(strikeStarted===null)return 0;
-    const shotType=$('short-shot').value;
+    const lie=round.getLie(),shotType=shotTypeForLie(lie),chip=chipTiming(shotType,charge,lie);
     const precision=round.precisionShot($('club').value,shotType);
-    const rate=precision?strikeRate(shotType?0:charge,true,round.getLie().id):shotType?1:strikeRate(charge);
+    const rate=chip?.rate??(precision?strikeRate(shotType?0:charge,true,lie.id):shotType?1:strikeRate(charge));
     return strikeElapsed+Math.max(0,now-strikeStarted)*rate;
 }
 function drawStrike(now){
     const club=$('club').value;
     const show=editable()&&strikeStarted!==null&&club!=='Putter';
-    drawStrikeMeter($,show,club,charge,show?round.getLie().id:null,strikeClock(now),!$('short-shot').value,
-        show&&round.precisionShot(club,$('short-shot').value));
+    const lie=show?round.getLie():null,shotType=show?shotTypeForLie(lie):'';
+    const chip=show?chipTiming(shotType,charge,lie):null;
+    drawStrikeMeter($,show,club,charge,lie?.id??null,strikeClock(now),!shotType,
+        show&&round.precisionShot(club,shotType),chip&&{...chip,label:chipProfile(shotType).label});
 }
 function replaySeries(random=false){
     const id=String(Date.now()),setup={...series.setup};
@@ -302,7 +367,7 @@ function updateHUD(){
         (penalties?' · '+penalties+' penalty':'');
     const nearGreen=nearTargetGreen();
     const message=moving||tour||round.state.complete||officialBusy?'':caddieMessage(course,{
-        ball,pin,club:$('club').value,shortShot:$('short-shot').value,
+        ball,pin,club:$('club').value,shortShot:shotTypeForLie(lie),
         firmness:round.settings.firmness,nearGreen,lastShot:round.state.history.at(-1)?.metrics
     })||lieDetail;
     $('caddie-read').hidden=!message;
@@ -312,11 +377,8 @@ function updateHUD(){
     const locked=moving||!!tour||officialBusy;
     shotHUD.setBlocked(locked);
     for(const id of ['club','reset','hole','tee','pin','wind','wind-speed','green-speed','apply'])$(id).disabled=locked||!renderer;
-    const shortShot=$('short-shot');
     const available=canPlayShortShot($('club').value,lie,ball,round.settings.pin);
-    shortShot.closest('label').hidden=locked||round.state.complete||!available;
-    shortShot.disabled=shortShot.closest('label').hidden;
-    if(!available)shortShot.value='';
+    syncShotChoices(lie,available,locked||round.state.complete);
     $('club').disabled=locked||round.state.complete||!renderer;
     $('reload-build').disabled=active();
     $('face-pin').disabled=!editable()||!!drag||!!turnDrag;
@@ -332,12 +394,12 @@ function updatePower(){
     updatePowerRail($,charge);
     $('putt-roll').textContent='';
     if(!editable())return;
-    const club=$('club').value,shortShot=$('short-shot');
+    const club=$('club').value,lie=round.getLie(),shotType=shotTypeForLie(lie);
     if(club==='Putter'&&charge>=.025){
         $('putt-roll').textContent=feet(estimatePutt(charge,1))+' ft flat';
-    }else if(!shortShot.disabled&&(shortShot.value||charge>=.025)){
+    }else if((!legacyShot.disabled||!chipToggle.disabled)&&(shotType||charge>=.025)){
         const pulling=charge>=.025;
-        const carry=estimateShortCarry(club,pulling?charge:1,round.getLie(),shortShot.value);
+        const carry=estimateShortCarry(club,pulling?charge:1,lie,shotType);
         $('putt-roll').textContent=pulling?'Est. carry · '+(carry/.9144).toFixed(1)+' yd':
             (carry/.9144).toFixed(1)+' yd carry at 100%';
     }
@@ -359,11 +421,11 @@ function cancel(){
 function startRound(){
     if(series){series={...series,windStarts:{...Object.fromEntries(Object.entries(series.windStarts??{}).filter(([hole])=>roundHoles(series).slice(0,seriesIndex).includes(Number(hole)))),[course.number]:holeWindTick},results:series.results.slice(0,seriesIndex)};saveSeries();}
     if(practiceAceDay)applyPracticeAceSetup();
-    shotHUD.close();cancel();tour=null;$('fade').hidden=true;$('tour-label').hidden=true;
+    shotHUD.close();closeChipPicker();chipSelection='';chipNotice='';cancel();tour=null;$('fade').hidden=true;$('tour-label').hidden=true;
     if($('complete').open)$('complete').close();
     if(!officialSession&&!practiceAceDay&&!series?.practiceDay)weatherSetup=windSetup({...weatherSetup,windAngle:$('wind').value,mph:$('wind-speed').value});
     round=officialSession?restoreCompetitionRound(officialSession):createRound(course,{tee:$('tee').value,pin:$('pin').value,windProfile:weatherSetup,windTick:holeWindTick,
-        greenSpeed:Number($('green-speed').value),dailyWeather:roundWeather(),allowDriverOverdrive:allowDriverOverdrive()});
+        greenSpeed:Number($('green-speed').value),dailyWeather:roundWeather(),allowDriverOverdrive:allowDriverOverdrive(),allowChipPreview});
     const tee=course.tees.find(item=>item.id===$('tee').value);
     $('setup-label').textContent=openPlay?'Hole 1 · '+tee.name+' tee':crossCountry?crossCountry.name+' · '+tee.name+' · '+crossCountry.yards+' yd':
         tee.name+' · '+yards(distance(tee,round.settings.pin))+' yd · '+round.settings.pin.id+' pin';
@@ -380,7 +442,7 @@ function shoot(){
     if(officialSession&&officialSession.day!==dayKey()){cancel();$('status').textContent='This daily challenge has closed. Return Home to play today.';return;}
     if(!editable()||charge<.025){cancel();return;}
     const position=strikeStarted===null?0:strikePosition(strikeClock(performance.now()));
-    const shotType=$('short-shot').disabled?'':$('short-shot').value;
+    const shotType=shotTypeForLie();
     if(officialSession){
         const device=localOnly()&&officialSession.revision===0?playDevice():null;
         pendingShot={hole:course.number,club:$('club').value,power:charge,heading:Math.atan2(Math.sin(heading),Math.cos(heading)),position,...(shotType&&{shotType}),releaseTick:round.state.windTick,...(device&&{device})};
@@ -631,7 +693,7 @@ function previewDrag(event){
     setPower(ballPullPower(drag,event.clientY,$('club').value==='Putter',drag.overdrive&&overdriveReady()));
 }
 canvas.addEventListener('pointerdown',event=>{
-    shotHUD.close();
+    shotHUD.close();closeChipPicker();
     if(!editable()||drag||turnDrag||keyStarted!==null||event.button>0||event.isPrimary===false)return;
     const rect=canvas.getBoundingClientRect();
     const pull=startBallPull(event,rect,projectBall(round.state.ball),window.visualViewport?.height||innerHeight,heading);
@@ -660,13 +722,13 @@ for(const name of ['pointercancel','lostpointercapture'])canvas.addEventListener
 window.addEventListener('keydown',event=>{
     if(event.code==='Escape'){
         if($('complete').open)return;
-        if(shotHUD.close(true))return;
+        if(closeChipPicker(true)||shotHUD.close(true))return;
         if(tour)stopTour();
         else if(drag||turnDrag||keyStarted!==null)cancel();
         else if(!exitFallback())cancel();
         return;
     }
-    if(event.target.matches('input,select,button,a')||!editable())return;
+    if(!chipPicker.hidden||event.target.matches('input,select,button,a')||!editable())return;
     if(event.code==='Space'){event.preventDefault();if(keyStarted===null&&!drag&&!turnDrag){shotHUD.close();keyStarted=performance.now();strikeStarted=keyStarted;keyOverdrive=event.shiftKey;}}
     if(event.key==='Shift'&&keyStarted!==null)keyOverdrive=true;
     if((event.code==='ArrowLeft'||event.code==='ArrowRight')&&!drag){

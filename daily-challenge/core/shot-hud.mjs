@@ -21,17 +21,17 @@ export function updatePowerRail(get,power){
     label.textContent=Math.round(power*100)+'%';
 }
 
-export function drawStrikeMeter(get,show,club,power,lie,elapsed,regular=true,precision=false){
+export function drawStrikeMeter(get,show,club,power,lie,elapsed,regular=true,precision=false,chip=null){
     const panel=get('strike-panel');
     panel.hidden=!show;
     const overdrive=show&&regular&&isDriverOverdrive(club,power,lie);
     panel.classList.toggle('full-power',show&&regular&&power===1);
     panel.classList.toggle('overdrive',overdrive);
     if(!show)return;
-    const hint=get('strike-hint'),instruction=overdrive?'OVERDRIVE':'Release in the green zone';
+    const hint=get('strike-hint'),instruction=overdrive?'OVERDRIVE':chip?.label??'Release in the green zone';
     if(hint.textContent!==instruction)hint.textContent=instruction;
     const perfect=overdrive?perfectOverdriveWindow(club,power,lie):perfectTimingWindow(club,power,lie);
-    get('strike-zone').style.width=executionWindow(club,power,lie,precision,regular)*100+'%';
+    get('strike-zone').style.width=(chip?.window??executionWindow(club,power,lie,precision,regular))*100+'%';
     get('strike-perfect').hidden=!perfect;
     get('strike-perfect').style.width=perfect*100+'%';
     get('strike-marker').style.left=(1+strikePosition(elapsed))*50+'%';

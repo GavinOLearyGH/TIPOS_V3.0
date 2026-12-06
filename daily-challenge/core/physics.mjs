@@ -247,7 +247,21 @@ function land(ball,lie,surface,ground,from,floor,wetness,firmness){
             const grip=ease((gripSpin-gripThreshold)/.18)*ease((impactDescent-.90)/.24)*(1-precisionMiss);
             forward=mix(forward,-.10*Math.min(1,12/horizontal),grip);
         }
-        // Missed precision contact releases forward on the first green bounce.
+        // These behaviors only apply to the opted-in short-game profiles.
+        // Sit sheds forward speed through the softer landing. Spin spends its
+        // retained backspin at the first green contact, even after a fringe hop.
+        if(ball.shortShot?.greenDamping)forward*=ball.shortShot.greenDamping;
+        if(ball.shortShot?.greenRollCap&&horizontal>0){
+            forward=Math.min(forward,ball.shortShot.greenRollCap/(horizontal*ball.roll));
+        }
+        if(firstGreen&&ball.shortShot?.spinChip&&horizontal>1.6){
+            const bite=ease((spin-.79)/.62)*ease((impactDescent-.19)/.31);
+            const pullBack=ball.shortShot.rollbackControl*ease((spin-1.31)/.24)
+                *ease((impactDescent-.36)/.21)*(1-.82*firmness);
+            forward=mix(forward,.085-.28*pullBack,bite*(1-.17*firmness));
+            bounce*=1-.20*bite;
+        }
+        // Missed legacy precision contact releases forward on the first green bounce.
         forward+=.42*precisionMiss;
     }
     const fromSand=surface(from.x,from.z)==='sand';

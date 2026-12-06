@@ -12,7 +12,7 @@
         document.querySelector('meta[name="theme-color"]').content=theme==='springhaven'?'#f6f6f3':'#111d17';
     }
     try{globalThis.sessionStorage.setItem(key,theme);}catch{}
-})();})();</script><meta name="course-build" content="0.3.0-e2867e8e52"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Driving range · Irish Par Golf</title><link rel="stylesheet" href="./releases/0.3.0-e2867e8e52/course/style.css"><style>
+})();})();</script><meta name="course-build" content="0.3.0-037f85342e"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Driving range · Irish Par Golf</title><link rel="stylesheet" href="./releases/0.3.0-037f85342e/course/style.css"><style>
 .range-play .stage{border-color:#998458}
 .range-play .range-overview .hud,.range-play .range-overview .side-panels,.range-play .range-overview .shot-controls{visibility:hidden}
 .range-play .range-overview .view-tools{position:absolute;top:0;right:calc(var(--expand-size) + 8px);display:block}
@@ -74,10 +74,10 @@
 <div class="view-tools" role="group" aria-label="Range controls"><button id="flyover" type="button" aria-label="Range overview">Overview</button></div>
 <div class="shot-controls">
 <div class="shot-selectors"><label class="range-selector"><select id="range-club" aria-label="Club and stock carry"></select></label><label class="range-selector"><select id="range-lie" aria-label="Practice lie"></select></label></div>
-<button id="last-shot-toggle" type="button" aria-expanded="false" aria-controls="shot-summary" hidden>Last</button>
+<button id="last-shot-toggle" type="button" aria-expanded="false" aria-controls="shot-summary" hidden><span>Last shot</span><span data-shot-distance hidden></span></button>
 </div>
 <section class="shot-summary" id="shot-summary" aria-labelledby="shot-summary-title" hidden>
-<div class="shot-summary-heading"><h2 id="shot-summary-title">Patchman Data · Last shot</h2><span id="range-data-detail" hidden></span></div>
+<div class="shot-summary-heading"><h2 id="shot-summary-title">Patchman</h2><span id="range-data-detail" hidden></span></div>
 <dl><div><dt>Carry</dt><dd id="range-carry">—</dd></div><div><dt>Bounce + roll</dt><dd id="range-roll">—</dd></div><div><dt>Total travel</dt><dd id="range-total">—</dd></div></dl>
 <p id="range-result" class="shot-outcome" role="status"></p>
 </section>
@@ -100,4 +100,4 @@
 <p class="keyboard-help">Keyboard · ← → to aim · Hold Space for power, release to hit · Esc cancels</p>
 <p>Driver Overdrive · Pull past 100% from the tee for a smaller target and faster timing. Ease forward to return to 100%. <span class="keyboard-help">On a keyboard, hold Shift with Space.</span></p>
 </details>
-</main><script type="module" src="./releases/0.3.0-e2867e8e52/course/range.mjs"></script></body></html>
+</main><script type="module" src="./releases/0.3.0-037f85342e/course/range.mjs"></script></body></html>

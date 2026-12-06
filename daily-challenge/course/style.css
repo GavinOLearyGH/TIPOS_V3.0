@@ -341,3 +341,30 @@ body:has(.stage.is-expanded) {overflow:hidden}
 
 .practice-condition-mode{display:flex;align-items:center;gap:8px;margin:12px 0;color:var(--muted)}
 #practice-custom-conditions[hidden]{display:none}
+
+/* Keep the chip choices out of the aiming area until the player asks for them. */
+.shot-selectors #chip-shot-control{min-width:0;max-width:100%;pointer-events:auto}
+#chip-shot-toggle{min-height:44px;padding:4px 8px;text-align:left;font-size:12px;line-height:1.18}
+.chip-shot-eyebrow{display:block;font-size:10px}
+#chip-shot-current{display:block}
+.chip-shot-picker{
+ position:absolute;z-index:3;left:0;bottom:54px;width:min(260px,100%);max-height:calc(100% - 110px);
+ overflow:auto;overscroll-behavior:contain;touch-action:pan-y;pointer-events:auto;padding:8px;
+ margin:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)
+}
+.chip-shot-picker h2{font-size:14px;line-height:1.2;margin:1px 4px 5px;color:inherit}
+.chip-shot-picker [data-chip-type]{
+ display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:1px;width:100%;
+ min-height:44px;padding:4px 7px;background:transparent;color:inherit;border:1px solid transparent;
+ text-align:left;font-size:13px;line-height:1.18
+}
+.chip-shot-picker [data-chip-type][aria-pressed="true"]{border-color:var(--gold);background:var(--panel-2,var(--panel))}
+.chip-shot-picker [data-chip-type]:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.chip-shot-picker [data-chip-type] span,#chip-shot-note{font-size:11px;color:var(--muted)}
+.chip-shot-choices{margin-top:4px;padding-top:4px;border-top:1px solid var(--line)}
+#chip-shot-note{margin:5px 4px 0}
+#last-shot-toggle [data-shot-distance]:not([hidden])::before{content:" · "}
+@media (max-width:620px){
+ #last-shot-toggle [data-shot-distance]:not([hidden]){display:block}
+ #last-shot-toggle [data-shot-distance]:not([hidden])::before{content:none}
+}

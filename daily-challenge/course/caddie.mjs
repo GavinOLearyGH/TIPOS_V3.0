@@ -48,7 +48,7 @@ export function caddieMessage(course,{ball,pin,club,firmness,nearGreen,lastShot,
     const lie=course.surface(ball.x,ball.z);
     if(club==='Putter')return lie==='green'?readPutt(course,ball,pin):'';
     const distance=Math.hypot(pin.x-ball.x,pin.z-ball.z);
-    if(nearGreen&&shortShot==='run'&&(lie==='fairway'||lie==='surround')&&clearRunUp(course,ball,pin,distance)){
+    if(nearGreen&&['run','chip-roll'].includes(shortShot)&&(lie==='fairway'||lie==='surround')&&clearRunUp(course,ball,pin,distance)){
         return 'Play the run-up between the bunkers.';
     }
     if(nearGreen&&lie==='rough')return 'From rough, allow for less check on landing.';

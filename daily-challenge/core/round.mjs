@@ -2,6 +2,7 @@ import {turfWetness,greenFirmness} from './daily-weather.mjs';
 import {createWind} from './wind.mjs';
 import {relativeWind} from './wind-setup.mjs';
 import {isDriverOverdrive,resolveExecution} from './execution.mjs';
+import {chipProfile,chipUnavailable,resolveChipContact} from './short-game.mjs';
 import {shotLie,clubLie,contactProfile} from './club-lie.mjs';
 import {clubs,calibrateClub,newBall,strike,advance,stepTime,windVector,flightProfile} from './physics.mjs';
 
@@ -26,14 +27,14 @@ export function canPlayShortShot(club,lie,ball,pin){
 }
 
 export function estimateShortCarry(club,power,lie,shotType){
-    const profile=shortShots[shotType];
+    const profile=chipProfile(shotType)??shortShots[shotType];
     const ball=strike({x:0,z:0},()=>0,club,power,0,lie.surface,contactProfile(club,lie),profile);
     const speed=Math.hypot(ball.vx,ball.vy);
     return flightProfile(speed,Math.atan2(ball.vy,ball.vx),ball.lift).x;
 }
 
 export function createRound(course,{tee=course.tees[0].id,pin=course.pins[0].id,
-    windDirection=0,windMph=0,greenSpeed=1,windProfile=null,windTick=0,dailyWeather,allowDriverOverdrive=false}={}){
+    windDirection=0,windMph=0,greenSpeed=1,windProfile=null,windTick=0,dailyWeather,allowDriverOverdrive=false,allowChipPreview=false}={}){
     const startingTee=course.tees.find(item=>item.id===tee);
     const startingPin=course.pins.find(item=>item.id===pin);
     if(!startingTee||!startingPin)throw Error('Unknown tee or pin');
@@ -45,7 +46,7 @@ export function createRound(course,{tee=course.tees[0].id,pin=course.pins[0].id,
     if(weather)settings.wind=weather.sample(state.windTick*stepTime,course.bearing??0);
     let from,measurement,fromTeed;
     const getLie=()=>shotLie(course,state,startingTee);
-    const precisionShot=(club,shotType)=>club==='LW'&&shotType!=='run'&&!getLie().teed&&
+    const precisionShot=(club,shotType)=>club==='LW'&&shotType!=='run'&&!chipProfile(shotType)&&!getLie().teed&&
         Math.hypot(state.ball.x-settings.pin.x,state.ball.z-settings.pin.z)<=50*.9144;
     function hit(club,power,heading,position=0,shotType=''){
         if(!Number.isFinite(position)||Math.abs(position)>1)return false;
@@ -53,13 +54,17 @@ export function createRound(course,{tee=course.tees[0].id,pin=course.pins[0].id,
         if(!fullBag.includes(club)||!Number.isFinite(power)||power<.025||!Number.isFinite(heading))return false;
         const lie=getLie(),profile=lie.profile,suitability=clubLie(club,lie);
         if(power>1&&(!allowDriverOverdrive||shotType||!isDriverOverdrive(club,power,lie.id)))return false;
-        const shortShot=Object.hasOwn(shortShots,shotType)?shortShots[shotType]:null;
+        const chip=chipProfile(shotType);
+        if(chip&&(!allowChipPreview||chipUnavailable(shotType,club,lie)))return false;
+        const shortShot=chip??(Object.hasOwn(shortShots,shotType)?shortShots[shotType]:null);
         if(shotType!==''&&(!shortShot||!canPlayShortShot(club,lie,state.ball,settings.pin)))return false;
         from={x:state.ball.x,z:state.ball.z};
         const precision=precisionShot(club,shotType);
         fromTeed=lie.teed;state.teed=false;
-        const contact=resolveExecution(club,power,position,lie.id,precision,!shortShot);
-        state.ball=strike(from,course.ground,club,contact.power,heading+contact.heading,lie.surface,contactProfile(club,lie),shortShot,contact.speedScale);
+        const contact=chip?resolveChipContact(shotType,power,position,lie):
+            resolveExecution(club,power,position,lie.id,precision,!shortShot);
+        state.ball=strike(from,course.ground,club,contact.power,heading+contact.heading,lie.surface,
+            contactProfile(club,lie),contact.profile??shortShot,contact.speedScale);
         if(precision){
             state.ball.cleanSpin=state.ball.spin;
             state.ball.releaseMiss=contact.releaseMiss;

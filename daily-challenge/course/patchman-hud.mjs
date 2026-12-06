@@ -6,6 +6,7 @@ export function patchmanDistances(metrics){
 
 export function attachShotHUD(toggle,panel){
     let blocked=false,total=null;
+    const distance=toggle.querySelector('[data-shot-distance]');
     function close(restoreFocus=false){
         if(panel.hidden)return false;
         panel.hidden=true;
@@ -32,7 +33,8 @@ export function attachShotHUD(toggle,panel){
         setBlocked(value){blocked=value;sync();},
         setLastShot(value){
             total=value;
-            toggle.textContent=total?'Last · '+total:'Last';
+            distance.textContent=total??'';
+            distance.hidden=!total;
             toggle.setAttribute('aria-label',total?'Last shot · '+total:'Last shot');
             sync();
         }

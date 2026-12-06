@@ -4,6 +4,8 @@ import {attachShotHUD,patchmanDistances} from '../daily-challenge/course/patchma
 
 class Element{
     attributes={};
+    distance={hidden:true,textContent:''};
+    querySelector(selector){assert.equal(selector,'[data-shot-distance]');return this.distance;}
     events={};
     hidden=true;
     addEventListener(type,handler){this.events[type]=handler;}
@@ -23,7 +25,8 @@ assert.deepEqual(putt,{carry:'0.0 ft',bounceRoll:'44.0 ft',total:'44.0 ft'});
 assert.equal(patchmanDistances({club:'LW',carry:2,bounceRoll:1,total:3}).total,'9.8 ft');
 hud.setLastShot(drive.total);
 assert.equal(toggle.hidden,false,'Available from the in-game controls without needing fullscreen');
-assert.equal(toggle.textContent,'Last · 238.7 yd');
+assert.equal(toggle.distance.textContent,'238.7 yd');
+assert.equal(toggle.distance.hidden,false);
 assert.equal(toggle.attributes['aria-label'],'Last shot · 238.7 yd');
 assert.equal(panel.hidden,true,'Never open automatically');
 toggle.events.click();
@@ -42,6 +45,7 @@ assert.equal(panel.hidden,true);
 toggle.events.click();
 hud.setLastShot(null);
 assert.equal(toggle.hidden,true);
+assert.equal(toggle.distance.hidden,true);
 assert.equal(panel.hidden,true);
 
 const [play,range]=await Promise.all(['play','range'].map(name=>readFile(new URL('../daily-challenge/course/'+name+'.html',import.meta.url),'utf8')));
@@ -51,6 +55,8 @@ assert.match(play,/class="shot-selectors".*?id="club".*?<label id="short-shot-co
 for(const html of [play,range]){
     assert.equal([...html.matchAll(/id="shot-summary"/g)].length,1);
     assert.match(html,/<div class="game-hud">[\s\S]*?<div class="shot-controls">[\s\S]*?id="last-shot-toggle"[^>]*aria-controls="shot-summary"[^>]*hidden[\s\S]*?<section class="shot-summary" id="shot-summary"[^>]*hidden>[\s\S]*?<\/section>\s*<\/div>/);
+    assert.match(html,/<span>Last shot<\/span><span data-shot-distance hidden>/);
+    assert.match(html,/<h2 id="shot-summary-title">Patchman<\/h2>/);
     assert.doesNotMatch(html,/About this build/);
 }
 console.log('Course and Range share one in-game Patchman panel, distance formatting, playback blocking and keyboard dismissal.');
