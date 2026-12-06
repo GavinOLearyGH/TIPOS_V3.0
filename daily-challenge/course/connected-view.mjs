@@ -279,8 +279,79 @@ function finishingShelf(original,x,z){
     return mix(aboveRough,finishLevel,pads);
 }
 
+// Around the book's 155 (172) mark, the right edge of 5 grades into
+// the dry low landing on 6. Fit the shared ground between the actual mow
+// lines, rather than stacking a local dip on top of the old blend.
+const fifth=entries[4];
+const fifthAnchor=fifth.course.greenAnchor;
+const fifthAxis=fifth.course.survey.approachAxis;
+const fallawayStart=-198,fallawayEnd=-145,fallawayLean=.27;
+function fallawayCoordinates(x,z){
+    const dx=(x-fifthAnchor.x)/.9144,dz=(z-fifthAnchor.z)/.9144;
+    const across=-fifthAxis.z*dx+fifthAxis.x*dz;
+    return {x:fifthAxis.x*dx+fifthAxis.z*dz-fallawayLean*(across-38),z:across};
+}
+function fallawayWorld(station,across){
+    const forward=station+fallawayLean*(across-38);
+    const dx=(forward*fifthAxis.x-across*fifthAxis.z)*.9144;
+    const dz=(forward*fifthAxis.z+across*fifthAxis.x)*.9144;
+    return toWorld(fifth.transform,fifthAnchor.x+dx,fifthAnchor.z+dz);
+}
+function fallawayRings(entry,index){
+    return entry.areas[index].map(ring=>ring.map(([x,z])=>{
+        const p=toWorld(entry.transform,x*entry.unit,z*entry.unit);
+        const q=toLocal(fifth.transform,p.x,p.z);
+        return fallawayCoordinates(q.x,q.z);
+    }));
+}
+const fifthMow=fallawayRings(fifth,5),sixthMow=fallawayRings(pond,5),sixthWater=fallawayRings(pond,0);
+const fallawayProfiles=Array.from({length:fallawayEnd-fallawayStart+1},(_,i)=>{
+    const station=fallawayStart+i;
+    const highEdge=fairwayEdge(fifthMow,station,Math.max);
+    const farEdge=fairwayEdge(sixthMow,station,Math.min);
+    const waterEdge=fairwayEdge(sixthWater,station,Math.min);
+    // Rejoin the existing terrain just before the dry mow line. A section
+    // that would run into the pond instead doesn't get a connecting grade.
+    if(!(farEdge-highEdge>27)||waterEdge<farEdge)return null;
+    const start=highEdge-4.5,end=farEdge-1.35;
+    const at=across=>{const p=fallawayWorld(station,across);return blendedGround(p.x,p.z);};
+    const high=at(start),low=at(end);
+    if(!(high-low>1.55))return null;
+    const grade=(low-high)/(end-start);
+    const bound=slope=>clamp(slope,1.8*grade,0);
+    const slope=a=>(at(a+.3)-at(a-.3))/.6;
+    return [start,end,high,low,bound(slope(start)),bound(slope(end))];
+});
+const fallawayRuns=fallawayProfiles.map((profile,i)=>{
+    if(!profile)return null;
+    let first=i,last=i;
+    while(fallawayProfiles[first-1])first--;
+    while(fallawayProfiles[last+1])last++;
+    return [fallawayStart+first,fallawayStart+last];
+});
+function fifthFallaway(original,x,z){
+    const q=toLocal(fifth.transform,x,z),{x:station,z:across}=fallawayCoordinates(q.x,q.z);
+    if(station<=fallawayStart||station>=fallawayEnd||across<10||across>113)return original;
+    const offset=station-fallawayStart,i=Math.floor(offset);
+    const a=fallawayProfiles[i],b=fallawayProfiles[i+1];
+    if(!a||!b)return original;
+    const [start,end,high,low,highSlope,lowSlope]=a.map((v,j)=>mix(v,b[j],offset-i));
+    if(across<=start||across>=end)return original;
+    const q6=toLocal(pond.transform,x,z);
+    if(containsPoint(pond.areas[5],q6.x/pond.unit,q6.z/pond.unit)
+        ||containsPoint(pond.areas[0],q6.x/pond.unit,q6.z/pond.unit))return original;
+    const t=(across-start)/(end-start);
+    const grade=mix(high,low,ease(t))+(end-start)*t*(1-t)*((1-t)*highSlope-t*lowSlope);
+    // Taper before the survey lines stop intersecting the dry fairway.
+    // In particular, never switch the profile on at the first valid station.
+    const [first,last]=fallawayRuns[i];
+    const alongFade=ease((station-first)/5.5)*ease((last-station)/9);
+    const edgeFade=ease(t/.10)*ease((1-t)/.12);
+    return mix(original,grade,alongFade*edgeFade);
+}
+
 function worldGround(x,z){
-    const original=finishingShelf(blendedGround(x,z),x,z);
+    const original=fifthFallaway(finishingShelf(blendedGround(x,z),x,z),x,z);
     const p=toLocal(seventh.transform,x,z);
     if(p.x<=roughStart||p.x>=roughEnd)return original;
     const station=(p.x-roughStart)/(roughEnd-roughStart)*roughSections,i=Math.floor(station);

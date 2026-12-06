@@ -1,5 +1,6 @@
-import {clamp,ease} from '../../core/physics.mjs';
-import {geometryPath,containsPoint} from '../../core/geometry.mjs';
+import {clamp,ease,mix} from '../../core/physics.mjs';
+import {geometryPath,containsPoint,sampleGeometryPath} from '../../core/geometry.mjs';
+import {createTerrainRidges} from '../terrain-profile.mjs';
 
 // Existing course frame, registered to the four tee pads and green in the new aerial.
 const k=.224;
@@ -34,6 +35,12 @@ const greenSand=[
     'M780 661 Q797 609 812 598 Q830 598 843 572 Q874 526 904 523 Q934 521 953 550 Q963 565 950 602 Q934 638 951 631 Q969 636 976 624 Q982 620 988 658 Q991 676 994 691 Q1025 684 1046 697 Q1065 711 1048 747 Q1033 782 1001 781 Q982 781 951 768 Q931 762 921 780 Q912 805 883 794 Q857 785 846 752 Q838 731 811 709 Q785 689 779 680 Q771 673 780 661 Z'
 ].map(greenPath);
 
+const sand=[
+    aerialPath('M1333 518 Q1350 504 1356 490 Q1369 473 1387 479 Q1399 483 1392 496 Q1388 501 1404 506 Q1418 515 1418 538 Q1412 554 1392 549 Q1381 553 1366 542 Q1340 543 1331 531 Q1329 525 1333 518 Z'),
+    aerialPath('M1484 590 Q1494 572 1515 562 Q1528 546 1540 549 Q1553 555 1542 573 Q1534 586 1545 596 Q1553 608 1545 618 Q1538 632 1519 617 Q1503 610 1484 590 Z'),
+    ...greenSand
+];
+
 // Fitted rise vectors reproduce the printed downhill arrows across the putting surface.
 const breaks=[
     [1.23561, 11.29957, 0.01871, -0.00018],
@@ -64,30 +71,83 @@ function contour(across,forward){
     return height;
 }
 const outline=geometryPath(green);
-function greenBreak(x,z){
-    const dx=(x-greenCenter[0])/yardsToPlan,dz=(z-greenCenter[1])/yardsToPlan;
-    const across=-fz*dx+fx*dz,forward=fx*dx+fz*dz;
-    if(Math.abs(across)>32||Math.abs(forward)>35)return 0;
-    let distance=0;
-    if(!containsPoint(outline,x,z)){
-        distance=Infinity;
-        for(const ring of outline)for(let i=1;i<ring.length;i++){
-            const [ax,az]=ring[i-1],sx=ring[i][0]-ax,sz=ring[i][1]-az;
-            const lengthSquared=sx*sx+sz*sz;
-            const t=lengthSquared?clamp(((x-ax)*sx+(z-az)*sz)/lengthSquared,0,1):0;
-            distance=Math.min(distance,Math.hypot(x-ax-t*sx,z-az-t*sz)/yardsToPlan);
-        }
+function greenEdgeDistance(x,z){
+    if(containsPoint(outline,x,z))return 0;
+    let distance=Infinity;
+    for(const ring of outline)for(let i=1;i<ring.length;i++){
+        const [ax,az]=ring[i-1],sx=ring[i][0]-ax,sz=ring[i][1]-az;
+        const lengthSquared=sx*sx+sz*sz;
+        const t=lengthSquared?clamp(((x-ax)*sx+(z-az)*sz)/lengthSquared,0,1):0;
+        distance=Math.min(distance,Math.hypot(x-ax-t*sx,z-az-t*sz)/yardsToPlan);
     }
+    return distance;
+}
+function greenBreak(x,z,across,forward,distance){
+    if(distance===null||Math.abs(across)>32||Math.abs(forward)>35)return 0;
     // Replace the approach grade on the putting surface and blend through the collar.
     const approach=approachRise*ease((x-approachStart)/(greenCenter[0]-approachStart));
     return (approachRise-approach+(contour(across,forward)-contour(0,0))*.9144)*(1-ease(distance/4));
+}
+
+// Short rolls from the book remain separate from the shared downhill seam.
+const hatchRolls=createTerrainRidges(k,[
+    [...survey(8,-151),.54,8.1,3.8,.13],    // inside of the bend near 133
+    [...survey(15,-128),-.62,7.2,3.6,.16],  // diagonal near 111
+    [...survey(-4,-71),.70,6.3,3.6,.13],    // left shoulder near C
+    [...survey(10.5,-43),.01,5.1,3.4,.12],  // roll near the right approach bunker
+    [...survey(-6,-21.8),.83,4.8,2.5,.085], // front-left approach shoulder
+    [...survey(11,-19.5),.38,4.5,2.9,.105] // right apron shoulder
+]);
+const bunkerBanks=sand.map((shape,i)=>{
+    const [ring]=geometryPath(shape),last=ring.at(-1),prev=ring.at(-2);
+    const outline=last[0]===prev[0]&&last[1]===prev[1]?ring.slice(0,-1):ring;
+    const edge=sampleGeometryPath(outline,i===2||i===3?145:102),end=edge.length-1;
+    const winding=Math.sign(edge.slice(1).reduce((a,p,j)=>a+edge[j].x*p.z-p.x*edge[j].z,0));
+    edge.forEach((p,j)=>{
+        const a=edge[(j+end-1)%end],b=edge[(j+1)%end];
+        const dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz)||1;
+        p.nx=winding*dz/length;p.nz=-winding*dx/length;
+    });
+    return {ring,edge,height:[.40,.34,.27,.23,.26][i],width:[3.0,2.6,1.95,1.75,1.85][i]};
+});
+function closestBankPoint(edge,x,z){
+    let best=Infinity,px=x,pz=z,nx=0,nz=0;
+    for(let i=1;i<edge.length;i++){
+        const a=edge[i-1],b=edge[i],dx=b.x-a.x,dz=b.z-a.z;
+        const t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1),0,1);
+        const qx=a.x+t*dx,qz=a.z+t*dz,d2=(x-qx)**2+(z-qz)**2;
+        if(d2<best){
+            best=d2;px=qx;pz=qz;nx=mix(a.nx,b.nx,t);nz=mix(a.nz,b.nz,t);
+        }
+    }
+    return {x:px,z:pz,nx,nz,distance:Math.sqrt(best)*k};
+}
+function hatchGrade(x,z,across,forward,distance){
+    if(forward<-183||forward>31||Math.abs(across)>44||distance===0)return 0;
+    const clearance=distance===null?1:ease(distance/.78);
+    const openMouth=1-(1-ease((Math.abs(across)-3)/3))*ease((forward+34)/12);
+    let grass=hatchRolls(x,z)*openMouth,lip=0;
+    for(const {ring,edge,height,width} of bunkerBanks){
+        const margin=width/k;
+        if(x<ring.minX-margin||x>ring.maxX+margin||z<ring.minZ-margin||z>ring.maxZ+margin)continue;
+        const rim=closestBankPoint(edge,x,z),inside=containsPoint([ring],x,z);
+        if(inside)grass*=1-ease(rim.distance/1.45);
+        if(rim.distance>width)continue;
+        const d=inside?-rim.distance:rim.distance;
+        const gx=greenCenter[0]-rim.x,gz=greenCenter[1]-rim.z;
+        const facing=ease(((gx*rim.nx+gz*rim.nz)/(Math.hypot(gx,gz)||1)-.29)/.60);
+        const crest=width>2?.41:.26;
+        const wrap=ease((d+1.21)/(1.21+crest))*(1-ease((d-crest)/(width-crest)));
+        lip=Math.max(lip,height*facing*wrap);
+    }
+    return clearance*(grass+lip);
 }
 
 export const hole5={
     id:'springhaven-5',number:5,name:'The Springhaven Club - Hole 5',
     title:'The uphill dogleg',par:4,
     description:'Climb to a dogleg left. Take the open line toward the outside of the bend or carry the inside trees for a shorter approach.',
-    about:'The tee pads, dogleg and approach bunkers follow the aerial. The 32-yard green and its breaks follow the yardage book. Intermediate elevations and bunker depths are estimated.',
+    about:'The tee pads, dogleg and approach bunkers follow the aerial. The 32-yard green and its breaks follow the yardage book. The shared right fallaway blends toward the dry landing area on Hole 6. Unnumbered hatches guide the local rolls and green-facing bunker lips. Intermediate elevations and bunker depths are estimated.',
     plan:{width:2048,height:655,metresPerUnit:k},
     bounds:{minX:110*k,maxX:2044*k,minZ:0,maxZ:650*k},
     airClearance:20,renderStep:.75,pathWidth:0,
@@ -101,7 +161,7 @@ export const hole5={
     pins:[{id:'center',name:'Center',...point(...greenCenter)}],
     aimPoints:[point(approachStart,437)],
     flyoverPoints:[[735,608],[1000,706],[1155,706],[1330,600],[1510,507]].map(([x,y])=>point(...aerial(x,y))),
-    survey:{depthYards:32,actualFront:point(...survey(0,front)),
+    survey:{depthYards:32,approachAxis:{x:fx,z:fz},actualFront:point(...survey(0,front)),
         carryYards:[[395,246,264,280,297,317],[368,228,247,265,282,301],
             [285,160,171,200,213,233],[228,105,117,147,160,179]]},
     shapes:{
@@ -109,11 +169,7 @@ export const hole5={
         fairway:aerialPath('M679 594 Q689 565 735 549 Q789 541 838 570 Q910 609 984 626 Q1063 647 1137 641 Q1214 645 1281 611 Q1330 588 1376 552 Q1405 540 1427 525 Q1451 510 1467 482 Q1491 456 1548 457 Q1595 455 1619 463 Q1644 474 1674 480 L1743 526 Q1710 562 1669 557 Q1635 554 1605 566 Q1545 593 1513 617 Q1486 628 1448 656 Q1390 703 1347 747 Q1311 783 1255 807 Q1204 831 1140 816 Q1065 809 1001 779 Q944 752 884 724 Q835 701 783 683 Q726 668 696 636 Q679 618 679 594 Z'),
         surround,
         green,
-        sand:[
-            aerialPath('M1333 518 Q1350 504 1356 490 Q1369 473 1387 479 Q1399 483 1392 496 Q1388 501 1404 506 Q1418 515 1418 538 Q1412 554 1392 549 Q1381 553 1366 542 Q1340 543 1331 531 Q1329 525 1333 518 Z'),
-            aerialPath('M1484 590 Q1494 572 1515 562 Q1528 546 1540 549 Q1553 555 1542 573 Q1534 586 1545 596 Q1553 608 1545 618 Q1538 632 1519 617 Q1503 610 1484 590 Z'),
-            ...greenSand
-        ].join(' ')
+        sand:sand.join(' ')
     },
     scenery:{trees:[
         [736,212,11],[917,248,12],[1018,314,10],[1182,216,9],[1189,288,12],
@@ -141,7 +197,11 @@ export const hole5={
             const ridgeLine=84-.18*(x-1760);
             const greensideRidge=2*.3048*ease((x-1680)/55)*(1-ease((x-1815)/55))*
                 ease((z-ridgeLine+66)/66)*(1-ease((z-ridgeLine)/15));
-            return uphill-backTeeDrop+approach+backPad+greensideRidge+greenBreak(x,z);
+            const dx=(x-greenCenter[0])/yardsToPlan,dz=(z-greenCenter[1])/yardsToPlan;
+            const across=-fz*dx+fx*dz,forward=fx*dx+fz*dz;
+            const distance=Math.abs(across)<45&&Math.abs(forward)<35?greenEdgeDistance(x,z):null;
+            return uphill-backTeeDrop+approach+backPad+greensideRidge
+                +greenBreak(x,z,across,forward,distance)+hatchGrade(x,z,across,forward,distance);
         }
     },
     green:{front:survey(0,front)[0],depth:32*yardsToPlan,center:greenCenter,blend:[100,77],backToFrontRise:0},
