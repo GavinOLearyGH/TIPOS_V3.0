@@ -1,5 +1,6 @@
 import {geometryPath,containsPoint,sampleGeometryPath} from '../../core/geometry.mjs';
 import {clamp,ease,mix} from '../../core/physics.mjs';
+import {createTerrainRidges} from '../terrain-profile.mjs';
 
 // Existing aerial frame registered to the Hole 7 yardage book.
 const pin=[1807,222];
@@ -94,11 +95,88 @@ function complexGrade(x,z){
     return mix(grade,puttingGrade(x,z),1-ease(edgeDistance(x,z)/5));
 }
 
+const sand=[
+    'M1048 349Q1049 334 1067 327Q1090 322 1103 308Q1125 294 1138 306Q1146 316 1134 330Q1121 341 1128 356Q1121 371 1101 365Q1080 359 1069 373Q1057 382 1051 366Z',
+    // Keep the aerial outlines and the grass rib between the greenside pair.
+    'M1714 293Q1717 276 1724 257Q1728 247 1740 244Q1758 238 1780 250Q1778 262 1765 277Q1752 287 1744 303Q1732 320 1721 312Q1713 307 1714 293Z',
+    'M1748 310Q1757 295 1776 275Q1785 266 1794 254Q1808 261 1814 270Q1817 281 1806 288Q1792 296 1788 305Q1779 321 1762 319L1748 317Z'
+];
+
+// The yardage-book bands mark separate rolls, not a taller continuous ridge.
+const fairwayHatches=createTerrainRidges(k,[
+    [960,270,-.62,7.4,4.1,.075], // lower fairway before the A–B bunker
+    [1018,278,.05,10.1,4.3,.105], // along the 185-yard band
+    [1108,272,-.68,6.2,3.5,.14], // 161 band feeding the bunker
+    [1392,251,1.05,8.0,4.0,.145], // 90-yard diagonal
+    [1512,273,.83,6.0,3.5,.12], // between 45 and 70
+    [1655,264,-.61,5.4,3.1,.13] // 21–22 on the right of the run-up
+]);
+const surroundHatches=createTerrainRidges(k,[
+    [1880,223,1.35,7.1,3.0,.10], // blend the rear shoulder out into rough
+    [1847,284,-.75,5.8,3.3,.10] // right shoulder above the greenside pair
+]);
+const bunkerBanks=sand.map((shape,i)=>{
+    const [ring]=geometryPath(shape),last=ring.at(-1),prev=ring.at(-2);
+    const outline=last[0]===prev[0]&&last[1]===prev[1]?ring.slice(0,-1):ring;
+    const edge=sampleGeometryPath(outline,100),n=edge.length-1;
+    const winding=Math.sign(edge.slice(1).reduce((sum,p,j)=>sum+edge[j].x*p.z-p.x*edge[j].z,0));
+    for(let j=0;j<edge.length;j++){
+        const a=edge[(j+n-1)%n],b=edge[(j+1)%n];
+        const dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz)||1;
+        edge[j].nx=winding*dz/length;
+        edge[j].nz=-winding*dx/length;
+    }
+    return {ring,edge,depth:[.80,1.05,1.09][i],height:[.31,.22,.24][i],width:[2.9,1.85,1.70][i]};
+});
+function bankRim(edge,x,z){
+    let best=Infinity,result=null;
+    for(let i=1;i<edge.length;i++){
+        const a=edge[i-1],b=edge[i],dx=b.x-a.x,dz=b.z-a.z;
+        const t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1),0,1);
+        const px=a.x+t*dx,pz=a.z+t*dz,d2=(x-px)**2+(z-pz)**2;
+        if(d2<best){
+            best=d2;
+            result={x:px,z:pz,nx:mix(a.nx,b.nx,t),nz:mix(a.nz,b.nz,t)};
+        }
+    }
+    return {...result,distance:Math.sqrt(best)*k};
+}
+const inBunkerBounds=(ring,x,z,margin=0)=>
+    x>=ring.minX-margin&&x<=ring.maxX+margin&&z>=ring.minZ-margin&&z<=ring.maxZ+margin;
+function hatchGrade(x,z){
+    if(x<855||x>1940||z<125||z>410)return 0;
+    const nearGreen=x>=1690;
+    const clearance=nearGreen?ease(edgeDistance(x,z)/1.1):1;
+    if(!clearance)return 0;
+    // No change on the left collection shelf or through the open middle
+    // of the run-up. Outside that route, follow the two right-side shoulders.
+    const openRun=1-ease((x-1550)/80)*(1-ease((z-234)/20));
+    const onRight=ease((z-208)/14);
+    let texture=fairwayHatches(x,z)*openRun+surroundHatches(x,z)*onRight,lip=0;
+    for(const {ring,edge,height,width} of bunkerBanks){
+        if(!inBunkerBounds(ring,x,z,width/k))continue;
+        const rim=bankRim(edge,x,z),inside=containsPoint([ring],x,z);
+        if(inside)texture*=1-ease(rim.distance/1.4);
+        if(rim.distance>=width)continue;
+        const toGreenX=pin[0]-rim.x,toGreenZ=pin[1]-rim.z;
+        const facing=ease(((toGreenX*rim.nx+toGreenZ*rim.nz)/(Math.hypot(toGreenX,toGreenZ)||1)-.32)/.63);
+        const d=inside?-rim.distance:rim.distance,crest=width>2?.41:.25;
+        const wrap=ease((d+1.08)/(1.08+crest))*(1-ease((d-crest)/(width-crest)));
+        // Max keeps the narrow grass rib between the sand bowls from
+        // stacking the heights of both bunker lips.
+        lip=Math.max(lip,height*facing*wrap);
+    }
+    return clearance*(texture+lip);
+}
+function bunkerDepthAt(x,z){
+    return bunkerBanks.find(({ring})=>inBunkerBounds(ring,x,z)&&containsPoint([ring],x,z))?.depth??.8;
+}
+
 export const hole7={
     id:'springhaven-7',number:7,name:'The Springhaven Club - Hole 7',
     title:'The rightward slope',par:4,
     description:'Favor the left half of the fairway. The ground feeds right toward sand and out of bounds, which also wraps behind the green.',
-    about:'The tee pads, fairway and bunkers follow the supplied aerial and yardage book. The 33-yard green uses the book’s measured breaks.',
+    about:'The tee pads, fairway and bunkers follow the supplied aerial and yardage book. The 33-yard green uses the book’s measured breaks. The two right greenside bunkers sit deeper than the fairway bunker.',
     plan:{width:2048,height:517,metresPerUnit:k},
     bounds:{minX:0,maxX:2048*k,minZ:0,maxZ:517*k},
     airClearance:20,renderStep:.75,pathWidth:1.8,
@@ -119,12 +197,7 @@ export const hole7={
         fairway:'M635 308L636 271Q647 247 672 232Q697 216 740 213Q805 203 898 203Q1040 201 1152 204Q1252 209 1350 206Q1450 199 1502 195Q1551 203 1617 196Q1665 200 1691 188Q1716 161 1738 145Q1762 130 1788 125Q1815 122 1837 144Q1848 168 1853 195Q1868 210 1869 233Q1858 248 1843 256Q1815 269 1791 248Q1756 230 1737 241Q1724 244 1717 264Q1715 277 1692 277L1607 277Q1571 271 1533 288Q1503 300 1474 304Q1408 309 1350 309Q1298 315 1282 318Q1250 322 1225 320L1140 321Q1128 307 1110 300Q1092 297 1079 311Q1066 324 1040 327Q1026 325 1005 341Q991 349 955 350Q891 358 852 362Q811 363 758 357Q709 352 670 342Q636 332 635 308Z',
         surround,
         green,
-        sand:[
-            'M1048 349Q1049 334 1067 327Q1090 322 1103 308Q1125 294 1138 306Q1146 316 1134 330Q1121 341 1128 356Q1121 371 1101 365Q1080 359 1069 373Q1057 382 1051 366Z',
-            // Restore the rounded greenside outlines from the aerial trace.
-            'M1714 293Q1717 276 1724 257Q1728 247 1740 244Q1758 238 1780 250Q1778 262 1765 277Q1752 287 1744 303Q1732 320 1721 312Q1713 307 1714 293Z',
-            'M1748 310Q1757 295 1776 275Q1785 266 1794 254Q1808 261 1814 270Q1817 281 1806 288Q1792 296 1788 305Q1779 321 1762 319L1748 317Z'
-        ].join(' '),
+        sand:sand.join(' '),
         outOfBounds:boundary+' L2048 0L2048 517L0 517Z'
     },
     paths:[
@@ -150,7 +223,8 @@ export const hole7={
         [1944,389,14,'oak'],[1969,423,11,'maple'],[2005,325,17,'tuliptree'],
         [2031,349,13,'maple'],[2055,313,12,'pine']
     ].map(([x,z,height,profile])=>({...point(x,z),height,profile,backdrop:true})),
-    terrain:{baseRipple:.045,rippleLength:75,bunkerDepth:.80,bunkerBlend:1.7,elevation:complexGrade},
+    terrain:{baseRipple:.045,rippleLength:75,bunkerDepth:.80,bunkerDepthAt,bunkerBlend:1.7,
+        elevation:(x,z)=>complexGrade(x,z)+hatchGrade(x,z)},
     green:{front:survey(0,front)[0],depth:33*yardsToPlan,center:pin,blend:[110,100],backToFrontRise:0},
     provisional:['Rear tee elevation datum (+2)','Bunker depths and boundary stake locations'],
     sources:['Supplied Springhaven Hole 7 yardage-book pages','Supplied Hole 7 aerial','Prior left runoff playtests']
