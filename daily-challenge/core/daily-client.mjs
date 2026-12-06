@@ -4,6 +4,7 @@ import {dayKey,dailyConditions,sharedConditionsStart,newCompetition,applyCompeti
 import {loadPreviewWeather,validDailyWeather} from './daily-weather.mjs';
 import {roundModes} from './series.mjs';
 import {buildId} from './build-info.mjs';
+import {recordedPlayDevice} from './play-device.mjs';
 export {dayKey,totalScore};
 export const aceKey=day=>'irish-par-ace:'+day;
 export const threeKey=day=>'irish-par-three:'+day;
@@ -83,9 +84,12 @@ export async function startOfficial(kind='three'){
  else{session=await request('start',{day,build:buildId,id:session?.id??randomId()},kind);write(key,session);}
  return session;
 }
-export async function submitOfficialShot(session,shot){
+export async function submitOfficialShot(session,{device,...shot}){
  if(session.day!==dayKey())throw Error('This daily challenge has closed. Your saved round is retained. Return to Daily Challenge to play today.');
- const next=localOnly()?applyCompetitionShot(session,shot):await request('shot',{day:session.day,id:session.id,revision:session.revision,shot},session.kind);
+ const preview=localOnly();
+ const next=preview?applyCompetitionShot(session,shot):await request('shot',{day:session.day,id:session.id,revision:session.revision,shot},session.kind);
+ const firstDevice=recordedPlayDevice(device);
+ if(preview&&session.revision===0&&firstDevice)next.device=firstDevice;
  write(sessionKey(session),next);return next;
 }
 export async function publishThree(session,name){

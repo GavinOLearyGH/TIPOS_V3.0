@@ -1,13 +1,14 @@
-import {applyClubTheme} from '../course/releases/0.3.0-3309654366/core/club-theme.mjs';
-import {dailyAceHole,dailyAceSetup,dailySetup,dailyLineup,rankedThree} from '../course/releases/0.3.0-3309654366/core/competition.mjs';
-import {buildId} from '../course/releases/0.3.0-3309654366/core/build-info.mjs';
-import {dayKey,read,write,challengeKey,aceKey,startOfficial,officialURL,localOnly,fetchDailyBoard,totalScore,streak,challengeWeather} from '../course/releases/0.3.0-3309654366/core/daily-client.mjs';
-import {newSeries,roundHoles,roundModes,roundTee,roundTieHole} from '../course/releases/0.3.0-3309654366/core/series.mjs';
-import {readChallengeInvite,describeChallenge} from '../course/releases/0.3.0-3309654366/core/challenge-share.mjs';
-import {weatherSummary} from '../course/releases/0.3.0-3309654366/core/daily-weather.mjs';
-import {refreshParentWorker} from '../course/releases/0.3.0-3309654366/core/updates.mjs';
-import {greenSurfaceLabel} from '../course/releases/0.3.0-3309654366/core/daily-weather.mjs';
-import {greenSpeedLabel} from '../course/releases/0.3.0-3309654366/core/physics.mjs';
+import {applyClubTheme} from '../course/releases/0.3.0-3aef4ea7f5/core/club-theme.mjs';
+import {dailyAceHole,dailyAceSetup,dailySetup,dailyLineup,rankedThree} from '../course/releases/0.3.0-3aef4ea7f5/core/competition.mjs';
+import {buildId} from '../course/releases/0.3.0-3aef4ea7f5/core/build-info.mjs';
+import {dayKey,read,write,challengeKey,aceKey,startOfficial,officialURL,localOnly,fetchDailyBoard,totalScore,streak,challengeWeather} from '../course/releases/0.3.0-3aef4ea7f5/core/daily-client.mjs';
+import {newSeries,roundHoles,roundModes,roundTee,roundTieHole} from '../course/releases/0.3.0-3aef4ea7f5/core/series.mjs';
+import {readChallengeInvite,describeChallenge} from '../course/releases/0.3.0-3aef4ea7f5/core/challenge-share.mjs';
+import {weatherSummary} from '../course/releases/0.3.0-3aef4ea7f5/core/daily-weather.mjs';
+import {refreshParentWorker} from '../course/releases/0.3.0-3aef4ea7f5/core/updates.mjs';
+import {greenSurfaceLabel} from '../course/releases/0.3.0-3aef4ea7f5/core/daily-weather.mjs';
+import {greenSpeedLabel} from '../course/releases/0.3.0-3aef4ea7f5/core/physics.mjs';
+import {recordedPlayDevice} from '../course/releases/0.3.0-3aef4ea7f5/core/play-device.mjs';
 
 applyClubTheme();
 const $=id=>document.getElementById(id),day=dayKey(),types=['ace',...Object.keys(roundModes)];
@@ -86,6 +87,22 @@ function rankBoard(kind,rows){
   return {...row,rank};
  });
 }
+function playerLabel(entry){
+ const label=document.createElement('span'),name=document.createElement('span');
+ name.textContent=entry.name;
+ label.append(name);
+ const device=recordedPlayDevice(entry.device);
+ if(device){
+  const icon=document.createElement('span'),description=device==='mobile'?'Played on a phone or tablet':'Played on a computer';
+  icon.className='device-badge';
+  icon.dataset.device=device;
+  icon.setAttribute('role','img');
+  icon.setAttribute('aria-label',description);
+  icon.setAttribute('title',description);
+  label.append(icon);
+ }
+ return label;
+}
 function renderSummary(){
  const past=summaryPeriod==='yesterday',data=past?yesterdayBoards:boards;
  $('summary-yesterday').setAttribute('aria-pressed',String(past));
@@ -101,20 +118,30 @@ function renderSummary(){
   const row=document.createElement('div'),label=document.createElement('dt'),result=document.createElement('dd');
   label.textContent=kind==='ace'?'Hole-in-1':roundModes[kind].playLabel;
   const score=leader&&(kind==='ace'?nameOf(leader):scoreOf(leader.total,roundModes[kind].par));
-  result.textContent=leader?leaders.map(entry=>entry.name).join(' & ')+' · '+score:past&&!data?.[kind]?'Results unavailable':'No scores yet';
+  if(leader){
+   leaders.forEach((entry,index)=>{
+    if(index)result.append(document.createTextNode(' & '));
+    result.append(playerLabel(entry));
+   });
+   result.append(document.createTextNode(' · '+score));
+   result.dataset.key=JSON.stringify([score,...leaders.map(entry=>[entry.name,recordedPlayDevice(entry.device)])]);
+  }else{
+   result.textContent=past&&!data?.[kind]?'Results unavailable':'No scores yet';
+   result.dataset.key=result.textContent;
+  }
   row.append(label,result);
   return row;
  });
  const list=$('winners-list');
- const before=Array.from(list.children,row=>row.lastElementChild.textContent);
- if(rows.some((row,index)=>row.lastElementChild.textContent!==before[index]))list.replaceChildren(...rows);
+ const before=Array.from(list.children,row=>row.lastElementChild.dataset.key);
+ if(rows.some((row,index)=>row.lastElementChild.dataset.key!==before[index]))list.replaceChildren(...rows);
 }
 function localRoundBoard(kind,date){
  const round=savedRound(kind,date);
  const attempts=Number(Boolean(round?.revision>0||round?.status==='completed'));
  if(!round?.name||round.status!=='completed')return {day:date,attempts,leaders:[],distribution:[],total:0};
  const total=totalScore(round);
- return {day:date,attempts,leaders:[{name:round.name,total,tieValid:round.tieValid,tieMM:round.tieMM}],distribution:[{total,count:1}],total:1};
+ return {day:date,attempts,leaders:[{name:round.name,total,tieValid:round.tieValid,tieMM:round.tieMM,device:round.device}],distribution:[{total,count:1}],total:1};
 }
 function localBoards(date=day){
  const ace=read(aceKey(date))??read('irish-par-official:'+date),counts=[0,0,0,0,0];
@@ -158,7 +185,7 @@ function personal(){
   $('play-'+kind).textContent=complete?'Review today’s result':round?'Resume '+playLabel:playLabel;
  }
 }
-function cellRow(values,tag='td'){const row=document.createElement('tr');for(const value of values){const cell=document.createElement(tag);cell.textContent=value;row.append(cell);}return row;}
+function cellRow(values,tag='td'){const row=document.createElement('tr');for(const value of values){const cell=document.createElement(tag);cell.append(value);row.append(cell);}return row;}
 function render(){
  if(!localOnly()&&boards.eighteen?.setup?.weather?.day===day){
   $('today-conditions').hidden=false;
@@ -167,7 +194,7 @@ function render(){
  }
  announcement.hidden=announcementDismissed||!(location.hostname.endsWith('.github.io')||sources.eighteen==='shared'||sources.eighteen==='stale');
  renderSummary();personal();for(const type of types){
-  const board=boards[type],leader=board?.leaders?.[0];$(type+'-leader').textContent=leader?.name||'No scores yet';
+  const board=boards[type],leader=board?.leaders?.[0];$(type+'-leader').replaceChildren(leader?playerLabel(leader):'No scores yet');
   $(type+'-leader-detail').textContent=leader?(type==='ace'?nameOf(leader):scoreOf(leader.total,roundModes[type].par)+' · Hole '+tieHole(type)+': '+tieOf(leader)):'';
   $('tab-'+type).setAttribute('aria-pressed',String(selected===type));
  }
@@ -187,7 +214,7 @@ function render(){
  }
  $('tie-rule').hidden=selected==='ace';$('tie-rule').textContent='Lowest total score wins. Ties use the first tee shot on Hole '+closingHole+'. Closer wins. Penalty shots rank behind in-play shots. Exact ties share rank.';$('board-head').replaceChildren(cellRow(selected==='ace'?['Rank','Player','Result']:['Rank','Player','Strokes','Hole '+closingHole+' tee shot'],'th'));
  const rows=rankBoard(selected,board?.leaders??[]);
- $('board-rows').replaceChildren(...rows.map(row=>cellRow(selected==='ace'?[row.rank,row.name,nameOf(row)]:[row.rank,row.name,scoreOf(row.total,par),tieOf(row)])));
+ $('board-rows').replaceChildren(...rows.map(row=>cellRow(selected==='ace'?[row.rank,playerLabel(row),nameOf(row)]:[row.rank,playerLabel(row),scoreOf(row.total,par),tieOf(row)])));
  $('board-empty').textContent=historical?(board?'No scores were posted yesterday.':loadingYesterday?'Loading standings…':'Standings unavailable for this challenge.'):'No scores yet. Be the first on today’s leaderboard.';
  $('board-empty').hidden=rows.length>0;$('board-count').textContent=(board?.total??0)+((board?.total??0)===1?' player':' players')+' · Posted results';
  const bands=selected==='ace'?['Ace','Inside 3 ft','3–under 10 ft','10–under 25 ft','25 ft or more']:['Under par','Even par','+1 to +3','+4 to +6','+7 or more'];

@@ -28,8 +28,8 @@ class Element{
     classList={add(){},remove(){}};
     setAttribute(key,value){this.attributes[key]=value;}
     removeAttribute(key){delete this.attributes[key];}
-    append(...nodes){this.children.push(...nodes);}
-    replaceChildren(...nodes){this.children=nodes;}
+    append(...nodes){this.children.push(...nodes.map(node=>typeof node==='object'?node:{textContent:String(node),children:[]}));}
+    replaceChildren(...nodes){this.children=[];this.append(...nodes);}
     get lastElementChild(){return this.children.at(-1);}
     focus(){}
     showModal(){this.open=true;}
@@ -42,7 +42,8 @@ const session=(kind,date,name,strokes)=>({kind,day:date,setup,status:'completed'
 function mount(url){
     const nodes=new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(([,id])=>[id,new Element()]));
     nodes.get('whats-new').dataset.release=announcementEdition;
-    globalThis.document={documentElement:new Element(),getElementById:id=>nodes.get(id),createElement:()=>new Element()};
+    globalThis.document={documentElement:new Element(),getElementById:id=>nodes.get(id),createElement:()=>new Element(),
+        createTextNode:textContent=>({textContent,children:[]})};
     globalThis.location=new URL(url);
     return id=>nodes.get(id);
 }
@@ -54,13 +55,14 @@ const waitFor=async test=>{
     assert.fail('Expected home page state did not load');
 };
 const contents=node=>node.children.length?node.children.map(contents).join(' '):node.textContent;
+const badges=node=>[...(node.className==='device-badge'?[node.attributes['aria-label']]:[]),...node.children.flatMap(badges)];
 const home=new URL('../daily-challenge/daily/home.mjs',import.meta.url);
 
 const tabNames=[...html.matchAll(/<button id="tab-(ace|three|nine|eighteen)"[^>]*>([^<]+)<\/button>/g)].map(([,kind,label])=>[kind,label]);
 assert.deepEqual(tabNames,[['ace','Play 1'],['three','Play 3'],['nine','Play 9'],['eighteen','Play 18']]);
 const preview=mount('https://example.github.io/game/daily-challenge/?board=eighteen');
 globalThis.fetch=async()=>Response.json(forecast);
-state.set('irish-par-nine:'+day,JSON.stringify(session('nine',day,'Nine Golfer',35)));
+state.set('irish-par-nine:'+day,JSON.stringify({...session('nine',day,'Nine Golfer',35),device:'mobile'}));
 state.set('irish-par-eighteen:'+yesterday,JSON.stringify(session('eighteen',yesterday,'Yesterday Golfer',68)));
 state.set('irish-par-whats-new:springhaven-full-course-v1','true');
 await import(home.href+'?preview-home-test');
@@ -77,6 +79,8 @@ preview('summary-today').onclick();
 assert.equal(preview('summary-today').attributes['aria-pressed'],'true');
 assert.deepEqual(summaryLabels(),expectedSummaryLabels);
 assert.match(contents(preview('winners-list')),/Nine Golfer/);
+assert.deepEqual(badges(preview('winners-list')),['Played on a phone or tablet']);
+assert.deepEqual(badges(preview('nine-leader')),['Played on a phone or tablet']);
 assert.equal(preview('eighteen-card-par').textContent,'Par 70');
 assert.equal(preview('play-eighteen').textContent,'Play 18');
 assert.equal(preview('tab-eighteen').attributes['aria-pressed'],'true');
@@ -84,6 +88,7 @@ assert.match(contents(preview('board-head')),/Hole 16 tee shot/);
 assert.doesNotMatch(contents(preview('board-rows')),/Nine Golfer/);
 preview('tab-nine').onclick();
 assert.match(contents(preview('board-rows')),/Nine Golfer.*35 \(E\)/);
+assert.deepEqual(badges(preview('board-rows')),['Played on a phone or tablet']);
 preview('tab-eighteen').onclick();
 await preview('play-eighteen').onclick();
 const officialURL=new URL(location.href);
@@ -95,6 +100,7 @@ assert.equal(preview('whats-new').hidden,true);
 assert.equal(state.get('irish-par-whats-new:'+announcementEdition),'true');
 preview('board-yesterday').onclick();
 assert.match(contents(preview('board-rows')),/Yesterday Golfer.*68 \(-2\)/);
+assert.deepEqual(badges(preview('board-rows')),[],'Do not guess on old scores');
 assert.match(preview('board-source').textContent,/browser/);
 assert.equal(preview('home-cta').hidden,false);
 preview('home-install').onclick();
@@ -119,7 +125,8 @@ state.clear();
 const live=mount('https://example.com/DailyChallenge/?board=eighteen');
 globalThis.fetch=async input=>{
     const url=new URL(input),kind=url.pathname.split('/').at(-1),date=url.searchParams.get('day')??day;
-    const leaders=kind==='eighteen'?[{name:date===day?'Live Golfer':'Live Yesterday',total:70,tieValid:true,tieMM:3000}]:[];
+    const leaders=kind==='eighteen'?[{name:date===day?'Live Golfer':'Live Yesterday',total:70,tieValid:true,tieMM:3000,
+        device:date===day?'computer':'unknown'}]:[];
     return Response.json({day:kind==='nine'&&date===yesterday?day:date,leaders,total:leaders.length,distribution:[],...(kind==='eighteen'&&date===day?{setup}:{})});
 };
 await import(home.href+'?shared-home-test');
@@ -127,9 +134,11 @@ await waitFor(()=>contents(live('board-rows')).includes('Live Golfer'));
 assert.match(live('eighteen-setup').textContent,/9 mph/);
 assert.match(live('conditions-summary').textContent,/61°F/);
 assert.match(live('board-source').textContent,/Shared leaderboard/);
+assert.deepEqual(badges(live('board-rows')),['Played on a computer']);
 assert(!live('whats-new').hidden);
 live('board-yesterday').onclick();
 await waitFor(()=>contents(live('board-rows')).includes('Live Yesterday'));
+assert.deepEqual(badges(live('board-rows')),[],'Ignore unrecognized device values');
 live('tab-nine').onclick();
 assert.match(live('board-source').textContent,/Yesterday’s standings unavailable/);
 console.log('Home card launch, distinct preview and shared boards, authoritative weather, historical-date validation and persistent Home Screen prompt dismissal passed.');

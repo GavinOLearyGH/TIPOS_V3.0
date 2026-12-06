@@ -5,7 +5,8 @@ import {applyClubTheme} from '../core/club-theme.mjs';
 import {drawWindIndicator,drawStrikeMeter,drawShotMap,updatePowerRail} from '../core/shot-hud.mjs';
 import {recommendClub,clubLie} from '../core/club-lie.mjs';
 import {gameLinks} from '../core/navigation.mjs';
-import {dayKey,read,write,startOfficial,submitOfficialShot,publishThree,officialURL,appRoot,totalScore,practiceConditions,challengeWeather} from '../core/daily-client.mjs';
+import {dayKey,read,write,startOfficial,submitOfficialShot,publishThree,officialURL,appRoot,totalScore,practiceConditions,challengeWeather,localOnly} from '../core/daily-client.mjs';
+import {playDevice} from '../core/play-device.mjs';
 import {challengeShare} from '../core/challenge-share.mjs';
 import {restoreCompetitionRound,dailyAceHole,dailyAceSetup,dailyConditions,competitionAllowsOverdrive} from '../core/competition.mjs';
 import {turnHeading} from '../core/view-controls.mjs';
@@ -381,7 +382,8 @@ function shoot(){
     const position=strikeStarted===null?0:strikePosition(strikeClock(performance.now()));
     const shotType=$('short-shot').disabled?'':$('short-shot').value;
     if(officialSession){
-        pendingShot={hole:course.number,club:$('club').value,power:charge,heading:Math.atan2(Math.sin(heading),Math.cos(heading)),position,...(shotType&&{shotType}),releaseTick:round.state.windTick};
+        const device=localOnly()&&officialSession.revision===0?playDevice():null;
+        pendingShot={hole:course.number,club:$('club').value,power:charge,heading:Math.atan2(Math.sin(heading),Math.cos(heading)),position,...(shotType&&{shotType}),releaseTick:round.state.windTick,...(device&&{device})};
         try{write(pendingKey(),{id:officialSession.id,revision:officialSession.revision,shot:pendingShot});}
         catch{$('status').textContent='Allow browser storage before taking an official shot.';pendingShot=null;cancel();return;}
     }
