@@ -34,6 +34,7 @@ dialog{color:var(--ink);background:var(--panel);border:1px solid var(--line);bor
 .view-tools{display:grid;grid-template-columns:var(--rail) minmax(0,1fr) var(--rail);min-width:0}
 #face-pin{grid-column:1}#flyover{grid-column:3}
 .view-tools button{width:100%;min-width:0;min-height:44px;padding:5px 2px;font-size:12px;background:#182a20ed;pointer-events:auto}
+#open-overview{grid-column:2;justify-self:end;width:max-content;padding-inline:8px;margin-inline:0 6px}
 .side-panels{display:grid;grid-template-columns:var(--rail) minmax(0,1fr) var(--rail);min-height:0}
 .power-rail,.map{height:100%;min-height:0;width:100%;border:1px solid #ffffff44;border-radius:8px;background:#142018de;overflow:hidden}
 .power-rail{grid-column:1;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 4px;font-size:13px;font-variant-numeric:tabular-nums}
@@ -255,7 +256,7 @@ body.course-play {background:var(--bg)}
 .is-expanded #expand-course .collapse-icon {display:block}
 .course-play #putt-readout {margin-inline-end:calc(var(--expand-size) + 4px)}
 @media(max-width:650px) {.course-play .stage {--expand-edge:8px}}
-.course-play .stage.is-expanded {
+.course-play .stage:is(.is-expanded,.course-overview) {
  --screen-top:env(safe-area-inset-top,0px);
  --screen-left:env(safe-area-inset-left,0px);
  --screen-right:env(safe-area-inset-right,0px);
@@ -263,8 +264,21 @@ body.course-play {background:var(--bg)}
  position:fixed;inset:0;z-index:10;width:100%;height:100%;height:100dvh;
  border:0;border-radius:0;background:var(--bg);
 }
-body:has(.stage.is-expanded) {overflow:hidden}
-.course-play .is-expanded #scene {height:100%;min-height:0}
+body:has(.stage:is(.is-expanded,.course-overview)) {overflow:hidden}
+.course-play :is(.is-expanded,.course-overview) #scene {height:100%;min-height:0}
+.course-overview #scene{cursor:default}
+.course-overview :is(.game-hud,#expand-course,#weather-effects,#ball-ring,#aim-ring,#strike-panel,#putt-readout,#putt-slope-markers){display:none}
+#course-overview-ui{position:absolute;inset:0;pointer-events:none;color:#fff;z-index:4;font-size:13px}
+:is(#overview-title,#overview-north,#close-overview),#overview-landmarks span{background:#101e17e8;color:#fff;border:1px solid #ffffff50;border-radius:7px}
+[data-club-theme="springhaven"] :is(#overview-title,#overview-north,#close-overview),[data-club-theme="springhaven"] #overview-landmarks span{background:#173354ef}
+#overview-title,#overview-north{position:absolute;top:calc(var(--screen-top) + 10px);padding:7px 9px}
+#overview-title{left:calc(var(--screen-left) + 10px);font-weight:700}
+#overview-title span{font-weight:400}
+#overview-north{right:calc(var(--screen-right) + 10px);font-weight:650}
+#overview-landmarks{position:absolute;inset:0}
+#overview-landmarks span{position:absolute;top:0;left:0;padding:3px 6px;font-size:11px;font-weight:600;white-space:nowrap}
+#overview-landmarks span::after{content:"";position:absolute;left:calc(50% - 2px);bottom:-6px;width:4px;height:4px;border-radius:50%;background:#fff}
+#close-overview{position:absolute;right:calc(var(--screen-right) + 10px);bottom:calc(var(--screen-bottom) + 10px);pointer-events:auto;font-weight:650}
 .is-expanded .game-hud {
  inset:calc(var(--screen-top) + var(--edge)) calc(var(--screen-right) + var(--edge))
        calc(var(--screen-bottom) + var(--edge)) calc(var(--screen-left) + var(--edge));

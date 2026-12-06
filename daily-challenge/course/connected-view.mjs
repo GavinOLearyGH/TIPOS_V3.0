@@ -99,6 +99,13 @@ const propertyPoints=[...head,...fence,bend,...road,...tail];
 const mapBounds=extent(propertyPoints);
 const property=[Object.assign(propertyPoints.map(({x,z})=>[x,z]),mapBounds)];
 const outside=(x,z)=>!containsPoint(property,x,z);
+const pondSixteen=entries[15],pondOutline=pondSixteen.areas[0][0];
+const pondCenter=extent(pondOutline.map(([x,z])=>({x:x*pondSixteen.unit,z:z*pondSixteen.unit})));
+const overviewLandmarks=[
+    {label:'1st tee',...toWorld(entries[0].transform,entries[0].course.tees[0].x,entries[0].course.tees[0].z)},
+    {label:'9th green',...toWorld(entries[8].transform,entries[8].pin.x,entries[8].pin.z)},
+    {label:'16th pond',...toWorld(pondSixteen.transform,(pondCenter.minX+pondCenter.maxX)/2,(pondCenter.minZ+pondCenter.maxZ)/2)}
+];
 function perimeterStakes(points){
     return points.slice(1).flatMap((b,index)=>{
         const a=points[index],count=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/24);
@@ -709,7 +716,11 @@ function makeWorldCourse(number){
     };
     const backdropTrees=sharedBackdrop.map(tree=>({...tree,...local(tree.x,tree.z)}))
         .filter(tree=>distanceFromBounds(bounds,tree.x,tree.z)===0);
-    return {course,view:{bounds,ground:renderHeight,layers,scenery,backdropTrees,flags,wall,waterLayers,world}};
+    const overview={bounds:mapBounds,local,scale:current.atlasScale,landmarks:overviewLandmarks.map(({label,x,z})=>{
+        const p=local(x,z);
+        return {label,...p,y:renderHeight(p.x,p.z)+2};
+    })};
+    return {course,view:{bounds,ground:renderHeight,layers,scenery,backdropTrees,flags,wall,waterLayers,world,overview}};
 }
 
 function getWorldCourse(number){

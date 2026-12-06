@@ -19,6 +19,7 @@ import {ballPullPower,dragHeading,shotCamera,startBallPull,pullDepth,shotPower,r
 import {holeByNumber,playableHoles} from './catalog.mjs';
 import {createConnectedCourse,makeConnectedView} from './connected-view.mjs';
 import {flyoverPath,flyoverCamera,puttingGreenCamera} from './flyover.mjs';
+import {courseOverviewCamera,overviewDuration} from './course-overview.mjs';
 import {puttingRead} from './putting-read.mjs';
 import {crossCountrySelection,createCrossCountryGame,openPlayTarget,droneCamera} from './cross-country.mjs';
 import {createRound,fullBag,canPlayShortShot,estimateShortCarry} from '../core/round.mjs';
@@ -90,6 +91,13 @@ if(isCrossCountry){
 }
 const canvas=$('scene'),minimap=$('map'),stage=$('stage');
 stage.append($('complete'));
+const overviewLayer=$('course-overview-ui'),overviewButton=$('open-overview'),closeOverviewButton=$('close-overview');
+const overviewLabels=view.overview.landmarks.map(point=>{
+    const label=document.createElement('span');
+    label.textContent=point.label;
+    $('overview-landmarks').append(label);
+    return {label,point};
+});
 const shotHUD=attachShotHUD($('last-shot-toggle'),$('shot-summary'));
 const {setExpanded,exitFallback}=attachGameFullscreen(stage,canvas,$('expand-course'),()=>{
     if(drag||turnDrag||keyStarted!==null)cancel();
@@ -397,6 +405,8 @@ function updateHUD(){
     $('face-pin').disabled=!editable()||!!drag||!!turnDrag;
     $('flyover').disabled=active()||!renderer||$('complete').open||officialBusy||Boolean(officialSession&&pendingShot);
     $('flyover').textContent=tour?.drone?'Back to Shot':tour?.reading?'Back to shot':tour?'Skip flyover':nearGreen?'Green view':openPlay?'Drone view':crossCountry?'Green view':'Flyover';
+    overviewButton.hidden=openPlay||Boolean(tour);
+    overviewButton.disabled=!editable();
     $('cross-target').disabled=locked||!renderer||$('complete').open;
     $('stage').classList.toggle('drone-view',Boolean(tour?.drone));
     if(tour?.reading)$('stage').classList.add('reading-green');
@@ -554,9 +564,31 @@ function cameraForBall(){
     return shotCamera(visible,ground,drag?drag.heading:heading,near,active()&&ball.time>.3&&ball.mode!=='drop');
 }
 function stopTour(){
+    const overview=tour?.overview?tour:null;
     tour=null;$('fade').hidden=true;$('tour-label').hidden=true;
+    if(overview){
+        stage.classList.remove('course-overview');
+        overviewLayer.hidden=true;
+        canvas.setAttribute('tabindex','0');
+    }
     clearDrone();updateHUD();updatePower();
+    if(overview){
+        window.scrollTo({left:overview.scrollX,top:overview.scrollY,behavior:'instant'});
+        overviewButton.focus({preventScroll:true});
+    }
 }
+function startCourseOverview(){
+    if(openPlay||!editable()||drag||turnDrag||keyStarted!==null)return;
+    shotHUD.close();closeChipPicker();cancel();
+    tour={overview:true,start:null,layout:'',drawnAt:-Infinity,settled:false,scrollX:window.scrollX,scrollY:window.scrollY};
+    stage.classList.add('course-overview');
+    overviewLayer.hidden=false;
+    canvas.setAttribute('tabindex','-1');
+    updateHUD();
+    closeOverviewButton.focus({preventScroll:true});
+}
+overviewButton.onclick=startCourseOverview;
+closeOverviewButton.onclick=stopTour;
 $('flyover').onclick=()=>{
     if(tour){stopTour();return;}
     if(active()||drag||turnDrag||keyStarted!==null||$('flyover').disabled)return;
@@ -578,6 +610,21 @@ $('flyover').onclick=()=>{
     }
     updateHUD();
 };
+function drawCourseOverview(now){
+    tour.start??=now;
+    const width=canvas.clientWidth,height=canvas.clientHeight;
+    const layout=width+':'+height+':'+devicePixelRatio;
+    const atEnd=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches||now-tour.start>=overviewDuration;
+    if(layout===tour.layout&&(atEnd?tour.settled:now-tour.drawnAt<32))return;
+    tour.layout=layout;tour.drawnAt=now;tour.settled=atEnd;
+    const camera=courseOverviewCamera(view.overview,Math.max(1,width)/Math.max(1,height),atEnd?1:(now-tour.start)/overviewDuration);
+    renderer.frame(camera);
+    for(const {label,point} of overviewLabels){
+        const at=renderer.project(point);
+        label.hidden=!at;
+        if(at)label.style.transform='translate('+at.x+'px,'+at.y+'px) translate(-50%,calc(-100% - 5px))';
+    }
+}
 function tourView(now){
     if(tour.greenRead){
         const aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight);
@@ -658,6 +705,12 @@ function drawPuttingRead(){
 function frame(now){
     const dt=Math.min(.05,Math.max(0,(now-(lastTime||now))/1000));lastTime=now;
     if(!renderer)return;
+    if(tour?.overview){
+        accumulator=0;
+        drawCourseOverview(now);
+        animationId=requestAnimationFrame(frame);
+        return;
+    }
     if(keyStarted!==null)setPower(keyboardPower(now-keyStarted,keyOverdrive&&overdriveReady()));
     const wasActive=active();
     if(!(officialSession&&pendingShot&&!active())&&!officialBusy&&!windPaused&&!document.hidden&&!tour&&!round.state.complete&&!$('complete').open){
@@ -735,6 +788,12 @@ canvas.addEventListener('pointerup',event=>{
 });
 for(const name of ['pointercancel','lostpointercapture'])canvas.addEventListener(name,event=>{if(turnDrag?.id===event.pointerId){heading=turnDrag.heading;turnDrag=null;}if(drag?.id===event.pointerId)cancel();});
 window.addEventListener('keydown',event=>{
+    if(tour?.overview&&(event.code==='Escape'||event.key==='Tab')){
+        event.preventDefault();
+        if(event.code==='Escape')stopTour();
+        else closeOverviewButton.focus({preventScroll:true});
+        return;
+    }
     if(event.code==='Escape'){
         if($('complete').open)return;
         if(closeChipPicker(true)||shotHUD.close(true))return;
@@ -1009,6 +1068,12 @@ try{
         const url=new URL(location.href);
         url.searchParams.delete('expanded');
         history.replaceState(history.state,'',url.href);
+    }
+    if(!officialSession&&requested.get('overview')==='1'){
+        const url=new URL(location.href);
+        url.searchParams.delete('overview');
+        history.replaceState(history.state,'',url.href);
+        startCourseOverview();
     }
     if(officialSession){
         $('reset').onclick=()=>{if(!active()&&!officialBusy)location.href=appRoot().href;};

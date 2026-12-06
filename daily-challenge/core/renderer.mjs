@@ -171,25 +171,32 @@ export function createRenderer(canvas,course,atlas,view,weather){
         }`;
     const fragment=`
         precision highp float;varying vec3 world,color;varying float depth;
-        uniform sampler2D atlas;uniform float kind,opacity,droneView;uniform vec3 haze,skyHorizon,skyZenith,right,up,forward;uniform float daylight,ratio;
+        uniform sampler2D atlas;uniform float kind,opacity,droneView,courseOverview;uniform vec3 haze,skyHorizon,skyZenith,right,up,forward;uniform float daylight,ratio;
         void main(){
+            vec3 distantGround=vec3(.278,.375,.245)*daylight;
             if(kind>4.5){
+                if(courseOverview>.5){gl_FragColor=vec4(distantGround,1.);return;}
                 // Use the camera ray so the fade stays with the horizon as the camera tilts.
                 vec3 ray=normalize(forward+(world.x*ratio*right+world.y*up)/1.72);
                 float gradient=smoothstep(-.03,.48,ray.y);
                 gl_FragColor=vec4(mix(skyHorizon,skyZenith,gradient),1.);
                 return;
             }
-            vec3 ink=color;
+            vec3 ink=color;float extentFade=1.;
             if(kind>.5){
                 vec2 uv=(world.xz-vec2(${b.minX.toFixed(5)},${b.minZ.toFixed(5)}))/vec2(${(b.maxX-b.minX).toFixed(5)},${(b.maxZ-b.minZ).toFixed(5)});
+                if(courseOverview>.5){
+                    vec2 margin=min(uv,1.-uv);
+                    extentFade=smoothstep(0.,.065,min(margin.x,margin.y));
+                }
                 float grain=fract(sin(dot(floor(world.xz*42.),vec2(12.9898,78.233)))*43758.5453)*.055;
                 vec3 sampleColor=texture2D(atlas,uv).rgb;
                 bool pond=sampleColor.b>sampleColor.g+.035&&sampleColor.b>sampleColor.r+.12;
                 if(kind>1.5&&kind<3.5){if(kind<2.5&&!pond)discard;float ripple=sin(world.x*5.4+sin(world.z*3.6))*sin(world.z*5.4)*.035;ink=vec3(.22,.45,.53)+ripple;}
                 else{if(${course.meshes||view?.waterLayers?.length?'true':'false'}&&kind<1.5&&pond)discard;if(pond)sampleColor=vec3(.36,.49,.30);ink=sampleColor*color*(.95+grain);}
             }
-            gl_FragColor=vec4(mix(ink*(kind>.5?daylight:1.),haze,clamp((depth-115.)/180.,0.,.48)*(1.-droneView*.85)),opacity);
+            vec3 lit=mix(ink*(kind>.5?daylight:1.),haze,clamp((depth-115.)/180.,0.,.48)*(1.-droneView*.85));
+            gl_FragColor=vec4(mix(distantGround,lit,extentFade),opacity);
         }`;
     const program=gl.createProgram();
     for(const [kind,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
@@ -200,7 +207,7 @@ export function createRenderer(canvas,course,atlas,view,weather){
     gl.linkProgram(program);
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
-    const uniforms=Object.fromEntries(['eye','right','up','forward','ratio','depthScale','droneView','kind','opacity','haze','daylight','skyHorizon','skyZenith'].map(name=>[name,gl.getUniformLocation(program,name)]));
+    const uniforms=Object.fromEntries(['eye','right','up','forward','ratio','depthScale','droneView','courseOverview','kind','opacity','haze','daylight','skyHorizon','skyZenith'].map(name=>[name,gl.getUniformLocation(program,name)]));
     function setWeather(weather){
         const [background,haze,light]=dailySkies[weather?.sky]??defaultSky;
         gl.uniform3fv(uniforms.skyHorizon,background.map((channel,i)=>channel+(haze[i]-channel)*.72));
@@ -424,17 +431,18 @@ export function createRenderer(canvas,course,atlas,view,weather){
             gl.drawElements(gl.TRIANGLES,buffer.count,gl.UNSIGNED_SHORT,0);
         }else gl.drawArrays(gl.TRIANGLES,0,buffer.count);
     }
-    function frame({eye,target,ball,pin,aim,trail=[],orangeTrail=false,greenGrid=false,gridRegion,time=0,flying=false,readOpacity=null,selectedTarget=null,drone=false}){
+    function frame({eye,target,ball,pin,aim,trail=[],orangeTrail=false,greenGrid=false,gridRegion,time=0,flying=false,readOpacity=null,selectedTarget=null,drone=false,overviewFar=0}){
         const ratio=Math.min(devicePixelRatio||1,1.5);
         const width=Math.max(1,Math.round(canvas.clientWidth*ratio)),height=Math.max(1,Math.round(canvas.clientHeight*ratio));
         if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
         const forward=normalize(target.map((n,i)=>n-eye[i])),right=normalize(cross(forward,[0,1,0])),up=cross(right,forward);
-        camera={eye,forward,right,up,ratio:width/height,far:drone?1800:700};
+        camera={eye,forward,right,up,ratio:width/height,far:overviewFar||(drone?1800:700)};
         gl.viewport(0,0,width,height);
         for(const name of ['eye','forward','right','up'])gl.uniform3fv(uniforms[name],camera[name]);
         gl.uniform1f(uniforms.ratio,camera.ratio);
-        gl.uniform1f(uniforms.droneView,Number(drone));
-        gl.uniform1f(uniforms.depthScale,drone?1.00007:view?1.0002:1.0003);
+        gl.uniform1f(uniforms.droneView,Number(drone||Boolean(overviewFar)));
+        gl.uniform1f(uniforms.courseOverview,Number(Boolean(overviewFar)));
+        gl.uniform1f(uniforms.depthScale,overviewFar?1+.14/overviewFar:drone?1.00007:view?1.0002:1.0003);
         gl.clear(gl.DEPTH_BUFFER_BIT);
         gl.disable(gl.DEPTH_TEST);
         draw(skyBuffer,5);
@@ -449,6 +457,7 @@ export function createRenderer(canvas,course,atlas,view,weather){
         if(wallShore)draw(wallShore,3);
         if(wallBank)draw(wallBank,4);
         draw(sceneryBuffer,0);
+        if(overviewFar)return;
         if(flagBases?.length){
             const flags=[];
             for(const flag of flagBases){
