@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {dayKey,dailySetup} from '../daily-challenge/core/competition.mjs';
+import {dayKey,dailySetup,officialChipStart} from '../daily-challenge/core/competition.mjs';
 
 const day=dayKey(),yesterday=new Date(Date.parse(day)-86400000).toISOString().slice(0,10);
 const forecast={day,sky:'clear',temperature:61,mph:9,gust:16,from:225,recentPrecipMm:0,source:'NWS'};
@@ -12,8 +12,9 @@ const announcementMarkup=html.match(/<section id="whats-new"[\s\S]*?<\/section>/
 const announcementTopics=[...announcementMarkup.matchAll(/<li><strong>([^<]+)<\/strong>/g)].map(match=>match[1]);
 assert.deepEqual(announcementTopics,['Play all 18 at Springhaven.','Hole 9, rebuilt from the yardage book.',
     'More ways to play the short game.','Read the green before you chip.','Fresh lineups, shared conditions.',
-    'Go past 100% with Driver Overdrive.','See what happened with Patchman.']);
-assert.match(announcementMarkup,/Within 50 yards.*Chip &amp; Roll, Chip &amp; Sit, or Chip &amp; Spin.*ranked Play 3, Play 9, and Play 18.*December 7/);
+    'Introducing Driver Overdrive.','See what happened with Patchman.']);
+assert.match(announcementMarkup,/Within 50 yards.*Chip &amp; Roll, Chip &amp; Sit, or Chip &amp; Spin.*id="whats-new-chip-availability"/);
+assert.doesNotMatch(announcementMarkup,/December 7/,'The homepage copy is not tied to a published date');
 assert.match(announcementMarkup,/Tap <strong>Last shot<\/strong>/);
 assert.doesNotMatch(announcementMarkup,/whats-new-example|Overdrive miss/);
 assert.match(announcementMarkup,/href="\.\/updates.html"/);
@@ -100,6 +101,9 @@ const officialURL=new URL(location.href);
 assert.equal(officialURL.searchParams.get('mode'),'eighteen');
 assert.equal(officialURL.searchParams.get('hole'),'1');
 assert(!preview('whats-new').hidden,'Dismissing the previous edition does not hide the new one');
+assert.match(preview('whats-new-chip-availability').textContent,day>=officialChipStart
+    ?/Practice or in ranked Play 3, Play 9, and Play 18/
+    :/Practice now.*next daily reset/);
 preview('dismiss-whats-new').onclick();
 assert.equal(preview('whats-new').hidden,true);
 assert.equal(state.get('irish-par-whats-new:'+announcementEdition),'true');
