@@ -14,6 +14,8 @@ assert.deepEqual(announcementTopics,['Play all 18 at Springhaven.','Hole 9, rebu
     'More ways to play the short game.','Read the green before you chip.','Fresh lineups, shared conditions.',
     'Introducing Driver Overdrive.','See what happened with Patchman.']);
 assert.match(announcementMarkup,/Within 50 yards.*Chip &amp; Roll, Chip &amp; Sit, or Chip &amp; Spin.*id="whats-new-chip-availability"/);
+const chipAvailabilityFallback=announcementMarkup.match(/<span id="whats-new-chip-availability">([^<]+)<\/span>/)[1];
+assert.equal(chipAvailabilityFallback,'Try them in Practice.');
 assert.doesNotMatch(announcementMarkup,/December 7/,'The homepage copy is not tied to a published date');
 assert.match(announcementMarkup,/Tap <strong>Last shot<\/strong>/);
 assert.doesNotMatch(announcementMarkup,/whats-new-example|Overdrive miss/);
@@ -48,6 +50,7 @@ const session=(kind,date,name,strokes)=>({kind,day:date,setup,status:'completed'
 function mount(url){
     const nodes=new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(([,id])=>[id,new Element()]));
     nodes.get('whats-new').dataset.release=announcementEdition;
+    nodes.get('whats-new-chip-availability').textContent=chipAvailabilityFallback;
     globalThis.document={documentElement:new Element(),getElementById:id=>nodes.get(id),createElement:()=>new Element(),
         createTextNode:textContent=>({textContent,children:[]})};
     globalThis.location=new URL(url);
@@ -101,9 +104,9 @@ const officialURL=new URL(location.href);
 assert.equal(officialURL.searchParams.get('mode'),'eighteen');
 assert.equal(officialURL.searchParams.get('hole'),'1');
 assert(!preview('whats-new').hidden,'Dismissing the previous edition does not hide the new one');
-assert.match(preview('whats-new-chip-availability').textContent,day>=officialChipStart
-    ?/Practice or in ranked Play 3, Play 9, and Play 18/
-    :/Practice now.*next daily reset/);
+assert.equal(preview('whats-new-chip-availability').textContent,day>=officialChipStart
+    ?'Use them in Practice or in ranked Play 3, Play 9, and Play 18.'
+    :'Try them in Practice.');
 preview('dismiss-whats-new').onclick();
 assert.equal(preview('whats-new').hidden,true);
 assert.equal(state.get('irish-par-whats-new:'+announcementEdition),'true');

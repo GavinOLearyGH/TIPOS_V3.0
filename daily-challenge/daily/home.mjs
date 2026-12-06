@@ -1,14 +1,14 @@
-import {applyClubTheme} from '../course/releases/0.3.0-bdc7eed8c2/core/club-theme.mjs';
-import {dailyAceHole,dailyAceSetup,dailySetup,dailyLineup,rankedThree,officialChipStart} from '../course/releases/0.3.0-bdc7eed8c2/core/competition.mjs';
-import {buildId} from '../course/releases/0.3.0-bdc7eed8c2/core/build-info.mjs';
-import {dayKey,read,write,challengeKey,aceKey,startOfficial,officialURL,localOnly,fetchDailyBoard,totalScore,streak,challengeWeather} from '../course/releases/0.3.0-bdc7eed8c2/core/daily-client.mjs';
-import {newSeries,roundHoles,roundModes,roundTee,roundTieHole} from '../course/releases/0.3.0-bdc7eed8c2/core/series.mjs';
-import {readChallengeInvite,describeChallenge} from '../course/releases/0.3.0-bdc7eed8c2/core/challenge-share.mjs';
-import {weatherSummary} from '../course/releases/0.3.0-bdc7eed8c2/core/daily-weather.mjs';
-import {refreshParentWorker} from '../course/releases/0.3.0-bdc7eed8c2/core/updates.mjs';
-import {greenSurfaceLabel} from '../course/releases/0.3.0-bdc7eed8c2/core/daily-weather.mjs';
-import {greenSpeedLabel} from '../course/releases/0.3.0-bdc7eed8c2/core/physics.mjs';
-import {recordedPlayDevice} from '../course/releases/0.3.0-bdc7eed8c2/core/play-device.mjs';
+import {applyClubTheme} from '../course/releases/0.3.0-6575d012eb/core/club-theme.mjs';
+import {dailyAceHole,dailyAceSetup,dailySetup,dailyLineup,rankedThree,officialChipStart} from '../course/releases/0.3.0-6575d012eb/core/competition.mjs';
+import {buildId} from '../course/releases/0.3.0-6575d012eb/core/build-info.mjs';
+import {dayKey,read,write,challengeKey,aceKey,startOfficial,officialURL,localOnly,fetchDailyBoard,totalScore,streak,challengeWeather} from '../course/releases/0.3.0-6575d012eb/core/daily-client.mjs';
+import {newSeries,roundHoles,roundModes,roundTee,roundTieHole} from '../course/releases/0.3.0-6575d012eb/core/series.mjs';
+import {readChallengeInvite,describeChallenge} from '../course/releases/0.3.0-6575d012eb/core/challenge-share.mjs';
+import {weatherSummary} from '../course/releases/0.3.0-6575d012eb/core/daily-weather.mjs';
+import {refreshParentWorker} from '../course/releases/0.3.0-6575d012eb/core/updates.mjs';
+import {greenSurfaceLabel} from '../course/releases/0.3.0-6575d012eb/core/daily-weather.mjs';
+import {greenSpeedLabel} from '../course/releases/0.3.0-6575d012eb/core/physics.mjs';
+import {recordedPlayDevice} from '../course/releases/0.3.0-6575d012eb/core/play-device.mjs';
 
 applyClubTheme();
 const $=id=>document.getElementById(id),day=dayKey(),types=['ace',...Object.keys(roundModes)];
@@ -21,11 +21,9 @@ const announcement=$('whats-new');
 // A new card edition shows even if the player dismissed a previous one.
 const announcementKey='irish-par-whats-new:'+announcement.dataset.release;
 let announcementDismissed=Boolean(read(announcementKey));
-// Pages enables the new chip rules at an Eastern daily reset. Keep the
-// homepage accurate on both sides without leaving a dated announcement.
-if(localOnly())$('whats-new-chip-availability').textContent=day>=officialChipStart
- ? 'Use them in Practice or in ranked Play 3, Play 9, and Play 18.'
- : 'Try them in Practice now. They join ranked play at the next daily reset.';
+if(localOnly()&&day>=officialChipStart){
+ $('whats-new-chip-availability').textContent='Use them in Practice or in ranked Play 3, Play 9, and Play 18.';
+}
 
 $('dismiss-whats-new').onclick=()=>{
  announcementDismissed=true;
