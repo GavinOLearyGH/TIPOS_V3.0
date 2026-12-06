@@ -77,7 +77,7 @@ function edgeDistance(x,z){
     }
     return closest*k;
 }
-function complexGrade(x,z){
+function greenComplexGrade(x,z){
     const grade=approachGrade(x,z);
     if(Math.abs(x-pin[0])>180||Math.abs(z-pin[1])>160)return grade;
     for(let i=1;i<leftEdge.length;i++){
@@ -93,6 +93,39 @@ function complexGrade(x,z){
         return mix(normal,bank,ends*(1-ease((outward-width-4)/10)));
     }
     return mix(grade,puttingGrade(x,z),1-ease(edgeDistance(x,z)/5));
+}
+
+// Along the approach the left collection shelf joins the fairway over
+// roughly 20 yards. Across the green edge, keep the steeper bank into it.
+const leftTaperStart=1675,leftTaperMin=82,leftTaperMax=201;
+const leftTaperProfiles=Array.from({length:leftTaperMax-leftTaperMin+1},(_,i)=>{
+    const z=leftTaperMin+i,start=leftTaperStart;
+    const end=1756+4*ease((z-162)/19);
+    const grade=(x)=>(greenComplexGrade(x+.5,z)-greenComplexGrade(x-.5,z));
+    return [end,greenComplexGrade(start,z),greenComplexGrade(end,z),grade(start),grade(end)];
+});
+function leftTaperProfile(z){
+    const index=clamp(z,leftTaperMin,leftTaperMax-.001)-leftTaperMin,i=Math.floor(index);
+    return leftTaperProfiles[i].map((a,j)=>mix(a,leftTaperProfiles[i+1][j],index-i));
+}
+function complexGrade(x,z){
+    const original=greenComplexGrade(x,z);
+    if(x<=leftTaperStart||x>=1760||z<=leftTaperMin||z>=leftTaperMax)return original;
+    const [end,high,low,fromGrade,toGrade]=leftTaperProfile(z);
+    if(x>=end)return original;
+    const distance=edgeDistance(x,z);
+    if(!distance)return original;
+    const t=(x-leftTaperStart)/(end-leftTaperStart);
+    // Fan the entrance out on the fairway, then converge to the actual
+    // shelf section. This avoids dragging its steep side wall back up the hole.
+    const span=19*(1-ease((t-.54)/.46));
+    const left=leftTaperProfile(z-span),right=leftTaperProfile(z+span);
+    const finish=(2*low+left[2]+right[2])/4;
+    const finishGrade=(2*toGrade+left[4]+right[4])/4;
+    const profile=mix(high,finish,ease(t))+
+        (end-leftTaperStart)*t*(1-t)*((1-t)*fromGrade-t*finishGrade);
+    const side=ease((z-leftTaperMin)/46)*(1-ease((z-170)/(leftTaperMax-170)));
+    return mix(original,profile,side*ease(distance/2.15));
 }
 
 const sand=[
