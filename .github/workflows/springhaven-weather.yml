@@ -2,8 +2,11 @@ name: Publish Springhaven forecast
 
 on:
   schedule:
-    - cron: '17 22,23 * * *'
+    - cron: '17 18,20,22,23 * * *'
       timezone: 'America/New_York'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/springhaven-weather.yml']
   workflow_dispatch:
 
 permissions:
@@ -22,28 +25,25 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Save tomorrow’s 10 a.m. forecast
+      - name: Lock the next Eastern day’s 10 a.m. forecast for Pages
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          EVENT_NAME: ${{ github.event_name }}
-          TZ: America/New_York
         run: |
-          hour=$(date +%H)
-          if [[ "$EVENT_NAME" == schedule && "$hour" != 22 && "$hour" != 23 ]]; then
-            echo 'Scheduled run arrived after the publication window.'
-            exit 0
-          fi
-          day=$(date -d tomorrow +%F)
+          # Schedules can arrive hours late. Always prepare the next Eastern
+          # day, never overwrite a lock or change today's open challenges.
+          forecast_script=daily-challenge/tools/springhaven-forecast.mjs
+          day=$(node "$forecast_script" --target-day)
           path="repos/$GH_REPO/contents/$day.json"
           if gh api "$path?ref=springhaven-weather" --silent; then
             echo "Forecast already locked for $day."
             exit 0
           fi
-          node daily-challenge/tools/springhaven-forecast.mjs "$day" > forecast.json
-          if [[ "$day" != "$(date -d tomorrow +%F)" ]]; then
+          node "$forecast_script" "$day" > forecast.json
+          if [[ "$day" != "$(node "$forecast_script" --target-day)" ]]; then
             echo 'Forecast retrieval crossed the daily cutoff.'
             exit 1
           fi
           gh api --method PUT "$path" --silent -f branch=springhaven-weather \
             -f message="Lock Springhaven forecast for $day" -f content="$(base64 -w 0 forecast.json)"
+          echo "Published Pages forecast for $day."

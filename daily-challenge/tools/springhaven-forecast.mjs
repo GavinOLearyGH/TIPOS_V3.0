@@ -7,6 +7,11 @@ const directions=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW'
 const pointURL='https://api.weather.gov/points/39.8875,-75.3630';
 const matchesHour=(date,day)=>localDate.format(date)===day&&Number(localHour.format(date))===10;
 
+export function nextForecastDay(now=new Date()){
+    const today=localDate.format(now);
+    return new Date(Date.parse(today+'T12:00:00Z')+86400000).toISOString().slice(0,10);
+}
+
 function gridWindow(validTime){
     const [start,duration]=validTime.split('/'),ms=Date.parse(start);
     const [,days='0',hours='0',minutes='0']=duration?.match(/^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?$/)??[];
@@ -53,7 +58,7 @@ export function forecastWeather(day,hourly,grid){
         /fog|mist/i.test(shortForecast)?'fog':Number.isFinite(clouds)?clouds>=75?'overcast':clouds>=25?'partly cloudy':'clear':
         /partly|mostly sunny/i.test(shortForecast)?'partly cloudy':/cloud|overcast/i.test(shortForecast)?'overcast':'clear';
     const precipitation=recentPrecipitation(grid?.quantitativePrecipitation,time);
-    return {day,source:'NWS',mph,from,...(precipitation===null?{}:{recentPrecipMm:precipitation}),gust:Number.isFinite(gustMph)?Math.max(mph,Math.round(gustMph)):null,
+    return {day,source:'NWS',forecastValidAt:new Date(time).toISOString(),mph,from,...(precipitation===null?{}:{recentPrecipMm:precipitation}),gust:Number.isFinite(gustMph)?Math.max(mph,Math.round(gustMph)):null,
         temperature:temperatureUnit==='C'?Math.round(temperature*9/5+32):temperature,sky};
 }
 
@@ -70,11 +75,14 @@ export async function fetchForecast(day,fetcher=fetch){
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
-    const today=localDate.format(new Date());
-    const day=process.argv[2]??new Date(Date.parse(today+'T12:00:00Z')+86400000).toISOString().slice(0,10);
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(day))throw Error('Expected YYYY-MM-DD');
-    const weather=await fetchForecast(day);
-    const {validDailyWeather}=await import('../core/daily-weather.mjs');
-    if(!validDailyWeather(weather,day))throw Error('Incomplete NWS forecast');
-    console.log(JSON.stringify(weather));
+    const target=nextForecastDay();
+    if(process.argv[2]==='--target-day')console.log(target);
+    else{
+        const day=process.argv[2]??target;
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(day))throw Error('Expected YYYY-MM-DD');
+        const weather=await fetchForecast(day);
+        const {validDailyWeather}=await import('../core/daily-weather.mjs');
+        if(!validDailyWeather(weather,day))throw Error('Incomplete NWS forecast');
+        console.log(JSON.stringify({...weather,fetchedAt:new Date().toISOString()}));
+    }
 }
