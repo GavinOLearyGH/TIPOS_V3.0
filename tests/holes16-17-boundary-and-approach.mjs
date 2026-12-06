@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createConnectedCourse,makeConnectedView} from '../daily-challenge/course/connected-view.mjs';
 import {geometryPath,containsPoint} from '../daily-challenge/core/geometry.mjs';
 import {shotCamera} from '../daily-challenge/core/controls.mjs';
-import {newBall} from '../daily-challenge/core/physics.mjs';
+import {advance,newBall} from '../daily-challenge/core/physics.mjs';
 import {createRound} from '../daily-challenge/core/round.mjs';
 
 const [front,outer,inner]=[10,16,17].map(createConnectedCourse);
@@ -42,6 +42,34 @@ function edgeTest(course,from,to){
 }
 edgeTest(outer,750,1900);
 edgeTest(inner,150,1540);
+
+// A view from 17 uses the same exterior posts as 16, with no local fence
+// crossing 10. A ball on 10's approach remains in play on both holes.
+const outerView=makeConnectedView(outer),innerView=makeConnectedView(inner);
+assert.equal(inner.boundaryStakes.length,outer.boundaryStakes.length);
+for(const [i,stake] of inner.boundaryStakes.entries()){
+    const a=innerView.world(stake.x,stake.z),b=outerView.world(outer.boundaryStakes[i].x,outer.boundaryStakes[i].z);
+    assert(Math.hypot(a.x-b.x,a.z-b.z)<.001,'17 only draws the shared exterior stakes');
+}
+const tenth=innerView.layers.find(layer=>layer.course.number===10).transform;
+const fromTen=({x,z})=>({x:tenth.x+tenth.a*x-tenth.b*z,z:tenth.z+tenth.b*x+tenth.a*z});
+const tenFairway=geometryPath(front.shapes.fairway);
+const u10=front.plan.metresPerUnit,det=tenth.a**2+tenth.b**2;
+for(const stake of inner.boundaryStakes){
+    const x=stake.x-tenth.x,z=stake.z-tenth.z;
+    const px=(x*tenth.a+z*tenth.b)/det/u10,pz=(z*tenth.a-x*tenth.b)/det/u10;
+    assert(!containsPoint(tenFairway,px,pz),'No stakes on 10 fairway in the 17 flyover');
+}
+for(const [x,z] of [[1490,523],[1525,513],[1570,505]]){
+    const p=point(front,x,z),q=fromTen(p);
+    assert.equal(lie(front,p),'fairway');
+    assert.equal(lie(inner,q),'fairway');
+    assert(!ob(front,p)&&!ob(inner,q),'A miss from 17 onto 10 fairway stays in play');
+    const ball=newBall(q,inner.ground);
+    Object.assign(ball,{vx:.5,mode:'roll'});
+    for(let i=0;i<100&&ball.mode==='roll';i++)advance(ball,inner,{pin:null,wind:{x:0,z:0}});
+    assert.notEqual(ball.mode,'out','The shot engine does not assess an out-of-bounds penalty');
+}
 
 const rawlins=inner.tees.find(tee=>tee.id==='rawlins'),aim=inner.aimTarget(rawlins);
 const heading=Math.atan2(aim.z-rawlins.z,aim.x-rawlins.x);
@@ -105,4 +133,4 @@ for(const outlet of outlets){
         return Math.hypot(q.x-w.x,q.z-w.z)<.001;
     }),'The same drain mouth appears in the connected views');
 }
-console.log('Shared 16/17 limits, level stakes, clear Rawlins drives, exposed 17 bunker faces, and shallow ditch outlets passed.');
+console.log('Shared 16/17 limits, no false OB on 10, clear Rawlins drives, exposed 17 bunker faces, and shallow ditch outlets passed.');

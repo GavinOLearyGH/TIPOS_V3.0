@@ -622,7 +622,9 @@ function makeWorldCourse(number){
     const current=entries.find(entry=>entry.course.number===number);
     if(!current)throw Error('This hole is not available yet.');
     const source=current.course;
-    const localBoundary=[6,10,11,12,17,18].includes(number);
+    // The shared perimeter already follows 17 through the end of its creek.
+    // Its standalone fence continues onto 10 and is not a boundary here.
+    const localBoundary=[6,10,11,12,18].includes(number);
     const local=(x,z)=>toLocal(current.transform,x,z);
     const world=(x,z)=>toWorld(current.transform,x,z);
     const ground=(x,z)=>{const p=world(x,z);return worldGround(p.x,p.z);};
@@ -686,12 +688,7 @@ function makeWorldCourse(number){
         return {course:entry.course,foreground:entry===current,
             transform:{a:scale*Math.cos(angle),b:scale*Math.sin(angle),...origin}};
     });
-    // The rest of 17's local fence is separate from the exterior where it
-    // approaches the neighboring hole. Only add those non-shared posts.
-    const localStakes=number===17?source.boundaryStakes.filter(stake=>{
-        const p=world(stake.x,stake.z);
-        return stake.x>fenceEnd*current.unit&&distanceToRoute(propertyPoints,p.x,p.z)>2;
-    }):localBoundary?source.boundaryStakes:[];
+    const localStakes=localBoundary?source.boundaryStakes:[];
     const course={...source,bounds,playBounds:source.bounds,atlasBounds:bounds,scenery,
         ground:(x,z)=>bridgeHeight(x,z)??ground(x,z),obstacles,obstaclesBetween,wall,
         wallBounds:{...extent(wall),top:Math.max(...wall.map(p=>p.top))},waterHeight:pond.course.waterHeight,waterLevelAt,

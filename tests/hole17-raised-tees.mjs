@@ -57,7 +57,8 @@ for(const kind of ['water','green','surround','sand','fairway','tee']){
             if(containsPoint([ring],x,z))assert.equal(sixteen.ground(x*u16,z*u16),oldSixteen.ground(x*u16,z*u16),`16's ${kind} grade is unchanged`);
     }
 }
-assert.deepEqual(hole.boundaryStakes,old.boundaryStakes);
+assert.deepEqual(hole.boundaryStakes,old.boundaryStakes.slice(0,hole.boundaryStakes.length),
+    'The remaining shared perimeter stakes are unchanged');
 assert.equal(hole.shapes.outOfBounds,old.shapes.outOfBounds);
 assert.equal(hole.shapes.water,old.shapes.water);
 assert.deepEqual(hole.obstacles.map(p=>[p.center.x,p.center.z,p.radii]),old.obstacles.map(p=>[p.center.x,p.center.z,p.radii]),
