@@ -608,17 +608,40 @@ const perimeterGroups=[
     [[411,-5],[399,6],[398,-31],[387,-27]]
 ];
 const backdropProfiles=['oak','maple','tuliptree','maple','pine'];
+// Read from the marked Drone View, then placed in north-up atlas coordinates.
+// Keep the long band open between stands and layer the broader grove behind it.
+const perimeterGroves=[
+    {grove:'upper-band',stands:[
+        [[-187,440],[-174,430],[-166,445],[-163,421],[-149,435],[-144,419]],
+        [[-136,407],[-129,382],[-116,394],[-106,370],[-101,406],[-80,377]],
+        [[-60,335],[-58,318],[-46,300],[-40,327],[-23,311],[-18,282]],
+        [[-3,265],[9,232],[18,249],[33,234],[37,211],[46,194]],
+        [[59,168],[57,146],[73,155],[72,122],[90,135],[100,113]]
+    ],heights:[17,12,19,14,16,10]},
+    {grove:'lower-grove',stands:[
+        [[136,1016],[154,1028],[145,997],[162,1010],[150,981],[170,992]],
+        [[139,943],[149,958],[151,920],[163,934],[166,965],[182,948],[180,924],[197,934]],
+        [[209,933],[219,920],[229,954],[234,935],[248,954],[248,920],[260,940],[268,920],[283,931]],
+        [[176,1017],[184,1001],[199,1015],[203,991],[218,998],[231,977]]
+    ],heights:[20,14,18,11,21,15,12,17]}
+];
+const groveProfiles=['oak','maple','tuliptree','dogwood','oak','pine','sycamore'];
 const perimeterCandidates=[
     ...entries.flatMap(entry=>entry.backdropTrees.map(tree=>({...tree,...toWorld(entry.transform,tree.x,tree.z)}))),
     ...perimeterGroups.flatMap((group,i)=>group.map((coordinate,j)=>({
         ...point(coordinate),height:[14,10,17,12,13][(i+2*j)%5],
         profile:backdropProfiles[(i+j)%backdropProfiles.length],backdrop:true
-    })))
+    }))),
+    ...perimeterGroves.flatMap(({grove,stands,heights})=>stands.flatMap((stand,i)=>stand.map((coordinate,j)=>({
+        ...point(coordinate),grove,height:heights[(j+i*3)%heights.length],
+        profile:groveProfiles[(j+i*2)%groveProfiles.length],tint:[.96,1.08,1,.91,1.13][(j+2*i)%5],backdrop:true
+    }))))
 ];
 const sharedBackdrop=[];
 for(const tree of perimeterCandidates){
     const {x,z}=tree;
     if(!outside(x,z)||materialAt(x,z).surface!=='rough')continue;
+    if(tree.grove&&distanceToRoute(propertyPoints,x,z)<3+tree.height*.6)continue;
     if(sharedTrees.some(other=>Math.hypot(x-other.x,z-other.z)<6)||
         sharedBackdrop.some(other=>Math.hypot(x-other.x,z-other.z)<5))continue;
     sharedBackdrop.push(tree);
