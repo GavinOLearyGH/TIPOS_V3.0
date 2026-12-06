@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {newBall} from '../daily-challenge/core/physics.mjs';
-import {chipTiming,chipTypes,chipUnavailable,resolveChipContact} from '../daily-challenge/core/short-game.mjs';
+import {chipTiming,chipTypes,chipUnavailable,isPerfectChip,resolveChipContact} from '../daily-challenge/core/short-game.mjs';
 import {createRound,estimateShortCarry} from '../daily-challenge/core/round.mjs';
 import {newCompetition,applyCompetitionShot} from '../daily-challenge/core/competition.mjs';
 import {createConnectedCourse} from '../daily-challenge/course/connected-view.mjs';
@@ -57,8 +57,16 @@ for(const power of [.15,.5,.95]){
     const timing=chipTypes.map(type=>chipTiming(type,power,fairway));
     assert(timing[0].window>timing[1].window&&timing[1].window>timing[2].window);
     assert(timing[0].rate<timing[1].rate&&timing[1].rate<timing[2].rate);
+    assert(timing[0].perfect>timing[1].perfect&&timing[1].perfect>timing[2].perfect);
+    const duration=timing.map(({window,rate})=>1400*Math.asin(window)/(Math.PI*rate));
+    assert(duration[0]>1.52*duration[1]&&duration[1]>1.55*duration[2]);
     for(const [i,type] of chipTypes.entries()){
-        const w=timing[i].window;
+        const {window:w,perfect:g}=timing[i];
+        assert(g>.30*w&&g<.50*w);
+        assert(isPerfectChip(type,power,g*.999,fairway));
+        assert(!isPerfectChip(type,power,g*1.001,fairway));
+        assert.equal(resolveChipContact(type,power,g*.999,fairway).label,'Perfect chip');
+        assert.equal(resolveChipContact(type,power,g*1.001,fairway).label,'Clean strike');
         assert.equal(resolveChipContact(type,power,w*.999,fairway).label,'Clean strike');
         assert.notEqual(resolveChipContact(type,power,w*1.001,fairway).label,'Clean strike');
     }
@@ -66,14 +74,28 @@ for(const power of [.15,.5,.95]){
 }
 for(const carry of [10,20,30]){
     const normal=[landAt(roll,carry,{club:carry>20?'8 Iron':'SW'}),landAt(sit,carry),landAt(spin,carry)];
-    assert(normal.every(result=>Math.abs(result.carry-carry)<.11),'Same landing spot to compare release');
+    assert(normal.every(result=>result.metrics.contact==='Perfect chip'&&Math.abs(result.carry-carry)<.11),
+        'Perfect chip preserves stock carry so Roll, Sit and Spin can be compared at the same landing spot');
     assert(normal[0].run>normal[1].run+1.5);
     assert(normal[1].run>0&&normal[1].run<1);
     assert(normal[1].apex>normal[2].apex&&normal[2].apex>normal[0].apex);
     if(carry>=20)assert(normal[2].reverse&&normal[2].run<-.20&&normal[2].run>-.95);
     assert(normal[2].metrics.bounceRoll>=Math.abs(normal[2].run)*yard-1e-8,'Backward motion still counts as travel');
 }
-const clean=play(spin),minor=play(spin,{position:.28}),blade=play(spin,{position:-.93});
+for(const type of chipTypes){
+    const {window,perfect}=chipTiming(type,.72,fairway);
+    for(const threshold of [perfect,window]){
+        const justInside=play(type,{position:threshold-.0001});
+        const justOutside=play(type,{position:threshold+.0001});
+        assert(Math.abs(justInside.carry-justOutside.carry)<.025);
+        assert(Math.abs(justInside.end-justOutside.end)<.045,'No discontinuity at either meter boundary');
+    }
+    assert.match(play(type,{position:-.96}).metrics.contact,/Heavy chip/);
+}
+const clean=play(spin),offCenter=play(spin,{position:chipTiming(spin,.72,fairway).window*.89});
+const minor=play(spin,{position:.28}),blade=play(spin,{position:.93});
+assert.equal(offCenter.metrics.contact,'Clean strike');
+assert(!offCenter.reverse&&Math.abs(offCenter.carry-clean.carry)<.06,'Gold earns extra check rather than extra carry');
 assert(clean.reverse&&!minor.reverse&&!blade.reverse);
 assert(minor.end>clean.end&&blade.end>minor.end);
 assert(blade.apex<clean.apex*.25&&blade.carry<clean.carry);
@@ -81,6 +103,7 @@ assert.match(minor.metrics.contact,/Reduced check/);
 assert.match(blade.metrics.contact,/Bladed/);
 assert(play(sit,{position:-.80}).carry<play(sit).carry-2);
 assert(play(sit,{position:.80}).run>play(sit).run);
+assert(play(sit,{position:.94}).end>play(sit).end+.70);
 assert(!play(spin,{lie:'rough'}).reverse);
 assert(!play(spin,{firmness:.8,greenSpeed:1.24}).reverse);
 assert(play(spin,{wetness:.7,greenSpeed:.8}).reverse);
@@ -115,4 +138,4 @@ for(const type of ['', 'run','soft']){
     assert.deepEqual(a.finish(),b.finish(),'Standard and old saved shot IDs keep their exact original outcomes');
 }
 
-console.log('Practice-only chip profiles, matched carry, true rollback, knock-on timing misses, lie and firmness effects, and unchanged ranked replay verified.');
+console.log('Practice-only golden chip zones, matched carry, smooth timing misses, spin and blade outcomes, and unchanged ranked replay verified.');

@@ -315,7 +315,8 @@ body:has(.stage.is-expanded) {overflow:hidden}
 
 /* Keep the club on the lower left and Patchman on the lower right.
    Wrap the secondary selector above the club when space is tight. */
-.course-play .shot-controls{gap:6px}
+.game-hud{--shot-control-height:44px;--shot-panel-gap:8px}
+.course-play .shot-controls{gap:6px;align-items:flex-end}
 .course-play .shot-selectors{
  display:flex;flex:0 1 auto;flex-wrap:wrap-reverse;align-items:end;gap:6px;min-width:0;
 }
@@ -323,13 +324,17 @@ body:has(.stage.is-expanded) {overflow:hidden}
 .course-play .shot-selectors :is(#short-shot-control,.range-selector){margin:0;padding:0;border:0;background:none}
 .course-play .shot-selectors :is(#club,#short-shot,#range-club,#range-lie){width:auto;max-width:100%;min-width:44px;min-height:44px;font-size:12px}
 .course-play .shot-selectors #club-risk{max-width:145px}
+.shot-selectors :is(#club,#range-club,#range-lie,#short-shot){display:block;height:var(--shot-control-height)}
+.course-play .shot-selectors:has(#chip-shot-control:not([hidden])){flex-wrap:nowrap}
+.course-play .shot-selectors:has(#chip-shot-control:not([hidden])) .club-control{flex:0 1 auto}
 .shot-controls :where(#last-shot-toggle){
- flex:none;margin-inline-start:auto;min-height:44px;pointer-events:auto;padding:5px 8px;
+ flex:none;margin-inline-start:auto;height:var(--shot-control-height);min-height:var(--shot-control-height);
+ pointer-events:auto;padding:4px 8px;line-height:1.18;
  background:#182a20ed;color:#fff;font-size:12px;white-space:nowrap;
 }
 .reading-green #last-shot-toggle{display:none}
 .game-hud .shot-summary{
- position:absolute;z-index:2;right:0;bottom:52px;width:min(390px,100%);max-height:calc(100% - 104px);
+ position:absolute;z-index:2;right:0;bottom:calc(var(--shot-control-height) + var(--shot-panel-gap));width:min(390px,100%);max-height:calc(100% - 2 * (var(--shot-control-height) + var(--shot-panel-gap)));
  margin:0;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);
  overflow:auto;touch-action:pan-y;pointer-events:auto;color:var(--ink);font-size:13px;
 }
@@ -344,11 +349,13 @@ body:has(.stage.is-expanded) {overflow:hidden}
 
 /* Keep the chip choices out of the aiming area until the player asks for them. */
 .shot-selectors #chip-shot-control{min-width:0;max-width:100%;pointer-events:auto}
-#chip-shot-toggle{min-height:44px;padding:4px 8px;text-align:left;font-size:12px;line-height:1.18}
+#chip-shot-toggle{height:var(--shot-control-height);min-height:var(--shot-control-height);
+ width:93px;padding:4px 8px;text-align:left;font-size:12px;line-height:1.18;white-space:nowrap}
 .chip-shot-eyebrow{display:block;font-size:10px}
 #chip-shot-current{display:block}
 .chip-shot-picker{
- position:absolute;z-index:3;left:0;bottom:54px;width:min(260px,100%);max-height:calc(100% - 110px);
+ position:absolute;z-index:3;left:var(--chip-picker-left,0px);bottom:calc(var(--shot-control-height) + var(--shot-panel-gap));
+ width:min(236px,100%);max-height:calc(100% - 2 * (var(--shot-control-height) + var(--shot-panel-gap)));
  overflow:auto;overscroll-behavior:contain;touch-action:pan-y;pointer-events:auto;padding:8px;
  margin:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)
 }
@@ -365,6 +372,8 @@ body:has(.stage.is-expanded) {overflow:hidden}
 #chip-shot-note{margin:5px 4px 0}
 #last-shot-toggle [data-shot-distance]:not([hidden])::before{content:" · "}
 @media (max-width:620px){
+ #last-shot-toggle{min-width:75px}
+ .game-hud .shot-summary{width:100%}
  #last-shot-toggle [data-shot-distance]:not([hidden]){display:block}
  #last-shot-toggle [data-shot-distance]:not([hidden])::before{content:none}
 }

@@ -22,7 +22,7 @@ import {flyoverPath,flyoverCamera,puttingGreenCamera} from './flyover.mjs';
 import {puttingRead} from './putting-read.mjs';
 import {crossCountrySelection,createCrossCountryGame,openPlayTarget,droneCamera} from './cross-country.mjs';
 import {createRound,fullBag,canPlayShortShot,estimateShortCarry} from '../core/round.mjs';
-import {chipProfile,chipTiming,chipTypes,chipUnavailable} from '../core/short-game.mjs';
+import {chipProfile,chipTiming,chipTypes,chipUnavailable,isPerfectChip} from '../core/short-game.mjs';
 import {precipitationOverlay} from './precipitation.mjs';
 import {turfLabel,greenSurfaceLabel} from '../core/daily-weather.mjs';
 import {createRenderer,makeAtlas} from '../core/renderer.mjs';
@@ -147,6 +147,7 @@ const overdriveReady=()=>allowDriverOverdrive()&&round&&canDriverOverdrive($('cl
 $('overdrive-help').hidden=!allowDriverOverdrive();
 const allowChipPreview=!officialSession&&!practiceAceDay;
 const legacyShot=$('short-shot'),chipToggle=$('chip-shot-toggle'),chipPicker=$('chip-shot-picker');
+const chipHUD=chipPicker.parentElement;
 const chipButtons=Array.from(chipPicker.querySelectorAll('[data-chip-type]'),button=>
     ({button,type:button.dataset.chipType,description:button.querySelector('span').textContent}));
 let chipSelection='',chipNotice='';
@@ -156,6 +157,16 @@ function shotTypeForLie(lie=round.getLie()){
     return chipSelection&&canPlayShortShot(club,lie,round.state.ball,round.settings.pin)
         &&!chipUnavailable(chipSelection,club,lie)?chipSelection:'';
 }
+function anchorChipPicker(){
+    if(chipPicker.hidden)return;
+    const hud=chipHUD.getBoundingClientRect(),button=chipToggle.getBoundingClientRect();
+    const maxLeft=hud.width-chipPicker.getBoundingClientRect().width;
+    chipPicker.style.setProperty('--chip-picker-left',clamp(button.left-hud.left,0,Math.max(0,maxLeft))+'px');
+}
+const chipLayout=new ResizeObserver(anchorChipPicker);
+chipLayout.observe(chipHUD);
+chipLayout.observe(chipToggle);
+$('last-shot-toggle').addEventListener('click',()=>closeChipPicker(),{capture:true});
 function closeChipPicker(restoreFocus=false){
     if(chipPicker.hidden)return false;
     chipPicker.hidden=true;chipToggle.setAttribute('aria-expanded','false');
@@ -196,7 +207,7 @@ function syncShotChoices(lie,available,locked){
 chipToggle.addEventListener('click',()=>{
     if(closeChipPicker()||!editable())return;
     cancel();shotHUD.close();chipPicker.hidden=false;chipToggle.setAttribute('aria-expanded','true');
-    syncShotChoices(round.getLie(),true,false);
+    syncShotChoices(round.getLie(),true,false);anchorChipPicker();
     chipButtons.find(({type,button})=>type===chipSelection&&!button.disabled)?.button.focus({preventScroll:true});
 });
 for(const {button,type} of chipButtons)button.addEventListener('click',()=>{
@@ -449,16 +460,18 @@ function shoot(){
         try{write(pendingKey(),{id:officialSession.id,revision:officialSession.revision,shot:pendingShot});}
         catch{$('status').textContent='Allow browser storage before taking an official shot.';pendingShot=null;cancel();return;}
     }
-    const club=$('club').value,lie=round.getLie().id;
-    const perfect=Math.abs(position)<perfectTimingWindow(club,charge,lie),overdrive=charge>1;
-    const perfectOverdrive=isPerfectOverdrive(club,charge,lie,position);
+    const club=$('club').value,lie=round.getLie(),overdrive=charge>1;
+    const perfect=Math.abs(position)<perfectTimingWindow(club,charge,lie.id);
+    const perfectOverdrive=isPerfectOverdrive(club,charge,lie.id,position);
+    const perfectChip=allowChipPreview&&isPerfectChip(shotType,charge,position,lie);
     const played=round.hit(club,charge,heading,position,shotType);
     cancel();
     if(!played){if(officialSession){pendingShot=null;try{localStorage.removeItem(pendingKey());}catch{}}return;}
     trail=[];mapTrail=[{...round.state.ball}];orangeTrail=perfectOverdrive;lastTrail=0;accumulator=0;
 
-    $('status').textContent=perfectOverdrive?'Overdrive · Perfect timing.':perfect?'Perfect timing · Ball in play.':overdrive?'Overdrive · Ball in play.':'Ball in play.';
-    if(perfect&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    $('status').textContent=perfectChip?'Perfect chip · Ball in play.':perfectOverdrive?'Overdrive · Perfect timing.':
+        perfect?'Perfect timing · Ball in play.':overdrive?'Overdrive · Ball in play.':'Ball in play.';
+    if((perfect||perfectChip)&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
         $('power').animate([{boxShadow:'0 0 12px 3px #efd58a'},{boxShadow:'none'}],450);
     }
     updateHUD();

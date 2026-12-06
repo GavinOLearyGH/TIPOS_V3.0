@@ -30,7 +30,7 @@ export function drawStrikeMeter(get,show,club,power,lie,elapsed,regular=true,pre
     if(!show)return;
     const hint=get('strike-hint'),instruction=overdrive?'OVERDRIVE':chip?.label??'Release in the green zone';
     if(hint.textContent!==instruction)hint.textContent=instruction;
-    const perfect=overdrive?perfectOverdriveWindow(club,power,lie):perfectTimingWindow(club,power,lie);
+    const perfect=chip?.perfect??(overdrive?perfectOverdriveWindow(club,power,lie):perfectTimingWindow(club,power,lie));
     get('strike-zone').style.width=(chip?.window??executionWindow(club,power,lie,precision,regular))*100+'%';
     get('strike-perfect').hidden=!perfect;
     get('strike-perfect').style.width=perfect*100+'%';
