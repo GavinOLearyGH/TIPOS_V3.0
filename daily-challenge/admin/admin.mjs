@@ -1,0 +1,312 @@
+import {MODES,HIDE_REASONS,EASTERN,easternDay,shiftDay,knownChanges,readState,presentEntry,rankedBoard,boardResults,scoreLabel,moderate} from './model.mjs';
+import {makeSample} from './sample-data.mjs';
+
+const $=id=>document.getElementById(id);
+const isPreview=location.hostname.endsWith('.github.io')||['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+if(isPreview)start();
+else $('unavailable').hidden=false;
+
+function start(){
+    const today=easternDay(),sample=makeSample(today),yesterday=shiftDay(today,-1);
+    const {results,activity}=sample;
+    const views=['overview','leaderboards','daily-setup'];
+    const storeKey='tip-admin-sample:v1';
+    const modes=Object.keys(MODES);
+    const count=new Intl.NumberFormat('en-US');
+    const calendar=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+    const fullCalendar=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+    const auditTime=new Intl.DateTimeFormat('en-US',{timeZone:EASTERN,month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+    let state=loadState(),period=7,selectedBar=today,detailId=null,action=null,returnFocus=null,timer;
+    const dialog=$('result-dialog'),form=$('action-form');
+    function loadState(){
+        try{return readState(JSON.parse(localStorage.getItem(storeKey)),results);}
+        catch{return readState(null,results);}
+    }
+    function saveState(){
+        try{localStorage.setItem(storeKey,JSON.stringify(state));return true;}
+        catch{return false;}
+    }
+    function node(tag,className='',value){
+        const item=document.createElement(tag);
+        if(className)item.className=className;
+        if(value!==undefined)item.textContent=value;
+        return item;
+    }
+    function option(value,label){return new Option(label,value);}
+    function fmtDate(day,full=false){return (full?fullCalendar:calendar).format(new Date(day+'T12:00:00Z'));}
+    function localTime(value){
+        if(!value)return 'Not fetched';
+        const [d,t]=value.split('T'),[h,min]=t.slice(0,5).split(':');
+        return fmtDate(d)+' · '+(Number(h)%12||12)+':'+min+(Number(h)<12?' a.m.':' p.m.');
+    }
+    function announce(message){
+        window.clearTimeout(timer);
+        $('notice').textContent=message;
+        $('notice').hidden=false;
+        timer=window.setTimeout(()=>$('notice').hidden=true,8000);
+    }
+    function selectedView(){
+        const hash=location.hash.slice(1);
+        return views.includes(hash)?hash:'overview';
+    }
+    function navigate(){
+        const view=selectedView();
+        for(const tab of document.querySelectorAll('[data-view]')){
+            if(tab.dataset.view===view)tab.setAttribute('aria-current','page');
+            else tab.removeAttribute('aria-current');
+        }
+        for(const panel of document.querySelectorAll('[data-panel]'))panel.hidden=panel.id!=='view-'+view;
+    }
+    function stat(label,number,qualifier,kind){
+        const item=node('div',kind);
+        item.append(node('p','label',label),node('strong','',number),node('p','footnote',qualifier));
+        return item;
+    }
+    const sum=(rows,key)=>rows.reduce((total,row)=>total+row[key],0);
+    const dayStarts=row=>modes.reduce((total,mode)=>total+row.byMode[mode].starts,0);
+    function overview(){
+        const rows=activity.slice(-period);
+        if(!rows.some(row=>row.date===selectedBar))selectedBar=rows.at(-1).date;
+        for(const button of $('period').querySelectorAll('button')){
+            button.setAttribute('aria-pressed',button.dataset.days===String(period)?'true':'false');
+        }
+        $('period-caption').textContent=(period===1?fmtDate(today,true):fmtDate(rows[0].date)+'–'+fmtDate(today,true))+' · Eastern time';
+        const totals=modes.map(mode=>Object.fromEntries(['starts','finished','posted'].map(key=>
+            [key,rows.reduce((n,row)=>n+row.byMode[mode][key],0)])));
+        const starts=sum(totals,'starts'),finished=sum(totals,'finished'),posted=sum(totals,'posted');
+        $('kpis').replaceChildren(
+            stat('Visits',count.format(sum(rows,'visits')),'Sample game page visits','kpi'),
+            stat('Official starts',count.format(starts),'All four challenge modes','kpi'),
+            stat('Finished',count.format(finished),Math.round(100*finished/starts)+'% of starts','kpi'),
+            stat('Posted scores',count.format(posted),'Includes results later hidden','kpi'));
+        $('scoring').replaceChildren(
+            stat('Shots played',count.format(sum(rows,'shots')),'Official challenges','mini'),
+            stat('Birdies',count.format(sum(rows,'birdies')),'Multi-hole challenges','mini'),
+            stat('Challenge shares',count.format(sum(rows,'shares')),'Sample friend links','mini'));
+        $('participation').replaceChildren(...totals.map((data,i)=>{
+            const tr=node('tr'),heading=node('th','',MODES[modes[i]].label);
+            heading.scope='row';
+            tr.append(heading,...['starts','finished','posted'].map(key=>node('td','',count.format(data[key]))));
+            return tr;
+        }));
+        const chart=$('chart'),max=Math.ceil(Math.max(...rows.map(dayStarts))/10)*10;
+        chart.style.setProperty('--bars',rows.length);
+        chart.replaceChildren(...rows.map(row=>{
+            const b=node('button');b.type='button';b.dataset.date=row.date;
+            b.style.setProperty('--height',Math.max(3,100*dayStarts(row)/max)+'%');
+            b.setAttribute('aria-label',fmtDate(row.date)+', '+dayStarts(row)+' challenge starts');
+            b.setAttribute('aria-pressed',row.date===selectedBar?'true':'false');
+            return b;
+        }));
+        const labels=period===1?[today]:[rows[0].date,rows[Math.floor(rows.length/2)].date,today];
+        $('chart-axis').replaceChildren(...labels.map(day=>node('span','',fmtDate(day))));
+        chartDetail();
+    }
+    function chartDetail(){
+        const row=activity.find(item=>item.date===selectedBar);
+        $('chart-detail').textContent=fmtDate(row.date)+' · '+dayStarts(row)+' starts · '+row.visits+' visits';
+        for(const bar of $('chart').children)bar.setAttribute('aria-pressed',bar.dataset.date===selectedBar?'true':'false');
+    }
+    $('period').onclick=event=>{
+        const button=event.target.closest('[data-days]');
+        if(button){period=Number(button.dataset.days);overview();}
+    };
+    $('chart').onclick=event=>{
+        const b=event.target.closest('[data-date]');
+        if(b){selectedBar=b.dataset.date;chartDetail();}
+    };
+
+    for(const day of [...sample.days].reverse()){
+        const label=day===today?'Today · ':day===yesterday?'Yesterday · ':'';
+        $('board-date').add(option(day,label+fmtDate(day)));
+    }
+    for(const mode of modes)$('board-mode').add(option(mode,MODES[mode].label));
+    const td=(value,className)=>node('td',className,value);
+    function scoreRow(entry,rank){
+        const row=node('tr');row.dataset.hidden=String(entry.hidden);
+        const player=td();
+        player.append(node('span','player-name',entry.displayName),node('span','player-meta',entry.device+' · '+entry.browserId));
+        const status=td();
+        status.append(node('span','tag '+(entry.hidden?'hidden-tag':'visible-tag'),entry.hidden?'Hidden':'Visible'));
+        const button=node('button','row-action','View');
+        button.type='button';button.id='view-'+entry.id;button.dataset.entry=entry.id;
+        button.setAttribute('aria-label','View '+entry.displayName+' · '+scoreLabel(entry));
+        const actions=td();actions.append(button);
+        row.append(td(rank??'—'),player,td(scoreLabel(entry),'score-value'),status,actions);
+        return row;
+    }
+    function boards(){
+        const mode=$('board-mode').value,date=$('board-date').value,status=$('board-status').value;
+        const search=$('board-name').value.trim().toLocaleLowerCase();
+        const ranked=rankedBoard(results,state,mode,date);
+        const hidden=boardResults(results,state,mode,date).filter(row=>row.hidden);
+        const list=[...ranked,...hidden].filter(row=>(status==='all'||row.hidden===(status==='hidden'))&&
+            (!search||[row.displayName,row.name,row.browserId].some(value=>value.toLocaleLowerCase().includes(search))));
+        $('board-rows').replaceChildren(...list.map(row=>scoreRow(row,row.rank)));
+        $('board-count').textContent=ranked.length+' visible · '+hidden.length+' hidden';
+        $('board-empty').hidden=list.length>0;
+    }
+    function publicSummary(date,id){
+        $(id).replaceChildren(...modes.map(mode=>{
+            const leading=rankedBoard(results,state,mode,date).filter(row=>row.rank===1);
+            const line=node('div','public-row');
+            line.append(node('span','public-mode',MODES[mode].label),
+                node('span','public-player',leading.map(row=>row.displayName).join(', ')||'No visible scores'),
+                node('span','public-score',leading.length?scoreLabel(leading[0]):'—'));
+            return line;
+        }));
+    }
+    const actions={hide:'Hidden',restore:'Restored',rename:'Name edited'};
+    function audit(){
+        const feed=$('audit-log');
+        if(!state.audit.length){feed.replaceChildren(node('p','empty','No changes yet. Try reviewing a sample result.'));return;}
+        const list=node('ul','audit');
+        for(const event of state.audit.slice(0,8)){
+            const row=node('li');
+            row.append(node('strong','',actions[event.action]+' · '+event.displayName),
+                node('small','',event.reason),
+                node('small','','Preview admin · '+auditTime.format(new Date(event.at))+' ET'));
+            list.append(row);
+        }
+        feed.replaceChildren(list);
+    }
+    function refreshResults(){
+        boards();
+        publicSummary(today,'public-today');
+        publicSummary(yesterday,'public-yesterday');
+        audit();
+    }
+    $('board-filters').onsubmit=event=>event.preventDefault();
+    for(const id of ['board-date','board-mode','board-status'])$(id).onchange=boards;
+    $('board-name').oninput=boards;
+    $('board-rows').onclick=event=>{
+        const button=event.target.closest('[data-entry]');
+        if(button){returnFocus=button.id;openResult(button.dataset.entry);}
+    };
+
+    function fact(label,value){
+        const item=node('div');
+        item.append(node('dt','',label),node('dd','',value));
+        return item;
+    }
+    function setups(){
+        $('setup-cards').replaceChildren(...sample.setup.map(info=>{
+            const card=node('article','card');
+            const top=node('div','card-head'),title=node('div');
+            title.append(node('p','eyebrow',info.title),node('h3','setup-title',fmtDate(info.date,true)));
+            top.append(title,node('span','tag '+(info.status==='Locked'?'visible-tag':'warning'),info.status));
+            const facts=node('dl','facts');
+            facts.append(fact('Weather source',info.source),fact('Conditions',info.weather),fact('Wind',info.wind),fact('Green speed',info.stimp),
+                fact('Forecast valid',localTime(info.valid)),fact('Forecast fetched',localTime(info.fetched)),fact('Game build',info.build));
+            const lines=node('table','setup-lineups'),body=node('tbody');
+            lines.setAttribute('aria-label',info.title+' lineups');
+            for(const mode of modes){
+                const tr=node('tr'),th=node('th','',MODES[mode].label);th.scope='row';
+                const holes=info.lineup[mode];
+                tr.append(th,td(mode==='nine'?'Holes 1–9':mode==='eighteen'?'Holes 1–18':
+                    (holes.length===1?'Hole ':'Holes ')+holes.join(' · ')));
+                body.append(tr);
+            }
+            lines.append(body);
+            card.append(top,facts,node('p','footnote',info.note),lines);
+            return card;
+        }));
+    }
+
+    function resetAction(){
+        action=null;
+        form.reset();
+        form.hidden=true;
+        $('detail-actions').hidden=false;
+        $('action-error').hidden=true;
+    }
+    function openResult(id){
+        const raw=results.find(item=>item.id===id);
+        if(!raw)return;
+        detailId=id;
+        const row=presentEntry(state,raw);
+        resetAction();
+        $('detail-kicker').textContent=MODES[row.mode].label+' · '+fmtDate(row.date,true);
+        $('detail-title').textContent=row.displayName;
+        $('detail-id').textContent=row.browserId+' · '+row.device+' · Sample result';
+        $('detail-facts').replaceChildren(fact('Result',scoreLabel(row)),fact('Attempt','Finished and posted'),
+            fact('Published',localTime(row.publishedAt)),fact('Penalty strokes',String(row.penalties)),
+            fact('Holes',row.mode==='nine'?'1–9':row.mode==='eighteen'?'1–18':row.holes.join(' · ')),
+            fact('Board status',row.hidden?'Hidden':'Visible'));
+        const reason=knownChanges(state,id).reason;
+        $('detail-hidden').hidden=!row.hidden;
+        $('detail-hidden').textContent=row.hidden?'Hidden from all public listings. '+(reason??''):'';
+        $('hide-button').hidden=row.hidden;
+        $('restore-button').hidden=!row.hidden;
+        const related=results.filter(item=>item.browserId===row.browserId&&item.id!==id).slice(-5).reverse();
+        $('related').open=false;
+        $('related').hidden=related.length===0;
+        $('related-rows').replaceChildren(...related.map(item=>{
+            const view=presentEntry(state,item);
+            const li=node('li','',fmtDate(view.date)+' · '+MODES[view.mode].label+' · '+scoreLabel(view)+(view.hidden?' · Hidden':''));
+            return li;
+        }));
+        if(!dialog.open)dialog.showModal();
+    }
+    $('action-reason').add(option('','Choose a reason'));
+    for(const value of HIDE_REASONS)$('action-reason').add(option(value,value));
+    $('detail-actions').onclick=event=>{
+        const button=event.target.closest('[data-action]');
+        if(!button)return;
+        action=button.dataset.action;
+        const label=action==='hide'?'Hide this result':action==='restore'?'Restore result':'Edit display name';
+        $('action-title').textContent=label;
+        $('action-context').textContent=action==='hide'?
+            'This removes the result from the leaderboard and winner summaries. The original round and attempt are kept.':
+            action==='restore'?'This puts the result back on the leaderboard and updates the rankings.':
+                'This changes the public name on this result only. The score and browser ID stay the same.';
+        $('reason-field').hidden=action!=='hide';
+        $('name-field').hidden=action!=='rename';
+        $('action-name').disabled=action!=='rename';
+        $('action-name').required=action==='rename';
+        $('action-name').value=action==='rename'?$('detail-title').textContent:'';
+        $('action-reason').disabled=action!=='hide';
+        $('action-reason').required=action==='hide';
+        $('confirm-action').textContent=action==='rename'?'Save display name':label;
+        $('confirm-action').className='button '+(action==='hide'?'danger':'primary');
+        $('detail-actions').hidden=true;
+        form.hidden=false;
+        $(action==='rename'?'action-name':action==='hide'?'action-reason':'action-note').focus();
+    };
+    $('cancel-action').onclick=()=>{
+        const lastAction=action;
+        resetAction();
+        $('detail-actions').querySelector('[data-action="'+lastAction+'"]')?.focus();
+    };
+    dialog.querySelector('[data-close]').onclick=()=>dialog.close();
+    dialog.addEventListener('close',()=>{
+        resetAction();
+        ($(returnFocus)??$('board-name')).focus({preventScroll:true});
+        detailId=returnFocus=null;
+    });
+    form.onsubmit=event=>{
+        event.preventDefault();
+        try{
+            state=moderate(results,state,{id:detailId,action,reason:$('action-reason').value,
+                name:$('action-name').value,note:$('action-note').value});
+            const message=action==='hide'?'Result hidden. Rankings updated.':action==='restore'?
+                'Result restored. Rankings updated.':'Display name updated.';
+            const saved=saveState();
+            refreshResults();
+            dialog.close();
+            announce(message+(saved?'':' This browser will reset the preview on reload.'));
+        }catch(error){
+            $('action-error').textContent=error.message;
+            $('action-error').hidden=false;
+        }
+    };
+    window.addEventListener('hashchange',navigate);
+    window.addEventListener('storage',event=>{
+        if(event.key===storeKey){state=loadState();refreshResults();}
+    });
+    overview();
+    refreshResults();
+    setups();
+    navigate();
+    $('app').hidden=false;
+}

@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {MODES,easternDay,shiftDay,startState,rankedBoard,boardResults,presentEntry,moderate,readState,scoreLabel} from '../daily-challenge/admin/model.mjs';
+import {makeSample} from '../daily-challenge/admin/sample-data.mjs';
+
+const date='2026-12-06',yesterday=shiftDay(date,-1),when=new Date('2026-12-06T19:22:00Z');
+assert.equal(easternDay(new Date('2026-12-07T04:59:00Z')),date);
+assert.equal(easternDay(new Date('2026-12-07T05:01:00Z')),'2026-12-07');
+const {results,activity,setup}=makeSample(date);
+const tomorrow=makeSample(shiftDay(date,1));
+assert.deepEqual(tomorrow.results.filter(r=>r.date===date),results.filter(r=>r.date===date),'Sample IDs and values are stable across days');
+assert.equal(activity.length,30);
+assert.equal(setup[0].status,'Locked');
+assert.equal(setup[1].status,'Forecast missing');
+assert.deepEqual(Object.keys(setup[0].lineup),Object.keys(MODES));
+for(const day of activity)for(const mode of Object.keys(MODES)){
+    const totals=day.byMode[mode];
+    assert.equal(totals.posted,results.filter(row=>row.date===day.date&&row.mode===mode).length);
+    assert(totals.starts>=totals.finished&&totals.finished>=totals.posted);
+}
+for(const mode of Object.keys(MODES)){
+    const initial=startState(),ranked=rankedBoard(results,initial,mode,date);
+    const leader=ranked[0],id=leader.id,raw=results.find(row=>row.id===id),before={...raw};
+    const historical=rankedBoard(results,initial,mode,yesterday);
+    assert.throws(()=>moderate(results,initial,{id,action:'hide'}),/Choose a reason/);
+    const hidden=moderate(results,initial,{id,action:'hide',reason:'Score under review',note:'Sample check'},when);
+    const publicBoard=rankedBoard(results,hidden,mode,date);
+    assert(!publicBoard.some(row=>row.id===id));
+    assert.equal(publicBoard[0].id,ranked[1].id);
+    assert.equal(publicBoard[0].rank,1);
+    assert.deepEqual(rankedBoard(results,hidden,mode,yesterday),historical);
+    assert(boardResults(results,hidden,mode,date).find(row=>row.id===id).hidden);
+    assert.deepEqual(raw,before,'Hiding never changes the original result or attempt');
+    assert.equal(hidden.audit[0].at,when.toISOString());
+    assert.equal(hidden.audit[0].reason,'Score under review · Sample check');
+    assert.throws(()=>moderate(results,hidden,{id,action:'hide',reason:'Other'}),/already hidden/);
+    const restored=moderate(results,hidden,{id,action:'restore'},when);
+    assert.deepEqual(rankedBoard(results,restored,mode,date),ranked);
+    assert.deepEqual(restored.audit.map(a=>a.action),['restore','hide']);
+    const renamed=moderate(results,restored,{id,action:'rename',name:'New sample name'},when);
+    assert.equal(presentEntry(renamed,raw).displayName,'New sample name');
+    assert.equal(scoreLabel(presentEntry(renamed,raw)),scoreLabel(raw));
+    assert.equal(rankCopy(renamed)[0].id,id);
+    assert.deepEqual(readState(JSON.parse(JSON.stringify(renamed)),results),renamed);
+    function rankCopy(state){return rankedBoard(results,state,mode,date);}
+}
+const field=(id,strokes,tieMm)=>({id,date,mode:'nine',name:id,strokes,tieMm});
+const tied=[field('a',35,9),field('b',35,9),field('c',35,null),field('d',36,8)];
+assert.deepEqual(rankedBoard(tied,startState(),'nine',date).map(row=>row.rank),[1,1,3,4]);
+assert.equal(readState({changes:{'fake-id':{hidden:true}},audit:[{id:'fake-id'}]},results).audit.length,0);
+
+const path=file=>new URL('../daily-challenge/admin/'+file,import.meta.url);
+const [html,controller]=await Promise.all(['index.html','admin.mjs'].map(file=>readFile(path(file),'utf8')));
+for(const view of ['overview','leaderboards','daily-setup'])assert(html.includes('data-view="'+view+'"'));
+for(const id of ['public-today','public-yesterday','hide-button','restore-button','audit-log'])assert(html.includes('id="'+id+'"'));
+assert.match(html,/Sample-data preview/);
+assert.match(controller,/location.hostname.endsWith\('\.github\.io'\)/);
+assert.doesNotMatch(controller,/\bfetch\s*\(|\/api\/|daily-client/);
+console.log('Admin preview validates sample dates, four modes, hide/rerank/restore, audit, scoped rename, and production isolation.');
