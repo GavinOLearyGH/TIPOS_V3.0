@@ -36,7 +36,7 @@ export function scoreLabel(row){
     const relative=row.strokes-MODES[row.mode].par;
     return row.strokes+' ('+(relative===0?'E':relative>0?'+'+relative:relative)+')';
 }
-const cleanString=(value,max)=>typeof value==='string'&&value.length<=max&&!/[\u0000-\u001f\u007f]/.test(value);
+const cleanString=(value,max)=>typeof value==='string'&&value.length<=max&&!/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(value);
 export function readState(raw,rows){
     const initial=startState(),ids=new Set(rows.map(row=>row.id));
     if(!raw||typeof raw!=='object')return initial;
@@ -76,7 +76,7 @@ export function moderate(rows,state,request,now=new Date()){
         next={...current,name};
         reason='Changed to '+name;
     }else throw new Error('Unknown action.');
-    const event={id:result.id,displayName:result.displayName,action:request.action,at:now.toISOString(),
+    const event={id:result.id,displayName:result.displayName,action:request.action,mode:raw.mode,date:raw.date,at:now.toISOString(),
         reason:reason+(note?' · '+note:'')};
     return {changes:{...state.changes,[result.id]:next},audit:[event,...state.audit].slice(0,100)};
 }

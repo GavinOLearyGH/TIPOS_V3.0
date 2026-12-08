@@ -50,10 +50,17 @@ assert.deepEqual(rankedBoard(tied,startState(),'nine',date).map(row=>row.rank),[
 assert.equal(readState({changes:{'fake-id':{hidden:true}},audit:[{id:'fake-id'}]},results).audit.length,0);
 
 const path=file=>new URL('../daily-challenge/admin/'+file,import.meta.url);
-const [html,controller]=await Promise.all(['index.html','admin.mjs'].map(file=>readFile(path(file),'utf8')));
+const [html,controller,dashboard]=await Promise.all(['index.html','admin.mjs','dashboard.mjs'].map(file=>readFile(path(file),'utf8')));
 for(const view of ['overview','leaderboards','daily-setup'])assert(html.includes('data-view="'+view+'"'));
 for(const id of ['public-today','public-yesterday','hide-button','restore-button','audit-log'])assert(html.includes('id="'+id+'"'));
 assert.match(html,/Sample-data preview/);
 assert.match(controller,/location.hostname.endsWith\('\.github\.io'\)/);
 assert.doesNotMatch(controller,/\bfetch\s*\(|\/api\/|daily-client/);
+assert.doesNotMatch(dashboard,/\bfetch\s*\(|\/api\/|daily-client/);
+assert.match(html,/<input type="date" id="board-date"/);
+assert.match(html,/id="board-device"/);
+assert.match(dashboard,/Original display name/);
+assert(results.some(row=>row.device==='mobile'));
+assert(results.some(row=>row.device==='computer'));
+assert(results.some(row=>row.device===null));
 console.log('Admin preview validates sample dates, four modes, hide/rerank/restore, audit, scoped rename, and production isolation.');

@@ -29,7 +29,7 @@ export function makeSample(today){
                 results.push(Object.freeze({
                     id:date+'-'+mode+'-'+k,date,mode,name:names[j],browserId,distanceMm,strokes,
                     tieMm:mode!=='ace'?(k%7===3?null:noise(scoreSeed+12,2060,14860)):null,
-                    device:j%3===1?'Desktop':'Phone',publishedAt:time(date,8+k,(i+k*7)%60),
+                    device:j%5===0?null:j%3===1?'computer':'mobile',publishedAt:time(date,8+k,(i+k*7)%60),
                     holes:lineups[mode][(i+m)%lineups[mode].length],penalties:mode==='ace'?0:k%4===2?1:0
                 }));
             }

@@ -2,8 +2,8 @@
 
 This static GitHub Pages demo uses generated results and browser-local changes. It does not load public or private scoring data, authenticate real admins, or write to the live API. There is no link from the game to this preview.
 
-To exercise it, open Leaderboards, view a result, and choose Hide this result. The selected board, Today’s Leaders, and Yesterday’s Winners all use the same filtered rankings. Restore returns the original score and tie-break to the public views. Editing a display name only changes that sample result's label. None of these actions resets or removes an attempt.
+To exercise it, open Leaderboards, choose an Eastern challenge date and mode, and filter by visibility or device. View a result to see its original name. Hide this result updates the sample board, Today’s Leaders, and Yesterday’s Winners. Restore returns the original score and tie-break. Editing the display name changes only that result's public label. None of these actions resets or removes an attempt. Recent changes show the action, date, mode and reason.
 
-For a production implementation, keep moderation, authorization, audit records, and filtering on the scoring server. The sample browser state is not a production data store or access control. Count browser IDs as browsers, not people, and only display metrics that the live service actually records.
+The dashboard renderer is shared with the private cPanel build. The live data adapter and protected routes are deployed only on cPanel. The Pages preview contains no database export, credentials, or live data adapter. Overview and Daily Setup are still sample-only and are not enabled in the first live moderation release.
 
 Run `node tests/admin-preview.mjs` from the repository root for the preview model and UI smoke checks.
