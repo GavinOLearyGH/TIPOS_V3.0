@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex,nofollow">
     <meta name="theme-color" content="#152746">
     <title>Daily Challenge Admin · The Irish Par</title>
-    <link rel="stylesheet" href="./style.css?v=4-mobile-date">
+    <link rel="stylesheet" href="./style.css?v=5-overview">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to the dashboard</a>
@@ -33,15 +33,33 @@
         <p id="notice" class="notice" role="status" hidden></p>
         <section id="view-overview" data-panel aria-labelledby="overview-title">
             <div class="section-head">
-                <div><p class="eyebrow">Engagement &amp; scoring</p><h2 id="overview-title">Game overview</h2>
-                <p class="subtle" id="period-caption"></p></div>
-                <div class="segmented" id="period" role="group" aria-label="Reporting period">
-                    <button type="button" data-days="1" aria-pressed="false">Today</button>
-                    <button type="button" data-days="7" aria-pressed="true">Last 7 days</button>
-                    <button type="button" data-days="30" aria-pressed="false">Last 30 days</button>
-                </div>
+                <div><p class="eyebrow">Daily operations</p><h2 id="overview-title">Game overview</h2></div>
             </div>
-            <div class="kpi-grid" id="kpis"></div>
+            <article class="card glance-card" aria-labelledby="glance-heading">
+                <div class="card-head">
+                    <div><h3 id="glance-heading">Today at a glance</h3><p id="glance-date" class="subtle glance-date"></p></div>
+                    <span id="glance-status" class="tag"></span>
+                </div>
+                <dl id="glance-facts" class="glance-facts"></dl>
+                <a class="glance-link" href="#daily-setup">View Daily Setup <span aria-hidden="true">→</span></a>
+            </article>
+            <article class="card funnel-card" aria-labelledby="participation-heading">
+                <div class="card-head funnel-head">
+                    <div><h3 id="participation-heading">Scoring funnel</h3><p class="subtle" id="period-caption"></p></div>
+                    <div class="segmented" id="period" role="group" aria-label="Reporting period">
+                        <button type="button" data-days="1" aria-pressed="false">Today</button>
+                        <button type="button" data-days="7" aria-pressed="true">Last 7 days</button>
+                        <button type="button" data-days="30" aria-pressed="false">Last 30 days</button>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table class="compact funnel-table" aria-label="Challenge scoring by mode" aria-describedby="funnel-note">
+                        <thead><tr><th scope="col">Mode</th><th scope="col">Started</th><th scope="col">Finished</th><th scope="col">Posted</th></tr></thead>
+                        <tbody id="participation"></tbody><tfoot id="participation-total"></tfoot>
+                    </table>
+                </div>
+                <p id="funnel-note" class="footnote">Sample official challenge entries. Posted counts include scores that were later hidden.</p>
+            </article>
             <div class="overview-grid">
                 <article class="card activity-card" aria-labelledby="activity-heading">
                     <div class="card-head">
@@ -52,15 +70,8 @@
                     <div id="chart-axis" class="chart-axis" aria-hidden="true"></div>
                     <p id="chart-detail" class="chart-detail" aria-live="polite"></p>
                 </article>
-                <article class="card" aria-labelledby="participation-heading">
-                    <div class="card-head"><div><p class="eyebrow">Starts → Finishes → Posted</p><h3 id="participation-heading">Participation by mode</h3></div></div>
-                    <div class="table-wrap">
-                        <table class="compact"><thead><tr><th scope="col">Mode</th><th scope="col">Starts</th><th scope="col">Finished</th><th scope="col">Posted</th></tr></thead><tbody id="participation"></tbody></table>
-                    </div>
-                    <p class="footnote">Finished includes results that haven’t been posted publicly.</p>
-                </article>
+                <div class="mini-grid overview-metrics" id="scoring" aria-label="Additional activity"></div>
             </div>
-            <div class="mini-grid" id="scoring"></div>
             <p class="footnote end-note">All numbers are simulated. Browser identities are not a count of unique people.</p>
         </section>
 
@@ -147,6 +158,6 @@
         </div>
     </form>
 </dialog>
-<script type="module" src="./admin.mjs?v=4-mobile-date"></script>
+<script type="module" src="./admin.mjs?v=5-overview"></script>
 </body>
 </html>

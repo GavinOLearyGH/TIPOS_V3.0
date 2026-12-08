@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {MODES,easternDay,shiftDay,startState,rankedBoard,boardResults,presentEntry,moderate,readState,scoreLabel} from '../daily-challenge/admin/model.mjs';
 import {makeSample} from '../daily-challenge/admin/sample-data.mjs';
+import {inspectTodaySetup,summarizeFunnel} from '../daily-challenge/admin/dashboard.mjs';
 
 const date='2026-12-06',yesterday=shiftDay(date,-1),when=new Date('2026-12-06T19:22:00Z');
 assert.equal(easternDay(new Date('2026-12-07T04:59:00Z')),date);
@@ -13,6 +14,24 @@ assert.equal(activity.length,30);
 assert.equal(setup[0].status,'Locked');
 assert.equal(setup[1].status,'Forecast missing');
 assert.deepEqual(Object.keys(setup[0].lineup),Object.keys(MODES));
+assert.deepEqual(inspectTodaySetup(setup,date),{info:setup[0],readyModes:4,modeCount:4,ready:true});
+assert.equal(inspectTodaySetup(setup,shiftDay(date,1)).ready,false,'A provisional setup is never treated as ready');
+assert.equal(inspectTodaySetup(setup,yesterday).readyModes,0,'An older setup cannot count as today’s setup');
+assert.equal(inspectTodaySetup([{...setup[0],lineup:{...setup[0].lineup,three:[4,4,9]}}],date).readyModes,3);
+for(const period of [1,7,30]){
+    const days=activity.slice(-period),funnel=summarizeFunnel(days);
+    assert.equal(funnel.modes.length,4);
+    for(const [index,mode] of Object.keys(MODES).entries()){
+        const {starts,finished,posted,notFinished,notPosted}=funnel.modes[index];
+        assert.equal(starts,days.reduce((total,day)=>total+day.byMode[mode].starts,0));
+        assert.equal(finished,days.reduce((total,day)=>total+day.byMode[mode].finished,0));
+        assert.equal(posted,results.filter(result=>result.mode===mode&&result.date>=days[0].date).length);
+        assert.equal(notFinished,starts-finished);
+        assert.equal(notPosted,finished-posted);
+    }
+    for(const key of Object.keys(funnel.all))assert.equal(funnel.all[key],funnel.modes.reduce((total,mode)=>total+mode[key],0));
+}
+assert.deepEqual(summarizeFunnel([]).all,{starts:0,finished:0,posted:0,notFinished:0,notPosted:0});
 for(const day of activity)for(const mode of Object.keys(MODES)){
     const totals=day.byMode[mode];
     assert.equal(totals.posted,results.filter(row=>row.date===day.date&&row.mode===mode).length);
@@ -58,6 +77,9 @@ const [html,controller,dashboard,css]=await Promise.all(['index.html','admin.mjs
 for(const view of ['overview','leaderboards','daily-setup'])assert(html.includes('data-view="'+view+'"'));
 for(const id of ['public-today','public-yesterday','hide-button','restore-button','audit-log'])assert(html.includes('id="'+id+'"'));
 assert.match(html,/Sample-data preview/);
+assert.match(html,/Today at a glance/);
+assert.match(html,/<tfoot id="participation-total">/);
+assert.match(dashboard,/Live build is not checked here/);
 assert.match(controller,/location.hostname.endsWith\('\.github\.io'\)/);
 assert.doesNotMatch(controller,/\bfetch\s*\(|\/api\/|daily-client/);
 assert.doesNotMatch(dashboard,/\bfetch\s*\(|\/api\/|daily-client/);

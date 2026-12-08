@@ -1,6 +1,28 @@
 import {MODES,HIDE_REASONS,EASTERN,easternDay,shiftDay,knownChanges,readState,presentEntry,rankedBoard,boardResults,scoreLabel,moderate} from './model.mjs?v=2';
 
 const $=id=>document.getElementById(id);
+const modeKeys=Object.keys(MODES);
+const stages=['starts','finished','posted'];
+const lineupSizes={ace:1,three:3,nine:9,eighteen:18};
+const sum=(rows,key)=>rows.reduce((total,row)=>total+row[key],0);
+export function summarizeFunnel(rows){
+    const modes=modeKeys.map(mode=>withGaps(Object.fromEntries(stages.map(key=>
+        [key,rows.reduce((total,row)=>total+row.byMode[mode][key],0)]))));
+    return {modes,all:withGaps(Object.fromEntries(stages.map(key=>[key,sum(modes,key)])))};
+}
+function withGaps(counts){
+    return {...counts,notFinished:counts.starts-counts.finished,notPosted:counts.finished-counts.posted};
+}
+export function inspectTodaySetup(setup,today){
+    const info=setup.find(record=>record.date===today);
+    const readyModes=modeKeys.filter(mode=>{
+        const holes=info?.lineup?.[mode];
+        return Array.isArray(holes)&&holes.length===lineupSizes[mode]&&new Set(holes).size===holes.length&&
+            holes.every(hole=>Number.isInteger(hole)&&hole>=1&&hole<=18);
+    }).length;
+    return {info,readyModes,modeCount:modeKeys.length,ready:info?.status==='Locked'&&readyModes===modeKeys.length};
+}
+
 export function mountDashboard(data,source=null){
     const {today}=data,yesterday=shiftDay(today,-1),live=Boolean(source);
     let {results}=data;
@@ -8,7 +30,7 @@ export function mountDashboard(data,source=null){
     const views=live?['leaderboards']:['overview','leaderboards','daily-setup'];
     if(live)for(const tab of document.querySelectorAll('[data-view]'))tab.hidden=tab.dataset.view!=='leaderboards';
     const storeKey='tip-admin-sample:v1';
-    const modes=Object.keys(MODES);
+    const modes=modeKeys;
     const count=new Intl.NumberFormat('en-US');
     const calendar=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
     const fullCalendar=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
@@ -59,7 +81,36 @@ export function mountDashboard(data,source=null){
         item.append(node('p','label',label),node('strong','',number),node('p','footnote',qualifier));
         return item;
     }
-    const sum=(rows,key)=>rows.reduce((total,row)=>total+row[key],0);
+    function glance(){
+        const {info,readyModes,modeCount,ready}=inspectTodaySetup(data.setup,today);
+        $('glance-date').textContent=fmtDate(today,true)+' · Eastern time';
+        const status=$('glance-status');
+        status.textContent=ready?'Setup ready':'Check setup';
+        status.classList.toggle('visible-tag',ready);
+        status.classList.toggle('warning',!ready);
+        function glanceFact(label,value,detail,className=''){
+            const item=node('div',className),definition=node('dd');
+            definition.append(node('strong','',value),node('span','',detail));
+            item.append(node('dt','',label),definition);
+            return item;
+        }
+        $('glance-facts').replaceChildren(
+            glanceFact('Weather',info?.status??'Not available',info?.source??'No setup for today'),
+            glanceFact('Challenge lineups',readyModes+' of '+modeCount+' ready','Play 1, 3, 9 and 18'),
+            glanceFact('Pages game build',data.buildId??'Not available','Live build is not checked here','glance-build'));
+    }
+    function funnelRow(label,{starts,finished,posted,notFinished,notPosted}){
+        const row=node('tr'),heading=node('th','',label);
+        heading.scope='row';
+        function stage(value,gap,qualifier){
+            const cell=node('td');
+            cell.append(node('strong','funnel-value',count.format(value)));
+            if(gap>0)cell.append(node('span','funnel-gap',count.format(gap)+' '+qualifier));
+            return cell;
+        }
+        row.append(heading,stage(starts),stage(finished,notFinished,'not finished'),stage(posted,notPosted,'not posted'));
+        return row;
+    }
     const dayStarts=row=>modes.reduce((total,mode)=>total+row.byMode[mode].starts,0);
     function overview(){
         const rows=activity.slice(-period);
@@ -68,25 +119,15 @@ export function mountDashboard(data,source=null){
             button.setAttribute('aria-pressed',button.dataset.days===String(period)?'true':'false');
         }
         $('period-caption').textContent=(period===1?fmtDate(today,true):fmtDate(rows[0].date)+'–'+fmtDate(today,true))+' · Eastern time';
-        const totals=modes.map(mode=>Object.fromEntries(['starts','finished','posted'].map(key=>
-            [key,rows.reduce((n,row)=>n+row.byMode[mode][key],0)])));
-        const starts=sum(totals,'starts'),finished=sum(totals,'finished'),posted=sum(totals,'posted');
-        $('kpis').replaceChildren(
-            stat('Visits',count.format(sum(rows,'visits')),'Sample game page visits','kpi'),
-            stat('Official starts',count.format(starts),'All four challenge modes','kpi'),
-            stat('Finished',count.format(finished),Math.round(100*finished/starts)+'% of starts','kpi'),
-            stat('Posted scores',count.format(posted),'Includes results later hidden','kpi'));
+        const funnel=summarizeFunnel(rows);
+        $('participation').replaceChildren(...funnel.modes.map((totals,i)=>funnelRow(MODES[modes[i]].label,totals)));
+        $('participation-total').replaceChildren(funnelRow('Total',funnel.all));
         $('scoring').replaceChildren(
+            stat('Visits',count.format(sum(rows,'visits')),'Sample game page visits','mini'),
             stat('Shots played',count.format(sum(rows,'shots')),'Official challenges','mini'),
             stat('Birdies',count.format(sum(rows,'birdies')),'Multi-hole challenges','mini'),
             stat('Challenge shares',count.format(sum(rows,'shares')),'Sample friend links','mini'));
-        $('participation').replaceChildren(...totals.map((data,i)=>{
-            const tr=node('tr'),heading=node('th','',MODES[modes[i]].label);
-            heading.scope='row';
-            tr.append(heading,...['starts','finished','posted'].map(key=>node('td','',count.format(data[key]))));
-            return tr;
-        }));
-        const chart=$('chart'),max=Math.ceil(Math.max(...rows.map(dayStarts))/10)*10;
+        const chart=$('chart'),max=Math.max(10,Math.ceil(Math.max(...rows.map(dayStarts))/10)*10);
         chart.style.setProperty('--bars',rows.length);
         chart.replaceChildren(...rows.map(row=>{
             const b=node('button');b.type='button';b.dataset.date=row.date;
@@ -345,7 +386,7 @@ export function mountDashboard(data,source=null){
     window.addEventListener('storage',event=>{
         if(!live&&event.key===storeKey){state=loadState();refreshResults();}
     });
-    if(!live){overview();setups();}
+    if(!live){glance();overview();setups();}
     refreshResults();
     navigate();
     $('app').hidden=false;

@@ -30,6 +30,31 @@ details{margin:8px 0 0;border-top:1px solid var(--line);padding-top:7px;font-siz
 .date-face{display:none}
 #detail-id{overflow-wrap:anywhere}
 
+.glance-card,.funnel-card{margin-bottom:14px}
+.glance-card .card-head,.funnel-head{align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.glance-date,#period-caption{margin-top:3px}
+.glance-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.glance-facts>div{min-width:0;padding:8px 10px;border-radius:8px;background:#f5f7f9}
+.glance-facts dt{color:var(--slate);font-size:.74rem;font-weight:700}
+.glance-facts dd{margin:2px 0 0;overflow-wrap:anywhere}
+.glance-facts strong,.glance-facts span{display:block;font-size:.84rem}
+.glance-facts span{margin-top:1px;color:var(--slate);font-size:.73rem}
+.glance-build strong{font-variant-numeric:tabular-nums}
+.glance-link{display:inline-flex;align-items:center;gap:5px;min-height:40px;font-size:.82rem;font-weight:700;text-underline-offset:3px}
+.funnel-table{table-layout:fixed}
+.funnel-table thead th{letter-spacing:0}
+.funnel-table th:first-child{width:22%}
+.funnel-table th:nth-child(2){width:20%}
+.funnel-table :is(th,td){vertical-align:top}
+.funnel-table tbody th,.funnel-table tfoot th{color:var(--ink);font-size:inherit;letter-spacing:0}
+.funnel-value{display:block;font-variant-numeric:tabular-nums}
+.funnel-gap{display:block;margin-top:1px;color:var(--slate);font-size:.73rem;line-height:1.25}
+.funnel-table tbody tr:last-child th{border-bottom:0}
+.funnel-table tfoot :is(th,td){border-top:1px solid #bdccd8;border-bottom:0;background:#f5f7f9}
+.funnel-table tfoot th:first-child{padding-left:6px}
+.funnel-table tfoot td:last-child{padding-right:6px}
+.overview-metrics{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
+
 /* The same rows and actions serve both layouts. Never let a wide desktop
    table or a native iOS date field set the width of the entire phone page. */
 @media(max-width:600px){
@@ -45,9 +70,16 @@ details{margin:8px 0 0;border-top:1px solid var(--line);padding-top:7px;font-siz
     main{padding-block:15px 28px}
     .section-head{gap:8px;margin-bottom:12px}
     .section-head .subtle{margin-top:4px}
-    #view-overview .section-head>div:first-child{width:100%}
     #view-overview .segmented{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
     #view-overview .segmented button{min-width:0;min-height:44px;padding-inline:4px}
+    .glance-card,.funnel-card{margin-bottom:10px;padding:12px}
+    .glance-facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+    .glance-facts>div{padding:6px 8px}
+    .glance-build{grid-column:1/-1}
+    .glance-build dd{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}
+    .glance-link{min-height:44px}
+    .funnel-table :is(th,td){padding-block:7px;padding-inline:4px}
+    .funnel-gap{font-size:.68rem}
     .kpi-grid{gap:8px;margin-bottom:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
     .kpi{padding:9px 10px}
     .kpi strong{margin-block:4px}
