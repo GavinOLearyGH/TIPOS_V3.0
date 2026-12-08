@@ -3,11 +3,10 @@
 ## Rehearse entirely on GitHub Pages
 
 Open [Events](https://gavinolearygh.github.io/TIPOS_V3.0/daily-challenge/events/admin.html).
-Springhaven No. 6 is ready to play. Select **Create mock charity event** to copy
-its setup into a new draft with a three-shot limit. Edit the draft and choose
-**Publish test event** to produce separate player and clubhouse links and a
-downloadable QR. Use the rehearsal clock to see **Before opening**, **Live**,
-and **Final**, or use the date and time you entered.
+Choose **Single Events** or **Multi-Events**, then **Add Event** to open the
+matching setup form. **View Event** opens links and results. Drafts and scheduled
+events can be edited before scoring starts. Deleting an event removes its local
+scores after confirmation.
 
 The Pages organizer, player, and clubhouse board use the same browser-local
 workspace. A QR carries the published setup to another phone, not players or
@@ -19,16 +18,13 @@ scoring service or the later link-only live pilot.
 
 ## Rehearse TIPmas unlocks
 
-In Events, choose [Multi-activity events](https://gavinolearygh.github.io/TIPOS_V3.0/daily-challenge/events/series-admin.html).
-The starter event contains Day 1 (Springhaven No. 6) and Day 2 (No. 9).
-Open the player event in another tab of the same browser and try the
-**Before opening**, **Day 1**, **Day 2**, and **Final** clock controls.
-Newly published events follow the real schedule by default. Those controls
-are explicit overrides. Select **Use schedule** to return to real time.
-A locked day withholds its hole reveal. Every unlocked activity remains open
-until the common closing time and records scores on its own board. Use
-**New multi-activity event** to schedule 2–12 par 3s, with an optional attempt
-limit on each. This organizer and any new event you create stay in your browser.
+Open [Multi-Events](https://gavinolearygh.github.io/TIPOS_V3.0/daily-challenge/events/series-admin.html)
+and choose **Add Event** to schedule 2–12 par 3s. For a short test, set the
+activity unlock times a few minutes apart and publish before the first one.
+The player view follows those dates in the selected timezone. Locked days
+withhold their hole reveals. Unlocked activities stay open until the common
+closing time, with a separate leaderboard for each. No organizer clock can
+override the schedule.
 
 Run `node tests/event-multi-activity.mjs` for timing, scoring isolation and the
 12-activity model check.

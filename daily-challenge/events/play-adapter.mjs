@@ -1,6 +1,6 @@
 import {buildId} from '../core/build-info.mjs';
 import {newEventAceCompetition,applyCompetitionShot,dayKey} from '../core/competition.mjs';
-import {organizer,playAction,page,shotURL,randomKey,resultLabel,isRehearsal,seriesPage} from './client.mjs?v=3-series';
+import {organizer,playAction,page,shotURL,randomKey,resultLabel,isRehearsal,seriesPage} from './client.mjs?v=5-manager';
 export const eventBuild=buildId+'-event-v1';
 export function eventGame(query){
  const id=query.get('event'),demo=query.get('demo')==='1'&&id==='no6-preview',preview=demo||query.get('preview')==='1';

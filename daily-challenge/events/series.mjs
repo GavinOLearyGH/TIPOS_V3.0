@@ -1,4 +1,4 @@
-import {isRehearsal,organizer,seriesPage,page,distance} from './client.mjs?v=4-schedule';
+import {isRehearsal,organizer,seriesPage,page,distance} from './client.mjs?v=5-manager';
 import {sampleSeriesId} from './series-model.mjs';
 const el=id=>document.getElementById(id);
 const id=new URLSearchParams(location.search).get('series')??sampleSeriesId;

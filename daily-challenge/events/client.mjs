@@ -7,7 +7,7 @@ const switchMode=new URLSearchParams(location.search).get('rehearsal');
 if(local()&&switchMode!==null)sessionStorage.setItem('tip-event-mode',switchMode);
 export const isRehearsal=!scoringOrigin&&(location.hostname.endsWith('.github.io')||(local()&&sessionStorage.getItem('tip-event-mode')==='1'));
 let adapter;
-async function rehearsal(){return (adapter??=import('./rehearsal.mjs?v=4-schedule').then(m=>({...m.openRehearsal(),snapshot:m.snapshot})));}
+async function rehearsal(){return (adapter??=import('./rehearsal.mjs?v=5-manager').then(m=>({...m.openRehearsal(),snapshot:m.snapshot})));}
 export async function importEventLink(id){if(isRehearsal)(await rehearsal()).importSnapshot(id,location.hash);}
 export async function sharePage(event,params={}){const url=page(event.id,params);if(isRehearsal&&!event.seriesId)url.hash=(await rehearsal()).snapshot(event);return url;}
 export const configured=()=>Boolean(scoringOrigin||local()||isRehearsal);

@@ -1,22 +1,25 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#152746">
-<title>Multi-Activity Events · Springhaven</title><link rel="stylesheet" href="../admin/style.css?v=8-recap"><link rel="stylesheet" href="style.css?v=3-series"><link rel="stylesheet" href="series.css"></head>
+<title>Multi-Activity Events · Springhaven</title><link rel="stylesheet" href="../admin/style.css?v=8-recap"><link rel="stylesheet" href="style.css?v=5-manager"><link rel="stylesheet" href="series.css"></head>
 <body class="event-admin">
 <header class="top"><div class="shell header-inner"><div><p class="brand">THE IRISH PAR <span>/</span> SPRINGHAVEN</p><h1>Daily Challenge Admin</h1></div><span class="preview-badge"><span aria-hidden="true"></span> Events preview</span></div></header>
 <div class="nav-band"><div class="shell nav-inner"><nav aria-label="Admin dashboard"><a href="../admin/#overview">Overview</a><a href="../admin/#leaderboards">Leaderboards</a><a href="../admin/#daily-setup">Daily Setup</a><a href="../admin/#results-recap">Results &amp; Recap</a><a href="admin.html" aria-current="page">Events</a></nav></div></div>
 <main class="shell">
- <section class="section-head"><div><p class="eyebrow">Organizer workspace</p><h2>Multi-activity events</h2><p class="subtle">Schedule separate unlocks and leaderboards. Each activity stays playable until the event closes.</p></div><button id="new-series" class="button primary" hidden>New multi-activity event</button></section>
+ <section class="section-head"><div><p class="eyebrow">Organizer workspace</p><h2>Events</h2><p class="subtle">Schedule separate unlocks and leaderboards. Each activity stays playable until the event closes.</p></div><button id="new-series" class="button primary" hidden>Add Event</button></section>
  <p id="series-notice" class="notice" role="status" hidden></p>
- <section id="series-picker" class="card" hidden><div class="event-selector"><label>Choose event<select id="series-select"></select></label><a id="series-player" class="button primary action" target="_blank" rel="noopener" hidden>Open player event</a></div>
- <div class="event-meta"><div><p class="eyebrow">Selected event</p><h3 id="series-name"></h3><p id="series-summary" class="subtle"></p></div><span id="series-status" class="tag neutral"></span></div>
- <div id="series-clock" hidden><p class="subtle" id="series-clock-status">Rehearsal clock</p><div class="segmented" id="series-stages" aria-label="Rehearsal clock"></div></div></section>
+ <nav class="event-tabs" aria-label="Event types"><a href="admin.html">Single Events</a><a href="series-admin.html" aria-current="page">Multi-Events</a></nav>
+ <section id="series-cards" class="event-card-grid" aria-label="Multi-Events" hidden></section>
+ <div id="series-back" class="actions" hidden><button id="back-series" class="button secondary">Back to Multi-Events</button></div>
+ <section id="series-picker" class="card" hidden>
+ <div class="event-meta"><div><h3 id="series-name"></h3><p id="series-summary" class="subtle"></p></div><span id="series-status" class="tag neutral"></span></div>
+ <div class="actions"><a id="series-player" class="button primary action" target="_blank" rel="noopener" hidden>Open player event</a><button id="publish-series" class="button primary" hidden>Publish test event</button><button id="edit-series" class="button secondary" hidden>Edit</button></div>
+ <section id="series-results" class="series-results" aria-label="Event activities"></section></section>
  <section class="card" id="series-editor" hidden><div class="card-head"><div><p class="eyebrow">Multi-activity template</p><h3>Schedule and activities</h3></div></div>
  <form id="series-form"><div class="grid">
  <label>Event name<input name="name" maxlength="70" required></label><label>Event timezone<input name="zone" required value="America/New_York"></label><label>Event closes<input name="closeLocal" type="datetime-local" required></label>
  </div><div id="series-rows"></div>
  <p class="subtle pilot-conditions">This rehearsal uses a fixed tee and pin for each par 3, calm wind and Stimp 11.</p>
  <div class="actions" id="series-edit-actions"><button class="button secondary" type="button" id="add-activity">Add activity</button><button class="button primary" id="save-series">Save draft</button></div></form>
- <button class="button primary" id="publish-series" hidden>Publish test event</button>
  </section>
  <footer class="event-footer"><a href="admin.html">Back to one-day events</a><span>Browser rehearsal · no live scores</span></footer>
-</main><script type="module" src="series-admin.mjs?v=4-schedule"></script></body></html>
+</main><script type="module" src="series-admin.mjs?v=5-manager"></script></body></html>

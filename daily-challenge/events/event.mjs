@@ -1,4 +1,4 @@
-import {configured,isRehearsal,distance,publicEvent,playAction,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=3-series';
+import {configured,isRehearsal,distance,publicEvent,playAction,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=5-manager';
 import {pilotEvent} from './config.mjs';
 import {createConnectedCourse} from '../course/connected-view.mjs';
 import {greenStimp} from '../core/physics.mjs';

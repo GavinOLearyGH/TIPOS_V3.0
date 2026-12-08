@@ -1,4 +1,4 @@
-import {sampleSeriesId,seriesKey,seriesDraft,exampleSeries,seriesTime} from './series-model.mjs?v=4-schedule';
+import {sampleSeriesId,seriesKey,seriesDraft,exampleSeries} from './series-model.mjs?v=5-manager';
 import {eventBuild,holes,eventDraft,clean,bad,key} from './definition.mjs';
 import {localTime} from './time.mjs';
 import {newEventAceCompetition,applyCompetitionShot} from '../core/competition.mjs';
@@ -12,10 +12,8 @@ const compare=(a,b)=>Number(b.ace)-Number(a.ace)||a.mm-b.mm;
 const best=shots=>shots.reduce((pick,s)=>s.mm!==null&&(!pick||compare(s,pick)<0)?s:pick,null);
 const asCSV=x=>{const s=String(x??'');return '"'+(/^[=+@\-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"';};
 function publishRecord(event,now){
- const stage=event.stage??'schedule';
- const status=!event.published?'draft':event.closed?'closed':stage!=='schedule'?stage:now<event.opens?'upcoming':now>=event.closes?'closed':'live';
- const serverTime=stage==='upcoming'?event.opens-90*60000:stage==='live'?Math.max(event.opens,Math.min(now,event.closes-1000)):stage==='closed'?event.closes:now;
- return {...event,status,serverTime,rehearsal:true};
+ const status=!event.published?'draft':event.closed||now>=event.closes?'closed':now<event.opens?'upcoming':'live';
+ return {...event,status,serverTime:now,rehearsal:true};
 }
 function newRec(event){return {event,players:{},shots:{}};}
 function scorecard(rec){
@@ -36,35 +34,37 @@ function seed(clock){
  const zone='America/New_York',day=localTime(clock(),zone).slice(0,10);
  const event=eventDraft({name:'Springhaven No. 6 Hole-in-One Challenge',brand:'The Springhaven Club',hole:6,tee:'forward',pin:'middle',
   zone,openLocal:day+'T09:00',closeLocal:day+'T17:00',mph:0,angle:0,speed:1,firmness:'neutral'},null,token);
- return {[sampleNo6Id]:newRec({...event,id:sampleNo6Id,published:true,stage:'live'})};
+ return {[sampleNo6Id]:newRec({...event,id:sampleNo6Id,published:true})};
 }
 export function openRehearsal({storage=localStorage,clock=Date.now}={}){
  const load=()=>{
   let data;try{data=JSON.parse(storage.getItem(stateKey));}catch{}
-  if(!data?.events?.[sampleNo6Id])data={events:seed(clock)};
-  if(!data.series?.[sampleSeriesId]){
+  if(!data?.events)data={events:seed(clock)};
+  if(!data.series?.[sampleSeriesId]&&!data.deleted?.[sampleSeriesId]){
    const {series,events}=seriesDraft(exampleSeries(clock()),null,token,sampleSeriesId);
-   data.series={...data.series,[sampleSeriesId]:{...series,published:true,clockMode:'day-1'}};
+   data.series={...data.series,[sampleSeriesId]:{...series,published:true}};
    for(const event of events)data.events[event.id]=newRec({...event,published:true});
    save(data);
   }
   return data;
  };
  const save=data=>storage.setItem(stateKey,JSON.stringify(data));
+ const hasScores=rec=>Object.values(rec?.shots??{}).some(shots=>Object.keys(shots).length>0);
+ const editable=(event,attempts,now)=>!event.published||(!event.closed&&now<event.opens&&!attempts);
  function eventView(event,state){
   const series=event.seriesId?state.series[event.seriesId]:null;
   if(!series)return publishRecord(event,clock());
-  return {...publishRecord(event,seriesTime(series,state.events,clock())),seriesName:series.name};
+  return {...publishRecord(event,clock()),seriesName:series.name};
  }
  function seriesView(series,state,admin=false){
-  const now=seriesTime(series,state.events,clock());
+  const now=clock();
   const activities=series.activities.map(id=>{
    const rec=state.events[id],e=eventView(rec.event,state),base={dayNumber:e.dayNumber,opens:e.opens,status:e.status};
    if(!admin&&e.status==='upcoming')return base;
    const {leaders,attempts}=scorecard(rec);
    return {...base,id,activityName:e.activityName,hole:e.challenges[0].hole,maxAttempts:e.maxAttempts,attempts,leader:leaders[0]??null};
   });
-  return {...series,activities,serverTime:now,status:!series.published?'draft':now<series.opens?'upcoming':now>=series.closes?'closed':'live'};
+  return {...series,activities,editable:editable(series,activities.some(a=>a.attempts),now),serverTime:now,status:!series.published?'draft':now<series.opens?'upcoming':now>=series.closes?'closed':'live'};
  }
  function seriesAction(data){
   const state=load(),old=seriesKey.test(data.id)?state.series[data.id]:null;
@@ -73,9 +73,12 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
   }
   if(data.action==='series-save'){
    if(data.id&&!old)throw bad('Event not found.');
-   const {series,events}=seriesDraft(data,old,token);
-   for(const id of old?.activities??[])delete state.events[id];
-   for(const event of events)state.events[event.id]=newRec(event);
+   if(old&&!editable(old,old.activities.some(id=>hasScores(state.events[id])),clock()))throw bad('Only drafts and events that have not started can be edited.',409);
+   const {series,events}=seriesDraft(data,old?{...old,published:false}:null,token);
+   const keep=new Set(events.map(e=>e.id));
+   for(const id of old?.activities??[])if(!keep.has(id))delete state.events[id];
+   for(const event of events)state.events[event.id]={...(state.events[event.id]??newRec(event)),event:{...event,published:old?.published??false}};
+   series.published=old?.published??false;
    state.series[series.id]=series;save(state);return seriesView(series,state,true);
   }
   if(!old)throw bad('Event not found in this browser.');
@@ -86,12 +89,11 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
   if(data.action==='series-publish'){
    if(old.published)throw bad('Event already published.');
    old.published=true;
-   old.clockMode='schedule';
    for(const id of old.activities)state.events[id].event.published=true;
-  }else if(data.action==='series-clock'){
-   const day=/^day-([1-9]|1[0-2])$/.exec(data.mode);
-   if(!old.published||(!['before','schedule','final'].includes(data.mode)&&(!day||Number(day[1])>old.activities.length)))throw bad('Choose a rehearsal time.');
-   old.clockMode=data.mode;
+  }else if(data.action==='series-delete'){
+   state.deleted??={};state.deleted[old.id]=true;
+   for(const id of old.activities){state.deleted[id]=true;delete state.events[id];}
+   delete state.series[old.id];save(state);return {deleted:true};
   }else throw bad('Unknown multi-activity action.');
   save(state);return seriesView(old,state,true);
  }
@@ -99,12 +101,13 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
   if(data.action?.startsWith('series-'))return seriesAction(data);
   const state=load(),records=state.events;
   const rec=eventKey.test(data.id)?records[data.id]:null,old=rec?.event;
-  if(data.action==='list'){return {events:Object.values(records).filter(r=>!r.event.imported&&!r.event.seriesId).reverse().map(r=>publishRecord(r.event,clock())),holes};}
+  if(data.action==='list'){return {events:Object.values(records).filter(r=>!r.event.imported&&!r.event.seriesId).reverse().map(r=>({...publishRecord(r.event,clock()),editable:editable(r.event,hasScores(r),clock()),attempts:scorecard(r).attempts})),holes};}
   const put=event=>{if(!records[event.id])records[event.id]=newRec(event);else records[event.id].event=event;save(state);return publishRecord(event,clock());};
   if(old?.seriesId&&!['entries','moderate','csv'].includes(data.action))throw bad('Manage this activity from its multi-activity event.');
   if(data.action==='save'){
    if(data.id&&!old)throw bad('Event not found.',404);
-   return put({...eventDraft(data,old,token),...(old?.stage?{stage:old.stage}:{})});
+   if(old?.imported||old&&!editable(old,hasScores(rec),clock()))throw bad('Only drafts and events that have not started can be edited.',409);
+   return put({...eventDraft(data,old?{...old,published:false}:null,token),published:old?.published??false});
   }
   if(!old||old.imported)throw bad('Event not found in this organizer workspace.',404);
   switch(data.action){
@@ -112,17 +115,14 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
     const id='evt-'+token(),challengeId='hole-'+token(),c=old.challenges[0],mock=data.mockCharity===true;
     return put({...old,id,name:mock?'Springhaven Charity Hole-in-One':clean(old.name.slice(0,62)+' · Copy',70),
      brand:mock?'Mock charity outing':old.brand,logo:mock?'':old.logo,maxAttempts:mock?3:old.maxAttempts,
-     published:false,closed:false,stage:mock?'live':'schedule',challenges:[{...c,id:challengeId,setup:{...c.setup,windSeed:challengeId}}]});
+     published:false,closed:false,stage:'schedule',challenges:[{...c,id:challengeId,setup:{...c.setup,windSeed:challengeId}}]});
    }
    case 'publish':
     if(old.published)throw bad('This rehearsal has already been published.');
-    return put({...old,published:true,stage:old.stage??(old.closes<=clock()?'live':'schedule')});
-   case 'close':
-    if(!old.published)throw bad('Publish the event first.');
-    return put({...old,closed:true});
-   case 'clock':
-    if(!old.published||!stages.includes(data.stage))throw bad('Choose a valid preview state.');
-    return put({...old,closed:false,stage:data.stage});
+    return put({...old,published:true});
+   case 'delete':
+    state.deleted??={};state.deleted[old.id]=true;
+    delete records[old.id];save(state);return {deleted:true};
    case 'preview':return {event:publishRecord(old,clock()),session:sessionFor(old,key.test(data.attempt)?data.attempt:token())};
    case 'entries':return scorecard(rec);
    case 'moderate':{
@@ -172,6 +172,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
  function importSnapshot(id,hash){
   if(!eventKey.test(id)||!hash?.startsWith('#r=')||hash.length>1800)return;
   const hasStore=Boolean(storage.getItem(stateKey)),state=load(),existing=state.events[id];
+  if(state.deleted?.[id])return;
   if(existing&&!existing.event.imported&&(id!==sampleNo6Id||hasStore))return;
   try{
    const list=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(hash.slice(3).replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))));
@@ -179,7 +180,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
    const [,name,brand,zone,openLocal,closeLocal,maxAttempts,hole,tee,pin,mph,angle,speed,firmness,stage,closed]=list;
    if(!stages.includes(stage)||typeof closed!=='boolean')return;
    const event=eventDraft({name,brand,zone,openLocal,closeLocal,maxAttempts,hole,tee,pin,mph,angle,speed,firmness},null,token);
-   const imported={...event,id,stage,closed,imported:true,published:true};
+   const imported={...event,id,closed,imported:true,published:true};
    state.events[id]=existing?.event.imported?{...existing,event:imported}:newRec(imported);
    save(state);
   }catch{/* Invalid or outdated share links do not create events. */}
@@ -191,7 +192,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
 export function snapshot(event){
  const c=event.challenges[0],s=c.setup;
  const fields=[1,event.name,event.brand,event.zone,localTime(event.opens,event.zone),localTime(event.closes,event.zone),event.maxAttempts,
-  c.hole,s.tee,s.pin,Number(s.mph),Number(s.windAngle),Number(s.speed),s.weather.eventTurf,event.stage??'schedule',Boolean(event.closed)];
+  c.hole,s.tee,s.pin,Number(s.mph),Number(s.windAngle),Number(s.speed),s.weather.eventTurf,'schedule',Boolean(event.closed)];
  const bytes=new TextEncoder().encode(JSON.stringify(fields));
  return 'r='+btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 }

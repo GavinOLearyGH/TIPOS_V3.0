@@ -26,12 +26,5 @@ export function seriesDraft(input,old,token,id=old?.id??'ser-'+token()){
   return {...child,id:old?.activities[i]??child.id,seriesId:id,dayNumber:number,activityName:label};
  });
  if(events.some((e,i)=>i>0&&e.opens<=events[i-1].opens))throw bad('Set each activity to open after the previous one.');
- return {series:{id,name,zone,activities:events.map(e=>e.id),opens:events[0].opens,closes:events[0].closes,published:false,clockMode:'schedule'},events};
-}
-export function seriesTime(series,records,realTime){
- if(series.clockMode==='before')return series.opens-60000;
- if(series.clockMode==='final')return series.closes;
- const m=/^day-(\d+)$/.exec(series.clockMode);
- if(m)return records[series.activities[Number(m[1])-1]]?.event.opens??realTime;
- return realTime;
+ return {series:{id,name,zone,activities:events.map(e=>e.id),opens:events[0].opens,closes:events[0].closes,published:false},events};
 }
