@@ -1,7 +1,7 @@
 import qrCode from './vendor/qrcode.mjs';
-import {configured,isRehearsal,organizer,sharePage,shotURL,distance,seriesPage} from './client.mjs?v=6-parity';
+import {configured,isRehearsal,organizer,sharePage,shotURL,distance,seriesPage} from './client.mjs?v=7-welcome';
 import {localTime} from './time.mjs';
-import {cards,eventLabels,statusClass,timing,eventTime,confirmDelete,statusFilter} from './event-cards.mjs?v=6-parity';
+import {cards,eventLabels,statusClass,timing,eventTime,confirmDelete,statusFilter} from './event-cards.mjs?v=7-welcome';
 const el=id=>document.getElementById(id),form=el('form'),f=form.elements;
 let events=[],holes=[],selected=null,entries=null,renderVersion=0,mode='list';
 const allView=isRehearsal&&new URLSearchParams(location.search).get('tab')==='all';
@@ -38,7 +38,7 @@ function edit(e){
  selected=e;show('edit');form.reset();
  const c=e?.challenges[0],s=c?.setup;
  const day=localTime(Date.now(),'America/New_York').slice(0,10);
- for(const [k,value] of Object.entries({name:e?.name??'',brand:e?.brand??'',logo:e?.logo??'',zone:e?.zone??'America/New_York',
+ for(const [k,value] of Object.entries({name:e?.name??'',publicTitle:e?.publicTitle??'',welcome:e?.welcome??'',brand:e?.brand??'',logo:e?.logo??'',zone:e?.zone??'America/New_York',
   openLocal:e?localTime(e.opens,e.zone):day+'T09:00',closeLocal:e?localTime(e.closes,e.zone):day+'T17:00',
   maxAttempts:e?.maxAttempts??'',mph:s?.mph??0,angle:s?.windAngle??0,speed:String(s?.speed??1).replace(/^0\./,'.'),firmness:s?.weather?.eventTurf??'neutral'}))f[k].value=value;
  conditions(c?.hole??6,s?.tee??'forward',s?.pin??'middle');

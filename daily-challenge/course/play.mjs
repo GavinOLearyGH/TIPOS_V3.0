@@ -32,7 +32,7 @@ import {clubs,ballRadius,stepTime,clamp,mix,ease,newBall,estimatePutt,estimateTe
 
 const requested=new URLSearchParams(location.search);
 const eventMode=requested.has('event')&&/\/events\/play\.html$/.test(location.pathname);
-const eventPlay=eventMode?(await import('../events/play-adapter.mjs?v=6-parity')).eventGame(requested):null;
+const eventPlay=eventMode?(await import('../events/play-adapter.mjs?v=7-welcome')).eventGame(requested):null;
 let eventData=null;
 const previewSite=location.hostname.endsWith('.github.io')||['localhost','127.0.0.1'].includes(location.hostname);
 const theme=applyClubTheme(requested.get('overview')==='1'?'springhaven':undefined);

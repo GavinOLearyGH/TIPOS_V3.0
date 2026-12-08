@@ -24,7 +24,7 @@ export function eventDraft(input,old,token,{multiDay=false}={}){
   const id=old?.id??'evt-'+token(),challengeId=old?.challenges[0].id??'hole-'+token();
   const setup={tee:input.tee,pin:input.pin,mph:String(mph),speed:String(speed),windAngle:String(angle),windSeed:challengeId,
    windModel:'fixed',weather:{eventTurf:firmness,sky:'clear',temperature:62,mph,from:angle,gust:null,recentPrecipMm:firmness==='soft'?12:0}};
-  const event={id,name,brand,logo,zone,opens,closes,day:input.openLocal.slice(0,10),maxAttempts,published:false,closed:false,build:eventBuild,
+  const event={id,name,publicTitle:clean(input.publicTitle,70),welcome:clean(input.welcome,160),brand,logo,zone,opens,closes,day:input.openLocal.slice(0,10),maxAttempts,published:false,closed:false,build:eventBuild,
    challenges:[{id:challengeId,hole:hole.number,label:hole.label,setup}]};
   return event;
  }

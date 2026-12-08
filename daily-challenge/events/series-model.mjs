@@ -1,4 +1,4 @@
-import {eventDraft,holes,clean,bad} from './definition.mjs';
+import {eventDraft,holes,clean,bad} from './definition.mjs?v=7-welcome';
 import {localTime} from './time.mjs';
 
 export const sampleSeriesId='ser-'+'12'.padStart(36,'0');
@@ -9,7 +9,7 @@ export function nextDate(day,n){
 }
 export function exampleSeries(now){
  const zone='America/New_York',day=localTime(now,zone).slice(0,10),tomorrow=nextDate(day,1);
- return {name:'TIPmas · Two-Day Rehearsal',zone,closeLocal:tomorrow+'T20:00',
+ return {name:'TIPmas · Two-Day Rehearsal',publicTitle:'TIPmas Two-Hole Challenge',zone,closeLocal:tomorrow+'T20:00',
   activities:[{hole:6,openLocal:day+'T09:00'},{hole:9,openLocal:tomorrow+'T09:00'}]};
 }
 export function seriesDraft(input,old,token,id=old?.id??'ser-'+token()){
@@ -26,5 +26,5 @@ export function seriesDraft(input,old,token,id=old?.id??'ser-'+token()){
   return {...child,id:old?.activities[i]??child.id,seriesId:id,dayNumber:number,activityName:label};
  });
  if(events.some((e,i)=>i>0&&e.opens<=events[i-1].opens))throw bad('Set each activity to open after the previous one.');
- return {series:{id,name,zone,activities:events.map(e=>e.id),opens:events[0].opens,closes:events[0].closes,published:false},events};
+ return {series:{id,name,publicTitle:clean(input.publicTitle,70),welcome:clean(input.welcome,160),zone,activities:events.map(e=>e.id),opens:events[0].opens,closes:events[0].closes,published:false},events};
 }

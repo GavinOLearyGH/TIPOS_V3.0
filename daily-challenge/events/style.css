@@ -69,3 +69,12 @@
 #series-recap-table td:first-child{min-width:128px;overflow-wrap:anywhere}
 #series-qr{max-width:100%;height:auto;image-rendering:pixelated}
 #series-qr-url{overflow-wrap:anywhere}
+
+.guest-intro{max-width:60ch;margin-top:7px}
+.guest-welcome{margin-top:9px;color:var(--ink);font-weight:650;overflow-wrap:anywhere}
+.guest-credit{margin-top:8px}
+.guest-credit a{text-underline-offset:3px}
+.guest-conditions{margin-top:13px}
+.guest-conditions .condition-grid{margin-top:7px}
+#featured-note{margin-top:9px;font-weight:700}
+@media(max-width:560px){.guest-actions .primary{width:100%}}

@@ -31,7 +31,7 @@ try{
  await viewer.getByText('No ranked shots yet.').waitFor();
  const play=await phone.newPage();play.on('pageerror',err=>pageErrors.push(err.message));
  await play.goto(playerURL);await play.getByLabel('Leaderboard name').fill('Phone One');
- await play.getByRole('button',{name:'Go to the tee'}).click();
+ await play.getByRole('button',{name:'Play Hole 6'}).click();
  await play.waitForURL(/\/events\/play.html/);
  await play.getByText('Ready. Pull back').waitFor({timeout:25000});
  const ids=await play.evaluate(id=>({player:localStorage.getItem('tip-event-player:'+id),attempt:sessionStorage.getItem('tip-event-attempt:'+id)}),e.id);

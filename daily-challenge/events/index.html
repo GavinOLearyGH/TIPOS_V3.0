@@ -1,20 +1,22 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#152746"><meta name="robots" content="noindex,nofollow">
-<title>Hole-in-One Events · The Irish Par</title><link rel="stylesheet" href="../admin/style.css?v=8-recap"><link rel="stylesheet" href="style.css?v=2"></head>
+<title>Hole-in-One Events · The Irish Par</title><link rel="stylesheet" href="../admin/style.css?v=8-recap"><link rel="stylesheet" href="style.css?v=7-welcome"></head>
 <body class="event-player">
-<header class="top player-top"><div class="shell header-inner player-shell"><div><p class="brand">THE IRISH PAR <span>/</span> SPRINGHAVEN</p><h1 id="masthead">Hole-in-One</h1></div><span class="preview-badge"><span aria-hidden="true"></span> Test preview</span></div></header>
+<header class="top player-top"><div class="shell header-inner player-shell"><div><p class="brand">THE IRISH PAR <span>/</span> SPRINGHAVEN</p><h1 id="masthead">Hole-in-One</h1></div><span class="preview-badge"><span aria-hidden="true"></span> Preview</span></div></header>
 <main class="shell player-shell">
 <section class="card player-hero">
 <a id="series-back" class="subtle" hidden>Back to event activities</a>
 <p class="eyebrow" id="state">ONE-DAY CHALLENGE</p><h2 id="title">Springhaven No. 6 Challenge</h2>
-<p id="meta">One tee shot per attempt. Aces first, then closest to the pin.</p>
+<p id="welcome" class="guest-welcome" hidden></p>
+<p id="meta" class="guest-intro"></p>
 <p id="brand" hidden></p>
-<dl id="conditions" class="condition-grid" hidden></dl>
 <p id="window" class="subtle"></p>
 <p id="message" role="status"></p>
-<form id="join" hidden><label>Leaderboard name<input name="name" maxlength="28" autocomplete="nickname" required></label><button class="button primary" type="submit">Go to the tee</button></form>
-<div class="actions"><a class="button primary action" id="play" hidden>Go to the tee</a><a class="button secondary action" id="preview" hidden>Try the hole unranked</a></div>
+<form id="join" hidden><label for="guest-name">Leaderboard name<input id="guest-name" name="name" maxlength="28" autocomplete="nickname" placeholder="Enter your name" required></label><button class="button primary" type="submit">Go to the tee</button></form>
+<div class="actions guest-actions"><a class="button primary action" id="play" hidden>Go to the tee</a><a class="button secondary action" id="preview" hidden>Try the hole unranked</a><a class="button primary action" id="final-results" href="#standings" hidden>View final results</a></div>
+<p class="subtle guest-credit" id="guest-credit">Runs in your browser. No app to download. <a href="../">Powered by The Irish Par Daily Challenge</a>.</p>
+<details id="conditions-details" class="guest-conditions" hidden><summary>Hole details</summary><dl id="conditions" class="condition-grid"></dl></details>
 <p class="subtle" id="preview-note" hidden></p>
 </section>
 <section class="card" id="standings">
@@ -24,5 +26,5 @@
 <div class="table-wrap"><table><thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Best shot</th></tr></thead><tbody id="leaders"></tbody></table></div>
 <p id="empty" class="subtle"></p>
 </section>
-<footer class="event-footer"><a href="../">Daily Challenge</a><a href="admin.html" id="organizer-link">Test organizer</a></footer>
-</main><script type="module" src="event.mjs?v=6-parity"></script></body></html>
+<footer class="event-footer"><a href="../">Daily Challenge</a><a href="admin.html" id="organizer-link" hidden>Test organizer</a></footer>
+</main><script type="module" src="event.mjs?v=7-welcome"></script></body></html>

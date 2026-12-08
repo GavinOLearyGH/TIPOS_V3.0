@@ -23,6 +23,8 @@ try{
  await organizer.locator('.event-card').filter({hasText:'Springhaven No. 6'}).getByRole('button',{name:'View Event'}).click();
  await organizer.getByRole('button',{name:'Create mock charity event'}).click();
  await organizer.getByLabel('Event name').fill('Springhaven Giving Day');
+ await organizer.getByLabel('Public title (optional)',{exact:true}).fill('Giving Day Hole-in-One');
+ await organizer.getByLabel('Player welcome (optional)',{exact:true}).fill('Welcome to our charity outing.');
  assert.equal(await organizer.getByLabel('Attempt limit (per browser)').inputValue(),'3');
  await organizer.locator('[name=openLocal]').fill('2026-12-08T15:30');
  await organizer.locator('[name=closeLocal]').fill('2026-12-08T17:00');
@@ -52,12 +54,17 @@ try{
  const phone2=await browser.newContext({viewport:{width:320,height:700},isMobile:true,hasTouch:true});
  const qrPage=track(await phone2.newPage());await qrPage.clock.setFixedTime(new Date('2026-12-08T19:00:00Z'));await qrPage.goto(url);
  await qrPage.getByText('Opens in 1 hr 30 min.').waitFor();
- await qrPage.getByText('Springhaven Giving Day').waitFor();
- assert.equal(await qrPage.getByRole('button',{name:'Go to the tee'}).isVisible(),false);
+ await qrPage.getByRole('heading',{name:'Giving Day Hole-in-One'}).waitFor();
+ await qrPage.getByText('Welcome to our charity outing.',{exact:true}).waitFor();
+ assert.equal(await qrPage.getByText('Springhaven Giving Day',{exact:true}).count(),0);
+ assert.equal(await qrPage.getByRole('link',{name:'Test organizer'}).count(),0);
+ assert.equal(await qrPage.getByRole('button',{name:'Play Hole 6'}).isVisible(),false);
  assert.equal(await qrPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  const player=track(await context.newPage());await player.clock.setFixedTime(new Date('2026-12-08T21:00:00Z'));await player.goto(url);
+ await player.getByText(/Play a virtual Springhaven par 3 right on your phone/).waitFor();
+ await player.getByText(/take up to 3 shots/).waitFor();
  await player.getByLabel('Leaderboard name').fill('Gavin Test');
- await player.getByRole('button',{name:'Go to the tee'}).click();
+ await player.getByRole('button',{name:'Play Hole 6'}).click();
  await player.getByText('Ready. Pull back', {exact:false}).waitFor({timeout:25000});
  await player.locator('#scene').focus();
  await player.keyboard.down('Space');await player.waitForTimeout(950);await player.keyboard.up('Space');
@@ -91,6 +98,8 @@ try{
  assert.equal((await download).suggestedFilename(),'hole-in-one-results.csv');
  await player.clock.setFixedTime(new Date('2026-12-08T22:00:00Z'));await player.reload();
  await player.getByRole('heading',{name:'Final standings'}).waitFor();
+ assert.equal(await player.getByRole('link',{name:'View final results'}).isVisible(),true);
+ assert.equal(await player.getByRole('button',{name:'Play Hole 6'}).count(),0);
  await organizer.getByRole('button',{name:'Back to Single Events'}).click();
  const entry=organizer.locator('.event-card').filter({hasText:'Springhaven Giving Day'});
  organizer.once('dialog',dialog=>{assert.match(dialog.message(),/Springhaven Giving Day/);assert.match(dialog.message(),/3 recorded attempts/);return dialog.accept();});
@@ -98,7 +107,7 @@ try{
  await entry.waitFor({state:'detached'});
  await player.goto(url);await player.getByText('This event link is not available.',{exact:false}).waitFor();
  await organizer.getByRole('button',{name:'Add Event',exact:true}).click();
- await organizer.getByLabel('Event name',{exact:true}).fill('New one-day draft');
+ await organizer.getByLabel('Event name (organizer only)',{exact:true}).fill('New one-day draft');
  await organizer.getByRole('button',{name:'Save draft',exact:true}).click();
  await organizer.getByText('Draft saved.',{exact:true}).waitFor();
  await organizer.getByRole('button',{name:'Back to Single Events'}).click();

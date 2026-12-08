@@ -5,7 +5,11 @@
 Open [Events](https://gavinolearygh.github.io/TIPOS_V3.0/daily-challenge/events/admin.html).
 Use **All** to combine single and multi-events or use a dedicated tab.
 Filter by status on any tab. **Add Event** opens the matching setup form.
-Draft cards can be published directly. **View Event** opens links and results. Drafts and scheduled
+Draft cards can be published directly. **View Event** opens links and results.
+The optional **Public title** and **Player welcome** appear on the QR landing
+page. The organizer-only name does not go in new share links. If the public
+fields are blank, guests see a plain title and a short explanation of how to
+play. Scheduled, open, and closed pages have different next steps. Drafts and scheduled
 events can be edited before scoring starts. Deleting an event removes its local
 scores after confirmation.
 

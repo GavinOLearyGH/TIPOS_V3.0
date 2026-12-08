@@ -1,6 +1,7 @@
 import {buildId} from '../core/build-info.mjs';
 import {newEventAceCompetition,applyCompetitionShot,dayKey} from '../core/competition.mjs';
-import {organizer,playAction,page,shotURL,randomKey,resultLabel,isRehearsal,seriesPage} from './client.mjs?v=6-parity';
+import {organizer,playAction,page,shotURL,randomKey,resultLabel,isRehearsal,seriesPage} from './client.mjs?v=7-welcome';
+import {guestTitle} from './guest-copy.mjs';
 export const eventBuild=buildId+'-event-v1';
 export function eventGame(query){
  const id=query.get('event'),demo=query.get('demo')==='1'&&id==='no6-preview',preview=demo||query.get('preview')==='1';
@@ -19,6 +20,7 @@ export function eventGame(query){
        event:{name:'Springhaven No. 6 · Unranked preview'}};
     const state=preview?await organizer('preview',{id,attempt}):await playAction(id,'start',{attempt});
     parent=state.event?.seriesId??null;
+    if(!preview&&state.event)state.event={...state.event,name:guestTitle(state.event)};
     if(state.session.build!==eventBuild)throw Error('This event requires a different game build.');
     return state;
    },
