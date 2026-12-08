@@ -1,3 +1,4 @@
+import {aceCardData,setupAceCard} from './ace-card.mjs';
 import {attachGameFullscreen,fitExpandedPull} from './game-fullscreen.mjs';
 import {attachShotHUD,patchmanDistances,patchmanShotDetail} from './patchman-hud.mjs';
 import {caddieMessage} from './caddie.mjs';
@@ -30,6 +31,7 @@ import {createRenderer,makeAtlas} from '../core/renderer.mjs';
 import {clubs,ballRadius,stepTime,clamp,mix,ease,newBall,estimatePutt,estimateTexasWedge,greenSpeedLabel} from '../core/physics.mjs';
 
 const requested=new URLSearchParams(location.search);
+const previewSite=location.hostname.endsWith('.github.io')||['localhost','127.0.0.1'].includes(location.hostname);
 const theme=applyClubTheme(requested.get('overview')==='1'?'springhaven':undefined);
 
 const $=id=>document.getElementById(id);
@@ -90,7 +92,13 @@ if(isCrossCountry){
     for(const id of ['hole-setting','tee-setting','pin-setting'])$(id).hidden=true;
 }
 const canvas=$('scene'),minimap=$('map'),stage=$('stage');
-stage.append($('complete'));
+stage.append($('complete'),$('ace-card'));
+const aceDialog=$('ace-card');
+const aceCards=setupAceCard({dialog:aceDialog,canvas:$('ace-card-image'),preview:$('ace-card-summary'),
+    openButtons:[$('view-last-ace'),$('result-ace-card')],share:$('share-ace-card'),save:$('save-ace-card'),
+    close:$('close-ace-card'),status:$('ace-card-status'),home:appRoot().href,
+    focusFallback:()=>$('complete').open?$('result-ace-card'):canvas});
+const demoAce=previewSite&&!officialSession&&!isCrossCountry&&course.number===6&&requested.get('aceCardDemo')==='1';
 const overviewLayer=$('course-overview-ui'),closeOverviewButton=$('close-overview');
 const overviewNeedle=$('overview-needle');
 const overviewLandmarks=$('overview-landmarks');
@@ -154,7 +162,7 @@ const mapCourse={...course,bounds:crossGame?.mapBounds??course.playBounds};
 let renderer,round,heading=0,charge=0,drag=null,keyStarted=null,keyOverdrive=false,trail=[],mapTrail=[],orangeTrail=false;
 let eye,target,lastTime=0,accumulator=0,lastTrail=0,tour=null,animationId,frameNumber=0,windPaused=document.hidden;
 const active=()=>round&&!resting(round.state.ball);
-const editable=()=>renderer&&round&&!active()&&!tour&&!round.state.complete&&!$('complete').open&&!officialBusy&&!(officialSession&&pendingShot);
+const editable=()=>renderer&&round&&!active()&&!tour&&!round.state.complete&&!$('complete').open&&!aceDialog.open&&!officialBusy&&!(officialSession&&pendingShot);
 const allowDriverOverdrive=()=>!officialSession||competitionAllowsOverdrive(officialSession);
 const overdriveReady=()=>allowDriverOverdrive()&&round&&canDriverOverdrive($('club').value,round.getLie().id);
 $('overdrive-help').hidden=!allowDriverOverdrive();
@@ -515,6 +523,29 @@ function showLastShot(last,count,saved=false){
     $('shot-summary-detail').textContent=patchmanShotDetail({...metrics,count,
         startingLie:metrics.startingLieLabel??lieNames[metrics.startingLie],outcome,saved});
 }
+function captureAceArt(){
+    try{
+        const tee=course.tees.find(item=>item.id===$('tee').value)??course.tees[0];
+        const pin=round.settings.pin,ball=round.state.ball,dx=pin.x-tee.x,dz=pin.z-tee.z,
+            len=Math.hypot(dx,dz)||1,ux=dx/len,uz=dz/len;
+        const x=pin.x-ux*Math.min(68,len*.5)+uz*26,z=pin.z-uz*Math.min(68,len*.5)-ux*26;
+        renderer.frame({eye:[x,Math.max(course.ground(x,z),course.ground(pin.x,pin.z))+22,z],
+            target:[pin.x,course.ground(pin.x,pin.z),pin.z],ball,pin,heading:Math.atan2(dz,dx),trail:[],time:performance.now()});
+        const art=document.createElement('canvas');
+        const h=Math.min(canvas.height,canvas.width*.8),w=Math.min(canvas.width,h*2.4);
+        art.width=648;art.height=268;
+        art.getContext('2d').drawImage(canvas,(canvas.width-w)/2,(canvas.height-h)/2,w,h,0,0,648,268);
+        return art;
+    }catch{return null;}
+}
+function awardAce(last,strokes,penalties,cardMode,day){
+    if(isCrossCountry)return false;
+    const card=aceCardData({last,strokes,penalties,pin:round.settings.pin,hole:course.number,par:course.par,
+        mode:cardMode,day,wind:last?.metrics?.wind===null?round.settings.wind:null});
+    if(!card)return false;
+    aceCards.award(card,captureAceArt());
+    return true;
+}
 function finishShot(){
     if(officialSession){finishOfficialShot();return;}
     const ball=round.state.ball,last=round.state.history.at(-1);
@@ -523,7 +554,8 @@ function finishShot(){
     trail=[];eye=null;target=null;
     if(round.state.complete){
         const relative=round.state.strokes-course.par;
-        const score=openPlay?'Target holed':relative===0?'Par':relative===-1?'Birdie':relative===-2?'Eagle':
+        const isAce=!isCrossCountry&&round.state.strokes===1&&round.state.penalties===0&&last?.outcome==='holed';
+        const score=isAce?'Hole in one!':openPlay?'Target holed':relative===0?'Par':relative===-1?'Birdie':relative===-2?'Eagle':
             (relative>0?'+':'')+relative+' to par';
         $('complete-title').textContent=score;
         $('complete-detail').textContent=round.state.strokes+' strokes'+
@@ -546,6 +578,7 @@ function finishShot(){
         }
         tidyPracticeResult(! $('next-hole').hidden,Boolean(series&&seriesScore(series).complete));
         $('complete').showModal();(! $('next-hole').hidden?$('next-hole'):series&&seriesScore(series).complete?$('series-replay'):$('replay')).focus({preventScroll:true});
+        if(isAce)awardAce(last,1,0,'practice',dayKey());
     }else{
         const penalty=['out','water'].includes(last.outcome);
         $('status').textContent=penalty?'Replay from the previous position.':
@@ -729,7 +762,7 @@ function frame(now){
     }
     if(keyStarted!==null)setPower(keyboardPower(now-keyStarted,keyOverdrive&&overdriveReady()));
     const wasActive=active();
-    if(!(officialSession&&pendingShot&&!active())&&!officialBusy&&!windPaused&&!document.hidden&&!tour&&!round.state.complete&&!$('complete').open){
+    if(!(officialSession&&pendingShot&&!active())&&!officialBusy&&!windPaused&&!document.hidden&&!tour&&!round.state.complete&&!$('complete').open&&!aceDialog.open){
         accumulator+=dt;
         while(accumulator>=stepTime&&!round.state.complete){round.step();accumulator-=stepTime;}
     }else accumulator=0;
@@ -1025,12 +1058,19 @@ async function finishOfficialShot(){
     if(officialBusy||!pendingShot)return;
     officialBusy=true;$('retry-official').hidden=true;$('status').textContent='Saving your official shot…';updateHUD();
     try{
-        const next=await submitOfficialShot(officialSession,pendingShot);officialSession=next;pendingShot=null;
+        const shot=pendingShot,preShot=officialSession.state;
+        const next=await submitOfficialShot(officialSession,shot);officialSession=next;pendingShot=null;
         try{localStorage.removeItem(pendingKey());}catch{}
         const history=next.hole===course.number?next.state.history:round.state.history;
         showLastShot(history.at(-1),history.length,true);
         if(next.hole!==course.number||next.status==='completed'){
+            const scored=next.kind==='ace'?(next.ace?{strokes:1,penalties:0}:null):next.results.at(-1);
             round.state.complete=true;showOfficialDialog();
+            if(scored?.strokes===1&&scored.penalties===0){
+                // An accepted retry after a reload can advance to the next hole without local shot history.
+                const last=history.at(-1)??(preShot.strokes===0?{from:preShot.ball,outcome:'holed',metrics:{club:shot.club}}:null);
+                awardAce(last,1,0,next.kind,next.day);
+            }
             $('status').textContent=next.status==='completed'?(next.kind==='ace'?'Official shot complete · Streak kept.':'Official round complete · Streak kept.'):'Hole complete · Saved. Continue when ready.';
         }else{
             round=restoreCompetitionRound(next);heading=bearing(round.state.ball,course.aimTarget(round.state.ball,round.settings.pin));
@@ -1092,6 +1132,13 @@ try{
         $('reset').onclick=()=>{if(!active()&&!officialBusy)location.href=appRoot().href;};
         if(officialSession.status==='completed')showOfficialDialog();
         else if(pendingShot)finishOfficialShot();
+    }
+    if(demoAce){
+        const tee=course.tees.find(item=>item.id===$('tee').value)??course.tees[0];
+        const shot={from:{x:tee.x,z:tee.z},outcome:'holed',metrics:{club:'7 Iron',wind:round.settings.wind}};
+        const card=aceCardData({last:shot,strokes:1,penalties:0,pin:round.settings.pin,hole:course.number,
+            par:course.par,mode:'practice',day:dayKey(),wind:round.settings.wind,event:'Sample Ace Card'});
+        if(card)aceCards.award({...card,demo:true},captureAceArt());
     }
     animationId=requestAnimationFrame(frame);
 }catch(error){
