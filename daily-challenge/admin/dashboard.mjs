@@ -115,9 +115,14 @@ export function mountDashboard(data,source=null){
         };
     }
 
-    $('board-date').value=today;
-    $('board-date').max=today;
-    if(!live)$('board-date').min=data.days[0];
+    const boardDate=$('board-date'),dateFace=$('board-date-face');
+    function syncBoardDate(){
+        if(dateFace)dateFace.textContent=boardDate.value?fmtDate(boardDate.value,true):'Select date';
+    }
+    boardDate.value=today;
+    boardDate.max=today;
+    if(!live)boardDate.min=data.days[0];
+    syncBoardDate();
     for(const mode of modes)$('board-mode').add(option(mode,MODES[mode].label));
     const td=(value,className)=>node('td',className,value);
     const deviceLabel=device=>device==='mobile'?'Phone or tablet':device==='computer'?'Computer':'Not recorded';
@@ -198,7 +203,8 @@ export function mountDashboard(data,source=null){
             if(generation===requestNumber)announce(error.message);
         }
     }
-    $('board-date').onchange=loadBoard;
+    boardDate.oninput=syncBoardDate;
+    boardDate.onchange=()=>{syncBoardDate();loadBoard();};
     $('board-name').oninput=boards;
     $('board-rows').onclick=event=>{
         const button=event.target.closest('[data-entry]');

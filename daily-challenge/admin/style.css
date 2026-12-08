@@ -27,6 +27,7 @@ details{margin:8px 0 0;border-top:1px solid var(--line);padding-top:7px;font-siz
 @media(prefers-reduced-motion:no-preference){.chart button{transition:background .15s}}
 
 .setup-mobile-details{display:none}
+.date-face{display:none}
 #detail-id{overflow-wrap:anywhere}
 
 /* The same rows and actions serve both layouts. Never let a wide desktop
@@ -55,7 +56,23 @@ details{margin:8px 0 0;border-top:1px solid var(--line);padding-top:7px;font-siz
     .filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
     .filters label,.filters :is(input,select){min-width:0}
     .filters :is(input,select){display:block;inline-size:100%;max-inline-size:100%;height:44px;padding-inline:7px;font-size:16px}
-    .filters input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:0}
+    /* iOS can render the native date input larger than its CSS box.
+       Keep its picker interactive, but draw the field inside a clipped shell. */
+    .date-field{
+        position:relative;display:flex;align-items:center;width:100%;min-width:0;height:44px;overflow:hidden;
+        margin-top:4px;padding:0 20px 0 7px;border:1px solid #bdccd8;border-radius:7px;
+        background:#fff;color:var(--ink);font-size:16px
+    }
+    .date-field:focus-within{outline:2px solid #9b671e;outline-offset:2px}
+    .date-field::after{
+        content:"";position:absolute;right:8px;top:calc(50% - 4px);width:6px;height:6px;
+        border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);pointer-events:none
+    }
+    .date-face{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
+    .filters .date-field input{
+        position:absolute;inset:0;z-index:1;width:100%;height:100%;min-height:0;
+        padding:0;border:0;margin:0;opacity:0;cursor:pointer
+    }
     .filters .search{grid-column:1/-1}
     .score-table{overflow:visible}
     .score-table table,.score-table tbody{display:block;width:100%;min-width:0}

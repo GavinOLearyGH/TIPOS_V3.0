@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex,nofollow">
     <meta name="theme-color" content="#152746">
     <title>Daily Challenge Admin · The Irish Par</title>
-    <link rel="stylesheet" href="./style.css?v=3-mobile">
+    <link rel="stylesheet" href="./style.css?v=4-mobile-date">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to the dashboard</a>
@@ -74,7 +74,12 @@
                 <article class="card review-card" aria-labelledby="scores-heading">
                     <div class="card-head"><div><p class="eyebrow">Published results</p><h3 id="scores-heading">Score review</h3></div><span id="board-count" class="count"></span></div>
                     <form class="filters" id="board-filters">
-                        <label>Challenge date<input type="date" id="board-date" required></label>
+                        <label>Challenge date
+                            <span class="date-field">
+                                <span class="date-face" id="board-date-face" aria-hidden="true">Select date</span>
+                                <input type="date" id="board-date" required>
+                            </span>
+                        </label>
                         <label>Mode<select id="board-mode"></select></label>
                         <label>Visibility<select id="board-status"><option value="all">All results</option><option value="visible">Visible</option><option value="hidden">Hidden</option></select></label>
                         <label>Device<select id="board-device"><option value="all">All devices</option><option value="mobile">Phone or tablet</option><option value="computer">Computer</option><option value="unknown">Not recorded</option></select></label>
@@ -142,6 +147,6 @@
         </div>
     </form>
 </dialog>
-<script type="module" src="./admin.mjs?v=3-mobile"></script>
+<script type="module" src="./admin.mjs?v=4-mobile-date"></script>
 </body>
 </html>

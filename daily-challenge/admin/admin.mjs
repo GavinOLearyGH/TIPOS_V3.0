@@ -1,4 +1,4 @@
-import {mountDashboard} from './dashboard.mjs?v=3-mobile';
+import {mountDashboard} from './dashboard.mjs?v=4-mobile-date';
 import {makeSample} from './sample-data.mjs?v=3-mobile';
 import {easternDay} from './model.mjs?v=2';
 
