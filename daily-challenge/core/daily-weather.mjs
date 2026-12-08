@@ -23,6 +23,7 @@ export function dryGreenWeather(weather){
 }
 
 export function greenFirmness(weather){
+    if(weather?.eventTurf)return weather.eventTurf==='firm'?1:0;
     return dryGreenWeather(weather)&&weather.recentPrecipMm<=1&&weather.mph>=5?1:0;
 }
 

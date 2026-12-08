@@ -31,6 +31,9 @@ import {createRenderer,makeAtlas} from '../core/renderer.mjs';
 import {clubs,ballRadius,stepTime,clamp,mix,ease,newBall,estimatePutt,estimateTexasWedge,greenSpeedLabel} from '../core/physics.mjs';
 
 const requested=new URLSearchParams(location.search);
+const eventMode=requested.has('event')&&/\/events\/play\.html$/.test(location.pathname);
+const eventPlay=eventMode?(await import('../events/play-adapter.mjs')).eventGame(requested):null;
+let eventData=null;
 const previewSite=location.hostname.endsWith('.github.io')||['localhost','127.0.0.1'].includes(location.hostname);
 const theme=applyClubTheme(requested.get('overview')==='1'?'springhaven':undefined);
 
@@ -38,10 +41,14 @@ const $=id=>document.getElementById(id);
 const links=gameLinks(location.href);links.home+='?build='+buildId;links.practice+='?build='+buildId;
 for(const [id,href] of [['game-home',links.home],['course-home',links.practice],['complete-home',links.home],['practice-home',links.practice]])$(id).href=href;
 let officialSession=null,officialBusy=false,pendingShot=null;
-const isCrossCountry=requested.has('cross'),openPlay=requested.get('cross')==='open';
-const officialDay=isCrossCountry?null:requested.get('ace')??requested.get('official');
+const isCrossCountry=!eventMode&&requested.has('cross'),openPlay=isCrossCountry&&requested.get('cross')==='open';
+const officialDay=isCrossCountry||eventMode?null:requested.get('ace')??requested.get('official');
 const requestedMode=requested.get('mode');
-const mode=requested.has('ace')?'ace':Object.hasOwn(roundModes,requestedMode)?requestedMode:'three';
+const mode=eventMode||requested.has('ace')?'ace':Object.hasOwn(roundModes,requestedMode)?requestedMode:'three';
+if(eventMode){
+    $('game-home').href=eventPlay.returnURL();$('game-home').textContent='Back to event';$('course-home').hidden=true;
+    try{eventData=await eventPlay.open();officialSession=eventData.session;}catch(error){$('render-error').hidden=false;$('render-error').textContent=error.message;$('stage').hidden=true;throw error;}
+}
 if(officialDay){
     try{
         if(officialDay!==dayKey())throw Error('This daily challenge has closed. Return Home to play today.');
@@ -96,7 +103,8 @@ stage.append($('complete'),$('ace-card'));
 const aceDialog=$('ace-card');
 const aceCards=setupAceCard({dialog:aceDialog,canvas:$('ace-card-image'),preview:$('ace-card-summary'),
     openButtons:[$('view-last-ace'),$('result-ace-card')],share:$('share-ace-card'),save:$('save-ace-card'),
-    close:$('close-ace-card'),status:$('ace-card-status'),home:appRoot().href,
+    close:$('close-ace-card'),status:$('ace-card-status'),nameInput:$('ace-card-name'),
+    ...(eventMode?{cardStorage:'tip-event-ace:'+eventPlay.id+(eventPlay.preview?':preview':''),home:eventPlay.returnURL().href}:{home:appRoot().href}),
     focusFallback:()=>$('complete').open?$('result-ace-card'):canvas});
 const demoAce=previewSite&&!officialSession&&!isCrossCountry&&course.number===6&&requested.get('aceCardDemo')==='1';
 const overviewLayer=$('course-overview-ui'),closeOverviewButton=$('close-overview');
@@ -306,13 +314,13 @@ function nextHole(){
     const number=series?roundHoles(series)[seriesIndex+1]:playableHoles.find(hole=>hole.number>course.number)?.number;
     return number;
 }
-function pendingKey(){return 'irish-par-'+(officialSession?.kind??'three')+'-pending:'+officialSession.day;}
+function pendingKey(){if(eventMode)return 'tip-event-pending:'+eventPlay.id+':'+eventPlay.attempt;return 'irish-par-'+(officialSession?.kind??'three')+'-pending:'+officialSession.day;}
 function saveSeries(){try{sessionStorage.setItem('irish-par-series-'+series.id,JSON.stringify(series));}catch{}}
 function showSeries(){
     if(officialSession){
         const finished=officialSession.kind==='eighteen'?scorecardPart(officialSession):null;
         const through=finished?.played?' · '+formatRelative(finished.relative)+' through '+finished.played:'';
-        $('series-status').hidden=false;$('series-status').textContent=officialSession.kind==='ace'?'Official Hole-in-One Challenge · Hole '+course.number+' · First shot counts':'Official '+roundModes[mode].label+' · '+roundProgress(officialSession,officialSession.hole)+' · '+totalScore(officialSession)+' strokes'+through;
+        $('series-status').hidden=false;$('series-status').textContent=eventMode?eventData.event.name+' · '+(eventPlay.preview?'Unranked':'One shot per attempt'):officialSession.kind==='ace'?'Official Hole-in-One Challenge · Hole '+course.number+' · First shot counts':'Official '+roundModes[mode].label+' · '+roundProgress(officialSession,officialSession.hole)+' · '+totalScore(officialSession)+' strokes'+through;
         for(const id of ['hole','tee','pin','wind','wind-speed','green-speed','apply'])$(id).disabled=true;
         return;
     }
@@ -485,7 +493,7 @@ function startRound(){
     $('status').textContent='Ready. Pull back from the ball to play your tee shot.';
 }
 function shoot(){
-    if(officialSession&&officialSession.day!==dayKey()){cancel();$('status').textContent='This daily challenge has closed. Return Home to play today.';return;}
+    if(!eventMode&&officialSession&&officialSession.day!==dayKey()){cancel();$('status').textContent='This daily challenge has closed. Return Home to play today.';return;}
     if(!editable()||charge<.025){cancel();return;}
     const position=strikeStarted===null?0:strikePosition(strikeClock(performance.now()));
     const shotType=shotTypeForLie();
@@ -541,8 +549,9 @@ function captureAceArt(){
 function awardAce(last,strokes,penalties,cardMode,day){
     if(isCrossCountry)return false;
     const card=aceCardData({last,strokes,penalties,pin:round.settings.pin,hole:course.number,par:course.par,
-        mode:cardMode,day,wind:last?.metrics?.wind===null?round.settings.wind:null});
+        mode:cardMode,day,event:eventMode?eventData.event.name:null,wind:last?.metrics?.wind===null?round.settings.wind:null});
     if(!card)return false;
+    if(eventMode){card.name=eventData.name??'';card.eventAttempt=eventPlay.attempt;}
     aceCards.award(card,captureAceArt());
     return true;
 }
@@ -925,6 +934,7 @@ $('hole').onchange=()=>{
 };
 $('reset').onclick=$('replay').onclick=()=>{
     if(active()||tour||officialBusy)return;
+    if(eventMode){location.href=eventPlay.againURL();return;}
     if(officialSession){startDailyPractice();return;}
     $('series-replay').hidden=$('series-new').hidden=true;$('series-card').replaceChildren();$('round-score').hidden=true;$('series-best').textContent='';
     startRound();canvas.focus({preventScroll:true});
@@ -1021,7 +1031,22 @@ function showScorecard(session){
         $('series-card').replaceChildren(scroll);
     }else $('series-card').replaceChildren(table);
 }
+function showEventDialog(){
+    const saved=eventData.result??eventData.last,best=eventData.best;
+    $('result-kind').textContent=eventPlay.preview?'UNRANKED RESULT':'EVENT RESULT';
+    $('complete-title').textContent=saved?.ace?'Hole in one!':'Your tee shot';
+    $('complete-detail').textContent=eventPlay.resultLabel(saved);
+    $('series-card').textContent=eventPlay.preview?'Preview only · nothing posted.':
+        'Personal best: '+eventPlay.resultLabel(best)+(eventData.remaining==null?' · Unlimited attempts':' · '+eventData.remaining+' attempts left');
+    $('practice-home').hidden=$('friend-share').hidden=$('official-result').hidden=$('next-hole').hidden=true;
+    $('complete-home').href=eventPlay.returnURL();$('complete-home').textContent='Back to event';
+    $('official-board').href=eventPlay.boardURL();$('official-board').hidden=eventPlay.preview;
+    $('replay').textContent='Try again';$('replay').hidden=!eventPlay.preview&&eventData.remaining===0;
+    $('review-official').hidden=false;
+    if(!$('complete').open)$('complete').showModal();
+}
 function showOfficialDialog(){
+    if(eventMode){showEventDialog();return;}
     const completed=officialSession.status==='completed',aceMode=officialSession.kind==='ace';
     const closingHole=roundTieHole(officialSession);
     $('result-kind').textContent=completed?'OFFICIAL RESULT':'ROUND SAVED';
@@ -1059,7 +1084,9 @@ async function finishOfficialShot(){
     officialBusy=true;$('retry-official').hidden=true;$('status').textContent='Saving your official shot…';updateHUD();
     try{
         const shot=pendingShot,preShot=officialSession.state;
-        const next=await submitOfficialShot(officialSession,shot);officialSession=next;pendingShot=null;
+        const update=eventMode?await eventPlay.finish(officialSession,shot):null;
+        if(update)eventData={...eventData,...update};
+        const next=update?.session??await submitOfficialShot(officialSession,shot);officialSession=next;pendingShot=null;
         try{localStorage.removeItem(pendingKey());}catch{}
         const history=next.hole===course.number?next.state.history:round.state.history;
         showLastShot(history.at(-1),history.length,true);
@@ -1069,9 +1096,9 @@ async function finishOfficialShot(){
             if(scored?.strokes===1&&scored.penalties===0){
                 // An accepted retry after a reload can advance to the next hole without local shot history.
                 const last=history.at(-1)??(preShot.strokes===0?{from:preShot.ball,outcome:'holed',metrics:{club:shot.club}}:null);
-                awardAce(last,1,0,next.kind,next.day);
+                awardAce(last,1,0,eventPlay?.preview?'practice':next.kind,next.day);
             }
-            $('status').textContent=next.status==='completed'?(next.kind==='ace'?'Official shot complete · Streak kept.':'Official round complete · Streak kept.'):'Hole complete · Saved. Continue when ready.';
+            $('status').textContent=eventMode?(eventPlay.preview?'Preview shot complete.':'Event shot saved.'):next.status==='completed'?(next.kind==='ace'?'Official shot complete · Streak kept.':'Official round complete · Streak kept.'):'Hole complete · Saved. Continue when ready.';
         }else{
             round=restoreCompetitionRound(next);heading=bearing(round.state.ball,course.aimTarget(round.state.ball,round.settings.pin));
             trail=[];eye=null;target=null;suggestClub();$('status').textContent='Official shot saved. Ready for your next shot.';
@@ -1129,9 +1156,12 @@ try{
         startCourseOverview();
     }
     if(officialSession){
-        $('reset').onclick=()=>{if(!active()&&!officialBusy)location.href=appRoot().href;};
-        if(officialSession.status==='completed')showOfficialDialog();
-        else if(pendingShot)finishOfficialShot();
+        $('reset').onclick=()=>{if(!active()&&!officialBusy)location.href=eventMode?eventPlay.returnURL():appRoot().href;};
+        if(officialSession.status==='completed'){
+            showOfficialDialog();
+            if(eventMode&&!eventPlay.preview&&officialSession.ace&&!aceCards.hasAttempt(eventPlay.attempt))
+                awardAce(officialSession.state.history.at(-1),1,0,'ace',officialSession.day);
+        }else if(pendingShot)finishOfficialShot();
     }
     if(demoAce){
         const tee=course.tees.find(item=>item.id===$('tee').value)??course.tees[0];

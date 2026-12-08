@@ -1,7 +1,7 @@
 // Course wind. Angles are clockwise from Hole 1's playing direction.
 // Legacy 0–7 direction indices remain supported by wind-setup.mjs and migration.
 export const windModel='gust-v3';
-const savedModels=['clock-v1','gust-v2',windModel];
+const savedModels=['clock-v1','gust-v2',windModel,'fixed'];
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const wrap=angle=>((angle%360)+360)%360;
 const number=(value,fallback)=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value))?Number(value):fallback;
@@ -55,6 +55,7 @@ export function createWind(input={}){
     const setup=windSetup(input),baseAngle=Number(setup.windAngle),baseMph=Number(setup.mph),p=phases(setup.windSeed);
     function values(time){
         const t=Math.max(0,number(time,0));
+        if(setup.windModel==='fixed')return {angle:baseAngle,mph:baseMph};
         if(setup.windModel===windModel){
             const speed=gustNoise(t,5.5,Math.floor(p[2]*1e8),.86);
             const turn=gustNoise(t,8,Math.floor(p[0]*1e8),.9);

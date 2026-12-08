@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test Event Organizer · The Irish Par</title><link rel="stylesheet" href="style.css"></head>
+<body><main>
+<header><p class="eyebrow">THE IRISH PAR · ORGANIZER</p><p class="badge">ISOLATED TEST</p></header>
+<section class="card">
+<h1>Events</h1><p>Manage test events and their standings. The live Daily Challenge is not connected.</p>
+<p id="notice" class="notice" role="status"></p>
+<form id="login" hidden><label>Organizer key<input name="key" type="password" autocomplete="off" required></label><button>Connect</button></form>
+<div id="workspace" hidden>
+<div class="actions"><button id="new" class="primary">New one-day challenge</button><button id="reload">Refresh</button></div>
+<label>Test events<select id="events"></select></label>
+</div>
+</section>
+<section class="card" id="editor" hidden>
+<h2>One-Day Hole-in-One</h2>
+<form id="form">
+<div class="grid">
+<label>Event name<input name="name" required maxlength="70"></label>
+<label>Charity or sponsor<input name="brand" maxlength="60"></label>
+<label>Optional HTTPS logo URL<input name="logo" type="url" maxlength="320"></label>
+<label>Event timezone<input name="zone" value="America/New_York" required></label>
+<label>Opens<input name="openLocal" type="datetime-local" required></label>
+<label>Closes<input name="closeLocal" type="datetime-local" required></label>
+<label>Hole<select name="hole"></select></label>
+<label>Tee<select name="tee"></select></label>
+<label>Pin<select name="pin"></select></label>
+<label>Wind speed (mph)<input name="mph" type="number" min="0" max="25" step=".1" value="0" required></label>
+<label>Wind direction (degrees relative to course)<input name="angle" type="number" min="0" max="359" value="0" required></label>
+<label>Green speed<select name="speed"><option value=".8">Stimp 9</option><option value=".9">Stimp 10</option><option value="1" selected>Stimp 11</option><option value="1.1">Stimp 12</option><option value="1.24">Stimp 13</option><option value="1.34">Stimp 14</option></select></label>
+<label>Turf<select name="firmness"><option value="neutral">Normal</option><option value="soft">Soft</option><option value="firm">Firm</option></select></label>
+<label>Ranked attempts per browser<input name="maxAttempts" type="number" min="1" max="100" placeholder="Unlimited"></label>
+</div><button id="save" class="primary">Save draft</button></form>
+<div class="actions" id="controls" hidden>
+<button id="preview">Preview unranked</button><button id="publish">Publish test event</button><button id="duplicate">Duplicate as draft</button><button id="close">Close scoring</button>
+</div>
+</section>
+<section class="card" id="links" hidden><h2>Player links &amp; QR</h2>
+<div class="actions"><a id="player-link" class="action">Player link</a><a id="board-link" class="action">Clubhouse board</a><a id="download-qr" class="action" download="hole-in-one-qr.gif">Save QR</a></div>
+<img id="qr" alt="Scan to open this event's player page"><p id="qr-url" style="overflow-wrap:anywhere"></p>
+</section>
+<section class="card" id="results" hidden><h2>Event results &amp; recap</h2>
+<p id="stats"></p><div class="actions"><button id="export">Export results CSV</button><button id="copy">Copy recap</button></div>
+<div class="scroll"><table><thead><tr><th scope="col">Player</th><th scope="col">Attempts</th><th scope="col">Best shot</th><th scope="col">Visibility</th></tr></thead><tbody id="entries"></tbody></table></div>
+</section>
+<footer><a href="../admin/">Daily Challenge admin</a><a href="./?preview=1">Pages player preview</a></footer>
+</main><script type="module" src="admin.mjs"></script></body></html>

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hole-in-One Events · The Irish Par</title><link rel="stylesheet" href="style.css"></head>
+<body><main>
+<header><p class="eyebrow">THE IRISH PAR · SPRINGHAVEN</p><p class="badge">TEST PREVIEW</p></header>
+<section class="card">
+<p class="eyebrow" id="state">ONE-DAY HOLE-IN-ONE</p><h1 id="title">Springhaven No. 6 Challenge</h1>
+<p id="meta">One tee shot at a time. An ace wins, otherwise closest to the pin.</p>
+<p id="window"></p><p id="brand" hidden></p>
+<p id="message" role="status"></p>
+<form id="join" hidden><label>Leaderboard name<input name="name" maxlength="28" autocomplete="nickname" required></label><button class="primary" type="submit">Go to the tee</button></form>
+<a class="primary action" id="play" hidden>Go to the tee</a>
+<a class="action" id="preview" hidden>Try the hole · Unranked</a>
+</section>
+<section class="card" id="standings">
+<div class="split"><h2>Leaderboard</h2><button id="refresh" hidden>Refresh</button></div>
+<p id="stats" class="muted">No live standings connected.</p>
+<table><thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Best shot</th></tr></thead><tbody id="leaders"></tbody></table>
+<p id="empty" class="muted"></p>
+</section>
+<footer><a href="../">Daily Challenge</a><a href="admin.html">Test organizer</a></footer>
+</main><script type="module" src="event.mjs"></script></body></html>

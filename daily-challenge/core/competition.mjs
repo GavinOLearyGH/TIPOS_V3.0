@@ -207,3 +207,11 @@ function applyAceShot(original,shot){
  session.outcome=inPlay?'in-play':last.outcome==='water'?'water':'out';session.status='completed';session.revision=1;session.shots=[{...shot}];
  session.state=copy(round.state);session.state.complete=true;return session;
 }
+
+// Events share Play 1's deterministic replay, but never its daily session storage.
+export function newEventAceCompetition({day,build,id,hole,setup}){
+ const session={kind:'ace',version:'ace-v2',day,build,id,setup,...dailyRules(day,'ace'),hole,
+  results:[],shots:[],revision:0,status:'in-progress',tieValid:false,tieMM:null};
+ session.state=copy(aceRound(hole,setup,0,gameplayOptions(session)).state);
+ return session;
+}

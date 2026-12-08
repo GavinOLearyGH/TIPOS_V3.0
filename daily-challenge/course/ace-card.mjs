@@ -13,6 +13,8 @@ export function aceCardData({last,strokes,penalties,pin,hole,par,mode,day,wind,e
         yards:Math.round(Math.hypot(dx,dz)/.9144),club:last.metrics.club,wind:windText};
 }
 const formattedDay=day=>new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}).format(new Date(day+'T12:00:00Z'));
+export const cleanAceName=value=>typeof value==='string'?
+    value.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').trim().replace(/\s+/g,' ').slice(0,28):'';
 const storageKey='springhaven-last-ace-card:v1';
 
 export function drawAceCard(canvas,card,art){
@@ -42,17 +44,19 @@ export function drawAceCard(canvas,card,art){
     say('Springhaven  ·  Hole '+card.hole+'  ·  Par '+card.par,756,'700 38px Georgia');
     say(card.yards+' yd tee to pin  ·  '+card.club,824,'700 39px system-ui');
     say(card.wind?'Wind at strike  ·  '+card.wind:'Wind at strike not recorded',883,'26px system-ui');
-    say(card.mode+'  ·  '+formattedDay(card.day),979,'28px system-ui','#edd39f');
-    say(card.demo?'D E M O   ·   N O T   A   R E S U L T':'D A I L Y   C H A L L E N G E',1048,'700 21px system-ui','#edd39f');
+    if(card.name)say(card.name,944,'700 32px Georgia');
+    say(card.mode+'  ·  '+formattedDay(card.day),card.name?993:979,'28px system-ui','#edd39f');
+    say(card.demo?'D E M O   ·   N O T   A   R E S U L T':card.eventAttempt?(card.practice?'U N R A N K E D   P R E V I E W':'H O L E - I N - O N E   E V E N T'):'D A I L Y   C H A L L E N G E',1048,'700 21px system-ui','#edd39f');
 }
 
-export function setupAceCard({dialog,canvas,preview,openButtons,share,save,close,status,focusFallback,home}){
+export function setupAceCard({dialog,canvas,preview,openButtons,share,save,close,status,nameInput,focusFallback,home,cardStorage=storageKey}){
     let current=null,file=null,blob=null,version=0;
     try{
-        const saved=JSON.parse(localStorage.getItem(storageKey));
+        const saved=JSON.parse(localStorage.getItem(cardStorage));
         if(saved?.card&&!saved.card.demo&&Number.isInteger(saved.card.hole)&&Number.isFinite(saved.card.yards)&&
             /^\d{4}-\d{2}-\d{2}$/.test(saved.card.day)&&typeof saved.card.club==='string'){
-            current={card:saved.card,art:null};
+            saved.card.name=cleanAceName(saved.card.name);
+            current={card:saved.card,art:null,artData:saved.art};
             if(typeof saved.art==='string'&&saved.art.startsWith('data:image/jpeg;base64,')){
                 const img=new Image();img.onload=()=>{if(current?.card===saved.card){current.art=img;if(dialog.open)render();}};
                 img.src=saved.art;
@@ -66,7 +70,7 @@ export function setupAceCard({dialog,canvas,preview,openButtons,share,save,close
         const {card,art}=current;
         status.textContent='';
         preview.textContent='Springhaven · Hole '+card.hole+' · Par '+card.par+' · '+card.yards+' yards tee to pin · '+card.club+
-            (card.wind?' · Wind '+card.wind:'')+' · '+card.mode+' · '+formattedDay(card.day)+(card.demo?' · Demo only':'');
+            (card.wind?' · Wind '+card.wind:'')+(card.name?' · '+card.name:'')+' · '+card.mode+' · '+formattedDay(card.day)+(card.demo?' · Demo only':'');
         drawAceCard(canvas,card,art);
         file=blob=null;share.disabled=save.disabled=true;
         canvas.toBlob(png=>{
@@ -79,16 +83,27 @@ export function setupAceCard({dialog,canvas,preview,openButtons,share,save,close
     }
     function show(){
         if(!current)return;
-        if(!dialog.open){render();dialog.showModal();close.focus({preventScroll:true});}
+        if(!dialog.open){if(nameInput)nameInput.value=current.card.name;render();dialog.showModal();close.focus({preventScroll:true});}
     }
     function award(card,art){
         if(!card)return;
-        current={card,art};
-        if(!card.demo)try{localStorage.setItem(storageKey,JSON.stringify({card,art:art?.toDataURL?.('image/jpeg',.76)??null}));}catch{}
+        current={card:{...card,name:cleanAceName(card.name)},art,artData:null};
+        try{current.artData=art?.toDataURL?.('image/jpeg',.76)??null;}catch{}
+        persist();
         updateButtons();
-        if(dialog.open)render();
+        if(dialog.open){if(nameInput)nameInput.value=current.card.name;render();}
         else show();
     }
+    function persist(){
+        if(current&&!current.card.demo)try{
+            localStorage.setItem(cardStorage,JSON.stringify({card:current.card,art:current.artData??null}));
+        }catch{}
+    }
+    if(nameInput)nameInput.oninput=()=>{
+        if(!current)return;
+        current.card.name=cleanAceName(nameInput.value);
+        persist();render();
+    };
     function download(){
         if(!blob)return;
         const url=URL.createObjectURL(blob),anchor=document.createElement('a');
@@ -100,7 +115,7 @@ export function setupAceCard({dialog,canvas,preview,openButtons,share,save,close
         if(!blob)return;
         const {card}=current;
         const title=card.demo?'Springhaven Ace Card demo':'Hole in one at Springhaven!';
-        const text=(card.demo?'Demo only · ':'')+'Hole '+card.hole+' · '+card.yards+' yd · '+card.club+' · '+card.mode;
+        const text=(card.demo?'Demo only · ':'')+'Hole '+card.hole+' · '+card.yards+' yd · '+card.club+' · '+card.mode+(card.name?' · '+card.name:'');
         try{
             if(file&&navigator.canShare?.({files:[file]})&&navigator.share){
                 // Some share targets accept the file but strip separate text and URLs.
@@ -115,5 +130,5 @@ export function setupAceCard({dialog,canvas,preview,openButtons,share,save,close
     for(const button of openButtons)button.onclick=()=>{opener=button;show();};
     dialog.addEventListener('close',()=>{(opener?.offsetParent?opener:focusFallback())?.focus({preventScroll:true});opener=null;});
     updateButtons();
-    return {award};
+    return {award,hasAttempt:id=>current?.card.eventAttempt===id};
 }
