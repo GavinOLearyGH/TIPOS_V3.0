@@ -1,7 +1,7 @@
 import {MODES,HIDE_REASONS,EASTERN,easternDay,shiftDay,knownChanges,readState,presentEntry,rankedBoard,boardResults,scoreLabel,moderate} from './model.mjs?v=2';
 import {summarizePlayOne,summarizeHoles} from './performance.mjs?v=6-performance';
 
-import {summarizeRecap,buildRecap,feet} from './recap.mjs?v=7-recap';
+import {summarizeRecap,buildRecap,feet} from './recap.mjs?v=8-recap';
 
 const $=id=>document.getElementById(id);
 const modeKeys=Object.keys(MODES);
@@ -189,7 +189,7 @@ export function mountDashboard(data,source=null){
     }
     function chartDetail(){
         const row=activity.find(item=>item.date===selectedBar);
-        $('chart-detail').textContent=fmtDate(row.date)+' · '+dayStarts(row)+' starts · '+row.visits+' visits';
+        $('chart-detail').textContent=fmtDate(row.date)+' · '+dayStarts(row)+' starts · '+count.format(row.shots)+' shots · '+count.format(row.birdies)+' birdies';
         for(const bar of $('chart').children)bar.setAttribute('aria-pressed',bar.dataset.date===selectedBar?'true':'false');
     }
     if(!live){

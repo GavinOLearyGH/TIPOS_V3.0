@@ -123,6 +123,7 @@ for(const view of ['overview','leaderboards','daily-setup'])assert(html.includes
 for(const id of ['public-today','public-yesterday','hide-button','restore-button','audit-log'])assert(html.includes('id="'+id+'"'));
 assert.match(html,/Sample-data preview/);
 assert.match(html,/Today at a glance/);
+assert.doesNotMatch(dashboard,/row\.visits|stat\('Visits'/);
 assert.match(html,/<tfoot id="participation-total">/);
 assert.match(html,/Play 1 · Closest to the pin/);
 assert.match(html,/id="hole-performance-rows"/);
