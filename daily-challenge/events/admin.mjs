@@ -1,9 +1,9 @@
 import qrCode from './vendor/qrcode.mjs';
-import {configured,isRehearsal,organizer,sharePage,shotURL,distance,seriesPage} from './client.mjs?v=9-art';
-import {openLandingPreview} from './landing-preview.mjs?v=9-art';
-import {coverPicker} from './event-art.mjs?v=9-art';
+import {configured,isRehearsal,organizer,sharePage,shotURL,distance,seriesPage} from './client.mjs?v=10-cover';
+import {openLandingPreview} from './landing-preview.mjs?v=10-cover';
+import {coverPicker} from './cover-editor.mjs?v=10-cover';
 import {localTime} from './time.mjs';
-import {cards,eventLabels,statusClass,timing,eventTime,confirmDelete,statusFilter} from './event-cards.mjs?v=9-art';
+import {cards,eventLabels,statusClass,timing,eventTime,confirmDelete,statusFilter} from './event-cards.mjs?v=10-cover';
 const el=id=>document.getElementById(id),form=el('form'),f=form.elements;
 let events=[],holes=[],selected=null,entries=null,renderVersion=0,mode='list';
 const allView=isRehearsal&&new URLSearchParams(location.search).get('tab')==='all';
@@ -37,7 +37,7 @@ function show(view){
  el('links').hidden=el('results').hidden=true;
 }
 function edit(e){
- selected=e;show('edit');form.reset();coverPicker(f.cover,e?.cover);
+ selected=e;show('edit');form.reset();coverPicker(el('cover-choice'),e?.cover);
  const c=e?.challenges[0],s=c?.setup;
  const day=localTime(Date.now(),'America/New_York').slice(0,10);
  for(const [k,value] of Object.entries({name:e?.name??'',publicTitle:e?.publicTitle??'',welcome:e?.welcome??'',brand:e?.brand??'',logo:e?.logo??'',zone:e?.zone??'America/New_York',
@@ -65,6 +65,7 @@ async function detail(e){
  const qr=qrCode(0,'M');qr.addData(u.href);qr.make();const code=qr.createDataURL(6,24);
  el('qr').src=code;el('download-qr').href=code;el('qr-url').textContent=u.href;
  el('qr-help').textContent=isRehearsal?'The QR opens a copy of this setup. After editing, share the updated link or QR. Scores stay in the browser that recorded them.':'Scan to open the player page.';
+ if((e.cover??'').startsWith('local:'))el('qr-help').textContent+=' The uploaded cover is only visible in this browser.';
  el('links').hidden=el('results').hidden=false;
  await results(e.id);
 }

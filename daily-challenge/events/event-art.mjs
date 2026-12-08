@@ -5,21 +5,72 @@ const holeArt=Object.freeze({
  'springhaven-6':{file:'springhaven-6.webp',alt:'Virtual Springhaven No. 6 from above the tee, looking across the pond toward the green'},
  'springhaven-9':{file:'springhaven-9.webp',alt:'Virtual Springhaven No. 9 from above the tee, looking toward the elevated green and its bunkers'}
 });
-export const coverKey=value=>Object.hasOwn(covers,value)?value:'';
-export const coverArt=value=>covers[coverKey(value)]??null;
+const localKey=/^local:[a-f0-9]{36}$/;
+export function hostedCover(value){
+ if(typeof value!=='string'||value.length>320)return '';
+ try{
+  const url=new URL(value.trim());
+  if(url.protocol==='https:'&&!url.username&&!url.password&&!url.hash&&url.href.length<=320)return url.href;
+ }catch{}
+ return '';
+}
+export function coverKey(value){
+ if(typeof value!=='string')return '';
+ return Object.hasOwn(covers,value)||localKey.test(value)?value:hostedCover(value);
+}
+export const shareCover=value=>typeof value==='string'&&localKey.test(value)?'':coverKey(value);
+export function coverArt(value){
+ const key=coverKey(value);
+ return covers[key]??(key?{...(localKey.test(key)?{local:key}:{url:key}),alt:'Event cover artwork'}:null);
+}
 // Use the catalog's stable course-specific ID, not the hole number.
 export const catalogArt=hole=>holeArt[hole?.id]??null;
-export function showArt(container,art){
- if(!art){container.replaceChildren();container.hidden=true;return;}
- const url=new URL('images/'+art.file,import.meta.url).href;
- const existing=container.querySelector('img');
- if(existing?.src===url&&!container.hidden)return;
- const img=document.createElement('img');
- img.alt=art.alt;img.width=960;img.height=540;img.decoding='async';img.loading='lazy';
- img.onerror=()=>{if(container.contains(img)){container.replaceChildren();container.hidden=true;}};
- img.src=url;container.replaceChildren(img);container.hidden=false;
+const rendered=new WeakMap();
+export function showArt(container,art,fallback=null){
+ const key=art?.local??art?.url??art?.file??null;
+ if(rendered.has(container)&&rendered.get(container).key===key)return;
+ const request={key};rendered.set(container,request);
+ container.replaceChildren();container.hidden=true;
+ if(!art)return;
+ const fail=()=>{
+  container.replaceChildren();container.hidden=true;
+  if(fallback&&fallback.file!==art.file)display(new URL('images/'+fallback.file,import.meta.url).href,fallback);
+ };
+ const display=(url,image=art)=>{
+  if(rendered.get(container)!==request)return;
+  if(!url){fail();return;}
+  const img=document.createElement('img');
+  img.alt=image.alt;img.width=960;img.height=540;img.decoding='async';img.loading='lazy';img.referrerPolicy='no-referrer';
+  img.onerror=()=>{
+   if(rendered.get(container)!==request)return;
+   if(image===art)fail();
+   else{container.replaceChildren();container.hidden=true;}
+  };
+  img.src=url;container.replaceChildren(img);container.hidden=false;
+ };
+ if(art.local)loadCover(art.local).then(display,()=>display(null));
+ else display(art.url??new URL('images/'+art.file,import.meta.url).href);
 }
-export function coverPicker(select,value=''){
- select.replaceChildren(new Option('No cover image',''),...Object.entries(covers).map(([key,art])=>new Option(art.title,key)));
- select.value=coverKey(value);
+let database;
+function coverDB(){
+ return database??=new Promise((resolve,reject)=>{
+  const open=indexedDB.open('tip-event-cover-images',1);
+  open.onupgradeneeded=()=>open.result.createObjectStore('images');
+  open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);
+ });
+}
+export async function loadCover(key){
+ const db=await coverDB();
+ return new Promise((resolve,reject)=>{
+  const read=db.transaction('images').objectStore('images').get(key);
+  read.onsuccess=()=>resolve(read.result);read.onerror=()=>reject(read.error);
+ });
+}
+export async function saveCover(key,image){
+ const db=await coverDB();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('images','readwrite');
+  tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);
+  tx.objectStore('images').put(image,key);
+ });
 }

@@ -1,6 +1,7 @@
-import {guestTitle,multiTitle,exampleSeriesTitle} from './guest-copy.mjs?v=9-art';
-import {sampleSeriesId,seriesKey,seriesDraft,exampleSeries} from './series-model.mjs?v=9-art';
-import {eventBuild,holes,eventDraft,clean,bad,key} from './definition.mjs?v=9-art';
+import {shareCover} from './event-art.mjs?v=10-cover';
+import {guestTitle,multiTitle,exampleSeriesTitle} from './guest-copy.mjs?v=10-cover';
+import {sampleSeriesId,seriesKey,seriesDraft,exampleSeries} from './series-model.mjs?v=10-cover';
+import {eventBuild,holes,eventDraft,clean,bad,key} from './definition.mjs?v=10-cover';
 import {localTime} from './time.mjs';
 import {newEventAceCompetition,applyCompetitionShot} from '../core/competition.mjs';
 
@@ -55,18 +56,19 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
  function eventView(event,state){
   const series=event.seriesId?state.series[event.seriesId]:null;
   if(!series)return publishRecord(event,clock());
-  return {...publishRecord(event,clock()),seriesName:seriesTitle(series)};
+  return {...publishRecord(event,clock()),seriesName:seriesTitle(series),seriesCover:seriesCover(series)};
  }
  const seriesTitle=series=>series.publicTitle||(series.id===sampleSeriesId?exampleSeriesTitle:multiTitle);
+ const seriesCover=series=>series.cover??(series.id===sampleSeriesId?'tipmas':'');
  function seriesView(series,state,admin=false){
   const now=clock();
   const activities=series.activities.map(id=>{
    const rec=state.events[id],e=eventView(rec.event,state),base={dayNumber:e.dayNumber,opens:e.opens,status:e.status};
    if(!admin&&e.status==='upcoming')return base;
    const {leaders,attempts}=scorecard(rec);
-   return {...base,id,activityName:e.activityName,hole:e.challenges[0].hole,holeId:e.challenges[0].holeId??holes.find(h=>h.number===e.challenges[0].hole)?.id,holeLabel:e.challenges[0].label,maxAttempts:e.maxAttempts,attempts,leader:leaders[0]??null};
+   return {...base,id,activityName:e.activityName,hole:e.challenges[0].hole,holeId:e.challenges[0].holeId??holes.find(h=>h.number===e.challenges[0].hole)?.id,holeLabel:e.challenges[0].label,maxAttempts:e.maxAttempts,attempts,leader:leaders[0]??null,top:leaders.slice(0,3)};
   });
-  return {...series,cover:series.cover??(series.id===sampleSeriesId?'tipmas':''),...(!admin?{name:seriesTitle(series),publicTitle:seriesTitle(series)}:{}),activities,editable:editable(series,activities.some(a=>a.attempts),now),serverTime:now,status:!series.published?'draft':now<series.opens?'upcoming':now>=series.closes?'closed':'live'};
+  return {...series,cover:seriesCover(series),...(!admin?{name:seriesTitle(series),publicTitle:seriesTitle(series)}:{}),activities,editable:editable(series,activities.some(a=>a.attempts),now),serverTime:now,status:!series.published?'draft':now<series.opens?'upcoming':now>=series.closes?'closed':'live'};
  }
  function seriesAction(data){
   const state=load(),old=seriesKey.test(data.id)?state.series[data.id]:null;
@@ -94,7 +96,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
    return [3,seriesTitle(old),old.zone,localTime(old.closes,old.zone),old.activities.map(id=>{
     const e=state.events[id].event;
     return [id.slice(4),e.challenges[0].hole,e.activityName,localTime(e.opens,old.zone),e.maxAttempts];
-   }),old.welcome??'',old.cover??(old.id===sampleSeriesId?'tipmas':'')];
+   }),old.welcome??'',shareCover(seriesCover(old))];
   }
   if(data.action==='series-recap'||data.action==='series-csv'){
    const activities=old.activities.map(id=>{
@@ -204,7 +206,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
    const [version,title,brand,zone,openLocal,closeLocal,maxAttempts,hole,tee,pin,mph,angle,speed,firmness,stage,closed,welcome,cover]=list;
    const publicTitle=version>=2?title:'';
    if(!stages.includes(stage)||typeof closed!=='boolean')return;
-   const event=eventDraft({name:publicTitle||'Shared Hole-in-One Challenge',publicTitle,welcome,cover,brand,zone,openLocal,closeLocal,maxAttempts,hole,tee,pin,mph,angle,speed,firmness},null,token);
+   const event=eventDraft({name:publicTitle||'Shared Hole-in-One Challenge',publicTitle,welcome,cover:shareCover(cover),brand,zone,openLocal,closeLocal,maxAttempts,hole,tee,pin,mph,angle,speed,firmness},null,token);
    const imported={...event,id,closed,imported:true,published:true};
    state.events[id]=existing?.event.imported?{...existing,event:imported}:newRec(imported);
    save(state);
@@ -225,7 +227,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
   if(new Set(ids).size!==ids.length||ids.some(k=>state.deleted?.[k]||
      (state.events[k]&&state.events[k].event.seriesId!==id)))return;
   if(existing&&!existing.imported&&existing.activities.some(k=>hasScores(state.events[k])))return;
-  const input={name:publicTitle||multiTitle,publicTitle,welcome,cover,zone,closeLocal,activities:rows.map(([,hole,name,openLocal,maxAttempts])=>({hole,name,openLocal,maxAttempts}))};
+  const input={name:publicTitle||multiTitle,publicTitle,welcome,cover:shareCover(cover),zone,closeLocal,activities:rows.map(([,hole,name,openLocal,maxAttempts])=>({hole,name,openLocal,maxAttempts}))};
   const {series,events}=seriesDraft(input,null,token,id);
   const keep=new Set(ids);
   for(const k of existing?.activities??[])if(!keep.has(k))delete state.events[k];
@@ -243,7 +245,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
 export function snapshot(event){
  const c=event.challenges[0],s=c.setup;
  const fields=[3,guestTitle(event),event.brand,event.zone,localTime(event.opens,event.zone),localTime(event.closes,event.zone),event.maxAttempts,
-  c.hole,s.tee,s.pin,Number(s.mph),Number(s.windAngle),Number(s.speed),s.weather.eventTurf,'schedule',Boolean(event.closed),event.welcome??'',event.cover??''];
+  c.hole,s.tee,s.pin,Number(s.mph),Number(s.windAngle),Number(s.speed),s.weather.eventTurf,'schedule',Boolean(event.closed),event.welcome??'',shareCover(event.cover)];
  const bytes=new TextEncoder().encode(JSON.stringify(fields));
  return 'r='+btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 }

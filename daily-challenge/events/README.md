@@ -99,3 +99,7 @@ under `events/images/` and register its filename and alt text in `event-art.mjs`
 The TIPmas cover is original holiday art. The No. 6 and No. 9 images are captures
 from the game renderer. Locked activity cards do not display or fetch hole
 images, and layouts remain image-free when art is unavailable.
+
+### Event covers on Pages
+
+The single- and multi-event editors support a built-in cover, a local image upload for design rehearsal, or a public HTTPS image URL. Uploads are center-cropped and stored in the organizer’s browser. To show custom art to guests scanning the QR, host the image publicly and choose **Link a hosted image**. Links carry only the image URL, never the uploaded bytes. Preview and apply the cover before saving the event.

@@ -1,5 +1,5 @@
-import {eventDraft,holes,clean,bad} from './definition.mjs?v=9-art';
-import {coverKey} from './event-art.mjs?v=9-art';
+import {eventDraft,holes,clean,bad} from './definition.mjs?v=10-cover';
+import {coverKey} from './event-art.mjs?v=10-cover';
 import {localTime} from './time.mjs';
 
 export const sampleSeriesId='ser-'+'12'.padStart(36,'0');

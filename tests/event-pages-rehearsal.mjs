@@ -56,7 +56,10 @@ assert.equal(r.player(future.id,'board',{}).welcome,'Help support our junior gol
 const oldSetup=JSON.parse(serialized).slice(0,16);oldSetup[0]=1;
 const legacy=openRehearsal({storage:makeStorage(),clock});legacy.importSnapshot(future.id,'#r='+Buffer.from(JSON.stringify(oldSetup)).toString('base64url'));
 assert.equal(legacy.player(future.id,'board',{}).status,'upcoming');
-const updated=admin('save',{...editInput,id:future.id,name:'Updated single'});
+const localCover='local:'+'f'.repeat(36);
+const updated=admin('save',{...editInput,id:future.id,name:'Updated single',cover:localCover});
+assert.equal(play(future.id,'board').cover,localCover);
+assert.equal(JSON.parse(Buffer.from(snapshot(play(future.id,'board')).slice(2),'base64url').toString()).at(-1),'');
 assert.equal(updated.published,true);assert.equal(updated.name,'Updated single');
 assert.throws(()=>admin('save',{...editInput,id:seed}),/not started/);
 const link='#'+snapshot(play(e.id,'board'));admin('delete',{id:e.id});test.importSnapshot(e.id,link);

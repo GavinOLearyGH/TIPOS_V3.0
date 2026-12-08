@@ -82,3 +82,13 @@
 .event-art{margin:14px 0 0;overflow:hidden;border-radius:10px}
 .event-art img{display:block;width:100%;height:auto;aspect-ratio:16 / 9;object-fit:cover}
 .activity-art{margin-top:10px}
+.event-art.event-banner img{height:clamp(64px,16vw,106px);aspect-ratio:auto;object-fit:cover}
+.cover-editor label{display:block}
+.cover-editor input[type=file]{max-width:100%}
+.cover-editor [id=cover-upload],.cover-editor [id=cover-hosted]{margin-top:8px}
+#cover-status:not(:empty){margin-top:7px}
+#cover-apply{margin-top:8px}
+.series-activities table{table-layout:fixed;width:100%;margin-top:8px}
+.series-activities table :is(th,td){white-space:normal;overflow-wrap:anywhere}
+.series-activities table th:first-child{width:18%}
+.series-activities table th:last-child{width:29%}

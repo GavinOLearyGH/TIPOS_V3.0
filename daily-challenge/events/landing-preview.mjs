@@ -1,5 +1,5 @@
-import {eventDraft} from './definition.mjs?v=9-art';
-import {seriesDraft} from './series-model.mjs?v=9-art';
+import {eventDraft} from './definition.mjs?v=10-cover';
+import {seriesDraft} from './series-model.mjs?v=10-cover';
 import {guestTitle,multiTitle} from './guest-copy.mjs?v=8-neutral';
 const key='tip-event-landing-preview:v1';
 const token=()=>Array.from(crypto.getRandomValues(new Uint8Array(18)),b=>b.toString(16).padStart(2,'0')).join('');

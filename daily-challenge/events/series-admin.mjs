@@ -1,10 +1,10 @@
 import qrCode from './vendor/qrcode.mjs';
-import {isRehearsal,organizer,seriesPage,page,shareSeries,distance} from './client.mjs?v=9-art';
-import {exampleSeries,nextDate,maxActivities} from './series-model.mjs?v=9-art';
-import {openLandingPreview} from './landing-preview.mjs?v=9-art';
-import {coverPicker} from './event-art.mjs?v=9-art';
+import {isRehearsal,organizer,seriesPage,page,shareSeries,distance} from './client.mjs?v=10-cover';
+import {exampleSeries,nextDate,maxActivities} from './series-model.mjs?v=10-cover';
+import {openLandingPreview} from './landing-preview.mjs?v=10-cover';
+import {coverPicker} from './cover-editor.mjs?v=10-cover';
 import {localTime} from './time.mjs';
-import {cards,eventLabels,statusClass,timing,eventTime,confirmDelete,statusFilter} from './event-cards.mjs?v=9-art';
+import {cards,eventLabels,statusClass,timing,eventTime,confirmDelete,statusFilter} from './event-cards.mjs?v=10-cover';
 const el=id=>document.getElementById(id),form=el('series-form'),fields=form.elements;
 let groups=[],holes=[],selected=null,mode='list',version=0;
 const query=new URLSearchParams(location.search),fromAll=query.get('from')==='all';
@@ -52,7 +52,7 @@ function edit(group){
  selected=group;show('edit');
  const sample=exampleSeries(Date.now());
  fields.name.value=group?.name??'';
- coverPicker(fields.cover,group?.cover);
+ coverPicker(el('cover-choice'),group?.cover);
  fields.publicTitle.value=group?.publicTitle??'';fields.welcome.value=group?.welcome??'';
  fields.zone.value=group?.zone??sample.zone;
  fields.closeLocal.value=group?localTime(group.closes,group.zone):sample.closeLocal;
@@ -88,6 +88,7 @@ async function detail(group){
  el('series-qr').hidden=el('series-download-qr').hidden=!code;
  if(code){el('series-qr').src=code;el('series-download-qr').href=code;}
  el('series-qr-help').textContent=code?'One link for all activities. It carries the setup, not scores. After editing, share the updated link or QR.':'This event setup is too large for a QR. Use the player link.';
+ if((group.cover??'').startsWith('local:'))el('series-qr-help').textContent+=' The uploaded cover is only visible in this browser.';
  el('series-links').hidden=false;
  await recap(group.id);
 

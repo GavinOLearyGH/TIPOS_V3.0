@@ -1,7 +1,7 @@
 import {buildId} from '../core/build-info.mjs';
 import {playableHoles} from '../course/catalog.mjs';
 import {createConnectedCourse} from '../course/connected-view.mjs';
-import {coverKey} from './event-art.mjs?v=9-art';
+import {coverKey} from './event-art.mjs?v=10-cover';
 import {toInstant} from './time.mjs';
 export const eventBuild=buildId+'-event-v1';
 export const clean=(value,max)=>String(value??'').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').trim().replace(/\s+/g,' ').slice(0,max);

@@ -1,11 +1,11 @@
-import {configured,isRehearsal,distance,publicEvent,playAction,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=9-art';
+import {configured,isRehearsal,distance,publicEvent,playAction,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=10-cover';
 import {pilotEvent} from './config.mjs';
 import {createConnectedCourse} from '../course/connected-view.mjs';
 import {holeByNumber} from '../course/catalog.mjs';
-import {landingPreview} from './landing-preview.mjs?v=9-art';
-import {coverArt,catalogArt,showArt} from './event-art.mjs?v=9-art';
+import {landingPreview} from './landing-preview.mjs?v=10-cover';
+import {coverArt,catalogArt,showArt} from './event-art.mjs?v=10-cover';
 import {greenStimp} from '../core/physics.mjs';
-import {attemptsCopy,eventTime,guestTitle,virtualIntro} from './guest-copy.mjs?v=9-art';
+import {attemptsCopy,eventTime,guestTitle,virtualIntro} from './guest-copy.mjs?v=10-cover';
 const el=id=>document.getElementById(id);
 const qs=new URLSearchParams(location.search),screen=qs.get('view')==='board';
 const sample=qs.get('preview')==='1'||(!qs.has('event')&&!configured());
@@ -28,7 +28,11 @@ function renderConditions(challenge){
 }
 async function render(){
  const challenge=event.challenges[0];
- if(event.seriesId){el('series-back').href=seriesPage(event.seriesId);el('series-back').hidden=false;}
+ if(event.seriesId){
+  const back=seriesPage(event.seriesId);
+  if(qs.get('from')==='clubhouse'){back.searchParams.set('view','board');set('series-back','Back to clubhouse leaderboard');}
+  el('series-back').href=back;el('series-back').hidden=false;
+ }
  set('title',guestTitle(event));set('state',({upcoming:'COMING SOON',live:'OPEN FOR PLAY',closed:'FINAL RESULTS'})[event.status]);
  set('welcome',event.welcome??'');
  el('welcome').hidden=Boolean(screen||event.status==='closed'||!event.welcome);
@@ -37,9 +41,11 @@ async function render(){
  el('guest-credit').hidden=screen;
  el('final-results').hidden=screen||event.status!=='closed';
  set('window',event.status==='upcoming'?'Opens '+eventTime(event.opens,event.zone):event.status==='closed'?'Closed '+eventTime(event.closes,event.zone):'Play until '+eventTime(event.closes,event.zone));
- const image=event.status==='upcoming'?coverArt(event.cover):
-  catalogArt({id:challenge.holeId??holeByNumber(challenge.hole)?.id})??coverArt(event.cover);
- showArt(el('event-art'),screen?null:image);
+ const cover=coverArt(event.seriesCover??event.cover),holeArt=catalogArt({id:challenge.holeId??holeByNumber(challenge.hole)?.id});
+ const art=el('event-art');
+ art.classList.toggle('event-banner',screen||event.status!=='upcoming'&&Boolean(cover));
+ showArt(art,screen||event.status==='upcoming'?cover:cover??holeArt,screen||event.status==='upcoming'?null:holeArt);
+ showArt(el('event-hole-art'),!screen&&event.status==='live'&&cover?holeArt:null);
  if(!screen&&event.status!=='closed')renderConditions(challenge);else el('conditions-details').hidden=true;
  if(event.brand||event.logo){
   el('brand').replaceChildren();
