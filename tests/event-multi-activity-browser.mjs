@@ -44,10 +44,23 @@ try{
  await player.getByText(/1 players · 1 attempts ·/).waitFor();
  await organizer.getByRole('button',{name:'New multi-activity event'}).click();
  await organizer.getByLabel('Event name',{exact:true}).fill('Another two-day event');
+ await organizer.getByLabel('Event closes',{exact:true}).fill('2026-12-08T16:00');
+ const unlock=organizer.getByLabel('Unlocks',{exact:true});
+ await unlock.nth(0).fill('2026-12-08T15:48');
+ await unlock.nth(1).fill('2026-12-08T15:53');
  await organizer.getByRole('button',{name:'Save draft'}).click();
  await organizer.getByText('Draft saved.',{exact:true}).waitFor();
  await organizer.getByRole('button',{name:'Publish test event'}).click();
  await organizer.getByText('Test event published.',{exact:true}).waitFor();
+ assert.equal(await organizer.getByRole('button',{name:'Use schedule',exact:true}).getAttribute('aria-pressed'),'true');
+ const timed=await context.newPage();timed.on('pageerror',e=>errors.push(e.message));
+ await timed.clock.install({time:new Date('2026-12-08T20:52:45Z')});
+ await timed.goto(await active.getAttribute('href'));
+ await timed.getByRole('link',{name:'Play Day 1',exact:true}).waitFor();
+ assert.equal(await timed.getByRole('link',{name:'Play Day 2',exact:true}).count(),0);
+ await timed.clock.runFor(15000);
+ await timed.getByRole('link',{name:'Play Day 2',exact:true}).waitFor();
+ assert.equal(await timed.getByRole('link',{name:'Play Day 1',exact:true}).isVisible(),true);
  assert.deepEqual(errors,[]);
- console.log('Browser verified two-hole event create/publish, hidden Day 2 reveal, real Day 1 shot, return to series, empty Day 2 board and final standings.');
+ console.log('Browser verified two-hole event create/publish, hidden Day 2 reveal, real Day 1 shot, return to series, empty Day 2 board, final standings, and the second real-time unlock without a reload.');
 }finally{await browser.close();server.close();await once(server,'close');scoring.close();}

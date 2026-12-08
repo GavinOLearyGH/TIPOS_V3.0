@@ -1,4 +1,4 @@
-import {isRehearsal,organizer,seriesPage,page} from './client.mjs?v=3-series';
+import {isRehearsal,organizer,seriesPage,page} from './client.mjs?v=4-schedule';
 import {sampleSeriesId,exampleSeries,nextDate,maxActivities} from './series-model.mjs';
 import {localTime} from './time.mjs';
 const el=id=>document.getElementById(id),form=el('series-form'),fields=form.elements;
@@ -59,6 +59,9 @@ function show(group){
  el('series-player').hidden=!published;el('series-clock').hidden=!published;
  if(!published)return;
  el('series-player').href=seriesPage(group.id);
+ const labelsForClock={before:'Before opening',final:'Final'};
+ const day=group.clockMode.match(/^day-(\d+)$/)?.[1];
+ el('series-clock-status').textContent=group.clockMode==='schedule'?'Clock · Following the real schedule':'Rehearsal clock · Paused at '+(day?'Day '+day:labelsForClock[group.clockMode]);
  el('series-stages').replaceChildren(...[['before','Before opening'],...list.map((a,i)=>['day-'+(i+1),'Day '+(i+1)]),['final','Final'],['schedule','Use schedule']].map(([mode,label])=>{
   const button=document.createElement('button');button.type='button';button.textContent=label;
   button.setAttribute('aria-pressed',String(group.clockMode===mode));

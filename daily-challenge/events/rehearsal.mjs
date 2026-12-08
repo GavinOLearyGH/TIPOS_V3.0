@@ -1,4 +1,4 @@
-import {sampleSeriesId,seriesKey,seriesDraft,exampleSeries,seriesTime} from './series-model.mjs';
+import {sampleSeriesId,seriesKey,seriesDraft,exampleSeries,seriesTime} from './series-model.mjs?v=4-schedule';
 import {eventBuild,holes,eventDraft,clean,bad,key} from './definition.mjs';
 import {localTime} from './time.mjs';
 import {newEventAceCompetition,applyCompetitionShot} from '../core/competition.mjs';
@@ -44,7 +44,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
   if(!data?.events?.[sampleNo6Id])data={events:seed(clock)};
   if(!data.series?.[sampleSeriesId]){
    const {series,events}=seriesDraft(exampleSeries(clock()),null,token,sampleSeriesId);
-   data.series={...data.series,[sampleSeriesId]:{...series,published:true}};
+   data.series={...data.series,[sampleSeriesId]:{...series,published:true,clockMode:'day-1'}};
    for(const event of events)data.events[event.id]=newRec({...event,published:true});
    save(data);
   }
@@ -86,6 +86,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
   if(data.action==='series-publish'){
    if(old.published)throw bad('Event already published.');
    old.published=true;
+   old.clockMode='schedule';
    for(const id of old.activities)state.events[id].event.published=true;
   }else if(data.action==='series-clock'){
    const day=/^day-([1-9]|1[0-2])$/.exec(data.mode);

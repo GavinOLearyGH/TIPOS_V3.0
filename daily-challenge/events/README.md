@@ -23,6 +23,8 @@ In Events, choose [Multi-activity events](https://gavinolearygh.github.io/TIPOS_
 The starter event contains Day 1 (Springhaven No. 6) and Day 2 (No. 9).
 Open the player event in another tab of the same browser and try the
 **Before opening**, **Day 1**, **Day 2**, and **Final** clock controls.
+Newly published events follow the real schedule by default. Those controls
+are explicit overrides. Select **Use schedule** to return to real time.
 A locked day withholds its hole reveal. Every unlocked activity remains open
 until the common closing time and records scores on its own board. Use
 **New multi-activity event** to schedule 2–12 par 3s, with an optional attempt

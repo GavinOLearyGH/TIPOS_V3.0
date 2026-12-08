@@ -9,7 +9,7 @@
  <p id="series-notice" class="notice" role="status" hidden></p>
  <section id="series-picker" class="card" hidden><div class="event-selector"><label>Choose event<select id="series-select"></select></label><a id="series-player" class="button primary action" target="_blank" rel="noopener" hidden>Open player event</a></div>
  <div class="event-meta"><div><p class="eyebrow">Selected event</p><h3 id="series-name"></h3><p id="series-summary" class="subtle"></p></div><span id="series-status" class="tag neutral"></span></div>
- <div id="series-clock" hidden><p class="subtle">Rehearsal clock · advances all activities together</p><div class="segmented" id="series-stages" aria-label="Rehearsal clock"></div></div></section>
+ <div id="series-clock" hidden><p class="subtle" id="series-clock-status">Rehearsal clock</p><div class="segmented" id="series-stages" aria-label="Rehearsal clock"></div></div></section>
  <section class="card" id="series-editor" hidden><div class="card-head"><div><p class="eyebrow">Multi-activity template</p><h3>Schedule and activities</h3></div></div>
  <form id="series-form"><div class="grid">
  <label>Event name<input name="name" maxlength="70" required></label><label>Event timezone<input name="zone" required value="America/New_York"></label><label>Event closes<input name="closeLocal" type="datetime-local" required></label>
@@ -19,4 +19,4 @@
  <button class="button primary" id="publish-series" hidden>Publish test event</button>
  </section>
  <footer class="event-footer"><a href="admin.html">Back to one-day events</a><span>Browser rehearsal · no live scores</span></footer>
-</main><script type="module" src="series-admin.mjs"></script></body></html>
+</main><script type="module" src="series-admin.mjs?v=4-schedule"></script></body></html>
