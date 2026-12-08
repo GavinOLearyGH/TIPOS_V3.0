@@ -9,3 +9,9 @@
 .series-row .button{margin-top:8px}
 .pilot-conditions{margin-top:9px}
 #publish-series{margin-top:10px}
+@media(max-width:400px) and (max-height:640px){
+ .event-player .player-top .header-inner{padding-block:12px;flex-direction:row;align-items:end;gap:8px}
+ .event-player main.player-shell{padding-top:10px}
+ #series-cover.event-banner{margin-top:8px}
+ .player-hero .guest-actions{margin-top:6px}
+}

@@ -55,8 +55,19 @@ try{
  await player.getByRole('link',{name:'Play Day 1',exact:true}).waitFor();
  assert.equal(await player.locator('#featured-action').textContent(),'Play Day 1');
  assert.ok((await player.locator('#series-cover img').boundingBox()).height<=106);
- const playBounds=await player.locator('#featured-action').boundingBox();
- assert.ok(playBounds.y+playBounds.height<=760,'Play is in the first viewport');
+ const smallPhone=await browser.newContext({viewport:{width:320,height:568},isMobile:true,hasTouch:true});
+ const smallPlayer=await smallPhone.newPage();
+ await smallPlayer.clock.setFixedTime(new Date('2026-12-08T19:00:00Z'));
+ await smallPlayer.goto(await active.getAttribute('href'));
+ await smallPlayer.waitForFunction(()=>document.querySelector('#series-cover img')?.naturalWidth>0);
+ await smallPlayer.getByRole('link',{name:'Play Day 1',exact:true}).waitFor();
+ const layout=await smallPlayer.evaluate(()=>{
+  const title=document.querySelector('#series-title'),cover=document.querySelector('#series-cover');
+  const play=document.querySelector('#featured-action').getBoundingClientRect();
+  return {coverFollowsTitle:title.nextElementSibling===cover,scrollY,playTop:play.top,playBottom:play.bottom,height:innerHeight};
+ });
+ assert.ok(layout.coverFollowsTitle&&layout.scrollY===0&&layout.playTop>=0&&layout.playBottom<=layout.height,JSON.stringify(layout));
+ await smallPhone.close();
  await player.getByRole('img',{name:/Springhaven No\. 6 from above the tee/}).waitFor();
  assert.equal(await player.getByRole('img',{name:/Springhaven No\. 9 from above the tee/}).count(),0);
  assert.ok(!artRequests.some(url=>url.endsWith('springhaven-9.webp')));
