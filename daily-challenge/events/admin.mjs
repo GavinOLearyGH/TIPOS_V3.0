@@ -1,5 +1,5 @@
 import qrCode from './vendor/qrcode.mjs';
-import {configured,isRehearsal,organizer,sharePage,shotURL,distance} from './client.mjs';
+import {configured,isRehearsal,organizer,sharePage,shotURL,distance} from './client.mjs?v=2-rehearsal';
 import {localTime} from './time.mjs';
 const el=id=>document.getElementById(id),form=el('form'),f=form.elements;
 const labels={draft:'Draft',upcoming:'Scheduled',live:'Live',closed:'Final'};

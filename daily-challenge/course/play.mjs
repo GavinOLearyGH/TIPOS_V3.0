@@ -1,4 +1,4 @@
-import {aceCardData,setupAceCard} from './ace-card.mjs';
+import {aceCardData,setupAceCard} from './ace-card.mjs?v=2-rehearsal';
 import {attachGameFullscreen,fitExpandedPull} from './game-fullscreen.mjs';
 import {attachShotHUD,patchmanDistances,patchmanShotDetail} from './patchman-hud.mjs';
 import {caddieMessage} from './caddie.mjs';
@@ -32,7 +32,7 @@ import {clubs,ballRadius,stepTime,clamp,mix,ease,newBall,estimatePutt,estimateTe
 
 const requested=new URLSearchParams(location.search);
 const eventMode=requested.has('event')&&/\/events\/play\.html$/.test(location.pathname);
-const eventPlay=eventMode?(await import('../events/play-adapter.mjs')).eventGame(requested):null;
+const eventPlay=eventMode?(await import('../events/play-adapter.mjs?v=2-rehearsal')).eventGame(requested):null;
 let eventData=null;
 const previewSite=location.hostname.endsWith('.github.io')||['localhost','127.0.0.1'].includes(location.hostname);
 const theme=applyClubTheme(requested.get('overview')==='1'?'springhaven':undefined);
