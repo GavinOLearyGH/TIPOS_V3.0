@@ -1,51 +1,83 @@
-import {configured,distance,publicEvent,playAction,shotURL} from './client.mjs';
+import {configured,isRehearsal,distance,publicEvent,playAction,shotURL,sharePage,importEventLink} from './client.mjs';
 import {pilotEvent} from './config.mjs';
+import {createConnectedCourse} from '../course/connected-view.mjs';
+import {greenStimp} from '../core/physics.mjs';
 const el=id=>document.getElementById(id);
-const qs=new URLSearchParams(location.search),id=qs.get('event')||pilotEvent,screen=qs.get('view')==='board';
-const sample=qs.get('preview')==='1'||(!id&&!configured());
-let event=null,player=null;
+const qs=new URLSearchParams(location.search),screen=qs.get('view')==='board';
+const sample=qs.get('preview')==='1'||(!qs.has('event')&&!configured());
+const id=qs.get('event')||pilotEvent||(isRehearsal?(await import('./rehearsal.mjs')).sampleNo6Id:'');
+let event=null,player=null,conditionKey=null;
 const displayTime=(ms,zone)=>new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeStyle:'short',timeZone:zone}).format(ms);
 const set=(id,value)=>el(id).textContent=value;
-function render(){
- const challenge=event.challenges[0],s=challenge.setup;
- set('title',event.name);set('state',({upcoming:'COMING SOON',live:'LIVE · ONE SHOT PER ATTEMPT',closed:'FINAL RESULTS'})[event.status]);
- set('meta',challenge.label+' · Par 3 · '+(s.mph==='0'?'Calm wind':s.mph+' mph steady wind')+' · '+(event.maxAttempts??'Unlimited')+' ranked attempts');
+function renderConditions(challenge){
+ const key=JSON.stringify(challenge);
+ if(key===conditionKey)return;
+ conditionKey=key;
+ const {setup:s}=challenge,c=createConnectedCourse(challenge.hole),tee=c.tees.find(t=>t.id===s.tee),pin=c.pins.find(p=>p.id===s.pin);
+ const yards=tee&&pin?Math.round(Math.hypot(tee.x-pin.x,tee.z-pin.z)/.9144):tee?.yards;
+ el('conditions').replaceChildren(...[['Hole','No. '+challenge.hole+' · Par 3'],['Tee',(tee?.name??s.tee)+(yards?' · '+yards+' yd':'')],['Pin',s.pin.replace(/([A-Z])/g,' $1')],['Conditions',(+s.mph===0?'Calm':s.mph+' mph')+' · Stimp '+greenStimp(Number(s.speed))]].map(([title,value])=>{
+  const cell=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');
+  dt.textContent=title;dd.textContent=value;cell.append(dt,dd);return cell;
+ }));
+ el('conditions').hidden=false;
+}
+async function render(){
+ const challenge=event.challenges[0];
+ set('title',event.name);set('state',({upcoming:'COMING SOON',live:'OPEN FOR PLAY',closed:'FINAL RESULTS'})[event.status]);
+ set('meta','One tee shot per attempt. Aces first, then closest to the pin. '+(event.maxAttempts===null?'Unlimited attempts.':event.maxAttempts+' attempts per player.'));
  set('window',displayTime(event.opens,event.zone)+' to '+displayTime(event.closes,event.zone)+' · '+event.zone);
+ renderConditions(challenge);
  if(event.brand||event.logo){
   el('brand').replaceChildren();
   if(event.logo){const img=document.createElement('img');img.src=event.logo;img.alt='';img.className='brand-logo';img.referrerPolicy='no-referrer';el('brand').append(img);}
   if(event.brand)el('brand').append(event.brand);
   el('brand').hidden=false;
- }
- set('message',event.status==='upcoming'?'Scoring opens at the scheduled time.':event.status==='closed'?'Scoring is closed. Standings remain available.':!screen&&player?.remaining===0?'All ranked attempts used.':'');
+ }else el('brand').hidden=true;
+ const minutes=Math.max(1,Math.ceil((event.opens-(event.serverTime??Date.now()))/60000));
+ const opensIn=minutes>=60?Math.floor(minutes/60)+' hr '+minutes%60+' min':minutes+' min';
+ set('message',event.status==='upcoming'?'Opens in '+opensIn+'.':event.status==='closed'?'Scoring is closed. Final standings are below.':!screen&&player?.remaining===0?'You’ve used all '+event.maxAttempts+' attempts.':!screen&&player?.name?'Playing as '+player.name+(player.remaining===null?'':' · '+player.remaining+' attempts left'):'');
  el('join').hidden=screen||event.status!=='live'||Boolean(player?.name);
  el('play').hidden=screen||event.status!=='live'||!player?.name||player.remaining===0;
- el('play').href=shotURL(id);
+ const attempt=sessionStorage.getItem('tip-event-attempt:'+id),pending=attempt&&localStorage.getItem('tip-event-pending:'+id+':'+attempt);
+ el('play').href=shotURL(id,player?.last&&!pending?{new:'1'}:{});
+ el('play').textContent=player?.last&&!pending?'Play another shot':'Go to the tee';
+ if(!screen){
+  el('leaderboard-link').href=await sharePage(event,{view:'board'});
+  el('leaderboard-link').hidden=false;
+ }
+ set('board-title',event.status==='closed'?'Final standings':screen?'Clubhouse leaderboard':'Leaderboard');
  set('stats',event.players+' players · '+event.attempts+' attempts · '+event.aces+' aces');
  el('leaders').replaceChildren(...event.leaders.map(r=>{
   const row=document.createElement('tr');
   for(const v of [r.rank,r.name,r.ace?'ACE':distance(r.mm)]){const cell=row.insertCell();cell.textContent=v;}
   return row;
  }));
- set('empty',event.leaders.length?'':'No ranked shots yet.');
+ set('empty',event.leaders.length?'':event.status==='upcoming'?'Standings will appear after play opens.':'No ranked shots yet.');
 }
 async function refresh(){
  if(!id)return;
  try{
   event=await publicEvent(id);
   if(!screen&&event.status==='live')player=await playAction(id,'player');
-  render();
+  await render();
  }catch(err){set('message',err.message);}
 }
-if(screen){document.querySelector('main').classList.add('screen');document.querySelector('footer').hidden=true;}
+if(screen){document.querySelector('main').classList.add('screen');document.querySelector('footer').hidden=true;set('masthead','Clubhouse Leaderboard');}
 if(sample){
- set('state','GITHUB PAGES · UNRANKED PREVIEW');
- set('message','Try the Hole 6 player flow here. Ranked scoring, QR and shared standings are tested against a separate local service.');
- set('empty','Preview shots do not post or count toward any leaderboard.');
+ set('state','UNRANKED COURSE PREVIEW');
+ set('message','Take a shot on No. 6 without recording a score.');
+ set('empty','Course preview only. Open a published rehearsal to test its leaderboard.');
  el('preview').href=shotURL('no6-preview',{demo:'1'});el('preview').hidden=false;
+ if(id&&isRehearsal)try{renderConditions((await publicEvent(id)).challenges[0]);}catch{/* The unranked shot remains available. */}
 }else if(id){
+ await importEventLink(id);
  el('refresh').hidden=false;el('refresh').onclick=refresh;
- refresh();setInterval(refresh,screen?8000:15000);
+ if(isRehearsal){
+  set('preview-note','Rehearsal only. Scores stay in this browser and do not sync to other phones.');
+  el('preview-note').hidden=false;
+  window.addEventListener('storage',e=>{if(e.key==='tip-events-pages-rehearsal:v1')refresh();});
+ }
+ await refresh();setInterval(refresh,screen?8000:15000);
 }else{
  set('message','Open the organizer page to create a test event or scan an event QR code.');
 }

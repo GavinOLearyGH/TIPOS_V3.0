@@ -1,22 +1,27 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hole-in-One Events · The Irish Par</title><link rel="stylesheet" href="style.css"></head>
-<body><main>
-<header><p class="eyebrow">THE IRISH PAR · SPRINGHAVEN</p><p class="badge">TEST PREVIEW</p></header>
-<section class="card">
-<p class="eyebrow" id="state">ONE-DAY HOLE-IN-ONE</p><h1 id="title">Springhaven No. 6 Challenge</h1>
-<p id="meta">One tee shot at a time. An ace wins, otherwise closest to the pin.</p>
-<p id="window"></p><p id="brand" hidden></p>
+<meta name="theme-color" content="#152746"><meta name="robots" content="noindex,nofollow">
+<title>Hole-in-One Events · The Irish Par</title><link rel="stylesheet" href="../admin/style.css?v=8-recap"><link rel="stylesheet" href="style.css?v=2"></head>
+<body class="event-player">
+<header class="top player-top"><div class="shell header-inner player-shell"><div><p class="brand">THE IRISH PAR <span>/</span> SPRINGHAVEN</p><h1 id="masthead">Hole-in-One</h1></div><span class="preview-badge"><span aria-hidden="true"></span> Test preview</span></div></header>
+<main class="shell player-shell">
+<section class="card player-hero">
+<p class="eyebrow" id="state">ONE-DAY CHALLENGE</p><h2 id="title">Springhaven No. 6 Challenge</h2>
+<p id="meta">One tee shot per attempt. Aces first, then closest to the pin.</p>
+<p id="brand" hidden></p>
+<dl id="conditions" class="condition-grid" hidden></dl>
+<p id="window" class="subtle"></p>
 <p id="message" role="status"></p>
-<form id="join" hidden><label>Leaderboard name<input name="name" maxlength="28" autocomplete="nickname" required></label><button class="primary" type="submit">Go to the tee</button></form>
-<a class="primary action" id="play" hidden>Go to the tee</a>
-<a class="action" id="preview" hidden>Try the hole · Unranked</a>
+<form id="join" hidden><label>Leaderboard name<input name="name" maxlength="28" autocomplete="nickname" required></label><button class="button primary" type="submit">Go to the tee</button></form>
+<div class="actions"><a class="button primary action" id="play" hidden>Go to the tee</a><a class="button secondary action" id="preview" hidden>Try the hole unranked</a></div>
+<p class="subtle" id="preview-note" hidden></p>
 </section>
 <section class="card" id="standings">
-<div class="split"><h2>Leaderboard</h2><button id="refresh" hidden>Refresh</button></div>
-<p id="stats" class="muted">No live standings connected.</p>
-<table><thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Best shot</th></tr></thead><tbody id="leaders"></tbody></table>
-<p id="empty" class="muted"></p>
+<div class="card-head"><div><p class="eyebrow">Closest to the pin</p><h3 id="board-title">Leaderboard</h3></div>
+<div id="leaderboard-actions"><a class="button secondary action" id="leaderboard-link" hidden>Clubhouse view</a><button class="button secondary" id="refresh" hidden>Refresh</button></div></div>
+<p id="stats" class="subtle"></p>
+<div class="table-wrap"><table><thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Best shot</th></tr></thead><tbody id="leaders"></tbody></table></div>
+<p id="empty" class="subtle"></p>
 </section>
-<footer><a href="../">Daily Challenge</a><a href="admin.html">Test organizer</a></footer>
-</main><script type="module" src="event.mjs"></script></body></html>
+<footer class="event-footer"><a href="../">Daily Challenge</a><a href="admin.html" id="organizer-link">Test organizer</a></footer>
+</main><script type="module" src="event.mjs?v=2"></script></body></html>

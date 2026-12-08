@@ -1,13 +1,26 @@
 import {scoringOrigin} from './config.mjs';
 import {gameRoot} from '../core/navigation.mjs';
 export const eventRoot=()=>new URL('events/',gameRoot(location.href));
-export const page=(id='',params={})=>{const url=eventRoot();if(id)url.searchParams.set('event',id);for(const [k,v] of Object.entries(params))url.searchParams.set(k,v);return url;};
+export const page=(id='',params={})=>{const url=eventRoot();if(id)url.searchParams.set('event',id);if(local()&&isRehearsal)url.searchParams.set('rehearsal','1');for(const [k,v] of Object.entries(params))url.searchParams.set(k,v);return url;};
 const local=()=>['localhost','127.0.0.1','[::1]'].includes(location.hostname)||location.hostname.endsWith('.local')||/^192\.168\.\d{1,3}\.\d{1,3}$/.test(location.hostname)||/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(location.hostname);
-export const configured=()=>Boolean(scoringOrigin||local());
+const switchMode=new URLSearchParams(location.search).get('rehearsal');
+if(local()&&switchMode!==null)sessionStorage.setItem('tip-event-mode',switchMode);
+export const isRehearsal=!scoringOrigin&&(location.hostname.endsWith('.github.io')||(local()&&sessionStorage.getItem('tip-event-mode')==='1'));
+let adapter;
+async function rehearsal(){return (adapter??=import('./rehearsal.mjs').then(m=>({...m.openRehearsal(),snapshot:m.snapshot})));}
+export async function importEventLink(id){if(isRehearsal)(await rehearsal()).importSnapshot(id,location.hash);}
+export async function sharePage(event,params={}){const url=page(event.id,params);if(isRehearsal)url.hash=(await rehearsal()).snapshot(event);return url;}
+export const configured=()=>Boolean(scoringOrigin||local()||isRehearsal);
 export function randomKey(){
  return Array.from(crypto.getRandomValues(new Uint8Array(18)),n=>n.toString(16).padStart(2,'0')).join('');
 }
 export async function api(path,body,key){
+ if(isRehearsal){
+  const localAPI=await rehearsal();
+  if(path==='admin')return localAPI.organizer(body);
+  const [,event,action]=path.split('/');
+  return localAPI.player(event,action,body);
+ }
  if(!configured())throw Error('Shared test scoring is not connected to this preview yet.');
  const url=new URL('/event-api/'+path,scoringOrigin||location.origin);
  const headers=body?{'Content-Type':'application/json'}:{};
@@ -27,9 +40,9 @@ export function playerFor(id){
 }
 export function playAction(id,action,body={}){return api('events/'+id+'/'+action,{...body,player:playerFor(id)});}
 export function shotURL(id,params={}){
- const url=new URL('play.html',eventRoot());url.searchParams.set('event',id);url.searchParams.set('theme','springhaven');
+ const url=new URL('play.html',eventRoot());url.searchParams.set('event',id);url.searchParams.set('theme','springhaven');if(local()&&isRehearsal)url.searchParams.set('rehearsal','1');
  for(const [k,v] of Object.entries(params))url.searchParams.set(k,v);
  return url;
 }
-export const distance=mm=>mm===null||mm===undefined?'—':(mm/304.8).toFixed(1)+' ft';
+export const distance=mm=>mm==null?'—':mm>0&&mm<15.24?'<0.1 ft':(mm/304.8).toFixed(1)+' ft';
 export function resultLabel(result){return !result?'—':result.ace?'Ace':result.outcome==='water'?'Water · not ranked':result.outcome==='out'?'Out of play · not ranked':distance(result.mm);}

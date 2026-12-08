@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import {pathToFileURL} from 'node:url';
+import {makeScoring} from '../daily-challenge/events/scoring.mjs';
+import {eventServer} from '../daily-challenge/events/server.mjs';
+const packageName=process.env.TIP_PLAYWRIGHT_MODULE?pathToFileURL(process.env.TIP_PLAYWRIGHT_MODULE).href:'playwright';
+const {chromium}=await import(packageName);
+const scoring=makeScoring({adminToken:'no-service-for-pages-rehearsal'}),server=eventServer({scoring,serveFiles:true});
+server.listen(0,'127.0.0.1');await once(server,'listening');
+const root='http://127.0.0.1:'+server.address().port+'/daily-challenge/';
+const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox','--enable-unsafe-swiftshader']});
+const errors=[],api=[];
+const track=page=>{page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(r.url().includes('/event-api/'))api.push(r.url());});return page;};
+try{
+ const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,acceptDownloads:true});
+ const organizer=track(await context.newPage());
+ await organizer.goto(root+'admin/');await organizer.getByRole('link',{name:'Events',exact:true}).click();
+ await organizer.goto(root+'events/admin.html?rehearsal=1');
+ await organizer.getByRole('heading',{name:'Springhaven No. 6 Hole-in-One Challenge'}).waitFor();
+ await organizer.getByRole('button',{name:'Create mock charity event'}).click();
+ await organizer.getByLabel('Event name').fill('Springhaven Giving Day');
+ assert.equal(await organizer.getByLabel('Attempt limit (per browser)').inputValue(),'3');
+ await organizer.getByRole('button',{name:'Save draft'}).click();await organizer.getByText('Draft saved.').waitFor();
+ await organizer.getByRole('button',{name:'Publish test event'}).click();await organizer.getByText('Rehearsal published', {exact:false}).waitFor();
+ await organizer.getByRole('button',{name:'Before opening',exact:true}).click();await organizer.getByText('Rehearsal now shows scheduled.').waitFor();
+ const url=await organizer.getByRole('link',{name:'Player link'}).getAttribute('href');
+ assert.ok(url.includes('#r='));
+ assert.match(await organizer.locator('#qr').getAttribute('src'),/^data:image\/gif;base64,/);
+ if(process.env.TIP_JSQR){
+  await organizer.addScriptTag({path:process.env.TIP_JSQR});
+  const decoded=await organizer.locator('#qr').evaluate(async img=>{
+   await img.decode();const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
+   const cx=c.getContext('2d');cx.drawImage(img,0,0);return window.jsQR(cx.getImageData(0,0,c.width,c.height).data,c.width,c.height)?.data;
+  });
+  assert.equal(decoded,url);
+ }
+ const phone2=await browser.newContext({viewport:{width:320,height:700},isMobile:true,hasTouch:true});
+ const qrPage=track(await phone2.newPage());await qrPage.goto(url);
+ await qrPage.getByText('Opens in 1 hr 30 min.').waitFor();
+ await qrPage.getByText('Springhaven Giving Day').waitFor();
+ assert.equal(await qrPage.getByRole('button',{name:'Go to the tee'}).isVisible(),false);
+ assert.equal(await qrPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ await organizer.getByRole('button',{name:'Live',exact:true}).click();await organizer.getByText('Rehearsal now shows live.').waitFor();
+ const player=track(await context.newPage());await player.goto(url);
+ await player.getByLabel('Leaderboard name').fill('Gavin Test');
+ await player.getByRole('button',{name:'Go to the tee'}).click();
+ await player.getByText('Ready. Pull back', {exact:false}).waitFor({timeout:25000});
+ await player.locator('#scene').focus();
+ await player.keyboard.down('Space');await player.waitForTimeout(950);await player.keyboard.up('Space');
+ await player.getByText('REHEARSAL RESULT',{exact:true}).waitFor({timeout:25000});
+ await player.getByText('2 attempts left',{exact:false}).waitFor();
+ await organizer.locator('#stats[aria-label="1 players · 1 attempts · 0 aces"]').waitFor();
+ const id=new URL(url).searchParams.get('event');
+ await player.getByRole('button',{name:'Try again'}).click();
+ await player.getByText('Ready. Pull back',{exact:false}).waitFor({timeout:25000});
+ // Store two deterministic real-engine ace replays and verify recovery in the player UI.
+ await player.evaluate(async ({root,id})=>{
+  const {playAction,randomKey}=await import(root+'events/client.mjs');
+  const attempt=sessionStorage.getItem('tip-event-attempt:'+id);
+  const shot={hole:6,club:'4 Iron',power:.69,heading:-.027930008897867023,position:0,releaseTick:0};
+  await playAction(id,'shot',{attempt:randomKey(),shot});
+  await playAction(id,'shot',{attempt,shot});
+ },{root,id});
+ await player.reload();await player.getByRole('dialog',{name:'Ace Card'}).waitFor({timeout:25000});
+ assert.equal(await player.getByLabel('Name on card').inputValue(),'Gavin Test');
+ await player.getByRole('button',{name:'Close Ace Card'}).click();
+ await player.getByText('0 attempts left',{exact:false}).waitFor();
+ assert.equal(await player.getByRole('button',{name:'Try again'}).isVisible(),false);
+ await player.getByRole('link',{name:'Back to event',exact:true}).last().click();
+ await player.getByText('You’ve used all 3 attempts.').waitFor();
+ await organizer.getByRole('button',{name:'Hide Gavin Test'}).click();
+ await player.getByText('No ranked shots yet.').waitFor();
+ await organizer.getByRole('button',{name:'Restore Gavin Test'}).click();
+ await player.getByRole('cell',{name:'ACE'}).waitFor();
+ const download=organizer.waitForEvent('download');
+ await organizer.getByRole('button',{name:'Export results CSV'}).click();
+ assert.equal((await download).suggestedFilename(),'hole-in-one-results.csv');
+ await organizer.getByRole('button',{name:'Final',exact:true}).click();
+ await player.getByRole('heading',{name:'Final standings'}).waitFor();
+ assert.deepEqual(errors,[]);assert.deepEqual(api,[]);
+ console.log('Browser rehearsal passed: Springhaven admin, portable QR, 320px phone, charity duplicate, actual UI shot, capped ace replay, moderation, CSV, final standings, no scoring network.');
+}finally{await browser.close();server.close();await once(server,'close');scoring.close();}

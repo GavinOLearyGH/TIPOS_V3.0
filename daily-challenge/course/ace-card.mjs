@@ -46,7 +46,7 @@ export function drawAceCard(canvas,card,art){
     say(card.wind?'Wind at strike  ·  '+card.wind:'Wind at strike not recorded',883,'26px system-ui');
     if(card.name)say(card.name,944,'700 32px Georgia');
     say(card.mode+'  ·  '+formattedDay(card.day),card.name?993:979,'28px system-ui','#edd39f');
-    say(card.demo?'D E M O   ·   N O T   A   R E S U L T':card.eventAttempt?(card.practice?'U N R A N K E D   P R E V I E W':'H O L E - I N - O N E   E V E N T'):'D A I L Y   C H A L L E N G E',1048,'700 21px system-ui','#edd39f');
+    say(card.demo?'D E M O   ·   N O T   A   R E S U L T':card.eventAttempt?(card.practice?'U N R A N K E D   P R E V I E W':card.eventRehearsal?'E V E N T   R E H E A R S A L':'H O L E - I N - O N E   E V E N T'):'D A I L Y   C H A L L E N G E',1048,'700 21px system-ui','#edd39f');
 }
 
 export function setupAceCard({dialog,canvas,preview,openButtons,share,save,close,status,nameInput,focusFallback,home,cardStorage=storageKey}){

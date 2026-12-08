@@ -1,6 +1,6 @@
 import {buildId} from '../core/build-info.mjs';
 import {newEventAceCompetition,applyCompetitionShot,dayKey} from '../core/competition.mjs';
-import {organizer,playAction,page,shotURL,randomKey,resultLabel} from './client.mjs';
+import {organizer,playAction,page,shotURL,randomKey,resultLabel,isRehearsal} from './client.mjs';
 export const eventBuild=buildId+'-event-v1';
 export function eventGame(query){
  const id=query.get('event'),demo=query.get('demo')==='1'&&id==='no6-preview',preview=demo||query.get('preview')==='1';
@@ -8,8 +8,8 @@ export function eventGame(query){
  if(fresh){sessionStorage.removeItem(attemptKey);const url=new URL(location.href);url.searchParams.delete('new');history.replaceState(history.state,'',url.href);}
  const attempt=sessionStorage.getItem(attemptKey)||randomKey();
  sessionStorage.setItem(attemptKey,attempt);
- const returnURL=()=>demo?page('',{preview:'1'}):preview?new URL('admin.html',page()):page(id);
- return {id,preview,demo,attempt,returnURL,resultLabel,
+ const returnURL=()=>demo?page('',{preview:'1'}):preview?new URL('admin.html?event='+encodeURIComponent(id),page()):page(id);
+ return {id,preview,demo,rehearsal:isRehearsal&&!preview,attempt,returnURL,resultLabel,
    boardURL:()=>demo||preview?returnURL():page(id,{view:'board'}),
    againURL:()=>shotURL(id,{new:'1',...(demo?{demo:'1'}:preview?{preview:'1'}:{})}),
    async open(){

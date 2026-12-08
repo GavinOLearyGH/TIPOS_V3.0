@@ -320,7 +320,7 @@ function showSeries(){
     if(officialSession){
         const finished=officialSession.kind==='eighteen'?scorecardPart(officialSession):null;
         const through=finished?.played?' · '+formatRelative(finished.relative)+' through '+finished.played:'';
-        $('series-status').hidden=false;$('series-status').textContent=eventMode?eventData.event.name+' · '+(eventPlay.preview?'Unranked':'One shot per attempt'):officialSession.kind==='ace'?'Official Hole-in-One Challenge · Hole '+course.number+' · First shot counts':'Official '+roundModes[mode].label+' · '+roundProgress(officialSession,officialSession.hole)+' · '+totalScore(officialSession)+' strokes'+through;
+        $('series-status').hidden=false;$('series-status').textContent=eventMode?eventData.event.name+' · '+(eventPlay.preview?'Unranked':eventPlay.rehearsal?'Rehearsal · One shot per attempt':'One shot per attempt'):officialSession.kind==='ace'?'Official Hole-in-One Challenge · Hole '+course.number+' · First shot counts':'Official '+roundModes[mode].label+' · '+roundProgress(officialSession,officialSession.hole)+' · '+totalScore(officialSession)+' strokes'+through;
         for(const id of ['hole','tee','pin','wind','wind-speed','green-speed','apply'])$(id).disabled=true;
         return;
     }
@@ -551,7 +551,7 @@ function awardAce(last,strokes,penalties,cardMode,day){
     const card=aceCardData({last,strokes,penalties,pin:round.settings.pin,hole:course.number,par:course.par,
         mode:cardMode,day,event:eventMode?eventData.event.name:null,wind:last?.metrics?.wind===null?round.settings.wind:null});
     if(!card)return false;
-    if(eventMode){card.name=eventData.name??'';card.eventAttempt=eventPlay.attempt;}
+    if(eventMode){card.name=eventData.name??'';card.eventAttempt=eventPlay.attempt;card.eventRehearsal=eventPlay.rehearsal;}
     aceCards.award(card,captureAceArt());
     return true;
 }
@@ -1033,11 +1033,11 @@ function showScorecard(session){
 }
 function showEventDialog(){
     const saved=eventData.result??eventData.last,best=eventData.best;
-    $('result-kind').textContent=eventPlay.preview?'UNRANKED RESULT':'EVENT RESULT';
+    $('result-kind').textContent=eventPlay.preview?'UNRANKED RESULT':eventPlay.rehearsal?'REHEARSAL RESULT':'EVENT RESULT';
     $('complete-title').textContent=saved?.ace?'Hole in one!':'Your tee shot';
     $('complete-detail').textContent=eventPlay.resultLabel(saved);
     $('series-card').textContent=eventPlay.preview?'Preview only · nothing posted.':
-        'Personal best: '+eventPlay.resultLabel(best)+(eventData.remaining==null?' · Unlimited attempts':' · '+eventData.remaining+' attempts left');
+        'Personal best: '+eventPlay.resultLabel(best)+(eventData.remaining==null?' · Unlimited attempts':' · '+eventData.remaining+' attempts left')+(eventPlay.rehearsal?' · Saved in this browser':'');
     $('practice-home').hidden=$('friend-share').hidden=$('official-result').hidden=$('next-hole').hidden=true;
     $('complete-home').href=eventPlay.returnURL();$('complete-home').textContent='Back to event';
     $('official-board').href=eventPlay.boardURL();$('official-board').hidden=eventPlay.preview;

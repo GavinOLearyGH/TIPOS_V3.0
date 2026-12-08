@@ -1,8 +1,21 @@
 # One-day Hole-in-One template · Springhaven No. 6 test
 
-The player preview on GitHub Pages is **unranked**. Pages is static and does not
-connect to the live cPanel app. Use the separate local test service for a real
-QR-code test, shared standings, and a three-attempt charity duplicate.
+## Rehearse entirely on GitHub Pages
+
+Open [Events](https://gavinolearygh.github.io/TIPOS_V3.0/daily-challenge/events/admin.html).
+Springhaven No. 6 is ready to play. Select **Create mock charity event** to copy
+its setup into a new draft with a three-shot limit. Edit the draft and choose
+**Publish test event** to produce separate player and clubhouse links and a
+downloadable QR. Use the rehearsal clock to see **Before opening**, **Live**,
+and **Final**, or use the date and time you entered.
+
+The Pages organizer, player, and clubhouse board use the same browser-local
+workspace. A QR carries the published setup to another phone, not players or
+standings. A score recorded on another phone remains on that phone. No Pages
+test contacts the cPanel app. The unranked organizer preview never records a
+score, while a published rehearsal shows attempts, personal bests, and its
+browser-local standings. To test true cross-device standings, use a shared
+scoring service or the later link-only live pilot.
 
 ## Run the isolated test from the repository root
 

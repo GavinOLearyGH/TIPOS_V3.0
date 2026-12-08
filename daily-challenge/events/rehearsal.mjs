@@ -1,0 +1,143 @@
+import {eventBuild,holes,eventDraft,clean,bad,key} from './definition.mjs';
+import {localTime} from './time.mjs';
+import {newEventAceCompetition,applyCompetitionShot} from '../core/competition.mjs';
+
+export const sampleNo6Id='evt-'+'6'.padStart(36,'0');
+export const stateKey='tip-events-pages-rehearsal:v1';
+const eventKey=/^evt-[a-f0-9]{36}$/;
+const stages=['schedule','upcoming','live','closed'];
+const token=()=>Array.from(crypto.getRandomValues(new Uint8Array(18)),b=>b.toString(16).padStart(2,'0')).join('');
+const compare=(a,b)=>Number(b.ace)-Number(a.ace)||a.mm-b.mm;
+const best=shots=>shots.reduce((pick,s)=>s.mm!==null&&(!pick||compare(s,pick)<0)?s:pick,null);
+const asCSV=x=>{const s=String(x??'');return '"'+(/^[=+@\-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"';};
+function publishRecord(event,now){
+ const stage=event.stage??'schedule';
+ const status=!event.published?'draft':event.closed?'closed':stage!=='schedule'?stage:now<event.opens?'upcoming':now>=event.closes?'closed':'live';
+ const serverTime=stage==='upcoming'?event.opens-90*60000:stage==='live'?Math.max(event.opens,Math.min(now,event.closes-1000)):stage==='closed'?event.closes:now;
+ return {...event,status,serverTime,rehearsal:true};
+}
+function newRec(event){return {event,players:{},shots:{}};}
+function scorecard(rec){
+ const players=Object.entries(rec.players).map(([id,p])=>{
+  const shots=Object.values(rec.shots[id]??{}),top=best(shots);
+  return {id,name:p.name,hidden:Boolean(p.hidden),attempts:shots.length,aces:shots.filter(s=>s.ace).length,best:top?.mm??null,ace:Boolean(top?.ace)};
+ });
+ const ranked=players.filter(p=>!p.hidden&&p.best!==null).map(p=>({name:p.name,mm:p.best,ace:p.ace,attempts:p.attempts})).sort(compare);
+ let rank=0;
+ const leaders=ranked.map((row,i)=>{if(!i||compare(ranked[i-1],row)!==0)rank=i+1;return {...row,rank};});
+ return {leaders,entries:players,players:players.filter(p=>p.attempts).length,attempts:players.reduce((n,p)=>n+p.attempts,0),aces:players.reduce((n,p)=>n+p.aces,0)};
+}
+function sessionFor(event,id){
+ const c=event.challenges[0];
+ return newEventAceCompetition({day:event.day,build:eventBuild,id,hole:c.hole,setup:c.setup});
+}
+function seed(clock){
+ const zone='America/New_York',day=localTime(clock(),zone).slice(0,10);
+ const event=eventDraft({name:'Springhaven No. 6 Hole-in-One Challenge',brand:'The Springhaven Club',hole:6,tee:'forward',pin:'middle',
+  zone,openLocal:day+'T09:00',closeLocal:day+'T17:00',mph:0,angle:0,speed:1,firmness:'neutral'},null,token);
+ return {[sampleNo6Id]:newRec({...event,id:sampleNo6Id,published:true,stage:'live'})};
+}
+export function openRehearsal({storage=localStorage,clock=Date.now}={}){
+ const load=()=>{
+  let data;try{data=JSON.parse(storage.getItem(stateKey));}catch{}
+  if(data?.events?.[sampleNo6Id])return data;
+  return {events:seed(clock)};
+ };
+ const save=data=>storage.setItem(stateKey,JSON.stringify(data));
+ function organizer(data){
+  const state=load(),records=state.events;
+  const rec=eventKey.test(data.id)?records[data.id]:null,old=rec?.event;
+  if(data.action==='list'){save(state);return {events:Object.values(records).filter(r=>!r.event.imported).reverse().map(r=>publishRecord(r.event,clock())),holes};}
+  const put=event=>{if(!records[event.id])records[event.id]=newRec(event);else records[event.id].event=event;save(state);return publishRecord(event,clock());};
+  if(data.action==='save'){
+   if(data.id&&!old)throw bad('Event not found.',404);
+   return put({...eventDraft(data,old,token),...(old?.stage?{stage:old.stage}:{})});
+  }
+  if(!old||old.imported)throw bad('Event not found in this organizer workspace.',404);
+  switch(data.action){
+   case 'duplicate':{
+    const id='evt-'+token(),challengeId='hole-'+token(),c=old.challenges[0],mock=data.mockCharity===true;
+    return put({...old,id,name:mock?'Springhaven Charity Hole-in-One':clean(old.name.slice(0,62)+' · Copy',70),
+     brand:mock?'Mock charity outing':old.brand,logo:mock?'':old.logo,maxAttempts:mock?3:old.maxAttempts,
+     published:false,closed:false,stage:mock?'live':'schedule',challenges:[{...c,id:challengeId,setup:{...c.setup,windSeed:challengeId}}]});
+   }
+   case 'publish':
+    if(old.published)throw bad('This rehearsal has already been published.');
+    return put({...old,published:true,stage:old.stage??(old.closes<=clock()?'live':'schedule')});
+   case 'close':
+    if(!old.published)throw bad('Publish the event first.');
+    return put({...old,closed:true});
+   case 'clock':
+    if(!old.published||!stages.includes(data.stage))throw bad('Choose a valid preview state.');
+    return put({...old,closed:false,stage:data.stage});
+   case 'preview':return {event:publishRecord(old,clock()),session:sessionFor(old,key.test(data.attempt)?data.attempt:token())};
+   case 'entries':return scorecard(rec);
+   case 'moderate':{
+    if(!key.test(data.player)||!Object.hasOwn(rec.players,data.player))throw bad('Player not found.',404);
+    rec.players[data.player].hidden=data.hidden===true;save(state);return scorecard(rec);
+   }
+   case 'csv':return {csv:[['Rank','Player','Result','Distance (ft)','Attempts'],...scorecard(rec).leaders.map(r=>[r.rank,r.name,r.ace?'Ace':'In play',(r.mm/304.8).toFixed(1),r.attempts])].map(row=>row.map(asCSV).join(',')).join('\r\n')};
+   default:throw bad('Unknown organizer action.',404);
+  }
+ }
+ function player(id,action,data){
+  const state=load(),rec=eventKey.test(id)?state.events[id]:null;
+  if(!rec?.event.published)throw bad('This event link is not available. Ask the organizer for its player link.',404);
+  const event=publishRecord(rec.event,clock());
+  if(action==='board'){
+   const {entries,...results}=scorecard(rec);return {...event,...results};
+  }
+  if(!key.test(data.player))throw bad('Join the event first.');
+  const p=rec.players[data.player],shots=rec.shots[data.player]??{};
+  const summary=()=>{
+   const results=Object.values(shots),attempts=results.length,remaining=event.maxAttempts===null?null:Math.max(0,event.maxAttempts-attempts);
+   const publicResult=s=>s?{ace:s.ace,mm:s.mm,outcome:s.outcome}:null;
+   return {attempts,remaining,best:publicResult(best(results)),last:publicResult(results.at(-1)),name:rec.players[data.player]?.name??null};
+  };
+  if(action==='player')return summary();
+  if(p&&key.test(data.attempt)&&shots[data.attempt]&&['shot','start'].includes(action)){
+   const result=shots[data.attempt];return {...summary(),result,...(action==='start'?{event,session:result.session}:{})};
+  }
+  if(event.status!=='live')throw bad('This rehearsal is not open for scoring.',409);
+  if(action==='join'){
+   const name=clean(data.name,28);if(!name)throw bad('Enter a display name.');
+   if(!p){rec.players[data.player]={name,hidden:false};save(state);}return summary();
+  }
+  if(!p||!key.test(data.attempt))throw bad('Join the event before taking a shot.');
+  const before=summary();if(before.remaining===0)throw bad('All rehearsal attempts have been used.',409);
+  if(action==='start')return {event,session:sessionFor(event,data.attempt),...before};
+  if(action==='shot'){
+   const shot=data.shot??{},input={hole:shot.hole,club:shot.club,power:shot.power,heading:shot.heading,position:shot.position,releaseTick:shot.releaseTick,shotType:shot.shotType??''};
+   const session=applyCompetitionShot(sessionFor(event,data.attempt),input);
+   const result={attempt:data.attempt,ace:session.ace,mm:session.mm,outcome:session.outcome,session};
+   shots[data.attempt]=result;rec.shots[data.player]=shots;save(state);
+   return {...summary(),result};
+  }
+  throw bad('Unknown player action.',404);
+ }
+ function importSnapshot(id,hash){
+  if(!eventKey.test(id)||!hash?.startsWith('#r=')||hash.length>1800)return;
+  const hasStore=Boolean(storage.getItem(stateKey)),state=load(),existing=state.events[id];
+  if(existing&&!existing.event.imported&&(id!==sampleNo6Id||hasStore))return;
+  try{
+   const list=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(hash.slice(3).replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))));
+   if(!Array.isArray(list)||list.length!==16||list[0]!==1)return;
+   const [,name,brand,zone,openLocal,closeLocal,maxAttempts,hole,tee,pin,mph,angle,speed,firmness,stage,closed]=list;
+   if(!stages.includes(stage)||typeof closed!=='boolean')return;
+   const event=eventDraft({name,brand,zone,openLocal,closeLocal,maxAttempts,hole,tee,pin,mph,angle,speed,firmness},null,token);
+   const imported={...event,id,stage,closed,imported:true,published:true};
+   state.events[id]=existing?.event.imported?{...existing,event:imported}:newRec(imported);
+   save(state);
+  }catch{/* Invalid or outdated share links do not create events. */}
+ }
+ return {organizer,player,importSnapshot};
+}
+// Portable test links carry the published setup only, never players or scores.
+// The existing browser copy takes precedence when another tab opens the link.
+export function snapshot(event){
+ const c=event.challenges[0],s=c.setup;
+ const fields=[1,event.name,event.brand,event.zone,localTime(event.opens,event.zone),localTime(event.closes,event.zone),event.maxAttempts,
+  c.hole,s.tee,s.pin,Number(s.mph),Number(s.windAngle),Number(s.speed),s.weather.eventTurf,event.stage??'schedule',Boolean(event.closed)];
+ const bytes=new TextEncoder().encode(JSON.stringify(fields));
+ return 'r='+btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+}

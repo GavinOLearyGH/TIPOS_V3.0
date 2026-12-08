@@ -48,14 +48,14 @@ try{
  await page.getByRole('button',{name:'Duplicate as draft'}).click();
  await page.getByText('Copied settings into a new draft.',{exact:false}).waitFor();
  await page.getByLabel('Event name').fill('Charity three-shot test');
- await page.getByLabel('Ranked attempts per browser').fill('3');
+ await page.getByLabel('Attempt limit (per browser)').fill('3');
  await page.getByRole('button',{name:'Save draft'}).click();await page.getByText('Draft saved.').waitFor();
  await page.getByRole('button',{name:'Publish test event'}).click();
  await page.getByText('Event published to the isolated test service.').waitFor();
  assert.notEqual(await page.getByRole('link',{name:'Player link'}).getAttribute('href'),playerURL);
- await page.getByText('0 players · 0 attempts · 0 aces').waitFor();
+ await page.locator('#stats[aria-label="0 players · 0 attempts · 0 aces"]').waitFor();
  const demo=await second.newPage();demo.on('pageerror',err=>pageErrors.push(err.message));
- await demo.goto(url+'?preview=1');await demo.getByRole('link',{name:'Try the hole · Unranked'}).click();
+ await demo.goto(url+'?preview=1');await demo.getByRole('link',{name:'Try the hole unranked'}).click();
  await demo.getByText('Ready. Pull back').waitFor({timeout:25000});
  assert.deepEqual(pageErrors,[]);
  console.log('Browser verified: organizer, QR/player URL, mobile game, two profiles, replayed ace result, shared board and clean charity duplicate.');
