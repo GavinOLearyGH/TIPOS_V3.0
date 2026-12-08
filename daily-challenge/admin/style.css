@@ -155,3 +155,20 @@ details{margin:8px 0 0;border-top:1px solid var(--line);padding-top:7px;font-siz
     .setup-mobile-details summary{min-height:44px;padding:10px 8px;background:#f5f7f9;border-radius:7px;font-weight:700}
     .setup-mobile-details .facts{padding-bottom:0}
 }
+
+.overview-grid,.device-card{margin-bottom:14px}
+.device-card .performance-metrics{margin-top:10px}
+.overview-metrics .mini{display:flex;flex-direction:column;justify-content:center}
+.recap-filters{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:8px 14px;margin-bottom:14px}
+.recap-filters .footnote{grid-column:1/-1;margin:0}
+.recap-filters label,.recap-editor{display:block;min-width:0;color:var(--slate);font-size:.78rem;font-weight:700}
+.recap-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.recap-grid .subtle{margin-top:5px}
+.recap-metrics{margin:12px 0 8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.recap-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.recap-actions button:disabled{opacity:.56}
+.recap-editor textarea{display:block;width:100%;margin-top:4px;padding:9px;border:1px solid #bdccd8;
+    border-radius:7px;background:#fff;color:var(--ink);font:inherit;font-size:16px;font-weight:400;resize:vertical}
+.recap-editor textarea:disabled{background:#f5f7f9}
+@media(max-width:740px){.recap-grid{grid-template-columns:1fr}}
+@media(max-width:600px){.nav-inner nav{grid-template-columns:repeat(4,minmax(0,1fr))}.recap-filters{grid-template-columns:1fr}}

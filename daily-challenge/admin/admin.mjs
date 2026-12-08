@@ -1,5 +1,5 @@
-import {mountDashboard} from './dashboard.mjs?v=6-performance';
-import {makeSample} from './sample-data.mjs?v=6-performance';
+import {mountDashboard} from './dashboard.mjs?v=7-recap';
+import {makeSample} from './sample-data.mjs?v=7-recap';
 import {easternDay} from './model.mjs?v=2';
 import {buildId} from '../core/build-info.mjs';
 

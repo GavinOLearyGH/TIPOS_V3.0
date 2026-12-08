@@ -62,12 +62,10 @@ export function makeSample(today){
                 }));
             }
         }
-        const starts=modeKeys.reduce((sum,mode)=>sum+byMode[mode].starts,0);
         const cards=rounds.flatMap(round=>round.card);
         const shots=cards.reduce((sum,row)=>sum+row.strokes-row.penalties,aceAttempts.length);
         const birdies=cards.filter(row=>row.strokes===course[row.hole-1].par-1).length;
-        return {date,byMode,visits:starts+noise(i*5,14,49),shares:noise(i*11,2,16),
-            shots,birdies,aceAttempts,rounds};
+        return {date,byMode,shots,birdies,aceAttempts,rounds};
     });
     const setup=[
         {date:today,title:'Today',status:'Locked',source:'Sample NWS forecast',weather:'Overcast · 49°F · ENE 10 mph · gusts to 40 mph',
@@ -79,5 +77,27 @@ export function makeSample(today){
             note:'Example of a missing snapshot. Generated conditions would apply only if the day opens without a forecast.'}
     ].map(record=>({...record,build:'Sample build',lineup:Object.fromEntries(modeKeys.map(mode=>
         [mode,lineupFor(record.date,mode)]))}));
-    return {today,days,activity,results:Object.freeze(results),setup,course};
+    return {today,days,activity,results:Object.freeze(results),setup,course,...sampleEvent(today)};
+}
+
+// A separate, completed Eastern-day fixture. Same-hole activity elsewhere must not qualify.
+function sampleEvent(today){
+    const date=shiftDay(today,-1);
+    const event={id:'springhaven-no-6-preview',title:'Springhaven No. 6 Hole-in-One Challenge',
+        mode:'ace',hole:6,startsOn:date,endsOn:date};
+    const shot=(i,player,outcome,distanceMm,overrides={})=>({
+        eventId:event.id,id:event.id+'-'+date+'-'+i,mode:'ace',hole:6,date,at:time(date,9,i),
+        name:names[player],participantId:'EVENT-'+player,outcome,distanceMm,
+        ace:outcome==='in-play'&&distanceMm===0,status:'confirmed',eligible:true,...overrides
+    });
+    return {events:[event],eventAttempts:[
+        shot(1,0,'in-play',4200),shot(2,1,'water',null),shot(3,2,'in-play',6700),
+        shot(4,3,'in-play',0),shot(5,4,'out',null),shot(6,5,'in-play',5700),
+        shot(7,1,'in-play',640),shot(8,0,'in-play',910),shot(9,2,'in-play',640),
+        shot(10,6,'in-play',0,{status:'pending'}),
+        shot(11,7,'in-play',0,{mode:'practice',eligible:false}),
+        shot(12,8,'in-play',0,{eventId:'another-event'}),
+        shot(13,9,'in-play',0,{date:today,at:time(today,9,13)}),
+        shot(14,10,'in-play',0,{hole:9})
+    ]};
 }

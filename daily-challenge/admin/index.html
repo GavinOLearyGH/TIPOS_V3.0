@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex,nofollow">
     <meta name="theme-color" content="#152746">
     <title>Daily Challenge Admin · The Irish Par</title>
-    <link rel="stylesheet" href="./style.css?v=6-performance">
+    <link rel="stylesheet" href="./style.css?v=7-recap">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to the dashboard</a>
@@ -25,6 +25,7 @@
                 <a href="#overview" data-view="overview" aria-current="page">Overview</a>
                 <a href="#leaderboards" data-view="leaderboards">Leaderboards</a>
                 <a href="#daily-setup" data-view="daily-setup">Daily Setup</a>
+                <a href="#results-recap" data-view="results-recap">Results &amp; Recap</a>
             </nav>
             <span class="local-label">Changes stay in this browser</span>
         </div>
@@ -47,6 +48,23 @@
                 </div>
                 <dl id="glance-facts" class="glance-facts"></dl>
                 <a class="glance-link" href="#daily-setup">View Daily Setup <span aria-hidden="true">→</span></a>
+            </article>
+            <div class="overview-grid">
+                <article class="card activity-card" aria-labelledby="activity-heading">
+                    <div class="card-head">
+                        <div><p class="eyebrow">Daily activity</p><h3 id="activity-heading">Challenge starts</h3></div>
+                        <span class="tag neutral">Eastern time</span>
+                    </div>
+                    <div class="chart" id="chart" aria-label="Challenge starts by day"></div>
+                    <div id="chart-axis" class="chart-axis" aria-hidden="true"></div>
+                    <p id="chart-detail" class="chart-detail" aria-live="polite"></p>
+                </article>
+                <div class="mini-grid overview-metrics" id="scoring" aria-label="Additional activity"></div>
+            </div>
+            <article class="card device-card" aria-labelledby="device-title">
+                <h3 id="device-title">Device breakdown</h3>
+                <p class="subtle">Posted results by device, not visits or unique people.</p>
+                <div class="performance-metrics" id="overview-device"></div>
             </article>
             <article class="card funnel-card" aria-labelledby="participation-heading">
                 <div class="card-head funnel-head">
@@ -91,18 +109,6 @@
                 </div>
                 <p id="hole-performance-note" class="footnote">Counts every saved hole score, even in unfinished rounds. Strokes include penalties. Penalty rates show penalty strokes per 100 completed holes.</p>
             </article>
-            <div class="overview-grid">
-                <article class="card activity-card" aria-labelledby="activity-heading">
-                    <div class="card-head">
-                        <div><p class="eyebrow">Daily activity</p><h3 id="activity-heading">Challenge starts</h3></div>
-                        <span class="tag neutral">Eastern time</span>
-                    </div>
-                    <div class="chart" id="chart" aria-label="Challenge starts by day"></div>
-                    <div id="chart-axis" class="chart-axis" aria-hidden="true"></div>
-                    <p id="chart-detail" class="chart-detail" aria-live="polite"></p>
-                </article>
-                <div class="mini-grid overview-metrics" id="scoring" aria-label="Additional activity"></div>
-            </div>
             <p class="footnote end-note">All numbers are simulated. Browser identities are not a count of unique people.</p>
         </section>
 
@@ -150,6 +156,44 @@
             </div>
         </section>
 
+        <section id="view-results-recap" data-panel aria-labelledby="recap-title" hidden>
+            <div class="section-head">
+                <div><p class="eyebrow">Organizer workspace</p><h2 id="recap-title">Results &amp; Recap</h2>
+                    <p class="subtle">Review results and draft a short update for players.</p></div>
+                <span class="tag warning">Preview only · no live entries</span>
+            </div>
+            <div class="card recap-filters">
+                <label>Report on<select id="recap-scope"><option value="daily">Springhaven Daily Challenge</option></select></label>
+                <label>Reporting period<select id="recap-period"></select></label>
+                <p class="footnote" id="recap-range"></p>
+            </div>
+            <div class="recap-grid">
+                <article class="card" aria-labelledby="recap-summary-title">
+                    <p class="eyebrow">Organizer only</p><h3 id="recap-summary-title">Results summary</h3>
+                    <div class="performance-metrics recap-metrics" id="recap-metrics"></div>
+                    <div class="table-wrap" id="recap-mode-table">
+                        <table class="compact" aria-label="Daily Challenge participation by mode">
+                            <thead><tr><th scope="col">Mode</th><th scope="col">Started</th><th scope="col">Finished</th><th scope="col">Rate</th></tr></thead>
+                            <tbody id="recap-mode-rows"></tbody>
+                        </table>
+                    </div>
+                    <p class="footnote" id="recap-summary-note"></p>
+                </article>
+                <article class="card" aria-labelledby="recap-draft-title">
+                    <p class="eyebrow">Ready for your edits</p><h3 id="recap-draft-title">Player-facing recap</h3>
+                    <p class="subtle">Build a draft, add your own message, then copy it. Nothing is sent automatically.</p>
+                    <div class="recap-actions">
+                        <button class="button primary" id="recap-build" type="button">Build Recap</button>
+                        <button class="button secondary" id="recap-copy" type="button" disabled>Copy Recap</button>
+                    </div>
+                    <label class="recap-editor">Recap draft
+                        <textarea id="recap-draft" rows="9" placeholder="Build a recap to get started." disabled></textarea>
+                    </label>
+                    <p class="footnote" id="recap-status" role="status">Sample data will be marked on copied recaps.</p>
+                </article>
+            </div>
+        </section>
+
         <section id="view-daily-setup" data-panel aria-labelledby="setup-title" hidden>
             <div class="section-head">
                 <div><p class="eyebrow">Weather &amp; lineups</p><h2 id="setup-title">Daily Setup</h2>
@@ -189,6 +233,6 @@
         </div>
     </form>
 </dialog>
-<script type="module" src="./admin.mjs?v=6-performance"></script>
+<script type="module" src="./admin.mjs?v=7-recap"></script>
 </body>
 </html>

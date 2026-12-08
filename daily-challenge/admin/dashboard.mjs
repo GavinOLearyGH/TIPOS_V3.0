@@ -1,6 +1,8 @@
 import {MODES,HIDE_REASONS,EASTERN,easternDay,shiftDay,knownChanges,readState,presentEntry,rankedBoard,boardResults,scoreLabel,moderate} from './model.mjs?v=2';
 import {summarizePlayOne,summarizeHoles} from './performance.mjs?v=6-performance';
 
+import {summarizeRecap,buildRecap,feet} from './recap.mjs?v=7-recap';
+
 const $=id=>document.getElementById(id);
 const modeKeys=Object.keys(MODES);
 const stages=['starts','finished','posted'];
@@ -28,7 +30,7 @@ export function mountDashboard(data,source=null){
     const {today}=data,yesterday=shiftDay(today,-1),live=Boolean(source);
     let {results}=data;
     const {activity}=data;
-    const views=live?['leaderboards']:['overview','leaderboards','daily-setup'];
+    const views=live?['leaderboards']:['overview','leaderboards','daily-setup','results-recap'];
     if(live)for(const tab of document.querySelectorAll('[data-view]'))tab.hidden=tab.dataset.view!=='leaderboards';
     const storeKey='tip-admin-sample:v1';
     const modes=modeKeys;
@@ -165,10 +167,11 @@ export function mountDashboard(data,source=null){
         $('participation').replaceChildren(...funnel.modes.map((totals,i)=>funnelRow(MODES[modes[i]].label,totals)));
         $('participation-total').replaceChildren(funnelRow('Total',funnel.all));
         $('scoring').replaceChildren(
-            stat('Visits',count.format(sum(rows,'visits')),'Sample game page visits','mini'),
-            stat('Shots played',count.format(sum(rows,'shots')),'Saved hole scores and Play 1','mini'),
-            stat('Birdies',count.format(sum(rows,'birdies')),'Multi-hole challenges','mini'),
-            stat('Challenge shares',count.format(sum(rows,'shares')),'Sample friend links','mini'));
+            stat('Shots Hit',count.format(sum(rows,'shots')),'Play 1 and saved hole scores · excludes penalties','mini'),
+            stat('Birdies',count.format(sum(rows,'birdies')),'Saved holes in multi-hole challenges','mini'));
+        const posted=results.filter(row=>row.date>=rows[0].date&&row.date<=today&&!row.eventId);
+        $('overview-device')?.replaceChildren(...[['Phone or tablet','mobile'],['Computer','computer'],['Not recorded',null]]
+            .map(([label,key])=>stat(label,count.format(posted.filter(row=>(row.device??null)===key).length),'Sample posted results','performance-metric')));
         const chart=$('chart'),max=Math.max(10,Math.ceil(Math.max(...rows.map(dayStarts))/10)*10);
         chart.style.setProperty('--bars',rows.length);
         chart.replaceChildren(...rows.map(row=>{
@@ -202,6 +205,88 @@ export function mountDashboard(data,source=null){
             const b=event.target.closest('[data-date]');
             if(b){selectedBar=b.dataset.date;chartDetail();}
         };
+    }
+
+    const recapScope=$('recap-scope'),recapPeriod=$('recap-period'),draft=$('recap-draft');
+    const recapPeriods=[['1','Today'],['7','Last 7 days'],['30','Last 30 days']];
+    let currentRecap=null,weeklyPeriod='7';
+    function renderRecap(){
+        if(live||!recapScope)return;
+        currentRecap=summarizeRecap({...data,results},state,recapScope.value,Number(weeklyPeriod));
+        const report=currentRecap,event=report.event;
+        recapPeriod.replaceChildren(...(event?[['full','Full event run']]:recapPeriods)
+            .map(([value,label])=>option(value,label)));
+        recapPeriod.disabled=Boolean(event);
+        recapPeriod.value=event?'full':weeklyPeriod;
+        $('recap-range').textContent=report.dateLabel+' · Eastern time'+(event?' · Springhaven No. '+event.hole:'');
+        const metric=(label,value,detail)=>stat(label,value,detail,'performance-metric');
+        const number=value=>value===null?'—':count.format(value);
+        const nearest=event?report.closest[0]?.distanceMm??null:null;
+        $('recap-metrics').replaceChildren(...(event?[
+            metric('Official tee shots',number(report.attempts),'Confirmed, eligible attempts'),
+            metric('Participants',number(report.participants),'From identified event entries'),
+            metric('Aces',number(report.aces.length),'Confirmed and visible'),
+            metric('Closest to the pin',feet(nearest),report.closest.length>1?'Tied · excludes aces':'Best non-ace'),
+            metric('Median first shot',feet(report.medianFirst),report.firstMeasured+' of '+report.firstCount+' first shots measured'),
+            metric('Pending review',number(report.pending),'Excluded from the recap')
+        ]:[
+            metric('Rounds finished',number(report.rounds),'Play 3, Play 9 and Play 18'),
+            metric('Birdies',number(report.birdies),'Saved multi-hole scores'),
+            metric('Toughest hole',report.toughest?'No. '+report.toughest.hole:'—',
+                report.toughest?relative(report.toughest.average,2)+' vs par · '+report.toughest.plays+' hole scores':'Needs at least 5 scores on a hole')
+        ]));
+        $('recap-mode-table').hidden=Boolean(event);
+        $('recap-mode-rows').replaceChildren(...(report.modes??[]).map(mode=>{
+            const row=node('tr'),heading=node('th','',mode.label);
+            heading.scope='row';
+            row.append(heading,...[number(mode.starts),number(mode.finished),
+                formatRate(mode.starts?mode.finished/mode.starts:null)].map(value=>node('td','',value)));
+            return row;
+        }));
+        $('recap-summary-note').textContent=event?
+            'Practice, regular Play 1 and shots outside the event window do not qualify. Aces are 0 ft for first-shot distance. Water and out of play have no measured distance.':
+            'Play 1 entries are attempts. An unfinished Play 18 round may still be saved. The recap names only visible leaderboard results.';
+        $('recap-build').disabled=!buildRecap(report);
+    }
+    function resetRecapDraft(message){
+        draft.value='';
+        draft.disabled=true;
+        $('recap-copy').disabled=true;
+        $('recap-status').textContent=message;
+    }
+    if(!live&&recapScope){
+        for(const event of data.events??[])recapScope.add(option(event.id,event.title));
+        const changeReport=()=>{
+            renderRecap();
+            resetRecapDraft('Report changed. Build a recap for this selection.');
+        };
+        recapScope.onchange=changeReport;
+        recapPeriod.onchange=()=>{weeklyPeriod=recapPeriod.value;changeReport();};
+        $('recap-build').onclick=()=>{
+            const recap=buildRecap(currentRecap);
+            if(!recap)return;
+            draft.value=recap;
+            draft.disabled=false;
+            $('recap-copy').disabled=false;
+            $('recap-status').textContent='Draft ready to edit or copy. Copy adds a sample-data label.';
+        };
+        draft.oninput=()=>$('recap-copy').disabled=!draft.value.trim();
+        $('recap-copy').onclick=async()=>{
+            const content=draft.value.trim();
+            if(!content)return;
+            const label='SAMPLE PREVIEW — NOT OFFICIAL RESULTS';
+            const text=content.startsWith(label)?content:label+'\n\n'+content;
+            try{
+                await navigator.clipboard.writeText(text);
+                $('recap-status').textContent='Sample recap copied. Nothing was sent.';
+            }catch{
+                draft.value=text;
+                draft.focus();
+                draft.select();
+                $('recap-status').textContent='Clipboard unavailable. The labeled draft is selected so you can copy it.';
+            }
+        };
+        renderRecap();
     }
 
     const boardDate=$('board-date'),dateFace=$('board-date-face');
@@ -423,6 +508,7 @@ export function mountDashboard(data,source=null){
                 'Result restored. Rankings updated.':'Display name updated.';
             const saved=live||saveState();
             refreshResults();
+            if(!live&&recapScope){renderRecap();resetRecapDraft('Results changed. Build a fresh recap.');}
             dialog.close();
             announce(message+(saved?'':' This browser will reset the preview on reload.'));
         }catch(error){
@@ -432,7 +518,10 @@ export function mountDashboard(data,source=null){
     };
     window.addEventListener('hashchange',navigate);
     window.addEventListener('storage',event=>{
-        if(!live&&event.key===storeKey){state=loadState();refreshResults();}
+        if(!live&&event.key===storeKey){
+            state=loadState();refreshResults();
+            if(recapScope){renderRecap();resetRecapDraft('Results changed. Build a fresh recap.');}
+        }
     });
     if(!live){glance();overview();setups();}
     refreshResults();
