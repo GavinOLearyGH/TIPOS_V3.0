@@ -7,14 +7,14 @@ export const clean=(value,max)=>String(value??'').replace(/[\u0000-\u001f\u007f\
 export const bad=(message,status=400)=>Object.assign(Error(message),{status});
 export const key=/^[a-f0-9]{36}$/;
 export const holes=playableHoles.filter(h=>h.par===3).map(h=>({number:h.number,label:'Springhaven No. '+h.number,tees:h.tees.map(t=>({id:t.id,name:t.name,yards:t.yards})),pins:createConnectedCourse(h.number).pins.map(p=>p.id)}));
-export function eventDraft(input,old,token){
+export function eventDraft(input,old,token,{multiDay=false}={}){
   if(old?.published)throw bad('Published playing conditions are locked.',409);
   const name=clean(input.name,70),brand=clean(input.brand,60),logo=clean(input.logo,320),zone=clean(input.zone,80);
   if(!name)throw bad('Enter an event name.');
   if(logo){let valid=false;try{valid=new URL(logo).protocol==='https:';}catch{}if(!valid)throw bad('Use an HTTPS logo URL.');}
   let opens,closes;
   try{opens=toInstant(input.openLocal,zone);closes=toInstant(input.closeLocal,zone);}catch(err){throw bad(err.message);}
-  if(closes<=opens||input.openLocal.slice(0,10)!==input.closeLocal.slice(0,10))throw bad('Choose an opening and later closing time on the same local day.');
+  if(closes<=opens||(!multiDay&&input.openLocal.slice(0,10)!==input.closeLocal.slice(0,10)))throw bad(multiDay?'Every activity needs to open before the event closes.':'Choose an opening and later closing time on the same local day.');
   const maxAttempts=input.maxAttempts===''||input.maxAttempts==null?null:Number(input.maxAttempts);
   if(maxAttempts!==null&&(!Number.isInteger(maxAttempts)||maxAttempts<1||maxAttempts>100))throw bad('Enter 1 to 100 attempts or leave it unlimited.');
   const hole=holes.find(h=>h.number===Number(input.hole));

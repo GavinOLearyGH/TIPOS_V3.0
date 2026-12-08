@@ -1,5 +1,5 @@
 import qrCode from './vendor/qrcode.mjs';
-import {configured,isRehearsal,organizer,sharePage,shotURL,distance} from './client.mjs?v=2-rehearsal';
+import {configured,isRehearsal,organizer,sharePage,shotURL,distance} from './client.mjs?v=3-series';
 import {localTime} from './time.mjs';
 const el=id=>document.getElementById(id),form=el('form'),f=form.elements;
 const labels={draft:'Draft',upcoming:'Scheduled',live:'Live',closed:'Final'};
@@ -101,6 +101,7 @@ el('export').onclick=run(async()=>{const {csv}=await organizer('csv',{id:selecte
 el('copy').onclick=run(async()=>{await results();const winner=entries.leaders[0];await navigator.clipboard.writeText((isRehearsal?'Rehearsal only — ':'')+selected.name+' — '+countLine(entries)+(winner?' · '+winner.name+' led the board.':''));notice('Recap copied.');});
 const initialId=new URLSearchParams(location.search).get('event')??undefined;
 if(isRehearsal){
+ el('multi-events').hidden=false;
  el('workspace-info').textContent='Set up an event, rehearse opening and closing, and review scores. Drafts and scores stay in this browser.';
  list(initialId).catch(err=>notice(err.message));
  // Player and board links open in another tab. Refresh results without losing edits.

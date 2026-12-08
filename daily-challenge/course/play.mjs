@@ -32,7 +32,7 @@ import {clubs,ballRadius,stepTime,clamp,mix,ease,newBall,estimatePutt,estimateTe
 
 const requested=new URLSearchParams(location.search);
 const eventMode=requested.has('event')&&/\/events\/play\.html$/.test(location.pathname);
-const eventPlay=eventMode?(await import('../events/play-adapter.mjs?v=2-rehearsal')).eventGame(requested):null;
+const eventPlay=eventMode?(await import('../events/play-adapter.mjs?v=3-series')).eventGame(requested):null;
 let eventData=null;
 const previewSite=location.hostname.endsWith('.github.io')||['localhost','127.0.0.1'].includes(location.hostname);
 const theme=applyClubTheme(requested.get('overview')==='1'?'springhaven':undefined);
@@ -47,7 +47,7 @@ const requestedMode=requested.get('mode');
 const mode=eventMode||requested.has('ace')?'ace':Object.hasOwn(roundModes,requestedMode)?requestedMode:'three';
 if(eventMode){
     $('game-home').href=eventPlay.returnURL();$('game-home').textContent='Back to event';$('course-home').hidden=true;
-    try{eventData=await eventPlay.open();officialSession=eventData.session;}catch(error){$('render-error').hidden=false;$('render-error').textContent=error.message;$('stage').hidden=true;throw error;}
+    try{eventData=await eventPlay.open();officialSession=eventData.session;$('game-home').href=eventPlay.returnURL();}catch(error){$('render-error').hidden=false;$('render-error').textContent=error.message;$('stage').hidden=true;throw error;}
 }
 if(officialDay){
     try{

@@ -1,10 +1,11 @@
-import {configured,isRehearsal,distance,publicEvent,playAction,shotURL,sharePage,importEventLink} from './client.mjs?v=2-rehearsal';
+import {configured,isRehearsal,distance,publicEvent,playAction,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=3-series';
 import {pilotEvent} from './config.mjs';
 import {createConnectedCourse} from '../course/connected-view.mjs';
 import {greenStimp} from '../core/physics.mjs';
 const el=id=>document.getElementById(id);
 const qs=new URLSearchParams(location.search),screen=qs.get('view')==='board';
 const sample=qs.get('preview')==='1'||(!qs.has('event')&&!configured());
+const parentId=qs.get('series');
 const id=qs.get('event')||pilotEvent||(isRehearsal?(await import('./rehearsal.mjs')).sampleNo6Id:'');
 let event=null,player=null,conditionKey=null;
 const displayTime=(ms,zone)=>new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeStyle:'short',timeZone:zone}).format(ms);
@@ -23,6 +24,7 @@ function renderConditions(challenge){
 }
 async function render(){
  const challenge=event.challenges[0];
+ if(event.seriesId){el('series-back').href=seriesPage(event.seriesId);el('series-back').hidden=false;}
  set('title',event.name);set('state',({upcoming:'COMING SOON',live:'OPEN FOR PLAY',closed:'FINAL RESULTS'})[event.status]);
  set('meta','One tee shot per attempt. Aces first, then closest to the pin. '+(event.maxAttempts===null?'Unlimited attempts.':event.maxAttempts+' attempts per player.'));
  set('window',displayTime(event.opens,event.zone)+' to '+displayTime(event.closes,event.zone)+' · '+event.zone);
@@ -62,6 +64,7 @@ async function refresh(){
   await render();
  }catch(err){set('message',err.message);}
 }
+if(parentId){set('title','Event activity');el('series-back').href=seriesPage(parentId);el('series-back').hidden=false;}
 if(screen){document.querySelector('main').classList.add('screen');document.querySelector('footer').hidden=true;set('masthead','Clubhouse Leaderboard');}
 if(sample){
  set('state','UNRANKED COURSE PREVIEW');

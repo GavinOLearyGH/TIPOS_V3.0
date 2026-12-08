@@ -17,6 +17,20 @@ score, while a published rehearsal shows attempts, personal bests, and its
 browser-local standings. To test true cross-device standings, use a shared
 scoring service or the later link-only live pilot.
 
+## Rehearse TIPmas unlocks
+
+In Events, choose [Multi-activity events](https://gavinolearygh.github.io/TIPOS_V3.0/daily-challenge/events/series-admin.html).
+The starter event contains Day 1 (Springhaven No. 6) and Day 2 (No. 9).
+Open the player event in another tab of the same browser and try the
+**Before opening**, **Day 1**, **Day 2**, and **Final** clock controls.
+A locked day withholds its hole reveal. Every unlocked activity remains open
+until the common closing time and records scores on its own board. Use
+**New multi-activity event** to schedule 2–12 par 3s, with an optional attempt
+limit on each. This organizer and any new event you create stay in your browser.
+
+Run `node tests/event-multi-activity.mjs` for timing, scoring isolation and the
+12-activity model check.
+
 ## Run the isolated test from the repository root
 
 Use Node 24. This service uses built-in SQLite and does not require the live

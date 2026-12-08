@@ -1,3 +1,4 @@
+import {sampleSeriesId,seriesKey,seriesDraft,exampleSeries,seriesTime} from './series-model.mjs';
 import {eventBuild,holes,eventDraft,clean,bad,key} from './definition.mjs';
 import {localTime} from './time.mjs';
 import {newEventAceCompetition,applyCompetitionShot} from '../core/competition.mjs';
@@ -40,15 +41,66 @@ function seed(clock){
 export function openRehearsal({storage=localStorage,clock=Date.now}={}){
  const load=()=>{
   let data;try{data=JSON.parse(storage.getItem(stateKey));}catch{}
-  if(data?.events?.[sampleNo6Id])return data;
-  return {events:seed(clock)};
+  if(!data?.events?.[sampleNo6Id])data={events:seed(clock)};
+  if(!data.series?.[sampleSeriesId]){
+   const {series,events}=seriesDraft(exampleSeries(clock()),null,token,sampleSeriesId);
+   data.series={...data.series,[sampleSeriesId]:{...series,published:true}};
+   for(const event of events)data.events[event.id]=newRec({...event,published:true});
+   save(data);
+  }
+  return data;
  };
  const save=data=>storage.setItem(stateKey,JSON.stringify(data));
+ function eventView(event,state){
+  const series=event.seriesId?state.series[event.seriesId]:null;
+  if(!series)return publishRecord(event,clock());
+  return {...publishRecord(event,seriesTime(series,state.events,clock())),seriesName:series.name};
+ }
+ function seriesView(series,state,admin=false){
+  const now=seriesTime(series,state.events,clock());
+  const activities=series.activities.map(id=>{
+   const rec=state.events[id],e=eventView(rec.event,state),base={dayNumber:e.dayNumber,opens:e.opens,status:e.status};
+   if(!admin&&e.status==='upcoming')return base;
+   const {leaders,attempts}=scorecard(rec);
+   return {...base,id,activityName:e.activityName,hole:e.challenges[0].hole,maxAttempts:e.maxAttempts,attempts,leader:leaders[0]??null};
+  });
+  return {...series,activities,serverTime:now,status:!series.published?'draft':now<series.opens?'upcoming':now>=series.closes?'closed':'live'};
+ }
+ function seriesAction(data){
+  const state=load(),old=seriesKey.test(data.id)?state.series[data.id]:null;
+  if(data.action==='series-list'){
+   return {series:Object.values(state.series).reverse().map(g=>seriesView(g,state,true)),holes};
+  }
+  if(data.action==='series-save'){
+   if(data.id&&!old)throw bad('Event not found.');
+   const {series,events}=seriesDraft(data,old,token);
+   for(const id of old?.activities??[])delete state.events[id];
+   for(const event of events)state.events[event.id]=newRec(event);
+   state.series[series.id]=series;save(state);return seriesView(series,state,true);
+  }
+  if(!old)throw bad('Event not found in this browser.');
+  if(data.action==='series-view'){
+   if(!old.published)throw bad('This event has not been published.');
+   return seriesView(old,state);
+  }
+  if(data.action==='series-publish'){
+   if(old.published)throw bad('Event already published.');
+   old.published=true;
+   for(const id of old.activities)state.events[id].event.published=true;
+  }else if(data.action==='series-clock'){
+   const day=/^day-([1-9]|1[0-2])$/.exec(data.mode);
+   if(!old.published||(!['before','schedule','final'].includes(data.mode)&&(!day||Number(day[1])>old.activities.length)))throw bad('Choose a rehearsal time.');
+   old.clockMode=data.mode;
+  }else throw bad('Unknown multi-activity action.');
+  save(state);return seriesView(old,state,true);
+ }
  function organizer(data){
+  if(data.action?.startsWith('series-'))return seriesAction(data);
   const state=load(),records=state.events;
   const rec=eventKey.test(data.id)?records[data.id]:null,old=rec?.event;
-  if(data.action==='list'){save(state);return {events:Object.values(records).filter(r=>!r.event.imported).reverse().map(r=>publishRecord(r.event,clock())),holes};}
+  if(data.action==='list'){return {events:Object.values(records).filter(r=>!r.event.imported&&!r.event.seriesId).reverse().map(r=>publishRecord(r.event,clock())),holes};}
   const put=event=>{if(!records[event.id])records[event.id]=newRec(event);else records[event.id].event=event;save(state);return publishRecord(event,clock());};
+  if(old?.seriesId&&!['entries','moderate','csv'].includes(data.action))throw bad('Manage this activity from its multi-activity event.');
   if(data.action==='save'){
    if(data.id&&!old)throw bad('Event not found.',404);
    return put({...eventDraft(data,old,token),...(old?.stage?{stage:old.stage}:{})});
@@ -83,8 +135,9 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
  function player(id,action,data){
   const state=load(),rec=eventKey.test(id)?state.events[id]:null;
   if(!rec?.event.published)throw bad('This event link is not available. Ask the organizer for its player link.',404);
-  const event=publishRecord(rec.event,clock());
+  const event=eventView(rec.event,state);
   if(action==='board'){
+   if(event.seriesId&&event.status==='upcoming')throw bad('This activity is locked. Return to the event to see its unlock time.',409);
    const {entries,...results}=scorecard(rec);return {...event,...results};
   }
   if(!key.test(data.player))throw bad('Join the event first.');

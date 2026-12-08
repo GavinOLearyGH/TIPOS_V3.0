@@ -7,9 +7,9 @@ const switchMode=new URLSearchParams(location.search).get('rehearsal');
 if(local()&&switchMode!==null)sessionStorage.setItem('tip-event-mode',switchMode);
 export const isRehearsal=!scoringOrigin&&(location.hostname.endsWith('.github.io')||(local()&&sessionStorage.getItem('tip-event-mode')==='1'));
 let adapter;
-async function rehearsal(){return (adapter??=import('./rehearsal.mjs').then(m=>({...m.openRehearsal(),snapshot:m.snapshot})));}
+async function rehearsal(){return (adapter??=import('./rehearsal.mjs?v=3-series').then(m=>({...m.openRehearsal(),snapshot:m.snapshot})));}
 export async function importEventLink(id){if(isRehearsal)(await rehearsal()).importSnapshot(id,location.hash);}
-export async function sharePage(event,params={}){const url=page(event.id,params);if(isRehearsal)url.hash=(await rehearsal()).snapshot(event);return url;}
+export async function sharePage(event,params={}){const url=page(event.id,params);if(isRehearsal&&!event.seriesId)url.hash=(await rehearsal()).snapshot(event);return url;}
 export const configured=()=>Boolean(scoringOrigin||local()||isRehearsal);
 export function randomKey(){
  return Array.from(crypto.getRandomValues(new Uint8Array(18)),n=>n.toString(16).padStart(2,'0')).join('');
@@ -46,3 +46,9 @@ export function shotURL(id,params={}){
 }
 export const distance=mm=>mm==null?'—':mm>0&&mm<15.24?'<0.1 ft':(mm/304.8).toFixed(1)+' ft';
 export function resultLabel(result){return !result?'—':result.ace?'Ace':result.outcome==='water'?'Water · not ranked':result.outcome==='out'?'Out of play · not ranked':distance(result.mm);}
+export function seriesPage(id,admin=false){
+ const url=new URL(admin?'series-admin.html':'series.html',eventRoot());
+ if(id)url.searchParams.set('series',id);
+ if(local()&&isRehearsal)url.searchParams.set('rehearsal','1');
+ return url;
+}

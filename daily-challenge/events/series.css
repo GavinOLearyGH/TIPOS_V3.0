@@ -1,0 +1,13 @@
+.series-activities{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr));gap:12px}
+.event-player .series-activities .card{margin:0}
+.series-activities .card-head{margin-bottom:5px;align-items:center}
+.series-activities h3{margin-bottom:5px;overflow-wrap:anywhere}
+.series-activities .activity-latest{border-top:3px solid #bd904b}
+.series-activities .subtle+.subtle{margin-top:5px}
+.series-row{border:1px solid var(--line);border-radius:10px;padding:10px 12px 12px;min-width:0;margin:12px 0}
+.series-row legend{font-weight:750;font-size:.85rem;padding:0 6px}
+.series-row .button{margin-top:8px}
+#series-clock{border-top:1px solid var(--line);margin-top:12px;padding-top:11px}
+#series-clock .segmented{display:flex;flex-wrap:wrap;width:fit-content;margin-top:6px}
+.pilot-conditions{margin-top:9px}
+#publish-series{margin-top:10px}
