@@ -104,14 +104,16 @@ export function mountDashboard(data,source=null){
         $('chart-detail').textContent=fmtDate(row.date)+' · '+dayStarts(row)+' starts · '+row.visits+' visits';
         for(const bar of $('chart').children)bar.setAttribute('aria-pressed',bar.dataset.date===selectedBar?'true':'false');
     }
-    $('period').onclick=event=>{
-        const button=event.target.closest('[data-days]');
-        if(button){period=Number(button.dataset.days);overview();}
-    };
-    $('chart').onclick=event=>{
-        const b=event.target.closest('[data-date]');
-        if(b){selectedBar=b.dataset.date;chartDetail();}
-    };
+    if(!live){
+        $('period').onclick=event=>{
+            const button=event.target.closest('[data-days]');
+            if(button){period=Number(button.dataset.days);overview();}
+        };
+        $('chart').onclick=event=>{
+            const b=event.target.closest('[data-date]');
+            if(b){selectedBar=b.dataset.date;chartDetail();}
+        };
+    }
 
     $('board-date').value=today;
     $('board-date').max=today;

@@ -16,8 +16,9 @@ export const knownChanges=(state,id)=>own(state.changes,id)??{};
 export const presentEntry=(state,row)=>({...row,displayName:knownChanges(state,row.id).name??row.name,
     hidden:Boolean(knownChanges(state,row.id).hidden)});
 
+const isAce=row=>row.ace??(row.distanceMm===0);
 const compare=(a,b)=>{
-    if(a.mode==='ace')return a.distanceMm-b.distanceMm;
+    if(a.mode==='ace')return Number(isAce(b))-Number(isAce(a))||a.distanceMm-b.distanceMm;
     return a.strokes-b.strokes||(a.tieMm??Infinity)-(b.tieMm??Infinity)||0;
 };
 export function boardResults(rows,state,mode,date){
@@ -32,7 +33,7 @@ export function rankedBoard(rows,state,mode,date){
     });
 }
 export function scoreLabel(row){
-    if(row.mode==='ace')return row.distanceMm===0?'Ace':(row.distanceMm/304.8).toFixed(1)+' ft';
+    if(row.mode==='ace')return isAce(row)?'Ace':(row.distanceMm/304.8).toFixed(1)+' ft';
     const relative=row.strokes-MODES[row.mode].par;
     return row.strokes+' ('+(relative===0?'E':relative>0?'+'+relative:relative)+')';
 }

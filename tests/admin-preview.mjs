@@ -47,6 +47,10 @@ for(const mode of Object.keys(MODES)){
 const field=(id,strokes,tieMm)=>({id,date,mode:'nine',name:id,strokes,tieMm});
 const tied=[field('a',35,9),field('b',35,9),field('c',35,null),field('d',36,8)];
 assert.deepEqual(rankedBoard(tied,startState(),'nine',date).map(row=>row.rank),[1,1,3,4]);
+const nearAce={id:'short',name:'Short',date,mode:'ace',distanceMm:0,ace:false};
+const actualAce={id:'ace',name:'Ace',date,mode:'ace',distanceMm:0,ace:true};
+assert.deepEqual(rankedBoard([nearAce,actualAce],startState(),'ace',date).map(row=>row.id),['ace','short']);
+assert.notEqual(scoreLabel(nearAce),scoreLabel(actualAce));
 assert.equal(readState({changes:{'fake-id':{hidden:true}},audit:[{id:'fake-id'}]},results).audit.length,0);
 
 const path=file=>new URL('../daily-challenge/admin/'+file,import.meta.url);
