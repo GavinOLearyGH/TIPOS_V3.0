@@ -1,13 +1,17 @@
-import {configured,isRehearsal,distance,publicEvent,playAction,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=8-neutral';
+import {configured,isRehearsal,distance,publicEvent,playAction,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=9-art';
 import {pilotEvent} from './config.mjs';
 import {createConnectedCourse} from '../course/connected-view.mjs';
+import {holeByNumber} from '../course/catalog.mjs';
+import {landingPreview} from './landing-preview.mjs?v=9-art';
+import {coverArt,catalogArt,showArt} from './event-art.mjs?v=9-art';
 import {greenStimp} from '../core/physics.mjs';
-import {attemptsCopy,eventTime,guestTitle,virtualIntro} from './guest-copy.mjs?v=8-neutral';
+import {attemptsCopy,eventTime,guestTitle,virtualIntro} from './guest-copy.mjs?v=9-art';
 const el=id=>document.getElementById(id);
 const qs=new URLSearchParams(location.search),screen=qs.get('view')==='board';
 const sample=qs.get('preview')==='1'||(!qs.has('event')&&!configured());
 const parentId=qs.get('series');
 const id=qs.get('event')||pilotEvent||(isRehearsal?(await import('./rehearsal.mjs')).sampleNo6Id:'');
+const design=landingPreview('single');
 let event=null,player=null,conditionKey=null;
 const set=(id,value)=>el(id).textContent=value;
 function renderConditions(challenge){
@@ -33,6 +37,9 @@ async function render(){
  el('guest-credit').hidden=screen;
  el('final-results').hidden=screen||event.status!=='closed';
  set('window',event.status==='upcoming'?'Opens '+eventTime(event.opens,event.zone):event.status==='closed'?'Closed '+eventTime(event.closes,event.zone):'Play until '+eventTime(event.closes,event.zone));
+ const image=event.status==='upcoming'?coverArt(event.cover):
+  catalogArt({id:challenge.holeId??holeByNumber(challenge.hole)?.id})??coverArt(event.cover);
+ showArt(el('event-art'),screen?null:image);
  if(!screen&&event.status!=='closed')renderConditions(challenge);else el('conditions-details').hidden=true;
  if(event.brand||event.logo){
   el('brand').replaceChildren();
@@ -49,8 +56,9 @@ async function render(){
  el('play').href=shotURL(id,player?.last&&!pending?{new:'1'}:{});
  const startLabel='Play Hole '+challenge.hole;
  el('join').querySelector('button').textContent=startLabel;
+ el('join').querySelector('button').disabled=Boolean(design);
  el('play').textContent=player?.last&&!pending?'Play another shot':startLabel;
- if(!screen){
+ if(!screen&&!design){
   el('leaderboard-link').href=await sharePage(event,{view:'board'});
   el('leaderboard-link').hidden=false;
  }
@@ -73,7 +81,11 @@ async function refresh(){
 }
 if(parentId){set('title','Event activity');el('series-back').href=seriesPage(parentId);el('series-back').hidden=false;}
 if(screen){document.querySelector('main').classList.add('screen');document.querySelector('footer').hidden=true;set('masthead','Clubhouse Leaderboard');}
-if(sample){
+if(design){
+ event=design;el('guest-name').disabled=true;
+ set('preview-note','Design preview only. No play or scores.');el('preview-note').hidden=false;
+ await render();
+}else if(sample){
  set('state','UNRANKED COURSE PREVIEW');
  set('meta',virtualIntro);el('organizer-link').hidden=false;
  set('message','Take a shot on No. 6 without recording a score.');
@@ -93,7 +105,7 @@ if(sample){
  set('message','Open the organizer page to create a test event or scan an event QR code.');
 }
 el('join').onsubmit=async e=>{
- e.preventDefault();el('join').querySelector('button').disabled=true;
+ e.preventDefault();if(design)return;el('join').querySelector('button').disabled=true;
  try{player=await playAction(id,'join',{name:new FormData(e.target).get('name')});location.href=shotURL(id).href;}
  catch(err){set('message',err.message);el('join').querySelector('button').disabled=false;}
 };

@@ -1,14 +1,17 @@
-import {isRehearsal,organizer,page,distance,importSeriesLink} from './client.mjs?v=8-neutral';
-import {sampleSeriesId} from './series-model.mjs?v=8-neutral';
-import {attemptsCopy,eventTime} from './guest-copy.mjs?v=8-neutral';
+import {isRehearsal,organizer,page,distance,importSeriesLink} from './client.mjs?v=9-art';
+import {landingPreview} from './landing-preview.mjs?v=9-art';
+import {coverArt,catalogArt,showArt} from './event-art.mjs?v=9-art';
+import {sampleSeriesId} from './series-model.mjs?v=9-art';
+import {attemptsCopy,eventTime} from './guest-copy.mjs?v=9-art';
 const el=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search),id=params.get('series')??sampleSeriesId,boardOnly=params.get('view')==='board';
+const design=landingPreview('series');
 const statusLabels={upcoming:'Locked',live:'Open',closed:'Final'};
 const text=(tag,value,cls)=>{const node=document.createElement(tag);node.textContent=value;if(cls)node.className=cls;return node;};
 function link(label,url,classes){const a=text('a',label,classes);a.href=url;return a;}
 async function render(){
  try{
-  const series=await organizer('series-view',{id});
+  const series=design??await organizer('series-view',{id});
   el('series-title').textContent=series.publicTitle??series.name;
   el('series-state').textContent={upcoming:'COMING SOON',live:'OPEN FOR PLAY',closed:'FINAL RESULTS'}[series.status];
   const live=series.status==='live',closed=series.status==='closed';
@@ -17,13 +20,16 @@ async function render(){
   el('series-welcome').textContent=series.welcome??'';
   el('series-welcome').hidden=boardOnly||closed||!series.welcome;
   el('series-credit').hidden=boardOnly;
+  showArt(el('series-cover'),boardOnly?null:coverArt(series.cover));
   el('window').textContent=series.status==='upcoming'?'First hole opens '+eventTime(series.opens,series.zone):
    closed?'Event closed '+eventTime(series.closes,series.zone):'Play until '+eventTime(series.closes,series.zone);
   const suggested=series.activities.filter(a=>a.status==='live').at(-1),latest=suggested?.dayNumber;
   const featured=el('featured-action'),note=el('featured-note');
   featured.hidden=boardOnly||(!closed&&!suggested);note.hidden=boardOnly||!live||!suggested;
   if(!boardOnly&&suggested){
-   featured.href=page(suggested.id,{series:id});featured.textContent='Play Day '+suggested.dayNumber;
+   if(design){featured.removeAttribute('href');featured.setAttribute('aria-disabled','true');}
+   else featured.href=page(suggested.id,{series:id});
+   featured.textContent='Play Day '+suggested.dayNumber;
    note.textContent='Start with '+(suggested.holeLabel||'Hole '+suggested.hole)+'. '+attemptsCopy(suggested.maxAttempts)+'.';
   }else if(!boardOnly&&closed){featured.href='#activities';featured.textContent='View final results';}
   el('activities').replaceChildren(...series.activities.map(a=>{
@@ -41,12 +47,19 @@ async function render(){
    card.append(text('p',a.leader?'Leader · '+a.leader.name+' · '+(a.leader.ace?'ACE':distance(a.leader.mm)):a.attempts?'No qualifying shots yet.':'No shots yet.','subtle'));
    const actions=document.createElement('div');actions.className='actions';
    if(a.status==='live'&&!boardOnly&&a.dayNumber!==latest)actions.append(link('Play Day '+a.dayNumber,page(a.id,{series:id}),'button primary action'));
-   actions.append(link(a.status==='closed'?'Day '+a.dayNumber+' results':'Day '+a.dayNumber+' leaderboard',page(a.id,{view:'board',series:id}),'button secondary action'));
-   card.append(actions);return card;
+   if(!design)actions.append(link(a.status==='closed'?'Day '+a.dayNumber+' results':'Day '+a.dayNumber+' leaderboard',page(a.id,{view:'board',series:id}),'button secondary action'));
+   card.append(actions);
+   if(!boardOnly&&catalogArt({id:a.holeId})){
+    const art=text('figure','','event-art activity-art');showArt(art,catalogArt({id:a.holeId}));card.append(art);
+   }
+   return card;
   }));
  }catch(err){el('series-note').textContent=err.message;el('featured-action').hidden=true;el('featured-note').hidden=true;}
 }
-if(isRehearsal){
+if(design){
+ el('series-note').textContent='Design preview only. No play or scores.';
+ await render();
+}else if(isRehearsal){
  if(boardOnly)document.querySelector('.event-footer').hidden=true;
  await importSeriesLink(id);
  await render();

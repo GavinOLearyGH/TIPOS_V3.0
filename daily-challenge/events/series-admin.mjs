@@ -1,8 +1,10 @@
 import qrCode from './vendor/qrcode.mjs';
-import {isRehearsal,organizer,seriesPage,page,shareSeries,distance} from './client.mjs?v=8-neutral';
-import {exampleSeries,nextDate,maxActivities} from './series-model.mjs?v=8-neutral';
+import {isRehearsal,organizer,seriesPage,page,shareSeries,distance} from './client.mjs?v=9-art';
+import {exampleSeries,nextDate,maxActivities} from './series-model.mjs?v=9-art';
+import {openLandingPreview} from './landing-preview.mjs?v=9-art';
+import {coverPicker} from './event-art.mjs?v=9-art';
 import {localTime} from './time.mjs';
-import {cards,eventLabels,statusClass,timing,eventTime,confirmDelete,statusFilter} from './event-cards.mjs?v=8-neutral';
+import {cards,eventLabels,statusClass,timing,eventTime,confirmDelete,statusFilter} from './event-cards.mjs?v=9-art';
 const el=id=>document.getElementById(id),form=el('series-form'),fields=form.elements;
 let groups=[],holes=[],selected=null,mode='list',version=0;
 const query=new URLSearchParams(location.search),fromAll=query.get('from')==='all';
@@ -50,6 +52,7 @@ function edit(group){
  selected=group;show('edit');
  const sample=exampleSeries(Date.now());
  fields.name.value=group?.name??'';
+ coverPicker(fields.cover,group?.cover);
  fields.publicTitle.value=group?.publicTitle??'';fields.welcome.value=group?.welcome??'';
  fields.zone.value=group?.zone??sample.zone;
  fields.closeLocal.value=group?localTime(group.closes,group.zone):sample.closeLocal;
@@ -109,10 +112,14 @@ el('add-activity').onclick=()=>{
  addRow({hole:holes[rows.length%holes.length].number,openLocal:day+'T09:00'});
  if(fields.closeLocal.value<=day+'T09:00')fields.closeLocal.value=day+'T20:00';
 };
-form.onsubmit=run(async()=>{
+function formData(){
  const activities=[...el('series-rows').children].map(row=>Object.fromEntries([...row.querySelectorAll('input,select')].map(c=>[c.name==='activityName'?'name':c.name,c.value])));
+ return {id:selected?.id,name:fields.name.value,publicTitle:fields.publicTitle.value,welcome:fields.welcome.value,cover:fields.cover.value,zone:fields.zone.value,closeLocal:fields.closeLocal.value,activities};
+}
+el('preview-landing').onclick=run(()=>{if(form.reportValidity())openLandingPreview(formData(),'series');});
+form.onsubmit=run(async()=>{
  const wasPublished=selected?.published;
- const result=await organizer('series-save',{id:selected?.id,name:fields.name.value,publicTitle:fields.publicTitle.value,welcome:fields.welcome.value,zone:fields.zone.value,closeLocal:fields.closeLocal.value,activities});
+ const result=await organizer('series-save',formData());
  await load(result.id);notice(wasPublished?'Scheduled event updated.':'Draft saved.');
 });
 el('publish-series').onclick=run(async()=>{const result=await organizer('series-publish',{id:selected.id});await load(result.id);notice('Test event published.');});

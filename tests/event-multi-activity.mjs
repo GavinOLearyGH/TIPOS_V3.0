@@ -21,7 +21,7 @@ assert.doesNotMatch(guestTitle({})+' '+virtualIntro+' '+multiTitle,/springhaven/
 now=a.opens-1;
 const teaser=admin('series-view');
 assert.equal(teaser.status,'upcoming');
-assert.ok(teaser.activities.every(row=>row.status==='upcoming'&&!row.id&&!row.hole&&!row.activityName));
+assert.ok(teaser.activities.every(row=>row.status==='upcoming'&&!row.id&&!row.hole&&!row.holeId&&!row.activityName));
 assert.throws(()=>scoring.player(a.id,'join',{player,name:'Gavin'}),/not open/);
 now=a.opens;
 assert.deepEqual(admin('series-view').activities.map(row=>row.status),['live','upcoming']);
@@ -57,6 +57,7 @@ const shared=fresh.organizer({action:'series-view',id:sampleSeriesId});
 assert.equal(shared.name,'TIPmas Two-Hole Challenge');
 assert.notEqual(shared.name,seeded.name);
 assert.deepEqual(shared.activities.map(a=>a.attempts),[0,0]);
+assert.equal(shared.cover,'tipmas');
 assert.ok(!fresh.organizer({action:'series-list'}).series.some(g=>g.id===sampleSeriesId));
 
 const sample=exampleSeries(fixed),first=sample.activities[0].openLocal.slice(0,10);

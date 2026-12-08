@@ -2,10 +2,10 @@ import {DatabaseSync} from 'node:sqlite';
 import {randomBytes,timingSafeEqual} from 'node:crypto';
 import {applyCompetitionShot,newEventAceCompetition} from '../core/competition.mjs';
 import {localTime} from './time.mjs';
-import {eventBuild,holes,eventDraft,clean,bad,key} from './definition.mjs?v=8-neutral';
+import {eventBuild,holes,eventDraft,clean,bad,key} from './definition.mjs?v=9-art';
 const token=()=>randomBytes(18).toString('hex');
 const parse=row=>row&&JSON.parse(row.data);
-const fields=(event)=>({id:event.id,name:event.name,publicTitle:event.publicTitle,welcome:event.welcome,brand:event.brand,logo:event.logo,opens:event.opens,closes:event.closes,zone:event.zone,maxAttempts:event.maxAttempts,published:event.published,closed:event.closed,build:event.build,challenges:event.challenges});
+const fields=(event)=>({id:event.id,name:event.name,publicTitle:event.publicTitle,welcome:event.welcome,cover:event.cover,brand:event.brand,logo:event.logo,opens:event.opens,closes:event.closes,zone:event.zone,maxAttempts:event.maxAttempts,published:event.published,closed:event.closed,build:event.build,challenges:event.challenges});
 const compare=(a,b)=>Number(b.ace)-Number(a.ace)||a.mm-b.mm;
 const csvCell=x=>{const s=String(x??'');return '"'+(/^[=+@\-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"';};
 export function makeScoring({file=':memory:',adminToken,clock=Date.now}={}){

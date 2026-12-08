@@ -91,3 +91,11 @@ replay test.
 Guest introductions are course-neutral. Event hole labels use the selected
 catalog entry (an optional `eventLabel` or the hole name), so new venues do
 not need their own landing-page templates.
+
+Event editors can pick an optional cover and open **Preview player page** before
+saving or publishing. The visual preview does not start play or save scores.
+Course imagery resolves by the stable hole catalog ID. Add a wide in-game WebP
+under `events/images/` and register its filename and alt text in `event-art.mjs`.
+The TIPmas cover is original holiday art. The No. 6 and No. 9 images are captures
+from the game renderer. Locked activity cards do not display or fetch hole
+images, and layouts remain image-free when art is unavailable.

@@ -1,6 +1,6 @@
-import {guestTitle,multiTitle,exampleSeriesTitle} from './guest-copy.mjs?v=8-neutral';
-import {sampleSeriesId,seriesKey,seriesDraft,exampleSeries} from './series-model.mjs?v=8-neutral';
-import {eventBuild,holes,eventDraft,clean,bad,key} from './definition.mjs?v=8-neutral';
+import {guestTitle,multiTitle,exampleSeriesTitle} from './guest-copy.mjs?v=9-art';
+import {sampleSeriesId,seriesKey,seriesDraft,exampleSeries} from './series-model.mjs?v=9-art';
+import {eventBuild,holes,eventDraft,clean,bad,key} from './definition.mjs?v=9-art';
 import {localTime} from './time.mjs';
 import {newEventAceCompetition,applyCompetitionShot} from '../core/competition.mjs';
 
@@ -64,9 +64,9 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
    const rec=state.events[id],e=eventView(rec.event,state),base={dayNumber:e.dayNumber,opens:e.opens,status:e.status};
    if(!admin&&e.status==='upcoming')return base;
    const {leaders,attempts}=scorecard(rec);
-   return {...base,id,activityName:e.activityName,hole:e.challenges[0].hole,holeLabel:e.challenges[0].label,maxAttempts:e.maxAttempts,attempts,leader:leaders[0]??null};
+   return {...base,id,activityName:e.activityName,hole:e.challenges[0].hole,holeId:e.challenges[0].holeId??holes.find(h=>h.number===e.challenges[0].hole)?.id,holeLabel:e.challenges[0].label,maxAttempts:e.maxAttempts,attempts,leader:leaders[0]??null};
   });
-  return {...series,...(!admin?{name:seriesTitle(series),publicTitle:seriesTitle(series)}:{}),activities,editable:editable(series,activities.some(a=>a.attempts),now),serverTime:now,status:!series.published?'draft':now<series.opens?'upcoming':now>=series.closes?'closed':'live'};
+  return {...series,cover:series.cover??(series.id===sampleSeriesId?'tipmas':''),...(!admin?{name:seriesTitle(series),publicTitle:seriesTitle(series)}:{}),activities,editable:editable(series,activities.some(a=>a.attempts),now),serverTime:now,status:!series.published?'draft':now<series.opens?'upcoming':now>=series.closes?'closed':'live'};
  }
  function seriesAction(data){
   const state=load(),old=seriesKey.test(data.id)?state.series[data.id]:null;
@@ -91,10 +91,10 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
   if(old.imported)throw bad('This shared copy is not an organizer event.',404);
   if(data.action==='series-share'){
    if(!old.published)throw bad('Publish the event before sharing.');
-   return [2,seriesTitle(old),old.zone,localTime(old.closes,old.zone),old.activities.map(id=>{
+   return [3,seriesTitle(old),old.zone,localTime(old.closes,old.zone),old.activities.map(id=>{
     const e=state.events[id].event;
     return [id.slice(4),e.challenges[0].hole,e.activityName,localTime(e.opens,old.zone),e.maxAttempts];
-   }),old.welcome??''];
+   }),old.welcome??'',old.cover??(old.id===sampleSeriesId?'tipmas':'')];
   }
   if(data.action==='series-recap'||data.action==='series-csv'){
    const activities=old.activities.map(id=>{
@@ -200,32 +200,32 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
   if(existing&&!existing.event.imported&&(id!==sampleNo6Id||hasStore))return;
   try{
    const list=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(hash.slice(3).replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))));
-   if(!Array.isArray(list)||!((list[0]===1&&list.length===16)||(list[0]===2&&list.length===17)))return;
-   const [version,title,brand,zone,openLocal,closeLocal,maxAttempts,hole,tee,pin,mph,angle,speed,firmness,stage,closed,welcome]=list;
-   const publicTitle=version===2?title:'';
+   if(!Array.isArray(list)||!((list[0]===1&&list.length===16)||(list[0]===2&&list.length===17)||(list[0]===3&&list.length===18)))return;
+   const [version,title,brand,zone,openLocal,closeLocal,maxAttempts,hole,tee,pin,mph,angle,speed,firmness,stage,closed,welcome,cover]=list;
+   const publicTitle=version>=2?title:'';
    if(!stages.includes(stage)||typeof closed!=='boolean')return;
-   const event=eventDraft({name:publicTitle||'Shared Hole-in-One Challenge',publicTitle,welcome,brand,zone,openLocal,closeLocal,maxAttempts,hole,tee,pin,mph,angle,speed,firmness},null,token);
+   const event=eventDraft({name:publicTitle||'Shared Hole-in-One Challenge',publicTitle,welcome,cover,brand,zone,openLocal,closeLocal,maxAttempts,hole,tee,pin,mph,angle,speed,firmness},null,token);
    const imported={...event,id,closed,imported:true,published:true};
    state.events[id]=existing?.event.imported?{...existing,event:imported}:newRec(imported);
    save(state);
   }catch{/* Invalid or outdated share links do not create events. */}
  }
  function importSeries(id,value){
-  if(!seriesKey.test(id)||!Array.isArray(value)||!((value[0]===1&&value.length===5)||(value[0]===2&&value.length===6)))return;
+  if(!seriesKey.test(id)||!Array.isArray(value)||!((value[0]===1&&value.length===5)||(value[0]===2&&value.length===6)||(value[0]===3&&value.length===7)))return;
   const hasStore=Boolean(storage.getItem(stateKey)),state=load();
   if(state.deleted?.[id])return;
   const existing=state.series[id];
   // Organizer events and their scores always take precedence over a shared copy.
   if(existing&&!existing.imported&&(id!==sampleSeriesId||hasStore))return;
-  const [version,title,zone,closeLocal,rows,welcome]=value;
-  const publicTitle=version===2?title:'';
+  const [version,title,zone,closeLocal,rows,welcome,cover]=value;
+  const publicTitle=version>=2?title:'';
   if(!Array.isArray(rows)||rows.length<2||rows.length>12)return;
   if(rows.some(r=>!Array.isArray(r)||r.length!==5||!key.test(r[0])))return;
   const ids=rows.map(r=>'evt-'+r[0]);
   if(new Set(ids).size!==ids.length||ids.some(k=>state.deleted?.[k]||
      (state.events[k]&&state.events[k].event.seriesId!==id)))return;
   if(existing&&!existing.imported&&existing.activities.some(k=>hasScores(state.events[k])))return;
-  const input={name:publicTitle||multiTitle,publicTitle,welcome,zone,closeLocal,activities:rows.map(([,hole,name,openLocal,maxAttempts])=>({hole,name,openLocal,maxAttempts}))};
+  const input={name:publicTitle||multiTitle,publicTitle,welcome,cover,zone,closeLocal,activities:rows.map(([,hole,name,openLocal,maxAttempts])=>({hole,name,openLocal,maxAttempts}))};
   const {series,events}=seriesDraft(input,null,token,id);
   const keep=new Set(ids);
   for(const k of existing?.activities??[])if(!keep.has(k))delete state.events[k];
@@ -242,8 +242,8 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
 // The existing browser copy takes precedence when another tab opens the link.
 export function snapshot(event){
  const c=event.challenges[0],s=c.setup;
- const fields=[2,guestTitle(event),event.brand,event.zone,localTime(event.opens,event.zone),localTime(event.closes,event.zone),event.maxAttempts,
-  c.hole,s.tee,s.pin,Number(s.mph),Number(s.windAngle),Number(s.speed),s.weather.eventTurf,'schedule',Boolean(event.closed),event.welcome??''];
+ const fields=[3,guestTitle(event),event.brand,event.zone,localTime(event.opens,event.zone),localTime(event.closes,event.zone),event.maxAttempts,
+  c.hole,s.tee,s.pin,Number(s.mph),Number(s.windAngle),Number(s.speed),s.weather.eventTurf,'schedule',Boolean(event.closed),event.welcome??'',event.cover??''];
  const bytes=new TextEncoder().encode(JSON.stringify(fields));
  return 'r='+btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 }

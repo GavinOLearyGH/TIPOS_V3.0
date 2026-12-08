@@ -78,3 +78,7 @@
 .guest-conditions .condition-grid{margin-top:7px}
 #featured-note{margin-top:9px;font-weight:700}
 @media(max-width:560px){.guest-actions .primary{width:100%}}
+
+.event-art{margin:14px 0 0;overflow:hidden;border-radius:10px}
+.event-art img{display:block;width:100%;height:auto;aspect-ratio:16 / 9;object-fit:cover}
+.activity-art{margin-top:10px}

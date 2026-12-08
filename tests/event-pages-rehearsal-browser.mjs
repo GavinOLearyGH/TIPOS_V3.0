@@ -25,6 +25,7 @@ try{
  await organizer.getByLabel('Event name').fill('Springhaven Giving Day');
  await organizer.getByLabel('Public title (optional)',{exact:true}).fill('Giving Day Hole-in-One');
  await organizer.getByLabel('Player welcome (optional)',{exact:true}).fill('Welcome to our charity outing.');
+ await organizer.getByLabel('Event cover (optional)',{exact:true}).selectOption('tipmas');
  assert.equal(await organizer.getByLabel('Attempt limit (per browser)').inputValue(),'3');
  await organizer.locator('[name=openLocal]').fill('2026-12-08T15:30');
  await organizer.locator('[name=closeLocal]').fill('2026-12-08T17:00');
@@ -56,6 +57,8 @@ try{
  await qrPage.getByText('Opens in 1 hr 30 min.').waitFor();
  await qrPage.getByRole('heading',{name:'Giving Day Hole-in-One'}).waitFor();
  await qrPage.getByText('Welcome to our charity outing.',{exact:true}).waitFor();
+ await qrPage.getByRole('img',{name:/snowy evergreen/}).waitFor();
+ assert.equal(await qrPage.getByRole('img',{name:/Springhaven No\. 6 from above the tee/}).count(),0);
  assert.equal(await qrPage.getByText('Springhaven Giving Day',{exact:true}).count(),0);
  assert.equal(await qrPage.getByRole('link',{name:'Test organizer'}).count(),0);
  assert.equal(await qrPage.getByRole('button',{name:'Play Hole 6'}).isVisible(),false);
@@ -63,6 +66,9 @@ try{
  const player=track(await context.newPage());await player.clock.setFixedTime(new Date('2026-12-08T21:00:00Z'));await player.goto(url);
  await player.getByText(/Play a virtual par 3 right on your phone/).waitFor();
  await player.getByText(/take up to 3 shots/).waitFor();
+ await player.getByRole('img',{name:/Springhaven No\. 6 from above the tee/}).waitFor();
+ const bounds=await player.getByRole('button',{name:'Play Hole 6'}).boundingBox();
+ assert.ok(bounds.y+bounds.height<=844,'Play is in the first viewport');
  await player.getByLabel('Leaderboard name').fill('Gavin Test');
  await player.getByRole('button',{name:'Play Hole 6'}).click();
  await player.getByText('Ready. Pull back', {exact:false}).waitFor({timeout:25000});

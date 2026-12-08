@@ -1,7 +1,9 @@
 import qrCode from './vendor/qrcode.mjs';
-import {configured,isRehearsal,organizer,sharePage,shotURL,distance,seriesPage} from './client.mjs?v=8-neutral';
+import {configured,isRehearsal,organizer,sharePage,shotURL,distance,seriesPage} from './client.mjs?v=9-art';
+import {openLandingPreview} from './landing-preview.mjs?v=9-art';
+import {coverPicker} from './event-art.mjs?v=9-art';
 import {localTime} from './time.mjs';
-import {cards,eventLabels,statusClass,timing,eventTime,confirmDelete,statusFilter} from './event-cards.mjs?v=8-neutral';
+import {cards,eventLabels,statusClass,timing,eventTime,confirmDelete,statusFilter} from './event-cards.mjs?v=9-art';
 const el=id=>document.getElementById(id),form=el('form'),f=form.elements;
 let events=[],holes=[],selected=null,entries=null,renderVersion=0,mode='list';
 const allView=isRehearsal&&new URLSearchParams(location.search).get('tab')==='all';
@@ -35,7 +37,7 @@ function show(view){
  el('links').hidden=el('results').hidden=true;
 }
 function edit(e){
- selected=e;show('edit');form.reset();
+ selected=e;show('edit');form.reset();coverPicker(f.cover,e?.cover);
  const c=e?.challenges[0],s=c?.setup;
  const day=localTime(Date.now(),'America/New_York').slice(0,10);
  for(const [k,value] of Object.entries({name:e?.name??'',publicTitle:e?.publicTitle??'',welcome:e?.welcome??'',brand:e?.brand??'',logo:e?.logo??'',zone:e?.zone??'America/New_York',
@@ -121,6 +123,7 @@ el('new').onclick=()=>{
 el('add-single').onclick=()=>{el('event-type-dialog').close();edit(null);};
 el('back').onclick=run(async()=>{notice('');await list();});
 el('detail-edit').onclick=()=>edit(selected);
+el('preview-landing').onclick=run(()=>{if(form.reportValidity())openLandingPreview(Object.fromEntries(new FormData(form)),'single');});
 form.onsubmit=run(async()=>{const wasPublished=selected?.published;const e=await organizer('save',{id:selected?.id,...Object.fromEntries(new FormData(form))});await list(e.id);notice(wasPublished?'Scheduled event updated.':'Draft saved.');});
 el('publish').onclick=run(async()=>{await organizer('publish',{id:selected.id});await list(selected.id);notice('Test event published.');});
 async function duplicate(mockCharity=false){

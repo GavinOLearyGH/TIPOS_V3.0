@@ -46,11 +46,12 @@ assert.equal(elsewhere.name,e.name);assert.equal(elsewhere.status,'closed');asse
 assert.equal(other.organizer({action:'list'}).events.length,1);
 assert.equal(openRehearsal({storage,clock}).player(e.id,'board',{}).attempts,3);
 const editInput={name:'Scheduled single',zone:'America/New_York',openLocal:'2026-12-08T18:00',closeLocal:'2026-12-08T19:00',hole:6,tee:'forward',pin:'middle',mph:0,angle:0,speed:1,firmness:'neutral'};
-const future=admin('save',{...editInput,publicTitle:'Club Giving Day',welcome:'Help support our junior golfers.'});admin('publish',{id:future.id});
+const future=admin('save',{...editInput,publicTitle:'Club Giving Day',cover:'tipmas',welcome:'Help support our junior golfers.'});admin('publish',{id:future.id});
 const publicSetup=play(future.id,'board');const serialized=Buffer.from(snapshot(publicSetup).slice(2),'base64url').toString();
 assert.ok(serialized.includes('Club Giving Day')&&serialized.includes('Help support our junior golfers.'));
 assert.ok(!serialized.includes('Scheduled single'));
 const r=openRehearsal({storage:makeStorage(),clock});r.importSnapshot(future.id,'#'+snapshot(publicSetup));
+assert.equal(r.player(future.id,'board',{}).cover,'tipmas');
 assert.equal(r.player(future.id,'board',{}).welcome,'Help support our junior golfers.');
 const oldSetup=JSON.parse(serialized).slice(0,16);oldSetup[0]=1;
 const legacy=openRehearsal({storage:makeStorage(),clock});legacy.importSnapshot(future.id,'#r='+Buffer.from(JSON.stringify(oldSetup)).toString('base64url'));
