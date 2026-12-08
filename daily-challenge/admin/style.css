@@ -25,3 +25,61 @@ details{margin:8px 0 0;border-top:1px solid var(--line);padding-top:7px;font-siz
 @media(max-width:840px){.overview-grid,.moderation-grid{grid-template-columns:1fr}.rail{grid-template-columns:1fr 1fr}.shell{width:calc(100% - 36px)}}
 @media(max-width:560px){.shell{width:calc(100% - 28px)}.header-inner{align-items:start;flex-direction:column;padding-block:18px}.nav-inner nav{gap:16px}.local-label{display:none}main{padding-top:20px}.kpi-grid{grid-template-columns:1fr 1fr}.card,.kpi,.mini{padding:12px}.section-head{gap:9px}.rail,.setup-grid{grid-template-columns:1fr}.filters{grid-template-columns:1fr 1fr}.score-table table{min-width:400px}.mini-grid{gap:6px}.mini .label{font-size:.7rem}.mini strong{font-size:1.38rem}.segmented button,.button{min-height:44px}}
 @media(prefers-reduced-motion:no-preference){.chart button{transition:background .15s}}
+
+.setup-mobile-details{display:none}
+#detail-id{overflow-wrap:anywhere}
+
+/* The same rows and actions serve both layouts. Never let a wide desktop
+   table or a native iOS date field set the width of the entire phone page. */
+@media(max-width:600px){
+    .shell{width:calc(100% - 28px)}
+    .header-inner{padding-block:12px 11px;gap:6px;align-items:flex-start;flex-direction:column}
+    .header-inner .brand{letter-spacing:.1em;margin-bottom:4px;overflow-wrap:anywhere}
+    .header-inner h1{font-size:clamp(1.38rem,5.8vw,1.8rem);line-height:1.16}
+    .preview-badge{padding:2px 7px;font-size:.68rem;max-inline-size:100%;white-space:normal}
+    .preview-badge span{flex:none}
+    .nav-inner .local-label{display:none}
+    .nav-inner nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;width:100%}
+    .nav-inner a{justify-content:center;text-align:center;min-width:0;min-height:44px;padding:4px 2px;font-size:.79rem}
+    main{padding-block:15px 28px}
+    .section-head{gap:8px;margin-bottom:12px}
+    .section-head .subtle{margin-top:4px}
+    #view-overview .section-head>div:first-child{width:100%}
+    #view-overview .segmented{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+    #view-overview .segmented button{min-width:0;min-height:44px;padding-inline:4px}
+    .kpi-grid{gap:8px;margin-bottom:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+    .kpi{padding:9px 10px}
+    .kpi strong{margin-block:4px}
+    .overview-grid,.moderation-grid,.rail,.setup-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+    .review-card{padding:10px}
+    .filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .filters label,.filters :is(input,select){min-width:0}
+    .filters :is(input,select){display:block;inline-size:100%;max-inline-size:100%;height:44px;padding-inline:7px;font-size:16px}
+    .filters input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:0}
+    .filters .search{grid-column:1/-1}
+    .score-table{overflow:visible}
+    .score-table table,.score-table tbody{display:block;width:100%;min-width:0}
+    .score-table thead{position:absolute;clip-path:inset(50%);inline-size:1px;block-size:1px;overflow:hidden;white-space:nowrap}
+    .score-table tbody tr{
+        display:grid;grid-template-columns:1.65rem minmax(0,1fr) max-content 3.25rem;
+        grid-template-areas:'rank player result action' 'rank player status action';
+        gap:2px 6px;align-items:center;border-bottom:1px solid var(--line);padding:7px 0
+    }
+    .score-table tbody td,.score-table tbody td:first-child{
+        width:auto;min-width:0;border:0;padding:0;text-align:left
+    }
+    .score-rank{grid-area:rank;color:var(--slate);text-align:center!important}
+    .score-player{grid-area:player;align-self:center}
+    .score-player .player-meta{white-space:normal}
+    .score-player .player-id{display:none}
+    .score-value{grid-area:result;justify-self:end;align-self:end;font-variant-numeric:tabular-nums}
+    .score-status{grid-area:status;justify-self:end;align-self:start}
+    .score-status .tag{padding:1px 5px}
+    .score-actions{grid-area:action}
+    .score-actions .row-action{width:100%;min-height:44px;padding:4px}
+    .setup-facts .setup-conditions{grid-column:1/-1}
+    .setup-facts .setup-desktop-fact{display:none}
+    .setup-mobile-details{display:block;margin:0 0 9px;border:0}
+    .setup-mobile-details summary{min-height:44px;padding:10px 8px;background:#f5f7f9;border-radius:7px;font-weight:700}
+    .setup-mobile-details .facts{padding-bottom:0}
+}

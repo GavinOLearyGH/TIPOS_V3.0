@@ -123,15 +123,20 @@ export function mountDashboard(data,source=null){
     const deviceLabel=device=>device==='mobile'?'Phone or tablet':device==='computer'?'Computer':'Not recorded';
     function scoreRow(entry,rank){
         const row=node('tr');row.dataset.hidden=String(entry.hidden);
-        const player=td();
-        player.append(node('span','player-name',entry.displayName),node('span','player-meta',deviceLabel(entry.device)+' · '+entry.browserId));
-        const status=td();
+        row.setAttribute('role','row');
+        const player=td(undefined,'score-player');
+        const meta=node('span','player-meta',deviceLabel(entry.device));
+        meta.append(node('span','player-id',' · '+entry.browserId));
+        player.append(node('span','player-name',entry.displayName),meta);
+        const status=td(undefined,'score-status');
         status.append(node('span','tag '+(entry.hidden?'hidden-tag':'visible-tag'),entry.hidden?'Hidden':'Visible'));
         const button=node('button','row-action','View');
         button.type='button';button.id='view-'+entry.id;button.dataset.entry=entry.id;
         button.setAttribute('aria-label','View '+entry.displayName+' · '+scoreLabel(entry));
-        const actions=td();actions.append(button);
-        row.append(td(rank??'—'),player,td(scoreLabel(entry),'score-value'),status,actions);
+        const actions=td(undefined,'score-actions');actions.append(button);
+        const cells=[td(rank??'—','score-rank'),player,td(scoreLabel(entry),'score-value'),status,actions];
+        for(const cell of cells)cell.setAttribute('role','cell');
+        row.append(...cells);
         return row;
     }
     function boards(){
@@ -200,8 +205,8 @@ export function mountDashboard(data,source=null){
         if(button){returnFocus=button.id;openResult(button.dataset.entry);}
     };
 
-    function fact(label,value){
-        const item=node('div');
+    function fact(label,value,className=''){
+        const item=node('div',className);
         item.append(node('dt','',label),node('dd','',value));
         return item;
     }
@@ -211,9 +216,15 @@ export function mountDashboard(data,source=null){
             const top=node('div','card-head'),title=node('div');
             title.append(node('p','eyebrow',info.title),node('h3','setup-title',fmtDate(info.date,true)));
             top.append(title,node('span','tag '+(info.status==='Locked'?'visible-tag':'warning'),info.status));
-            const facts=node('dl','facts');
-            facts.append(fact('Weather source',info.source),fact('Conditions',info.weather),fact('Wind',info.wind),fact('Green speed',info.stimp),
-                fact('Forecast valid',localTime(info.valid)),fact('Forecast fetched',localTime(info.fetched)),fact('Game build',info.build));
+            const metadata=[['Weather source',info.source],['Forecast valid',localTime(info.valid)],
+                ['Forecast fetched',localTime(info.fetched)],['Game build',info.build]];
+            const prior=(i)=>fact(...metadata[i],'setup-desktop-fact');
+            const facts=node('dl','facts setup-facts');
+            facts.append(prior(0),fact('Forecast conditions',info.weather,'setup-conditions'),
+                fact('In-game wind',info.wind),fact('Green speed',info.stimp),prior(1),prior(2),prior(3));
+            const details=node('details','setup-mobile-details'),more=node('dl','facts');
+            more.append(...metadata.map(([label,value])=>fact(label,value)));
+            details.append(node('summary','','Forecast details'),more);
             const lines=node('table','setup-lineups'),body=node('tbody');
             lines.setAttribute('aria-label',info.title+' lineups');
             for(const mode of modes){
@@ -224,7 +235,7 @@ export function mountDashboard(data,source=null){
                 body.append(tr);
             }
             lines.append(body);
-            card.append(top,facts,node('p','footnote',info.note),lines);
+            card.append(top,facts,details,node('p','footnote',info.note),lines);
             return card;
         }));
     }

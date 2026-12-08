@@ -1,5 +1,5 @@
-import {mountDashboard} from './dashboard.mjs?v=2';
-import {makeSample} from './sample-data.mjs';
+import {mountDashboard} from './dashboard.mjs?v=3-mobile';
+import {makeSample} from './sample-data.mjs?v=3-mobile';
 import {easternDay} from './model.mjs?v=2';
 
 const isPreview=location.hostname.endsWith('.github.io')||['localhost','127.0.0.1','[::1]'].includes(location.hostname);

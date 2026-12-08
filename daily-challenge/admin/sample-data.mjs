@@ -40,8 +40,8 @@ export function makeSample(today){
             shots,birdies:noise(i*6,5,24)};
     });
     const setup=[
-        {date:today,title:'Today',status:'Locked',source:'Sample NWS forecast',weather:'Overcast · 49°F',
-            wind:'ENE 10 mph · Gusts to 16 mph',stimp:'Stimp 11 · Normal',
+        {date:today,title:'Today',status:'Locked',source:'Sample NWS forecast',weather:'Overcast · 49°F · ENE 10 mph · gusts to 40 mph',
+            wind:'ENE 10 mph · gusts to 25 mph',stimp:'Stimp 11 · Normal',
             valid:time(today,10),fetched:time(shiftDay(today,-1),20,17),
             note:'Example of a daily forecast locked before play opens.'},
         {date:shiftDay(today,1),title:'Tomorrow',status:'Forecast missing',source:'No forecast received',
