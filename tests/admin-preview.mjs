@@ -3,11 +3,41 @@ import {readFile} from 'node:fs/promises';
 import {MODES,easternDay,shiftDay,startState,rankedBoard,boardResults,presentEntry,moderate,readState,scoreLabel} from '../daily-challenge/admin/model.mjs';
 import {makeSample} from '../daily-challenge/admin/sample-data.mjs';
 import {inspectTodaySetup,summarizeFunnel} from '../daily-challenge/admin/dashboard.mjs';
+import {summarizePlayOne,summarizeHoles} from '../daily-challenge/admin/performance.mjs';
+import {playableHoles} from '../daily-challenge/course/catalog.mjs';
 
 const date='2026-12-06',yesterday=shiftDay(date,-1),when=new Date('2026-12-06T19:22:00Z');
 assert.equal(easternDay(new Date('2026-12-07T04:59:00Z')),date);
 assert.equal(easternDay(new Date('2026-12-07T05:01:00Z')),'2026-12-07');
-const {results,activity,setup}=makeSample(date);
+const {results,activity,setup,course}=makeSample(date);
+assert.deepEqual(course,playableHoles.map(({number,par})=>({hole:number,par})),'Sample scorecard matches Springhaven');
+assert.equal(activity.at(-1).aceAttempts[0].hole,setup[0].lineup.ace[0]);
+const testAttempts=[
+    {hole:6,outcome:'in-play',ace:true,distanceMm:0,posted:true},
+    {hole:6,outcome:'in-play',ace:false,distanceMm:300,posted:false},
+    {hole:6,outcome:'in-play',ace:false,distanceMm:2100,posted:true},
+    {hole:6,outcome:'water',distanceMm:12000,posted:false},
+    {hole:6,outcome:'out',distanceMm:null,posted:false},
+    {hole:9,outcome:'in-play',ace:false,distanceMm:900,posted:true}
+];
+assert.deepEqual(summarizePlayOne(testAttempts,6),{shots:5,posted:2,aces:1,water:1,out:1,measured:3,
+    closestNonAce:300,aceRate:.2,outRate:.4,averageMm:800,medianMm:300});
+assert.equal(summarizePlayOne(testAttempts).medianMm,600);
+assert.equal(summarizePlayOne(testAttempts,3).averageMm,null);
+assert.equal(summarizePlayOne(testAttempts.slice(0,1)).closestNonAce,null);
+const testRounds=[
+    {mode:'three',complete:true,card:[{hole:1,strokes:3,penalties:0},{hole:6,strokes:6,penalties:1}]},
+    {mode:'three',complete:false,card:[{hole:1,strokes:5,penalties:1}]},
+    {mode:'nine',complete:false,card:[{hole:1,strokes:4,penalties:0}]}
+];
+const sortedHoles=summarizeHoles(course,testRounds,'three','average');
+assert.equal(sortedHoles.length,18);
+assert.deepEqual(sortedHoles.map(row=>row.hole).slice(0,3),[6,1,2]);
+assert.deepEqual(sortedHoles[1],{hole:1,par:4,plays:2,strokes:8,toPar:0,parOrBetter:1,penalties:1,
+    avgToPar:0,parOrBetterRate:.5,penaltiesPer100:50});
+assert.equal(sortedHoles[2].avgToPar,null);
+assert.equal(summarizeHoles(course,testRounds)[0].plays,3);
+assert.equal(summarizeHoles(course,testRounds,'nine','total')[0].plays,1);
 const tomorrow=makeSample(shiftDay(date,1));
 assert.deepEqual(tomorrow.results.filter(r=>r.date===date),results.filter(r=>r.date===date),'Sample IDs and values are stable across days');
 assert.equal(activity.length,30);
@@ -36,6 +66,21 @@ for(const day of activity)for(const mode of Object.keys(MODES)){
     const totals=day.byMode[mode];
     assert.equal(totals.posted,results.filter(row=>row.date===day.date&&row.mode===mode).length);
     assert(totals.starts>=totals.finished&&totals.finished>=totals.posted);
+    if(mode==='ace'){
+        assert.equal(day.aceAttempts.length,totals.finished);
+        assert.equal(day.aceAttempts.filter(attempt=>attempt.posted).length,totals.posted);
+        assert(day.aceAttempts.every(attempt=>course[attempt.hole-1].par===3));
+    }else{
+        const rounds=day.rounds.filter(round=>round.mode===mode);
+        assert.equal(rounds.length,totals.starts);
+        assert.equal(rounds.filter(round=>round.complete).length,totals.finished);
+        const published=results.filter(row=>row.date===day.date&&row.mode===mode);
+        for(const [i,row] of published.entries()){
+            assert.deepEqual(rounds[i].card.map(hole=>hole.hole),row.holes);
+            assert.equal(rounds[i].card.reduce((total,hole)=>total+hole.strokes,0),row.strokes);
+            assert.equal(rounds[i].card.reduce((total,hole)=>total+hole.penalties,0),row.penalties);
+        }
+    }
 }
 for(const mode of Object.keys(MODES)){
     const initial=startState(),ranked=rankedBoard(results,initial,mode,date);
@@ -79,6 +124,8 @@ for(const id of ['public-today','public-yesterday','hide-button','restore-button
 assert.match(html,/Sample-data preview/);
 assert.match(html,/Today at a glance/);
 assert.match(html,/<tfoot id="participation-total">/);
+assert.match(html,/Play 1 · Closest to the pin/);
+assert.match(html,/id="hole-performance-rows"/);
 assert.match(dashboard,/Live build is not checked here/);
 assert.match(controller,/location.hostname.endsWith\('\.github\.io'\)/);
 assert.doesNotMatch(controller,/\bfetch\s*\(|\/api\/|daily-client/);

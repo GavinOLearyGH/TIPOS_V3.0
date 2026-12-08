@@ -1,4 +1,5 @@
 import {MODES,HIDE_REASONS,EASTERN,easternDay,shiftDay,knownChanges,readState,presentEntry,rankedBoard,boardResults,scoreLabel,moderate} from './model.mjs?v=2';
+import {summarizePlayOne,summarizeHoles} from './performance.mjs?v=6-performance';
 
 const $=id=>document.getElementById(id);
 const modeKeys=Object.keys(MODES);
@@ -32,6 +33,7 @@ export function mountDashboard(data,source=null){
     const storeKey='tip-admin-sample:v1';
     const modes=modeKeys;
     const count=new Intl.NumberFormat('en-US');
+    const percent=new Intl.NumberFormat('en-US',{style:'percent',maximumFractionDigits:1});
     const calendar=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
     const fullCalendar=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
     const auditTime=new Intl.DateTimeFormat('en-US',{timeZone:EASTERN,month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -111,6 +113,46 @@ export function mountDashboard(data,source=null){
         row.append(heading,stage(starts),stage(finished,notFinished,'not finished'),stage(posted,notPosted,'not posted'));
         return row;
     }
+    const formatRate=value=>value===null?'—':percent.format(value);
+    const formatFeet=value=>value===null?'—':(value/304.8).toFixed(1)+' ft';
+    function relative(value,digits=0){
+        if(value===null)return '—';
+        const rounded=Number(value.toFixed(digits));
+        return (rounded<0?'−':rounded>0?'+':'')+
+            Math.abs(rounded).toLocaleString('en-US',{minimumFractionDigits:digits,maximumFractionDigits:digits});
+    }
+    function playOnePerformance(){
+        const days=activity.slice(-period),hole=$('ace-performance-hole').value;
+        const stats=summarizePlayOne(days.flatMap(day=>day.aceAttempts),hole);
+        $('ace-performance-empty').hidden=stats.shots!==0;
+        const nearest=stats.closestNonAce!==null&&stats.closestNonAce<15.24?'<0.1 ft':formatFeet(stats.closestNonAce);
+        $('ace-performance-metrics').replaceChildren(
+            stat('Official shots',count.format(stats.shots),count.format(stats.posted)+' posted','performance-metric'),
+            stat('Holes in one',count.format(stats.aces),stats.shots?formatRate(stats.aceRate)+' of shots':'No shots','performance-metric'),
+            stat('Average to pin',formatFeet(stats.averageMm),count.format(stats.measured)+' measured','performance-metric'),
+            stat('Median to pin',formatFeet(stats.medianMm),'Middle distance','performance-metric'),
+            stat('Closest non-ace',nearest,'Best miss','performance-metric'),
+            stat('Water or out',formatRate(stats.outRate),count.format(stats.water)+' water · '+count.format(stats.out)+' out','performance-metric'));
+    }
+    function holePerformance(){
+        const mode=$('hole-performance-mode').value,sort=$('hole-performance-sort').value;
+        const rows=summarizeHoles(data.course,activity.slice(-period).flatMap(day=>day.rounds),mode,sort);
+        $('hole-performance-rows').replaceChildren(...rows.map(row=>{
+            const tr=node('tr'),heading=node('th','');
+            heading.scope='row';
+            heading.append(node('strong','','Hole '+row.hole),node('span','performance-detail','Par '+row.par));
+            function cell(value,detail){
+                const td=node('td');
+                td.append(node('strong','',value));
+                if(detail)td.append(node('span','performance-detail',detail));
+                return td;
+            }
+            tr.append(heading,cell(count.format(row.plays),row.plays?count.format(row.strokes)+' strokes':''),
+                cell(relative(row.avgToPar,2),row.plays?relative(row.toPar)+' total':''),
+                cell(formatRate(row.parOrBetterRate),row.plays?row.penaltiesPer100.toFixed(1)+' pen/100':''));
+            return tr;
+        }));
+    }
     const dayStarts=row=>modes.reduce((total,mode)=>total+row.byMode[mode].starts,0);
     function overview(){
         const rows=activity.slice(-period);
@@ -124,7 +166,7 @@ export function mountDashboard(data,source=null){
         $('participation-total').replaceChildren(funnelRow('Total',funnel.all));
         $('scoring').replaceChildren(
             stat('Visits',count.format(sum(rows,'visits')),'Sample game page visits','mini'),
-            stat('Shots played',count.format(sum(rows,'shots')),'Official challenges','mini'),
+            stat('Shots played',count.format(sum(rows,'shots')),'Saved hole scores and Play 1','mini'),
             stat('Birdies',count.format(sum(rows,'birdies')),'Multi-hole challenges','mini'),
             stat('Challenge shares',count.format(sum(rows,'shares')),'Sample friend links','mini'));
         const chart=$('chart'),max=Math.max(10,Math.ceil(Math.max(...rows.map(dayStarts))/10)*10);
@@ -139,6 +181,8 @@ export function mountDashboard(data,source=null){
         const labels=period===1?[today]:[rows[0].date,rows[Math.floor(rows.length/2)].date,today];
         $('chart-axis').replaceChildren(...labels.map(day=>node('span','',fmtDate(day))));
         chartDetail();
+        playOnePerformance();
+        holePerformance();
     }
     function chartDetail(){
         const row=activity.find(item=>item.date===selectedBar);
@@ -146,6 +190,10 @@ export function mountDashboard(data,source=null){
         for(const bar of $('chart').children)bar.setAttribute('aria-pressed',bar.dataset.date===selectedBar?'true':'false');
     }
     if(!live){
+        for(const {hole,par} of data.course)if(par===3)$('ace-performance-hole').add(option(hole,'Hole '+hole));
+        $('ace-performance-hole').onchange=playOnePerformance;
+        $('hole-performance-mode').onchange=holePerformance;
+        $('hole-performance-sort').onchange=holePerformance;
         $('period').onclick=event=>{
             const button=event.target.closest('[data-days]');
             if(button){period=Number(button.dataset.days);overview();}

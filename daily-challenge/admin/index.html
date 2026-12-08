@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex,nofollow">
     <meta name="theme-color" content="#152746">
     <title>Daily Challenge Admin · The Irish Par</title>
-    <link rel="stylesheet" href="./style.css?v=5-overview">
+    <link rel="stylesheet" href="./style.css?v=6-performance">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to the dashboard</a>
@@ -33,7 +33,12 @@
         <p id="notice" class="notice" role="status" hidden></p>
         <section id="view-overview" data-panel aria-labelledby="overview-title">
             <div class="section-head">
-                <div><p class="eyebrow">Daily operations</p><h2 id="overview-title">Game overview</h2></div>
+                <div><p class="eyebrow">Daily operations</p><h2 id="overview-title">Game overview</h2><p class="subtle" id="period-caption"></p></div>
+                <div class="segmented" id="period" role="group" aria-label="Overview reporting period">
+                    <button type="button" data-days="1" aria-pressed="false">Today</button>
+                    <button type="button" data-days="7" aria-pressed="true">Last 7 days</button>
+                    <button type="button" data-days="30" aria-pressed="false">Last 30 days</button>
+                </div>
             </div>
             <article class="card glance-card" aria-labelledby="glance-heading">
                 <div class="card-head">
@@ -45,12 +50,7 @@
             </article>
             <article class="card funnel-card" aria-labelledby="participation-heading">
                 <div class="card-head funnel-head">
-                    <div><h3 id="participation-heading">Scoring funnel</h3><p class="subtle" id="period-caption"></p></div>
-                    <div class="segmented" id="period" role="group" aria-label="Reporting period">
-                        <button type="button" data-days="1" aria-pressed="false">Today</button>
-                        <button type="button" data-days="7" aria-pressed="true">Last 7 days</button>
-                        <button type="button" data-days="30" aria-pressed="false">Last 30 days</button>
-                    </div>
+                    <h3 id="participation-heading">Scoring funnel</h3>
                 </div>
                 <div class="table-wrap">
                     <table class="compact funnel-table" aria-label="Challenge scoring by mode" aria-describedby="funnel-note">
@@ -59,6 +59,37 @@
                     </table>
                 </div>
                 <p id="funnel-note" class="footnote">Sample official challenge entries. Posted counts include scores that were later hidden.</p>
+            </article>
+            <article class="card performance-card" aria-labelledby="ace-performance-heading">
+                <div class="card-head performance-head">
+                    <div><p class="eyebrow">Game performance</p><h3 id="ace-performance-heading">Play 1 · Closest to the pin</h3></div>
+                    <label>Par 3<select id="ace-performance-hole"><option value="all">All par 3s</option></select></label>
+                </div>
+                <p class="performance-empty" id="ace-performance-empty" role="status" hidden>No completed Play 1 shots on this hole in the selected period.</p>
+                <div class="performance-metrics" id="ace-performance-metrics"></div>
+                <p class="footnote">Includes completed shots that were never posted. Aces count as 0 ft. Water and out of play count as attempts but not as measured distances.</p>
+            </article>
+            <article class="card performance-card" aria-labelledby="hole-performance-heading">
+                <div class="card-head performance-head">
+                    <div><p class="eyebrow">Springhaven scorecard</p><h3 id="hole-performance-heading">Scoring by hole</h3></div>
+                    <div class="hole-filters">
+                        <label>Round mode<select id="hole-performance-mode">
+                            <option value="all">All modes</option><option value="three">Play 3</option>
+                            <option value="nine">Play 9</option><option value="eighteen">Play 18</option>
+                        </select></label>
+                        <label>Sort by<select id="hole-performance-sort">
+                            <option value="hole">Hole order</option><option value="average">Avg vs par</option>
+                            <option value="total">Total vs par</option><option value="plays">Most plays</option>
+                        </select></label>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table class="compact hole-performance-table" aria-labelledby="hole-performance-heading" aria-describedby="hole-performance-note">
+                        <thead><tr><th scope="col">Hole</th><th scope="col">Plays</th><th scope="col">Avg vs par</th><th scope="col">Par or better</th></tr></thead>
+                        <tbody id="hole-performance-rows"></tbody>
+                    </table>
+                </div>
+                <p id="hole-performance-note" class="footnote">Counts every saved hole score, even in unfinished rounds. Strokes include penalties. Penalty rates show penalty strokes per 100 completed holes.</p>
             </article>
             <div class="overview-grid">
                 <article class="card activity-card" aria-labelledby="activity-heading">
@@ -158,6 +189,6 @@
         </div>
     </form>
 </dialog>
-<script type="module" src="./admin.mjs?v=5-overview"></script>
+<script type="module" src="./admin.mjs?v=6-performance"></script>
 </body>
 </html>

@@ -30,7 +30,7 @@ details{margin:8px 0 0;border-top:1px solid var(--line);padding-top:7px;font-siz
 .date-face{display:none}
 #detail-id{overflow-wrap:anywhere}
 
-.glance-card,.funnel-card{margin-bottom:14px}
+.glance-card,.funnel-card,.performance-card{margin-bottom:14px}
 .glance-card .card-head,.funnel-head{align-items:center;flex-wrap:wrap;margin-bottom:10px}
 .glance-date,#period-caption{margin-top:3px}
 .glance-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -54,6 +54,24 @@ details{margin:8px 0 0;border-top:1px solid var(--line);padding-top:7px;font-siz
 .funnel-table tfoot th:first-child{padding-left:6px}
 .funnel-table tfoot td:last-child{padding-right:6px}
 .overview-metrics{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
+.performance-head{align-items:end;flex-wrap:wrap}
+.performance-head label{display:block;min-width:0;font-size:.74rem;font-weight:700;color:var(--slate)}
+.performance-head>label{min-width:min(150px,100%)}
+.hole-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.performance-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.performance-metric{min-width:0;padding:8px 10px;border-radius:8px;background:#f5f7f9}
+.performance-metric .label{font-size:.77rem;font-weight:700;color:var(--slate)}
+.performance-metric strong{display:block;margin-top:2px;font-size:1.21rem;font-variant-numeric:tabular-nums}
+.performance-metric .footnote{margin-top:2px;font-size:.74rem}
+.performance-empty{margin:0 0 8px;font-size:.82rem;color:var(--slate)}
+.hole-performance-table{table-layout:fixed}
+.hole-performance-table th:first-child{width:22%}
+.hole-performance-table th:nth-child(2){width:24%}
+.hole-performance-table :is(th,td){vertical-align:top;letter-spacing:0}
+.hole-performance-table tbody th{color:var(--ink);font-size:inherit}
+.hole-performance-table tbody th strong{white-space:nowrap}
+.hole-performance-table tbody tr:last-child th{border-bottom:0}
+.performance-detail{display:block;margin-top:1px;color:var(--slate);font-size:.73rem;font-weight:400;line-height:1.25}
 
 /* The same rows and actions serve both layouts. Never let a wide desktop
    table or a native iOS date field set the width of the entire phone page. */
@@ -72,7 +90,7 @@ details{margin:8px 0 0;border-top:1px solid var(--line);padding-top:7px;font-siz
     .section-head .subtle{margin-top:4px}
     #view-overview .segmented{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
     #view-overview .segmented button{min-width:0;min-height:44px;padding-inline:4px}
-    .glance-card,.funnel-card{margin-bottom:10px;padding:12px}
+    .glance-card,.funnel-card,.performance-card{margin-bottom:10px;padding:12px}
     .glance-facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
     .glance-facts>div{padding:6px 8px}
     .glance-build{grid-column:1/-1}
@@ -80,6 +98,11 @@ details{margin:8px 0 0;border-top:1px solid var(--line);padding-top:7px;font-siz
     .glance-link{min-height:44px}
     .funnel-table :is(th,td){padding-block:7px;padding-inline:4px}
     .funnel-gap{font-size:.68rem}
+    .performance-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+    .performance-head>label,.hole-filters{width:100%}
+    .performance-head select{height:44px;font-size:16px}
+    .hole-performance-table :is(th,td){padding-block:7px;padding-inline:4px}
+    .performance-detail{font-size:.67rem}
     .kpi-grid{gap:8px;margin-bottom:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
     .kpi{padding:9px 10px}
     .kpi strong{margin-block:4px}

@@ -2,42 +2,72 @@ import {MODES,shiftDay} from './model.mjs';
 
 const names=['Fairway Fox','Center Cut','Links & Coffee','Sunday Stripe','Pine Runner','Par Parcel',
     'Green Reader','Sand Save','Early Tee','Second Putt','Bunker Club','Pin High'];
+// Scorecard fixture only. Tests check the pars against the game catalog.
+const course=[4,5,3,4,4,3,4,5,3,4,4,5,3,4,4,3,4,4].map((par,i)=>({hole:i+1,par}));
 const lineups={
-    ace:[[9],[16],[3],[6],[13]],three:[[4,2,9],[1,5,16],[17,8,3],[7,12,6],[14,15,13]],
+    ace:[[9],[16],[3],[6],[13]],three:[[4,2,9],[1,12,16],[17,8,3],[7,12,6],[14,8,13]],
     nine:[Array.from({length:9},(_,i)=>i+1)],eighteen:[Array.from({length:18},(_,i)=>i+1)]
 };
 const modeKeys=Object.keys(MODES);
 const noise=(i,min,max)=>min+((Math.imul(i+337,1013904223)>>>12)%(max-min+1));
 const time=(date,hour,minute=0)=>date+'T'+String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')+':00';
-const modeShots={ace:1,three:12,nine:35,eighteen:70};
 const dateSeed=day=>Math.floor(Date.parse(day+'T12:00:00Z')/86400000);
+const lineupFor=(date,mode)=>lineups[mode][(dateSeed(date)+modeKeys.indexOf(mode))%lineups[mode].length];
+function sampleCard(holes,total,seed){
+    const card=holes.map(hole=>({hole,strokes:course[hole-1].par+noise(seed+41*hole,-1,2),penalties:0}));
+    let gap=total-card.reduce((sum,row)=>sum+row.strokes,0);
+    const order=[...card].sort((a,b)=>noise(seed+b.hole*31,0,30)-noise(seed+a.hole*31,0,30));
+    for(let step=0;gap!==0;step++){
+        const row=order[step%order.length],change=Math.sign(gap);
+        if(row.strokes+change<1)continue;
+        row.strokes+=change;
+        gap-=change;
+    }
+    for(const row of card)row.penalties=Number(row.strokes>course[row.hole-1].par&&noise(seed+19*row.hole,0,13)===0);
+    return card;
+}
 export function makeSample(today){
     const days=Array.from({length:30},(_,i)=>shiftDay(today,i-29));
     const results=[];
     const activity=days.map(date=>{
         const i=dateSeed(date);
-        const byMode={};
+        const byMode={},aceAttempts=[],rounds=[];
         for(const [m,mode] of modeKeys.entries()){
             const posted=noise(i*19+m,mode==='eighteen'?3:5,mode==='ace'?11:9);
             const finished=posted+noise(i*11+m,1,5),starts=finished+noise(i*7+m,2,9);
             byMode[mode]={starts,finished,posted};
-            for(let k=0;k<posted;k++){
+            const holes=lineupFor(date,mode);
+            for(let k=0;k<(mode==='ace'?finished:starts);k++){
                 const j=(i*5+k+m*2)%names.length,browserId='DEMO-'+String(j+1).padStart(2,'0');
                 const scoreSeed=i*91+m*22+k*9;
-                const distanceMm=mode==='ace'?((k===0&&i%6===5)?0:noise(scoreSeed,720,24000)):null;
                 const strokes=mode==='ace'?1:MODES[mode].par+noise(scoreSeed,-2,mode==='eighteen'?15:9);
+                let distanceMm=null,penalties=0;
+                if(mode==='ace'){
+                    const outcome=k<posted?'in-play':['water','out','in-play'][noise(scoreSeed+5,0,2)];
+                    const ace=k===0&&i%6===5;
+                    if(outcome==='in-play')distanceMm=ace?0:noise(scoreSeed,720,24000);
+                    aceAttempts.push({hole:holes[0],outcome,ace,distanceMm,posted:k<posted});
+                }else{
+                    const complete=k<finished;
+                    const card=sampleCard(holes,strokes,scoreSeed).slice(0,complete?holes.length:noise(scoreSeed+83,0,holes.length-1));
+                    penalties=card.reduce((sum,row)=>sum+row.penalties,0);
+                    rounds.push({mode,complete,card});
+                }
+                if(k>=posted)continue;
                 results.push(Object.freeze({
                     id:date+'-'+mode+'-'+k,date,mode,name:names[j],browserId,distanceMm,strokes,
                     tieMm:mode!=='ace'?(k%7===3?null:noise(scoreSeed+12,2060,14860)):null,
                     device:j%5===0?null:j%3===1?'computer':'mobile',publishedAt:time(date,8+k,(i+k*7)%60),
-                    holes:lineups[mode][(i+m)%lineups[mode].length],penalties:mode==='ace'?0:k%4===2?1:0
+                    holes,penalties
                 }));
             }
         }
         const starts=modeKeys.reduce((sum,mode)=>sum+byMode[mode].starts,0);
-        const shots=modeKeys.reduce((sum,mode)=>sum+byMode[mode].finished*modeShots[mode],0)+noise(i,18,85);
+        const cards=rounds.flatMap(round=>round.card);
+        const shots=cards.reduce((sum,row)=>sum+row.strokes-row.penalties,aceAttempts.length);
+        const birdies=cards.filter(row=>row.strokes===course[row.hole-1].par-1).length;
         return {date,byMode,visits:starts+noise(i*5,14,49),shares:noise(i*11,2,16),
-            shots,birdies:noise(i*6,5,24)};
+            shots,birdies,aceAttempts,rounds};
     });
     const setup=[
         {date:today,title:'Today',status:'Locked',source:'Sample NWS forecast',weather:'Overcast · 49°F · ENE 10 mph · gusts to 40 mph',
@@ -47,7 +77,7 @@ export function makeSample(today){
         {date:shiftDay(today,1),title:'Tomorrow',status:'Forecast missing',source:'No forecast received',
             weather:'Not locked',wind:'—',stimp:'—',valid:time(shiftDay(today,1),10),fetched:null,
             note:'Example of a missing snapshot. Generated conditions would apply only if the day opens without a forecast.'}
-    ].map((record,i)=>({...record,build:'Sample build',lineup:Object.fromEntries(modeKeys.map((mode,m)=>
-        [mode,lineups[mode][(dateSeed(today)+i+m)%lineups[mode].length]]))}));
-    return {today,days,activity,results:Object.freeze(results),setup};
+    ].map(record=>({...record,build:'Sample build',lineup:Object.fromEntries(modeKeys.map(mode=>
+        [mode,lineupFor(record.date,mode)]))}));
+    return {today,days,activity,results:Object.freeze(results),setup,course};
 }
