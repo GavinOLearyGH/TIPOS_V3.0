@@ -28,7 +28,7 @@ admin('preview',{id:copy.id});
 assert.equal(admin('entries',{id:copy.id}).attempts,0);
 const publishedCopy=admin('publish',{id:copy.id});
 const e=play(publishedCopy.id,'board');
-assert.equal(e.name,'Springhaven Hole-in-One Challenge');
+assert.equal(e.name,'Hole-in-One Challenge');
 assert.notEqual(e.name,publishedCopy.name);
 assert.equal(e.status,'live');
 play(e.id,'join',{name:'Morgan'});

@@ -6,7 +6,11 @@ export const eventBuild=buildId+'-event-v1';
 export const clean=(value,max)=>String(value??'').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').trim().replace(/\s+/g,' ').slice(0,max);
 export const bad=(message,status=400)=>Object.assign(Error(message),{status});
 export const key=/^[a-f0-9]{36}$/;
-export const holes=playableHoles.filter(h=>h.par===3).map(h=>({number:h.number,label:'Springhaven No. '+h.number,tees:h.tees.map(t=>({id:t.id,name:t.name,yards:t.yards})),pins:createConnectedCourse(h.number).pins.map(p=>p.id)}));
+export function holeEventLabel(h){
+ const label=clean(h.eventLabel,100)||clean(h.name,100);
+ return (label||'Hole '+h.number).replace(/^The Springhaven Club - Hole /,'Springhaven No. ');
+}
+export const holes=playableHoles.filter(h=>h.par===3).map(h=>({number:h.number,label:holeEventLabel(h),tees:h.tees.map(t=>({id:t.id,name:t.name,yards:t.yards})),pins:createConnectedCourse(h.number).pins.map(p=>p.id)}));
 export function eventDraft(input,old,token,{multiDay=false}={}){
   if(old?.published)throw bad('Published playing conditions are locked.',409);
   const name=clean(input.name,70),brand=clean(input.brand,60),logo=clean(input.logo,320),zone=clean(input.zone,80);

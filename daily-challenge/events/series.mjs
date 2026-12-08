@@ -1,6 +1,6 @@
-import {isRehearsal,organizer,page,distance,importSeriesLink} from './client.mjs?v=7-welcome';
-import {sampleSeriesId} from './series-model.mjs';
-import {attemptsCopy,eventTime} from './guest-copy.mjs';
+import {isRehearsal,organizer,page,distance,importSeriesLink} from './client.mjs?v=8-neutral';
+import {sampleSeriesId} from './series-model.mjs?v=8-neutral';
+import {attemptsCopy,eventTime} from './guest-copy.mjs?v=8-neutral';
 const el=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search),id=params.get('series')??sampleSeriesId,boardOnly=params.get('view')==='board';
 const statusLabels={upcoming:'Locked',live:'Open',closed:'Final'};
@@ -13,7 +13,7 @@ async function render(){
   el('series-state').textContent={upcoming:'COMING SOON',live:'OPEN FOR PLAY',closed:'FINAL RESULTS'}[series.status];
   const live=series.status==='live',closed=series.status==='closed';
   el('series-intro').textContent=boardOnly?'Closest-to-the-pin standings by hole.':closed?'This event has ended. See the final results for each hole below.':
-   'Play virtual Springhaven par 3s right on your phone. Enter your name, take your tee shots, and see how close you get to the pin. Holes unlock on a schedule and stay playable until the event closes.';
+   'Play virtual par 3s right on your phone. Enter your name, take your tee shots, and see how close you get to the pin. Holes unlock on a schedule and stay playable until the event closes.';
   el('series-welcome').textContent=series.welcome??'';
   el('series-welcome').hidden=boardOnly||closed||!series.welcome;
   el('series-credit').hidden=boardOnly;
@@ -24,7 +24,7 @@ async function render(){
   featured.hidden=boardOnly||(!closed&&!suggested);note.hidden=boardOnly||!live||!suggested;
   if(!boardOnly&&suggested){
    featured.href=page(suggested.id,{series:id});featured.textContent='Play Day '+suggested.dayNumber;
-   note.textContent='Start with Hole '+suggested.hole+'. '+attemptsCopy(suggested.maxAttempts)+'.';
+   note.textContent='Start with '+(suggested.holeLabel||'Hole '+suggested.hole)+'. '+attemptsCopy(suggested.maxAttempts)+'.';
   }else if(!boardOnly&&closed){featured.href='#activities';featured.textContent='View final results';}
   el('activities').replaceChildren(...series.activities.map(a=>{
    const card=document.createElement('article');card.className='card activity-card'+(latest===a.dayNumber?' activity-latest':'');
@@ -35,7 +35,9 @@ async function render(){
     card.append(text('h3','Hole reveal coming soon'),text('p','Unlocks '+eventTime(a.opens,series.zone),'subtle'));
     return card;
    }
-   card.append(text('h3',a.activityName),text('p','Springhaven No. '+a.hole+' · Par 3 · '+(a.maxAttempts===null?'Unlimited attempts':a.maxAttempts+' attempts per player'),'subtle'));
+   const holeLabel=a.holeLabel||'Hole '+a.hole;
+   const info=[...(a.activityName===holeLabel?[]:[holeLabel]),'Par 3',a.maxAttempts===null?'Unlimited attempts':a.maxAttempts+' attempts per player'];
+   card.append(text('h3',a.activityName),text('p',info.join(' · '),'subtle'));
    card.append(text('p',a.leader?'Leader · '+a.leader.name+' · '+(a.leader.ace?'ACE':distance(a.leader.mm)):a.attempts?'No qualifying shots yet.':'No shots yet.','subtle'));
    const actions=document.createElement('div');actions.className='actions';
    if(a.status==='live'&&!boardOnly&&a.dayNumber!==latest)actions.append(link('Play Day '+a.dayNumber,page(a.id,{series:id}),'button primary action'));

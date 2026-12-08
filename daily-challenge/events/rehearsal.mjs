@@ -1,6 +1,6 @@
-import {guestTitle,multiTitle,exampleSeriesTitle} from './guest-copy.mjs';
-import {sampleSeriesId,seriesKey,seriesDraft,exampleSeries} from './series-model.mjs?v=7-welcome';
-import {eventBuild,holes,eventDraft,clean,bad,key} from './definition.mjs?v=7-welcome';
+import {guestTitle,multiTitle,exampleSeriesTitle} from './guest-copy.mjs?v=8-neutral';
+import {sampleSeriesId,seriesKey,seriesDraft,exampleSeries} from './series-model.mjs?v=8-neutral';
+import {eventBuild,holes,eventDraft,clean,bad,key} from './definition.mjs?v=8-neutral';
 import {localTime} from './time.mjs';
 import {newEventAceCompetition,applyCompetitionShot} from '../core/competition.mjs';
 
@@ -64,7 +64,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
    const rec=state.events[id],e=eventView(rec.event,state),base={dayNumber:e.dayNumber,opens:e.opens,status:e.status};
    if(!admin&&e.status==='upcoming')return base;
    const {leaders,attempts}=scorecard(rec);
-   return {...base,id,activityName:e.activityName,hole:e.challenges[0].hole,maxAttempts:e.maxAttempts,attempts,leader:leaders[0]??null};
+   return {...base,id,activityName:e.activityName,hole:e.challenges[0].hole,holeLabel:e.challenges[0].label,maxAttempts:e.maxAttempts,attempts,leader:leaders[0]??null};
   });
   return {...series,...(!admin?{name:seriesTitle(series),publicTitle:seriesTitle(series)}:{}),activities,editable:editable(series,activities.some(a=>a.attempts),now),serverTime:now,status:!series.published?'draft':now<series.opens?'upcoming':now>=series.closes?'closed':'live'};
  }

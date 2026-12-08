@@ -1,7 +1,7 @@
-export const singleTitle='Springhaven Hole-in-One Challenge';
-export const multiTitle='Springhaven Multi-Hole Challenge';
+export const singleTitle='Hole-in-One Challenge';
+export const multiTitle='Multi-Hole Challenge';
 export const exampleSeriesTitle='TIPmas Two-Hole Challenge';
-export const virtualIntro='Play a virtual Springhaven par 3 right on your phone.';
+export const virtualIntro='Play a virtual par 3 right on your phone.';
 export function guestTitle(event){
  return event.publicTitle||(event.seriesId?'Day '+event.dayNumber+' · '+event.challenges[0].label:singleTitle);
 }

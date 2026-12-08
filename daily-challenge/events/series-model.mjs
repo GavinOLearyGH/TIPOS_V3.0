@@ -1,4 +1,4 @@
-import {eventDraft,holes,clean,bad} from './definition.mjs?v=7-welcome';
+import {eventDraft,holes,clean,bad} from './definition.mjs?v=8-neutral';
 import {localTime} from './time.mjs';
 
 export const sampleSeriesId='ser-'+'12'.padStart(36,'0');

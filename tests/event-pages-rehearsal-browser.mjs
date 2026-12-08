@@ -61,7 +61,7 @@ try{
  assert.equal(await qrPage.getByRole('button',{name:'Play Hole 6'}).isVisible(),false);
  assert.equal(await qrPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  const player=track(await context.newPage());await player.clock.setFixedTime(new Date('2026-12-08T21:00:00Z'));await player.goto(url);
- await player.getByText(/Play a virtual Springhaven par 3 right on your phone/).waitFor();
+ await player.getByText(/Play a virtual par 3 right on your phone/).waitFor();
  await player.getByText(/take up to 3 shots/).waitFor();
  await player.getByLabel('Leaderboard name').fill('Gavin Test');
  await player.getByRole('button',{name:'Play Hole 6'}).click();

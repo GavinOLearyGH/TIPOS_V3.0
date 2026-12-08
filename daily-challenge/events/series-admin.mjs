@@ -1,8 +1,8 @@
 import qrCode from './vendor/qrcode.mjs';
-import {isRehearsal,organizer,seriesPage,page,shareSeries,distance} from './client.mjs?v=7-welcome';
-import {exampleSeries,nextDate,maxActivities} from './series-model.mjs';
+import {isRehearsal,organizer,seriesPage,page,shareSeries,distance} from './client.mjs?v=8-neutral';
+import {exampleSeries,nextDate,maxActivities} from './series-model.mjs?v=8-neutral';
 import {localTime} from './time.mjs';
-import {cards,eventLabels,statusClass,timing,eventTime,confirmDelete,statusFilter} from './event-cards.mjs?v=7-welcome';
+import {cards,eventLabels,statusClass,timing,eventTime,confirmDelete,statusFilter} from './event-cards.mjs?v=8-neutral';
 const el=id=>document.getElementById(id),form=el('series-form'),fields=form.elements;
 let groups=[],holes=[],selected=null,mode='list',version=0;
 const query=new URLSearchParams(location.search),fromAll=query.get('from')==='all';

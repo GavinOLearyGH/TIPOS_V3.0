@@ -1,8 +1,8 @@
-import {configured,isRehearsal,distance,publicEvent,playAction,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=7-welcome';
+import {configured,isRehearsal,distance,publicEvent,playAction,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=8-neutral';
 import {pilotEvent} from './config.mjs';
 import {createConnectedCourse} from '../course/connected-view.mjs';
 import {greenStimp} from '../core/physics.mjs';
-import {attemptsCopy,eventTime,guestTitle,virtualIntro} from './guest-copy.mjs';
+import {attemptsCopy,eventTime,guestTitle,virtualIntro} from './guest-copy.mjs?v=8-neutral';
 const el=id=>document.getElementById(id);
 const qs=new URLSearchParams(location.search),screen=qs.get('view')==='board';
 const sample=qs.get('preview')==='1'||(!qs.has('event')&&!configured());
@@ -16,7 +16,7 @@ function renderConditions(challenge){
  conditionKey=key;
  const {setup:s}=challenge,c=createConnectedCourse(challenge.hole),tee=c.tees.find(t=>t.id===s.tee),pin=c.pins.find(p=>p.id===s.pin);
  const yards=tee&&pin?Math.round(Math.hypot(tee.x-pin.x,tee.z-pin.z)/.9144):tee?.yards;
- el('conditions').replaceChildren(...[['Hole','No. '+challenge.hole+' · Par 3'],['Tee',(tee?.name??s.tee)+(yards?' · '+yards+' yd':'')],['Pin',s.pin.replace(/([A-Z])/g,' $1')],['Conditions',(+s.mph===0?'Calm':s.mph+' mph')+' · Stimp '+greenStimp(Number(s.speed))]].map(([title,value])=>{
+ el('conditions').replaceChildren(...[['Hole',(challenge.label||'Hole '+challenge.hole)+' · Par 3'],['Tee',(tee?.name??s.tee)+(yards?' · '+yards+' yd':'')],['Pin',s.pin.replace(/([A-Z])/g,' $1')],['Conditions',(+s.mph===0?'Calm':s.mph+' mph')+' · Stimp '+greenStimp(Number(s.speed))]].map(([title,value])=>{
   const cell=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');
   dt.textContent=title;dd.textContent=value;cell.append(dt,dd);return cell;
  }));

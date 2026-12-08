@@ -87,3 +87,7 @@ If a dedicated HTTPS staging host becomes available later, run the API only
 
 Run `node tests/event-one-day.mjs` for the isolated API and actual Hole 6 ace
 replay test.
+
+Guest introductions are course-neutral. Event hole labels use the selected
+catalog entry (an optional `eventLabel` or the hole name), so new venues do
+not need their own landing-page templates.
