@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#152746"><meta name="robots" content="noindex,nofollow">
-<title>Events · Daily Challenge Admin</title><link rel="stylesheet" href="../admin/style.css?v=8-recap"><link rel="stylesheet" href="style.css?v=5-manager"></head>
+<title>Events · Daily Challenge Admin</title><link rel="stylesheet" href="../admin/style.css?v=8-recap"><link rel="stylesheet" href="style.css?v=6-parity"></head>
 <body class="event-admin">
 <a class="skip-link" href="#main">Skip to events</a>
 <header class="top"><div class="shell header-inner"><div><p class="brand">THE IRISH PAR <span>/</span> SPRINGHAVEN</p><h1>Daily Challenge Admin</h1></div><span class="preview-badge"><span aria-hidden="true"></span> Events preview</span></div></header>
@@ -14,8 +14,9 @@
 <button id="new" class="button primary" hidden>Add Event</button>
 </section>
 <p id="notice" role="status" class="notice" hidden></p>
-<nav class="event-tabs" aria-label="Event types"><a href="admin.html" aria-current="page">Single Events</a><a href="series-admin.html">Multi-Events</a></nav>
+<nav class="event-tabs" aria-label="Event types"><a id="all-tab" href="admin.html?tab=all">All</a><a id="single-tab" href="admin.html" aria-current="page">Single Events</a><a href="series-admin.html">Multi-Events</a></nav>
 <form id="login" class="card" hidden><label>Organizer key<input name="key" type="password" autocomplete="off" required></label><button class="button primary">Connect</button></form>
+<div class="event-filter" id="event-filter" hidden><div><label for="status-filter">Status</label><select id="status-filter"><option value="">All statuses</option><option value="draft">Draft</option><option value="upcoming">Scheduled</option><option value="live">Live</option><option value="closed">Finished</option></select></div></div>
 <section id="event-cards" class="event-card-grid" aria-label="Single Events" hidden></section>
 <div id="back-row" class="actions" hidden><button id="back" class="button secondary">Back to Single Events</button></div>
 <section id="workspace" class="card event-workspace" hidden>
@@ -56,5 +57,6 @@
 </div><button id="save" class="button primary">Save draft</button></form>
 
 </section>
+<dialog id="event-type-dialog" aria-labelledby="new-event-title"><h3 id="new-event-title">Add Event</h3><p class="subtle">Choose the type of event to create.</p><div class="actions"><button type="button" id="add-single" class="button primary">Single Event</button><a id="add-multi" class="button secondary action">Multi-Event</a><form method="dialog"><button class="button secondary">Cancel</button></form></div></dialog>
 <footer class="event-footer"><a href="../admin/">Daily Challenge overview</a><a href="./?preview=1">No. 6 player preview</a></footer>
-</main><script type="module" src="admin.mjs?v=5-manager"></script></body></html>
+</main><script type="module" src="admin.mjs?v=6-parity"></script></body></html>

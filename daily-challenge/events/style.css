@@ -61,3 +61,11 @@
 .event-card .actions{margin-top:11px}
 .series-results article{border-top:1px solid var(--line);margin-top:14px;padding-top:9px}
 .series-results h4{margin:0 0 4px}
+.event-filter{margin:0 0 12px;display:flex;justify-content:flex-start}
+.event-filter label{font-weight:700;font-size:.79rem;color:var(--slate);min-width:min(200px,100%)}
+.event-filter select{display:block}
+.event-card>.eyebrow{margin-bottom:3px}
+#series-recap-table th,#series-recap-table td{min-width:72px}
+#series-recap-table td:first-child{min-width:128px;overflow-wrap:anywhere}
+#series-qr{max-width:100%;height:auto;image-rendering:pixelated}
+#series-qr-url{overflow-wrap:anywhere}

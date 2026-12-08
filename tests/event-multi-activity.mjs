@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {openRehearsal,sampleNo6Id} from '../daily-challenge/events/rehearsal.mjs';
+import {packSeries,unpackSeries} from '../daily-challenge/events/share-series.mjs';
 import {sampleSeriesId,exampleSeries,nextDate} from '../daily-challenge/events/series-model.mjs';
 const data=new Map(),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
 const fixed=Date.parse('2026-12-08T15:00Z');let now=fixed;const clock=()=>now;
@@ -35,6 +36,20 @@ assert.deepEqual(admin('series-view').activities.map(row=>row.status),['closed',
 assert.throws(()=>scoring.player(b.id,'shot',{...base,attempt:'2'.repeat(36)}),/not open/);
 const stored=openRehearsal({storage,clock}).organizer({action:'series-view',id:sampleSeriesId});
 assert.equal(stored.activities[0].leader.name,'Gavin');
+const recap=admin('series-recap');
+assert.equal(recap.activities.length,2);
+assert.deepEqual(recap.totals,{players:2,attempts:2,aces:1});
+assert.match(admin('series-csv').csv,/Activity total/);
+assert.match(admin('series-csv').csv,/"Gavin"/);
+const packed=await packSeries(admin('series-share'));
+assert.ok(!JSON.stringify(await unpackSeries('#'+packed)).includes('Gavin'));
+const freshData=new Map(),fresh=openRehearsal({storage:{getItem:k=>freshData.get(k)??null,setItem:(k,v)=>freshData.set(k,v)},clock});
+fresh.importSeries(sampleSeriesId,await unpackSeries('#'+packed));
+const shared=fresh.organizer({action:'series-view',id:sampleSeriesId});
+assert.equal(shared.name,stored.name);
+assert.deepEqual(shared.activities.map(a=>a.attempts),[0,0]);
+assert.ok(!fresh.organizer({action:'series-list'}).series.some(g=>g.id===sampleSeriesId));
+
 const sample=exampleSeries(fixed),first=sample.activities[0].openLocal.slice(0,10);
 const twelve={...sample,name:'12 Days',closeLocal:nextDate(first,11)+'T20:00',activities:Array.from({length:12},(_,i)=>({hole:i%2===0?6:9,openLocal:nextDate(first,i)+'T09:00'}))};
 assert.throws(()=>admin('series-save',{...twelve,id:null,activities:[...twelve.activities].reverse()}),/after the previous/);

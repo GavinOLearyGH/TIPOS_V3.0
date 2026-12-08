@@ -69,10 +69,10 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
  function seriesAction(data){
   const state=load(),old=seriesKey.test(data.id)?state.series[data.id]:null;
   if(data.action==='series-list'){
-   return {series:Object.values(state.series).reverse().map(g=>seriesView(g,state,true)),holes};
+   return {series:Object.values(state.series).filter(g=>!g.imported).reverse().map(g=>seriesView(g,state,true)),holes};
   }
   if(data.action==='series-save'){
-   if(data.id&&!old)throw bad('Event not found.');
+   if(data.id&&(!old||old.imported))throw bad('Event not found.');
    if(old&&!editable(old,old.activities.some(id=>hasScores(state.events[id])),clock()))throw bad('Only drafts and events that have not started can be edited.',409);
    const {series,events}=seriesDraft(data,old?{...old,published:false}:null,token);
    const keep=new Set(events.map(e=>e.id));
@@ -85,6 +85,28 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
   if(data.action==='series-view'){
    if(!old.published)throw bad('This event has not been published.');
    return seriesView(old,state);
+  }
+  if(old.imported)throw bad('This shared copy is not an organizer event.',404);
+  if(data.action==='series-share'){
+   if(!old.published)throw bad('Publish the event before sharing.');
+   return [1,old.name,old.zone,localTime(old.closes,old.zone),old.activities.map(id=>{
+    const e=state.events[id].event;
+    return [id.slice(4),e.challenges[0].hole,e.activityName,localTime(e.opens,old.zone),e.maxAttempts];
+   })];
+  }
+  if(data.action==='series-recap'||data.action==='series-csv'){
+   const activities=old.activities.map(id=>{
+    const rec=state.events[id], e=rec.event;
+    return {id,hole:e.challenges[0].hole,dayNumber:e.dayNumber,name:e.activityName,status:eventView(e,state).status,...scorecard(rec)};
+   });
+   if(data.action==='series-csv'){
+    const rows=activities.flatMap(a=>[
+     [a.dayNumber,a.name,a.hole,'','','','',a.attempts,'Activity total'],
+     ...a.leaders.map(r=>[a.dayNumber,a.name,a.hole,r.rank,r.name,r.ace?'Ace':'In play',(r.mm/304.8).toFixed(1),r.attempts,'Leaderboard entry'])]);
+    return {csv:[['Day','Activity','Hole','Rank','Player','Result','Distance (ft)','Attempts','Row type'],...rows].map(row=>row.map(asCSV).join(',')).join('\r\n')};
+   }
+   const totals=Object.fromEntries(['players','attempts','aces'].map(k=>[k,activities.reduce((n,a)=>n+a[k],0)]));
+   return {activities,totals};
   }
   if(data.action==='series-publish'){
    if(old.published)throw bad('Event already published.');
@@ -185,7 +207,32 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
    save(state);
   }catch{/* Invalid or outdated share links do not create events. */}
  }
- return {organizer,player,importSnapshot};
+ function importSeries(id,value){
+  if(!seriesKey.test(id)||!Array.isArray(value)||value[0]!==1||value.length!==5)return;
+  const hasStore=Boolean(storage.getItem(stateKey)),state=load();
+  if(state.deleted?.[id])return;
+  const existing=state.series[id];
+  // Organizer events and their scores always take precedence over a shared copy.
+  if(existing&&!existing.imported&&(id!==sampleSeriesId||hasStore))return;
+  const [,name,zone,closeLocal,rows]=value;
+  if(!Array.isArray(rows)||rows.length<2||rows.length>12)return;
+  if(rows.some(r=>!Array.isArray(r)||r.length!==5||!key.test(r[0])))return;
+  const ids=rows.map(r=>'evt-'+r[0]);
+  if(new Set(ids).size!==ids.length||ids.some(k=>state.deleted?.[k]||
+     (state.events[k]&&state.events[k].event.seriesId!==id)))return;
+  if(existing&&!existing.imported&&existing.activities.some(k=>hasScores(state.events[k])))return;
+  const input={name,zone,closeLocal,activities:rows.map(([,hole,name,openLocal,maxAttempts])=>({hole,name,openLocal,maxAttempts}))};
+  const {series,events}=seriesDraft(input,null,token,id);
+  const keep=new Set(ids);
+  for(const k of existing?.activities??[])if(!keep.has(k))delete state.events[k];
+  for(const [i,e] of events.entries()){
+   const k=ids[i];
+   state.events[k]={...(state.events[k]??newRec(e)),event:{...e,id:k,published:true,imported:true}};
+  }
+  state.series[id]={...series,activities:ids,published:true,imported:true};
+  save(state);
+ }
+ return {organizer,player,importSnapshot,importSeries};
 }
 // Portable test links carry the published setup only, never players or scores.
 // The existing browser copy takes precedence when another tab opens the link.

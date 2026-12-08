@@ -7,7 +7,7 @@ const switchMode=new URLSearchParams(location.search).get('rehearsal');
 if(local()&&switchMode!==null)sessionStorage.setItem('tip-event-mode',switchMode);
 export const isRehearsal=!scoringOrigin&&(location.hostname.endsWith('.github.io')||(local()&&sessionStorage.getItem('tip-event-mode')==='1'));
 let adapter;
-async function rehearsal(){return (adapter??=import('./rehearsal.mjs?v=5-manager').then(m=>({...m.openRehearsal(),snapshot:m.snapshot})));}
+async function rehearsal(){return (adapter??=import('./rehearsal.mjs?v=6-parity').then(m=>({...m.openRehearsal(),snapshot:m.snapshot})));}
 export async function importEventLink(id){if(isRehearsal)(await rehearsal()).importSnapshot(id,location.hash);}
 export async function sharePage(event,params={}){const url=page(event.id,params);if(isRehearsal&&!event.seriesId)url.hash=(await rehearsal()).snapshot(event);return url;}
 export const configured=()=>Boolean(scoringOrigin||local()||isRehearsal);
@@ -51,4 +51,19 @@ export function seriesPage(id,admin=false){
  if(id)url.searchParams.set('series',id);
  if(local()&&isRehearsal)url.searchParams.set('rehearsal','1');
  return url;
+}
+
+export async function shareSeries(id,params={}){
+ const url=seriesPage(id);
+ for(const [k,v] of Object.entries(params))url.searchParams.set(k,v);
+ if(isRehearsal){const {packSeries}=await import('./share-series.mjs');url.hash=await packSeries(await organizer('series-share',{id}));}
+ return url;
+}
+export async function importSeriesLink(id){
+ if(!isRehearsal||!location.hash)return;
+ try{
+  const {unpackSeries}=await import('./share-series.mjs');
+  const setup=await unpackSeries(location.hash);
+  if(setup)(await rehearsal()).importSeries(id,setup);
+ }catch{/* Invalid or stale setup does not replace the organizer's copy. */}
 }

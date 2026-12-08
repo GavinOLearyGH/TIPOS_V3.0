@@ -1,9 +1,19 @@
 import qrCode from './vendor/qrcode.mjs';
-import {configured,isRehearsal,organizer,sharePage,shotURL,distance} from './client.mjs?v=5-manager';
+import {configured,isRehearsal,organizer,sharePage,shotURL,distance,seriesPage} from './client.mjs?v=6-parity';
 import {localTime} from './time.mjs';
-import {cards,eventLabels,statusClass,timing,confirmDelete} from './event-cards.mjs';
+import {cards,eventLabels,statusClass,timing,eventTime,confirmDelete,statusFilter} from './event-cards.mjs?v=6-parity';
 const el=id=>document.getElementById(id),form=el('form'),f=form.elements;
 let events=[],holes=[],selected=null,entries=null,renderVersion=0,mode='list';
+const allView=isRehearsal&&new URLSearchParams(location.search).get('tab')==='all';
+const statusInput=el('status-filter');
+const filter=statusFilter(statusInput,()=>list().catch(err=>notice(err.message)));
+function multiLink(e,action){
+ const url=seriesPage(e?.id,true);
+ url.searchParams.set('from','all');
+ if(statusInput.value)url.searchParams.set('status',statusInput.value);
+ if(action)url.searchParams.set('action',action);
+ return url;
+}
 const notice=msg=>{el('notice').textContent=msg;el('notice').hidden=!msg;};
 const run=fn=>async e=>{e?.preventDefault();try{await fn(e);}catch(err){notice(err.message);}};
 const options=(input,values)=>input.replaceChildren(...values.map(([v,name])=>new Option(name,v)));
@@ -17,7 +27,7 @@ function conditions(hole,tee,pin){
 f.hole.onchange=()=>conditions(f.hole.value);
 function show(view){
  mode=view;++renderVersion;
- el('event-cards').hidden=view!=='list';
+ el('event-cards').hidden=el('event-filter').hidden=view!=='list';
  el('new').hidden=view!=='list';
  el('back-row').hidden=view==='list';
  el('editor').hidden=view!=='edit';
@@ -57,16 +67,29 @@ async function detail(e){
  await results(e.id);
 }
 const remove=async e=>{
- if(!confirmDelete(e.name,e.attempts))return;
- try{await organizer('delete',{id:e.id});await list();notice('Event deleted.');}catch(err){notice(err.message);}
+ if(!confirmDelete(e.name,e.type==='multi'?e.activities.reduce((n,a)=>n+a.attempts,0):e.attempts))return;
+ try{await organizer(e.type==='multi'?'series-delete':'delete',{id:e.id});await list();notice('Event deleted.');}catch(err){notice(err.message);}
+};
+const publishCard=async e=>{
+ try{const published=await organizer(e.type==='multi'?'series-publish':'publish',{id:e.id});await list();notice(e.name+' published'+(published.status==='upcoming'?' and scheduled.':'.'));}
+ catch(err){notice(err.message);}
+};
+const describe=e=>{
+ if(e.type==='multi'){
+  const next=e.status==='live'?e.activities.find(a=>a.status==='upcoming'):null;
+  return e.activities.length+' activities · '+(next?'Next unlock '+eventTime(next.opens,e.zone):timing(e));
+ }
+ return e.challenges[0].label+' · '+timing(e);
 };
 async function list(id){
  ({events,holes}=await organizer('list'));el('login').hidden=true;
  options(f.hole,holes.map(h=>[h.number,h.label]));
  const chosen=events.find(e=>e.id===id);
  if(chosen){await detail(chosen);return;}
+ const combined=allView?[...events.map(e=>({...e,type:'single'})),...(await organizer('series-list')).series.map(e=>({...e,type:'multi'}))].sort((a,b)=>b.opens-a.opens):events;
  selected=null;show('list');
- cards(el('event-cards'),events,{describe:e=>e.challenges[0].label+' · '+timing(e),view:e=>detail(e).catch(err=>notice(err.message)),edit,remove:isRehearsal?remove:null});
+ cards(el('event-cards'),filter(combined),{describe,view:e=>e.type==='multi'?location.assign(multiLink(e)):detail(e).catch(err=>notice(err.message)),
+  edit:e=>e.type==='multi'?location.assign(multiLink(e,'edit')):edit(e),remove:isRehearsal?remove:null,publish:publishCard,typeLabel:allView,filtered:Boolean(statusInput.value)});
 }
 const countLine=e=>e.players+' players · '+e.attempts+' attempts · '+e.aces+' aces';
 async function results(id=selected?.id){
@@ -90,7 +113,12 @@ async function results(id=selected?.id){
  }));
 }
 el('login').onsubmit=run(async e=>{const key=new FormData(e.target).get('key');await organizer('list',{},key);sessionStorage.setItem('tip-event-admin',key);e.target.reset();await list();notice('Connected to isolated test scoring.');});
-el('new').onclick=()=>{notice('');edit(null);};
+el('new').onclick=()=>{
+ notice('');
+ if(!allView){edit(null);return;}
+ el('add-multi').href=multiLink(null,'add');el('event-type-dialog').showModal();
+};
+el('add-single').onclick=()=>{el('event-type-dialog').close();edit(null);};
 el('back').onclick=run(async()=>{notice('');await list();});
 el('detail-edit').onclick=()=>edit(selected);
 form.onsubmit=run(async()=>{const wasPublished=selected?.published;const e=await organizer('save',{id:selected?.id,...Object.fromEntries(new FormData(form))});await list(e.id);notice(wasPublished?'Scheduled event updated.':'Draft saved.');});
@@ -106,8 +134,14 @@ el('link-copy').onclick=run(async()=>{await navigator.clipboard.writeText(el('pl
 el('export').onclick=run(async()=>{const {csv}=await organizer('csv',{id:selected.id});const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='hole-in-one-results.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});
 el('copy').onclick=run(async()=>{await results();const winner=entries.leaders[0];await navigator.clipboard.writeText((isRehearsal?'Rehearsal only — ':'')+selected.name+' — '+countLine(entries)+(winner?' · '+winner.name+' led the board.':''));notice('Recap copied.');});
 const initialId=new URLSearchParams(location.search).get('event')??undefined;
+el('all-tab').hidden=!isRehearsal;
+if(allView){
+ el('single-tab').removeAttribute('aria-current');el('all-tab').setAttribute('aria-current','page');
+ el('back').textContent='Back to All';
+ el('event-cards').setAttribute('aria-label','All events');
+}
 if(isRehearsal){
- el('workspace-info').textContent='Manage your one-day challenges. Status follows the saved schedule. Drafts and scores stay in this browser.';
+ el('workspace-info').textContent=allView?'Manage single and multi-events together. Status follows the saved schedule.':'Manage your one-day challenges. Status follows the saved schedule. Drafts and scores stay in this browser.';
  list(initialId).catch(err=>notice(err.message));
  // Player and board links open in another tab. Refresh results without losing edits.
  window.addEventListener('storage',e=>{if(e.key==='tip-events-pages-rehearsal:v1'&&mode==='detail'&&selected?.published)results().catch(err=>notice(err.message));});

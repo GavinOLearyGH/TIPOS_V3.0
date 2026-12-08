@@ -3,8 +3,9 @@
 ## Rehearse entirely on GitHub Pages
 
 Open [Events](https://gavinolearygh.github.io/TIPOS_V3.0/daily-challenge/events/admin.html).
-Choose **Single Events** or **Multi-Events**, then **Add Event** to open the
-matching setup form. **View Event** opens links and results. Drafts and scheduled
+Use **All** to combine single and multi-events or use a dedicated tab.
+Filter by status on any tab. **Add Event** opens the matching setup form.
+Draft cards can be published directly. **View Event** opens links and results. Drafts and scheduled
 events can be edited before scoring starts. Deleting an event removes its local
 scores after confirmation.
 
@@ -24,7 +25,9 @@ activity unlock times a few minutes apart and publish before the first one.
 The player view follows those dates in the selected timezone. Locked days
 withhold their hole reveals. Unlocked activities stay open until the common
 closing time, with a separate leaderboard for each. No organizer clock can
-override the schedule.
+override the schedule. Share one player link or QR for all activities, and use
+the event recap or CSV for activity totals and individual leaderboards. The
+shared copy carries event setup and schedule, not browser-local scores.
 
 Run `node tests/event-multi-activity.mjs` for timing, scoring isolation and the
 12-activity model check.

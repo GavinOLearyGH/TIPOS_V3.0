@@ -27,7 +27,12 @@ try{
  await organizer.locator('[name=openLocal]').fill('2026-12-08T15:30');
  await organizer.locator('[name=closeLocal]').fill('2026-12-08T17:00');
  await organizer.getByRole('button',{name:'Save draft'}).click();await organizer.getByText('Draft saved.').waitFor();
- await organizer.getByRole('button',{name:'Publish test event'}).click();await organizer.getByText('Test event published.', {exact:true}).waitFor();
+ await organizer.getByRole('button',{name:'Back to Single Events'}).click();
+ const draft=organizer.locator('.event-card').filter({hasText:'Springhaven Giving Day'});
+ await draft.getByRole('button',{name:'Publish',exact:true}).click();
+ await draft.getByText('Scheduled',{exact:true}).waitFor();
+ await draft.getByRole('button',{name:'View Event'}).click();
+ await organizer.getByRole('heading',{name:'Player links & QR'}).waitFor();
  assert.equal(await organizer.locator('#editor').isVisible(),false);
  assert.equal(await organizer.getByRole('button',{name:'Use schedule',exact:true}).count(),0);
  await organizer.getByRole('button',{name:'Edit',exact:true}).click();
