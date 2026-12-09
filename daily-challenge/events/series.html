@@ -1,18 +1,44 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#152746">
-<title>Multi-Hole Challenge · The Irish Par</title><link rel="stylesheet" href="../admin/style.css?v=8-recap"><link rel="stylesheet" href="style.css?v=10-cover"><link rel="stylesheet" href="series.css?v=14-card-actions"></head>
+<title>Multi-Hole Challenge · The Irish Par</title><link rel="stylesheet" href="../admin/style.css?v=8-recap"><link rel="stylesheet" href="style.css?v=10-cover"><link rel="stylesheet" href="../ui/leaderboard.css?v=16-board"><link rel="stylesheet" href="series.css?v=27-tournament"></head>
 <body class="event-player">
 <header class="top player-top"><div class="shell header-inner player-shell"><div><p class="brand">THE IRISH PAR <span>/</span> DAILY CHALLENGE</p><h1 id="masthead">Special Events</h1></div><span class="preview-badge"><span aria-hidden="true"></span> Preview</span></div></header>
 <main class="shell player-shell">
-<section class="card player-hero">
+<div id="series-board-nav" hidden>
+<a id="tournament-back" class="subtle">Back to TIPmas</a>
+<nav class="board-tabs" aria-label="TIPmas leaderboard views">
+<a id="leaderboard-overall">Overall</a><a id="leaderboard-by-day">By Day</a>
+</nav></div>
+<section class="card player-hero" id="series-hero">
 <p class="eyebrow" id="series-state">MULTI-ACTIVITY EVENT</p><h2 id="series-title">Multi-Hole Challenge</h2>
 <figure id="series-cover" class="event-art" hidden></figure>
 <p id="series-welcome" class="guest-welcome" hidden></p>
 <p id="series-intro" class="guest-intro"></p>
 <p id="window" class="subtle"></p><p id="tipmas-progress" aria-live="polite" hidden></p>
-<p id="featured-note" class="subtle" hidden></p><div class="actions guest-actions"><a id="featured-action" class="button primary action" hidden></a></div>
+<p id="featured-note" class="subtle" hidden></p><div class="actions guest-actions" id="series-actions"><a id="featured-action" class="button primary action" hidden></a>
+<a id="tournament-action" class="button secondary action" hidden>Tournament Leaderboard</a></div>
 <p class="subtle guest-credit" id="series-credit">Runs in your browser. No app to download. <a href="../">Powered by The Irish Par Daily Challenge</a>.</p>
 <p id="series-note" class="subtle">Rehearsal only. Scores stay in this browser.</p></section>
+<section id="tournament-view" aria-labelledby="tournament-title" hidden>
+<section class="card tournament-summary">
+<h2 id="tournament-title">Tournament standings</h2>
+<p class="subtle">Your best ranked shot from each of the 12 holes counts. Lowest average wins. An ace counts as 0 ft.</p>
+<p id="tournament-leader" hidden></p>
+<p id="tournament-progress" class="subtle"></p>
+<a id="tournament-next" class="tournament-inline-link" hidden></a>
+<p id="tournament-empty" class="subtle" role="status"></p>
+</section>
+<section id="tournament-ranked" aria-labelledby="tournament-ranked-title" hidden>
+<h3 id="tournament-ranked-title">Overall ranks</h3>
+<div class="leaderboard-panel tournament-panel"><table class="leaderboard-table"><thead></thead><tbody></tbody></table></div>
+</section>
+<section id="tournament-in-progress" aria-labelledby="tournament-progress-title" hidden>
+<h3 id="tournament-progress-title">In progress</h3>
+<p class="subtle">Averages here are for scored holes only. Score all 12 to earn an overall rank.</p>
+<div class="leaderboard-panel tournament-panel"><table class="leaderboard-table"><thead></thead><tbody></tbody></table></div>
+</section>
+<p id="tournament-preview-note" class="subtle">Pages preview. Results are saved in this browser.</p>
+</section>
 <section class="series-activities" id="activities" aria-label="Event activities"></section>
 <footer class="event-footer"><a href="../">Daily Challenge</a></footer>
-</main><script type="module" src="series.mjs?v=26-weather"></script></body></html>
+</main><script type="module" src="series.mjs?v=27-tournament"></script></body></html>

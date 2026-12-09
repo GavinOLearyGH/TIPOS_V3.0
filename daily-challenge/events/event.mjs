@@ -1,4 +1,4 @@
-import {configured,isRehearsal,distance,organizer,page,publicEvent,playAction,activityPlayState,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=26-weather';
+import {configured,isRehearsal,distance,organizer,page,publicEvent,playAction,activityPlayState,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=27-tournament';
 import {pilotEvent} from './config.mjs';
 import {courseForActivity,tipmasActivity,tipmasPlayerScope} from './tipmas-pilot.mjs?v=26-weather';
 import {tipmasWeatherReadout} from './tipmas-weather.mjs?v=26-weather';
@@ -45,7 +45,7 @@ async function renderCompact(){
  if(qs.get('from')==='clubhouse')back.searchParams.set('view','board');
  el('board-back').href=back;
  set('board-title',event.activityName??event.challenges[0].label);
- set('stats',['Best shot per player',event.attempts+(event.attempts===1?' attempt':' attempts'),'Saved in this browser'].join(' · '));
+ set('stats',['Best shot per player',event.attempts+(event.attempts===1?' attempt':' attempts'),'Saved in this browser',...(event.weatherPreview?['Weather rehearsal']:[])].join(' · '));
  renderRows(['Rank','Player','Result'],closestResult);
  const series=await organizer('series-view',{id:event.seriesId});
  const selectable=series.activities.filter(a=>a.id&&a.status!=='upcoming');
@@ -145,7 +145,10 @@ if(compact){
   set('board-back','Back to clubhouse leaderboard');
  }
  el('board-back').href=back;
- const heading=tipmas.weatherPreview?'TIPmas Weather Leaderboards':'TIPmas Leaderboards';
+ const tournament=seriesPage(tipmasPlayerScope(id));
+ tournament.searchParams.set('view','tournament');
+ el('board-overall').href=tournament;
+ const heading='TIPmas Leaderboard';
  set('masthead',heading);
  document.title=heading+' · The Irish Par';
  set('empty','Loading standings…');

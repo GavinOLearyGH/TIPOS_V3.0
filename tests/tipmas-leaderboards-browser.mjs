@@ -45,7 +45,7 @@ try{
   assert.equal(new URL(page.url()).searchParams.get('event'),[pebbleActivityId,rivieraActivityId,merionActivityId,sandbeltActivityId,postageStampActivityId,coliseumActivityId,goldenBellActivityId,dellActivityId,redanActivityId,portrushActivityId,cypressActivityId,sawgrassActivityId][i]);
  }
  await verifyBoard(9);
- await page.getByRole('heading',{name:'TIPmas Leaderboards',exact:true}).waitFor();
+ await page.getByRole('heading',{name:'TIPmas Leaderboard',exact:true}).waitFor();
  assert.deepEqual(await page.getByRole('columnheader').allTextContents(),['Rank','Player','Result']);
  assert.equal(await page.locator('#activity-hero').isVisible(),false);
  assert.equal(await page.locator('#refresh').isVisible(),false);

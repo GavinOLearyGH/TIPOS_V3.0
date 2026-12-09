@@ -4,6 +4,7 @@ import {sampleSeriesId,seriesKey,seriesDraft,exampleSeries} from './series-model
 import {eventBuild,holes,eventDraft,clean,bad,key} from './definition.mjs?v=10-cover';
 import {localTime} from './time.mjs';
 import {makeTipmasPilot,makeTipmasWeatherPilot,courseForActivity} from './tipmas-pilot.mjs?v=26-weather';
+import {tipmasStandings} from './tipmas-standings.mjs?v=27-tournament';
 import {newEventAceCompetition,applyCompetitionShot} from '../core/competition.mjs?v=12-tipmas';
 
 export const sampleNo6Id='evt-'+'6'.padStart(36,'0');
@@ -103,6 +104,10 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
   if(data.action==='series-view'){
    if(!old.published)throw bad('This event has not been published.');
    return seriesView(old,state);
+  }
+  if(data.action==='series-tournament'&&old.pilot&&old.published){
+   if(!key.test(data.player))throw bad('Invalid player.');
+   return tipmasStandings(old.activities.map(id=>state.events[id]),old.totalActivities,data.player);
   }
   if(data.action==='series-progress'&&old.pilot){
    if(!key.test(data.player))throw bad('Invalid player.');

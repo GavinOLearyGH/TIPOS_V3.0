@@ -12,7 +12,7 @@ const base=process.env.TIP_PAGES_BASE??'http://127.0.0.1:'+server.address().port
 const proxy=!server&&process.env.TIP_TEST_PROXY?{server:process.env.TIP_TEST_PROXY}:undefined;
 const browser=await chromium.launch({headless:true,proxy,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),
  args:['--no-sandbox','--enable-unsafe-swiftshader']});
-const url=id=>base+'series.html?series='+id+(server?'&rehearsal=1':'&v=26');
+const url=id=>base+'series.html?series='+id+(server?'&rehearsal=1':'&v=27');
 const errors=[];
 const weather=makeTipmasWeatherPilot('browser');
 try{
@@ -22,7 +22,7 @@ try{
  await page.goto(url(tipmasSeriesId));
  await page.getByText('My TIPmas progress · 0 of 12',{exact:true}).waitFor();
  const original=await page.evaluate(async ({dayOne,calm})=>{
-  const {playAction}=await import('./client.mjs?v=26-weather');
+  const {playAction}=await import('./client.mjs?v=27-tournament');
   const {aceKey,dayKey}=await import('../core/daily-client.mjs');
   await playAction(dayOne,'join',{name:'Calm Browser Golfer'});
   await playAction(dayOne,'shot',{attempt:'c'.repeat(36),shot:{hole:7,club:'GW',power:1,heading:0,position:0,releaseTick:0}});
@@ -33,8 +33,8 @@ try{
   return {dailyKey,dailyValue,calmRecord,calmToken:localStorage.getItem('tip-event-player:'+calm)};
  },{dayOne:pebbleActivityId,calm:tipmasSeriesId});
  await page.getByRole('link',{name:'Try weather rehearsal',exact:true}).click();
- await page.getByRole('heading',{name:'12 Days of TIPmas · Weather Rehearsal',exact:true}).waitFor();
- await page.getByText('My weather rehearsal progress · 0 of 12',{exact:true}).waitFor();
+ await page.getByRole('heading',{name:'12 Days of TIPmas',exact:true}).waitFor();
+ await page.getByText('My TIPmas progress · 0 of 12',{exact:true}).waitFor();
  assert.notEqual(await page.evaluate(id=>localStorage.getItem('tip-event-player:'+id),tipmasWeatherSeriesId),original.calmToken);
  const featured=page.locator('#featured-action');
  const box=await featured.boundingBox();
@@ -75,7 +75,7 @@ try{
  await page.getByText('Playing as Weather Browser Golfer',{exact:true}).waitFor();
  assert.equal(new URL(page.url()).searchParams.get('event'),weather.events[1].id);
  await page.goto(boardURL);
- await page.getByRole('heading',{name:'TIPmas Weather Leaderboards',exact:true}).waitFor();
+ await page.getByRole('heading',{name:'TIPmas Leaderboard',exact:true}).waitFor();
  await page.getByRole('cell',{name:'Weather Browser Golfer',exact:true}).waitFor();
  assert.equal(await page.getByRole('cell',{name:'Calm Browser Golfer',exact:true}).count(),0);
  assert.deepEqual(await page.getByRole('columnheader').allTextContents(),['Rank','Player','Result']);
@@ -83,7 +83,7 @@ try{
  assert.equal(await nav.getByRole('link').count(),12);
  assert.equal(await nav.locator('[aria-current=page]').textContent(),'Day 1');
  await page.getByRole('link',{name:'Back to event activities',exact:true}).click();
- await page.getByText('My weather rehearsal progress · 1 of 12',{exact:true}).waitFor();
+ await page.getByText('My TIPmas progress · 1 of 12',{exact:true}).waitFor();
  // Direct link to the Day 5 pre-play screen, even with a remembered name.
  const gustURL=new URL(base);
  gustURL.search=new URLSearchParams({event:weather.events[4].id,series:tipmasWeatherSeriesId,...(server?{rehearsal:'1'}:{})});
@@ -101,11 +101,11 @@ try{
   return /\d+ mph/.test(label)&&label!==old;
  },initial);
  await page.getByRole('link',{name:'Back to event',exact:true}).click();
- await page.getByText('My weather rehearsal progress · 1 of 12',{exact:true}).waitFor();
+ await page.getByText('My TIPmas progress · 1 of 12',{exact:true}).waitFor();
  await page.getByRole('link',{name:'Open calm rehearsal',exact:true}).click();
  await page.getByText('My TIPmas progress · 1 of 12',{exact:true}).waitFor();
  await page.getByRole('link',{name:'Day 1 leaderboard',exact:true}).click();
- await page.getByRole('heading',{name:'TIPmas Leaderboards',exact:true}).waitFor();
+ await page.getByRole('heading',{name:'TIPmas Leaderboard',exact:true}).waitFor();
  await page.getByRole('cell',{name:'Calm Browser Golfer',exact:true}).waitFor();
  assert.equal(await page.getByRole('cell',{name:'Weather Browser Golfer',exact:true}).count(),0);
  const unchanged=await page.evaluate(({dayOne,dailyKey})=>({

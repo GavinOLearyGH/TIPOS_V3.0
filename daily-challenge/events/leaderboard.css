@@ -9,7 +9,8 @@
  flex-direction:row;align-items:center;padding-block:12px
 }
 .compact-event-board #masthead{font-size:clamp(1.28rem,5.5vw,2.15rem)}
-.compact-event-board #board-back{
+.compact-event-board .tipmas-board-links{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.compact-event-board .tipmas-board-links a{
  display:inline-flex;align-items:center;min-height:44px;color:var(--ink)
 }
 .compact-event-board .board-tabs{margin:2px 0 14px}
