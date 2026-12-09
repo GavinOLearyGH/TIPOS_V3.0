@@ -1,6 +1,7 @@
-import {standaloneCourse,standaloneHole} from '../course/standalone.mjs?v=20-coliseum';
+import {standaloneCourse,standaloneHole} from '../course/standalone.mjs?v=21-postage-stamp';
 
 export const tipmasSeriesId='ser-'+'1712'.padStart(36,'0');
+export const postageStampActivityId='evt-'+'0805'.padStart(36,'0');
 export const coliseumActivityId='evt-'+'1606'.padStart(36,'0');
 export const goldenBellActivityId='evt-'+'1207'.padStart(36,'0');
 export const dellActivityId='evt-'+'0508'.padStart(36,'0');
@@ -11,6 +12,7 @@ export const sawgrassActivityId='evt-'+'1712'.padStart(36,'0');
 export const tipmasTotal=12;
 export const sawgrassHoleId='tpc-sawgrass-17';
 export const cypressHoleId='cypress-point-16';
+export const postageStampHoleId='royal-troon-8';
 export const coliseumHoleId='tpc-scottsdale-16';
 export const goldenBellHoleId='augusta-national-12';
 export const dellHoleId='lahinch-5';
@@ -27,7 +29,9 @@ export const redanSetup=setup('medal','back-left','tipmas-north-berwick-15-v1',5
 export const dellSetup=setup('blue','center','tipmas-lahinch-5-v1',58);
 export const goldenBellSetup=setup('masters','center','tipmas-augusta-national-12-v1',67);
 export const coliseumSetup=setup('tournament','center','tipmas-tpc-scottsdale-16-v1',74);
+export const postageStampSetup=setup('open','center','tipmas-royal-troon-8-v1',57);
 const activities=Object.freeze([
+    {id:postageStampActivityId,dayNumber:5,activityName:'Royal Troon No. 8',hole:8,holeId:postageStampHoleId,placement:postageStampSetup,shortLabel:'Royal Troon'},
     {id:coliseumActivityId,dayNumber:6,activityName:'TPC Scottsdale No. 16',hole:16,holeId:coliseumHoleId,placement:coliseumSetup,shortLabel:'TPC Scottsdale'},
     {id:goldenBellActivityId,dayNumber:7,activityName:'Augusta National No. 12',hole:12,holeId:goldenBellHoleId,placement:goldenBellSetup,shortLabel:'Augusta National'},
     {id:dellActivityId,dayNumber:8,activityName:'Lahinch No. 5',hole:5,holeId:dellHoleId,placement:dellSetup,shortLabel:'Lahinch'},

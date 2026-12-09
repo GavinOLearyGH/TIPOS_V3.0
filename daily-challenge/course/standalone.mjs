@@ -12,7 +12,9 @@ import {augustaNational12} from './holes/augusta-national-12.mjs';
 
 import {tpcScottsdale16} from './holes/tpc-scottsdale-16.mjs';
 
-const entries=new Map([sawgrass17,cypressPoint16,royalPortrush16,northBerwick15,lahinch5,augustaNational12,tpcScottsdale16].map(hole=>[hole.id,hole]));
+import {royalTroon8} from './holes/royal-troon-8.mjs';
+
+const entries=new Map([sawgrass17,cypressPoint16,royalPortrush16,northBerwick15,lahinch5,augustaNational12,tpcScottsdale16,royalTroon8].map(hole=>[hole.id,hole]));
 export function standaloneHole(id){return entries.get(id);}
 export function standaloneCourse(id){
     const definition=standaloneHole(id);
