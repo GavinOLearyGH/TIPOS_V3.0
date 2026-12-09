@@ -112,9 +112,10 @@ export function dailySetup(day,kind='three',weather){
  return {tee,...conditions};
 }
 const copy=value=>JSON.parse(JSON.stringify(value));
-function roundFor(session,tick=session.state.windTick){
+function roundFor(session,tick=session.state.windTick,eventCourse){
+ if(session.holeId&&eventCourse?.id!==session.holeId)throw Error('Event hole does not match the saved round');
  const gameplay=gameplayOptions(session);
- const round=session.kind==='ace'?aceRound(session.hole,session.setup,tick,gameplay):scheduledRound(session.hole,session.setup,tick,gameplay);
+ const round=session.kind==='ace'?aceRound(session.hole,session.setup,tick,gameplay,eventCourse):scheduledRound(session.hole,session.setup,tick,gameplay);
  Object.assign(round.state,copy(session.state),{windTick:tick});return round;
 }
 function validOfficialPower(session,{club,power,shotType}){
@@ -137,8 +138,8 @@ export function newCompetition(day,build,id,kind='three',weather){
  return {kind,version:versionFor(kind),day,build,id,setup,...dailyRules(day,kind),holes,hole,state:copy(round.state),results:[],shots:[],revision:0,status:'in-progress',tieValid:false,tieMM:null};
 }
 export function totalScore(session){return session.results.reduce((sum,row)=>sum+row.strokes,0)+(session.status==='completed'?0:session.state.strokes);}
-export function applyCompetitionShot(original,shot){
- if(original.kind==='ace')return applyAceShot(original,shot);
+export function applyCompetitionShot(original,shot,eventCourse){
+ if(original.kind==='ace')return applyAceShot(original,shot,eventCourse);
  if(!Object.hasOwn(roundModes,original.kind))throw Error('Unknown competition');
  const version=versionFor(original.kind);
  const holes=roundHoles(original),index=holes.indexOf(original.hole),final=index===holes.length-1;
@@ -168,7 +169,7 @@ export function applyCompetitionShot(original,shot){
  }
  session.state=copy(round.state);return session;
 }
-export function restoreCompetitionRound(session){return roundFor(session);}
+export function restoreCompetitionRound(session,eventCourse){return roundFor(session,undefined,eventCourse);}
 export function compareThree(a,b){return a.total-b.total||Number(b.tieValid)-Number(a.tieValid)||(a.tieValid?a.tieMM-b.tieMM:0);}
 export function rankedThree(rows){let previous,rank=0;return [...rows].sort(compareThree).map((row,index)=>{if(!previous||compareThree(previous,row))rank=index+1;previous=row;return {...row,rank};});}
 
@@ -188,14 +189,15 @@ function newAceCompetition(day,build,id,weather){
  const session={kind:'ace',version:'ace-v2',day,build,id,setup,...dailyRules(day,'ace'),hole,results:[],shots:[],revision:0,status:'in-progress',tieValid:false,tieMM:null};
  session.state=copy(aceRound(hole,setup).state);return session;
 }
-function aceRound(hole,setup,tick=0,gameplay={}){
- const course=createConnectedCourse(hole),pin=setup.cup?'daily':setup.pin;
+function aceRound(hole,setup,tick=0,gameplay={},eventCourse){
+ const course=eventCourse?{...eventCourse}:createConnectedCourse(hole),pin=setup.cup?'daily':setup.pin;
  if(setup.cup)course.pins=[...course.pins,{id:'daily',...setup.cup}];
  return createRound(course,{tee:setup.tee,pin,greenSpeed:Number(setup.speed),windProfile:setup,windTick:tick,dailyWeather:setup.weather,...gameplay});
 }
-function applyAceShot(original,shot){
+function applyAceShot(original,shot,eventCourse){
+ if(original.holeId&&eventCourse?.id!==original.holeId)throw Error('Event hole does not match the saved round');
  if(original.version!=='ace-v2'||original.status!=='in-progress'||shot.hole!==original.hole)throw Error('This official shot is already complete');
- const session=copy(original),round=roundFor(session,shot.releaseTick);
+ const session=copy(original),round=roundFor(session,shot.releaseTick,eventCourse);
  if(!fullBag.includes(shot.club)||!validOfficialPower(original,shot)||!validOfficialShotType(original,shot.shotType)||
  !Number.isFinite(shot.heading)||Math.abs(shot.heading)>Math.PI||!Number.isFinite(shot.position)||Math.abs(shot.position)>1||
  !Number.isSafeInteger(shot.releaseTick)||shot.releaseTick<original.state.windTick||shot.releaseTick>original.state.windTick+240*3600*6)throw Error('Invalid official shot');
@@ -209,9 +211,10 @@ function applyAceShot(original,shot){
 }
 
 // Events share Play 1's deterministic replay, but never its daily session storage.
-export function newEventAceCompetition({day,build,id,hole,setup}){
- const session={kind:'ace',version:'ace-v2',day,build,id,setup,...dailyRules(day,'ace'),hole,
+export function newEventAceCompetition({day,build,id,hole,setup,eventCourse}){
+ if(eventCourse&&eventCourse.number!==hole)throw Error('Invalid event hole');
+ const session={...(eventCourse&&{holeId:eventCourse.id}),kind:'ace',version:'ace-v2',day,build,id,setup,...dailyRules(day,'ace'),hole,
   results:[],shots:[],revision:0,status:'in-progress',tieValid:false,tieMM:null};
- session.state=copy(aceRound(hole,setup,0,gameplayOptions(session)).state);
+ session.state=copy(aceRound(hole,setup,0,gameplayOptions(session),eventCourse).state);
  return session;
 }

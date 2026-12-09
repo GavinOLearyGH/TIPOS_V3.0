@@ -1,6 +1,6 @@
 import {buildId} from '../core/build-info.mjs';
-import {newEventAceCompetition,applyCompetitionShot,dayKey} from '../core/competition.mjs';
-import {organizer,playAction,page,shotURL,randomKey,resultLabel,isRehearsal,seriesPage} from './client.mjs?v=9-art';
+import {newEventAceCompetition,applyCompetitionShot,dayKey} from '../core/competition.mjs?v=12-tipmas';
+import {organizer,playAction,page,shotURL,randomKey,resultLabel,isRehearsal,seriesPage} from './client.mjs?v=12-tipmas';
 import {guestTitle} from './guest-copy.mjs?v=9-art';
 export const eventBuild=buildId+'-event-v1';
 export function eventGame(query){

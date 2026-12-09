@@ -1,6 +1,6 @@
-import {isRehearsal,organizer,page,distance,importSeriesLink} from './client.mjs?v=10-cover';
+import {isRehearsal,organizer,page,distance,importSeriesLink,playerFor} from './client.mjs?v=12-tipmas';
 import {landingPreview} from './landing-preview.mjs?v=10-cover';
-import {coverArt,catalogArt,showArt} from './event-art.mjs?v=10-cover';
+import {coverArt,catalogArt,showArt} from './event-art.mjs?v=12-tipmas';
 import {sampleSeriesId} from './series-model.mjs?v=10-cover';
 import {attemptsCopy,eventTime} from './guest-copy.mjs?v=10-cover';
 const el=id=>document.getElementById(id);
@@ -23,10 +23,17 @@ async function render(){
   const cover=el('series-cover');
   cover.classList.toggle('event-banner',boardOnly||live||closed);
   showArt(cover,coverArt(series.cover));
-  el('window').textContent=series.status==='upcoming'?'First hole opens '+eventTime(series.opens,series.zone):
+  if(series.pilot){
+   el('series-intro').textContent='Rehearse the TIPmas finale at the island green. This preview includes only Day 12. Scores stay in this browser.';
+   const {completed,total}=await organizer('series-progress',{id,player:playerFor(id)});
+   el('tipmas-progress').textContent='My TIPmas progress · '+completed+' of '+total;
+   el('tipmas-progress').hidden=boardOnly;
+  }
+  el('window').textContent=series.pilot?'The other 11 holes are not part of this rehearsal.':series.status==='upcoming'?'First hole opens '+eventTime(series.opens,series.zone):
    closed?'Event closed '+eventTime(series.closes,series.zone):'Play until '+eventTime(series.closes,series.zone);
   const suggested=series.activities.filter(a=>a.status==='live').at(-1),latest=suggested?.dayNumber;
   const featured=el('featured-action'),note=el('featured-note');
+  if(series.pilot)el('series-note').textContent='Pages rehearsal · No scores go to Springhaven.';
   featured.hidden=boardOnly||(!closed&&!suggested);note.hidden=boardOnly||!live||!suggested;
   if(!boardOnly&&suggested){
    if(design){featured.removeAttribute('href');featured.setAttribute('aria-disabled','true');}

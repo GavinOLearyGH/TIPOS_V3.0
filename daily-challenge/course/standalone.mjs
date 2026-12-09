@@ -1,0 +1,15 @@
+import {createCourse} from '../core/course.mjs';
+import {sawgrass17} from './holes/sawgrass-17.mjs';
+
+const entries=new Map([[sawgrass17.id,sawgrass17]]);
+export function standaloneHole(id){return entries.get(id);}
+export function standaloneCourse(id){
+    const definition=standaloneHole(id);
+    if(!definition)throw Error('This catalog hole is not available.');
+    return createCourse(definition);
+}
+export function standaloneView(course){
+    const {bounds,ground,scenery}=course,layers=[{course,foreground:true,transform:{a:1,b:0,x:0,z:0}}];
+    return {bounds,ground,layers,scenery,flags:[],wall:[],visibleShore:course.wallSegments,waterLayers:layers,
+        overview:{bounds,landmarks:[]}};
+}

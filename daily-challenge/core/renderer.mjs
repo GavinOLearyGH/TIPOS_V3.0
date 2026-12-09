@@ -52,7 +52,7 @@ function paintHole(c,course,foreground,pass=null){
     for(const kind of kinds){
         if(!course.shapes[kind])continue;
         c.fillStyle=kind==='sandIsland'?surfaceColors.rough:surfaceColors[kind];
-        c.fill(new Path2D(course.shapes[kind]));
+        c.fill(new Path2D(course.shapes[kind]),kind==='water'&&course.evenOddWater?'evenodd':'nonzero');
     }
     if(!pass||pass==='hazards')for(const feature of course.landforms??[]){
         const shape=new Path2D(feature.shape);
@@ -434,8 +434,9 @@ export function createRenderer(canvas,course,atlas,view,weather){
             for(const corners of wallSeam.shore)quad(shore,...corners,[1,1,1]);
             wallBank=upload(bank);wallShore=upload(shore);
         }
-        for(let i=1;i<view.wall.length;i++){
-            const p=view.wall[i-1],q=view.wall[i];
+        const visibleShore=view.visibleShore??view.wall;
+        for(let i=1;i<visibleShore.length;i++){
+            const p=visibleShore[i-1],q=visibleShore[i];
             for(let layer=0;layer<5;layer++){
                 const level=(pt,t)=>[pt.x,course.waterHeight+(pt.top-course.waterHeight)*t/5,pt.z];
                 const tone=.30+.075*((i*7+layer*11)%5)/4;

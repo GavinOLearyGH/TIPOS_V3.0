@@ -1,4 +1,4 @@
-import {aceCardData,setupAceCard} from './ace-card.mjs?v=2-rehearsal';
+import {aceCardData,setupAceCard} from './ace-card.mjs?v=3-tipmas';
 import {attachGameFullscreen,fitExpandedPull} from './game-fullscreen.mjs';
 import {attachShotHUD,patchmanDistances,patchmanShotDetail} from './patchman-hud.mjs';
 import {caddieMessage} from './caddie.mjs';
@@ -9,7 +9,7 @@ import {gameLinks} from '../core/navigation.mjs';
 import {dayKey,read,write,startOfficial,submitOfficialShot,publishThree,officialURL,appRoot,totalScore,practiceConditions,challengeWeather,localOnly} from '../core/daily-client.mjs';
 import {playDevice} from '../core/play-device.mjs';
 import {challengeShare} from '../core/challenge-share.mjs';
-import {restoreCompetitionRound,dailyAceHole,dailyAceSetup,dailyConditions,competitionAllowsOverdrive,competitionAllowsChipShots} from '../core/competition.mjs';
+import {restoreCompetitionRound,dailyAceHole,dailyAceSetup,dailyConditions,competitionAllowsOverdrive,competitionAllowsChipShots} from '../core/competition.mjs?v=12-tipmas';
 import {turnHeading} from '../core/view-controls.mjs';
 import {randomWindSetup,windSetup} from '../core/wind.mjs';
 import {strikePosition,strikeRate,perfectTimingWindow,canDriverOverdrive,isPerfectOverdrive} from '../core/execution.mjs';
@@ -27,12 +27,12 @@ import {createRound,fullBag,canPlayShortShot,estimateShortCarry,texasWedgeLabel,
 import {chipProfile,chipTiming,chipTypes,chipUnavailable,isPerfectChip} from '../core/short-game.mjs';
 import {precipitationOverlay} from './precipitation.mjs';
 import {turfLabel,greenSurfaceLabel} from '../core/daily-weather.mjs';
-import {createRenderer,makeAtlas} from '../core/renderer.mjs';
+import {createRenderer,makeAtlas} from '../core/renderer.mjs?v=12-tipmas';
 import {clubs,ballRadius,stepTime,clamp,mix,ease,newBall,estimatePutt,estimateTexasWedge,greenSpeedLabel} from '../core/physics.mjs';
 
 const requested=new URLSearchParams(location.search);
 const eventMode=requested.has('event')&&/\/events\/play\.html$/.test(location.pathname);
-const eventPlay=eventMode?(await import('../events/play-adapter.mjs?v=9-art')).eventGame(requested):null;
+const eventPlay=eventMode?(await import('../events/play-adapter.mjs?v=12-tipmas')).eventGame(requested):null;
 let eventData=null;
 const previewSite=location.hostname.endsWith('.github.io')||['localhost','127.0.0.1'].includes(location.hostname);
 const theme=applyClubTheme(requested.get('overview')==='1'?'springhaven':undefined);
@@ -69,11 +69,12 @@ const practiceAceDay=!officialSession&&!isCrossCountry&&/^\d{4}-\d{2}-\d{2}$/.te
     Number.isFinite(Date.parse(requestedPracticeAceDay))&&
     (requestedPracticeAceDay!==dayKey()||savedAcePractice?.status==='completed'||legacyAcePractice)?requestedPracticeAceDay:null;
 const practiceAceHole=practiceAceDay?(savedAcePractice?.hole??(legacyAcePractice?6:dailyAceHole(practiceAceDay))):null;
-const definition=holeByNumber(openPlay?1:crossCountry?.to??officialSession?.hole??practiceAceHole??requested.get('hole')??1);
+const standalone=eventMode&&officialSession?.holeId?await import('./standalone.mjs'):null;
+const definition=standalone?standalone.standaloneHole(officialSession.holeId):holeByNumber(openPlay?1:crossCountry?.to??officialSession?.hole??practiceAceHole??requested.get('hole')??1);
 if(!definition)throw Error('This hole is not available yet.');
 const crossGame=crossCountry?createCrossCountryGame(crossCountry):null;
-const course=crossGame?.course??createConnectedCourse(definition.number);
-const courseView=crossGame?.view??makeConnectedView(course);
+const course=standalone?standalone.standaloneCourse(definition.id):crossGame?.course??createConnectedCourse(definition.number);
+const courseView=standalone?standalone.standaloneView(course):crossGame?.view??makeConnectedView(course);
 const view=openPlay?{...courseView,flags:[]}:courseView;
 let openTarget=openPlay?openPlayTarget(course,view,8):null;
 const holeTarget=openPlay?null:openPlayTarget(course,view,course.number);
@@ -129,7 +130,7 @@ const resting=ball=>!['air','roll','drop'].includes(ball.mode);
 const lieNames={tee:'Tee box',fairway:'Fairway',rough:'Rough',green:'Green',surround:'Green surround',sand:'Bunker',path:'Cart path'};
 const hudLieNames={...lieNames,surround:'Surround',bridge:'Bridge',water:'Water'};
 function options(id,items){for(const [value,label] of items)$(id).add(new Option(label,value));}
-options('hole',playableHoles.map(hole=>[hole.number,'Hole '+hole.number+' · Par '+hole.par]));
+options('hole',(standalone?[definition]:playableHoles).map(hole=>[hole.number,'Hole '+hole.number+' · Par '+hole.par]));
 $('hole').value=String(course.number);
 options('tee',course.tees.map(tee=>[tee.id,tee.name+' · '+tee.yards+' yd']));
 options('pin',course.pins.map(pin=>[pin.id,pin.id.replace(/([A-Z])/g,' $1')]));
@@ -146,7 +147,12 @@ let weatherSetup=(!requested.has('windAngle')&&!requested.has('wind')&&!requeste
 setWindAngle(weatherSetup.windAngle);$('wind-speed').value=weatherSetup.mph;
 if(course.tees.some(tee=>tee.id===requested.get('tee')))$('tee').value=requested.get('tee');
 if(course.pins.some(pin=>pin.id===requested.get('pin')))$('pin').value=requested.get('pin');
-$('hole-title').textContent=isCrossCountry?'Cross Country Mode':'Hole '+course.number+' · Par '+course.par;
+if(standalone){
+    document.querySelector('header .club-name').textContent='TPC Sawgrass · Players Stadium Course';
+    document.querySelector('header .springhaven-wordmark').hidden=true;
+    document.querySelector('header .springhaven-wordmark').style.display='none';
+}
+$('hole-title').textContent=standalone?'Island Green · No. 17 · Par 3':isCrossCountry?'Cross Country Mode':'Hole '+course.number+' · Par '+course.par;
 function labelHUDHole(){
     const number=openTarget?.number??crossCountry?.to??course.number;
     const par=crossCountry?.par??course.par;
@@ -263,7 +269,7 @@ if(series){
 }
 if(officialSession){
     weatherSetup=windSetup(officialSession.setup);setWindAngle(weatherSetup.windAngle);$('wind-speed').value=weatherSetup.mph;
-    $('tee').value=roundTee(officialSession.setup.tee,course.number);$('pin').value=officialSession.setup.pin??course.pins[0].id;$('green-speed').value=String(Number(officialSession.setup.speed)).replace(/^0\./,'.');
+    $('tee').value=standalone?officialSession.setup.tee:roundTee(officialSession.setup.tee,course.number);$('pin').value=officialSession.setup.pin??course.pins[0].id;$('green-speed').value=String(Number(officialSession.setup.speed)).replace(/^0\./,'.');
     $('round-settings').hidden=true;$('reset').textContent='Home';
     const pending=read(pendingKey());
     if(pending?.id===officialSession.id&&pending.revision===officialSession.revision)pendingShot=pending.shot;
@@ -478,7 +484,7 @@ function startRound(){
     shotHUD.close();closeChipPicker();chipSelection='';chipNotice='';cancel();tour=null;$('fade').hidden=true;$('tour-label').hidden=true;
     if($('complete').open)$('complete').close();
     if(!officialSession&&!practiceAceDay&&!series?.practiceDay)weatherSetup=windSetup({...weatherSetup,windAngle:$('wind').value,mph:$('wind-speed').value});
-    round=officialSession?restoreCompetitionRound(officialSession):createRound(course,{tee:$('tee').value,pin:$('pin').value,windProfile:weatherSetup,windTick:holeWindTick,
+    round=officialSession?restoreCompetitionRound(officialSession,standalone?course:undefined):createRound(course,{tee:$('tee').value,pin:$('pin').value,windProfile:weatherSetup,windTick:holeWindTick,
         greenSpeed:Number($('green-speed').value),dailyWeather:roundWeather(),allowDriverOverdrive:allowDriverOverdrive(),allowChipShots});
     const tee=course.tees.find(item=>item.id===$('tee').value);
     $('setup-label').textContent=openPlay?'Hole 1 · '+tee.name+' tee':crossCountry?crossCountry.name+' · '+tee.name+' · '+crossCountry.yards+' yd':
@@ -549,7 +555,7 @@ function captureAceArt(){
 function awardAce(last,strokes,penalties,cardMode,day){
     if(isCrossCountry)return false;
     const card=aceCardData({last,strokes,penalties,pin:round.settings.pin,hole:course.number,par:course.par,
-        mode:cardMode,day,event:eventMode?eventData.event.name:null,wind:last?.metrics?.wind===null?round.settings.wind:null});
+        mode:cardMode,day,courseLabel:standalone?'TPC Sawgrass':undefined,event:eventMode?eventData.event.name:null,wind:last?.metrics?.wind===null?round.settings.wind:null});
     if(!card)return false;
     if(eventMode){card.name=eventData.name??'';card.eventAttempt=eventPlay.attempt;card.eventRehearsal=eventPlay.rehearsal;}
     aceCards.award(card,captureAceArt());
@@ -1100,7 +1106,7 @@ async function finishOfficialShot(){
             }
             $('status').textContent=eventMode?(eventPlay.preview?'Preview shot complete.':'Event shot saved.'):next.status==='completed'?(next.kind==='ace'?'Official shot complete · Streak kept.':'Official round complete · Streak kept.'):'Hole complete · Saved. Continue when ready.';
         }else{
-            round=restoreCompetitionRound(next);heading=bearing(round.state.ball,course.aimTarget(round.state.ball,round.settings.pin));
+            round=restoreCompetitionRound(next,standalone?course:undefined);heading=bearing(round.state.ball,course.aimTarget(round.state.ball,round.settings.pin));
             trail=[];eye=null;target=null;suggestClub();$('status').textContent='Official shot saved. Ready for your next shot.';
         }
     }catch(error){$('status').textContent=error.message+' Retry saving before continuing.';$('retry-official').hidden=false;}

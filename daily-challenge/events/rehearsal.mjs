@@ -3,7 +3,8 @@ import {guestTitle,multiTitle,exampleSeriesTitle} from './guest-copy.mjs?v=10-co
 import {sampleSeriesId,seriesKey,seriesDraft,exampleSeries} from './series-model.mjs?v=10-cover';
 import {eventBuild,holes,eventDraft,clean,bad,key} from './definition.mjs?v=10-cover';
 import {localTime} from './time.mjs';
-import {newEventAceCompetition,applyCompetitionShot} from '../core/competition.mjs';
+import {tipmasSeriesId,makeTipmasPilot,courseForActivity} from './tipmas-pilot.mjs';
+import {newEventAceCompetition,applyCompetitionShot} from '../core/competition.mjs?v=12-tipmas';
 
 export const sampleNo6Id='evt-'+'6'.padStart(36,'0');
 export const stateKey='tip-events-pages-rehearsal:v1';
@@ -30,7 +31,7 @@ function scorecard(rec){
 }
 function sessionFor(event,id){
  const c=event.challenges[0];
- return newEventAceCompetition({day:event.day,build:eventBuild,id,hole:c.hole,setup:c.setup});
+ return newEventAceCompetition({day:event.day,build:eventBuild,id,hole:c.hole,setup:c.setup,eventCourse:courseForActivity(c)??undefined});
 }
 function seed(clock){
  const zone='America/New_York',day=localTime(clock(),zone).slice(0,10);
@@ -46,6 +47,13 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
    const {series,events}=seriesDraft(exampleSeries(clock()),null,token,sampleSeriesId);
    data.series={...data.series,[sampleSeriesId]:{...series,published:true}};
    for(const event of events)data.events[event.id]=newRec({...event,published:true});
+   save(data);
+  }
+  data.series??={};
+  if(!data.series[tipmasSeriesId]){
+   const {series,event}=makeTipmasPilot(eventBuild);
+   data.series[series.id]=series;
+   data.events[event.id]=newRec(event);
    save(data);
   }
   return data;
@@ -89,6 +97,14 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
   if(data.action==='series-view'){
    if(!old.published)throw bad('This event has not been published.');
    return seriesView(old,state);
+  }
+  if(data.action==='series-progress'&&old.pilot){
+   if(!key.test(data.player))throw bad('Invalid player.');
+   const days=old.activities.flatMap(id=>{
+    const rec=state.events[id];
+    return Object.values(rec.shots[data.player]??{}).some(s=>s.session.status==='completed')?[rec.event.dayNumber]:[];
+   });
+   return {completed:days.length,total:old.totalActivities,days};
   }
   if(old.imported)throw bad('This shared copy is not an organizer event.',404);
   if(data.action==='series-share'){
@@ -188,7 +204,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
   if(action==='start')return {event,session:sessionFor(event,data.attempt),...before};
   if(action==='shot'){
    const shot=data.shot??{},input={hole:shot.hole,club:shot.club,power:shot.power,heading:shot.heading,position:shot.position,releaseTick:shot.releaseTick,shotType:shot.shotType??''};
-   const session=applyCompetitionShot(sessionFor(event,data.attempt),input);
+   const session=applyCompetitionShot(sessionFor(event,data.attempt),input,courseForActivity(event.challenges[0])??undefined);
    const result={attempt:data.attempt,ace:session.ace,mm:session.mm,outcome:session.outcome,session};
    shots[data.attempt]=result;rec.shots[data.player]=shots;save(state);
    return {...summary(),result};
@@ -198,7 +214,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
  function importSnapshot(id,hash){
   if(!eventKey.test(id)||!hash?.startsWith('#r=')||hash.length>1800)return;
   const hasStore=Boolean(storage.getItem(stateKey)),state=load(),existing=state.events[id];
-  if(state.deleted?.[id])return;
+  if(state.deleted?.[id]||existing?.event.pilot)return;
   if(existing&&!existing.event.imported&&(id!==sampleNo6Id||hasStore))return;
   try{
    const list=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(hash.slice(3).replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))));
@@ -215,7 +231,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
  function importSeries(id,value){
   if(!seriesKey.test(id)||!Array.isArray(value)||!((value[0]===1&&value.length===5)||(value[0]===2&&value.length===6)||(value[0]===3&&value.length===7)))return;
   const hasStore=Boolean(storage.getItem(stateKey)),state=load();
-  if(state.deleted?.[id])return;
+  if(state.deleted?.[id]||state.series[id]?.pilot)return;
   const existing=state.series[id];
   // Organizer events and their scores always take precedence over a shared copy.
   if(existing&&!existing.imported&&(id!==sampleSeriesId||hasStore))return;

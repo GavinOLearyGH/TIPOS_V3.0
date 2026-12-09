@@ -1,7 +1,7 @@
 import {windReading} from '../core/wind.mjs';
 
 const modeLabels={ace:'Play 1',three:'Play 3',nine:'Play 9',eighteen:'Play 18',practice:'Practice Ace'};
-export function aceCardData({last,strokes,penalties,pin,hole,par,mode,day,wind,event}){
+export function aceCardData({last,strokes,penalties,pin,hole,par,mode,day,wind,event,courseLabel}){
     if(last?.outcome!=='holed'||strokes!==1||penalties!==0||!Number.isFinite(last.from?.x)||!Number.isFinite(last.from?.z)||
         !Number.isFinite(pin?.x)||!Number.isFinite(pin?.z)||!last.metrics?.club)return null;
     const dx=pin.x-last.from.x,dz=pin.z-last.from.z;
@@ -9,7 +9,7 @@ export function aceCardData({last,strokes,penalties,pin,hole,par,mode,day,wind,e
     const atStrike=last.metrics.wind??wind;
     const windText=Number.isFinite(atStrike?.x)&&Number.isFinite(atStrike?.z)?
         windReading({x:atStrike.x,z:atStrike.z},Math.atan2(dz,dx)).text:null;
-    return {hole,par,day,mode:event||modeLabels[mode]||modeLabels.practice,practice:mode==='practice',
+    return {hole,par,day,...(courseLabel&&{courseLabel}),mode:event||modeLabels[mode]||modeLabels.practice,practice:mode==='practice',
         yards:Math.round(Math.hypot(dx,dz)/.9144),club:last.metrics.club,wind:windText};
 }
 const formattedDay=day=>new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}).format(new Date(day+'T12:00:00Z'));
@@ -41,7 +41,7 @@ export function drawAceCard(canvas,card,art){
     say('T H E   I R I S H   P A R',89,'700 23px system-ui','#e5c98d');
     say('ACE',263,'bold 182px Georgia','#f2d290');
     say('H O L E   I N   O N E',312,'700 27px system-ui');
-    say('Springhaven  ·  Hole '+card.hole+'  ·  Par '+card.par,756,'700 38px Georgia');
+    say((card.courseLabel??'Springhaven')+'  ·  Hole '+card.hole+'  ·  Par '+card.par,756,'700 38px Georgia');
     say(card.yards+' yd tee to pin  ·  '+card.club,824,'700 39px system-ui');
     say(card.wind?'Wind at strike  ·  '+card.wind:'Wind at strike not recorded',883,'26px system-ui');
     if(card.name)say(card.name,944,'700 32px Georgia');
@@ -69,7 +69,7 @@ export function setupAceCard({dialog,canvas,preview,openButtons,share,save,close
         const id=++version;
         const {card,art}=current;
         status.textContent='';
-        preview.textContent='Springhaven · Hole '+card.hole+' · Par '+card.par+' · '+card.yards+' yards tee to pin · '+card.club+
+        preview.textContent=(card.courseLabel??'Springhaven')+' · Hole '+card.hole+' · Par '+card.par+' · '+card.yards+' yards tee to pin · '+card.club+
             (card.wind?' · Wind '+card.wind:'')+(card.name?' · '+card.name:'')+' · '+card.mode+' · '+formattedDay(card.day)+(card.demo?' · Demo only':'');
         drawAceCard(canvas,card,art);
         file=blob=null;share.disabled=save.disabled=true;
@@ -77,7 +77,7 @@ export function setupAceCard({dialog,canvas,preview,openButtons,share,save,close
             if(id!==version)return;
             if(!png){status.textContent='The image could not be created on this browser.';return;}
             blob=png;
-            if(typeof File==='function')file=new File([png],card.demo?'springhaven-ace-demo.png':'springhaven-ace-hole-'+card.hole+'.png',{type:'image/png'});
+            if(typeof File==='function')file=new File([png],card.demo?'springhaven-ace-demo.png':(card.courseLabel?'tipmas':'springhaven')+'-ace-hole-'+card.hole+'.png',{type:'image/png'});
             share.disabled=save.disabled=false;
         },'image/png');
     }
@@ -114,7 +114,7 @@ export function setupAceCard({dialog,canvas,preview,openButtons,share,save,close
     share.onclick=async()=>{
         if(!blob)return;
         const {card}=current;
-        const title=card.demo?'Springhaven Ace Card demo':'Hole in one at Springhaven!';
+        const title=card.demo?'Springhaven Ace Card demo':'Hole in one at '+(card.courseLabel??'Springhaven')+'!';
         const text=(card.demo?'Demo only · ':'')+'Hole '+card.hole+' · '+card.yards+' yd · '+card.club+' · '+card.mode+(card.name?' · '+card.name:'');
         try{
             if(file&&navigator.canShare?.({files:[file]})&&navigator.share){
