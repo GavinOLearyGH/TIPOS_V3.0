@@ -9,6 +9,7 @@ import {refreshParentWorker} from '../course/releases/0.3.0-c7b1a798be/core/upda
 import {greenSurfaceLabel} from '../course/releases/0.3.0-c7b1a798be/core/daily-weather.mjs';
 import {greenSpeedLabel} from '../course/releases/0.3.0-c7b1a798be/core/physics.mjs';
 import {recordedPlayDevice} from '../course/releases/0.3.0-c7b1a798be/core/play-device.mjs';
+import {closestResult as nameOf,playerLabel,renderLeaderboard} from '../ui/leaderboard.mjs?v=16-board';
 
 applyClubTheme();
 const $=id=>document.getElementById(id),day=dayKey(),types=['ace',...Object.keys(roundModes)];
@@ -54,7 +55,6 @@ $('today').textContent=displayDate(day);
 $('build-version').textContent='Build '+buildId;
 $('practice-selection').href='./course/?build='+buildId;
 $('practice-cross-country').href='./course/cross-country.html?build='+buildId;
-const nameOf=score=>score.ace?'Hole in one':(score.mm/304.8).toFixed(1)+' ft';
 const tieOf=score=>score.tieValid?(score.tieMM===0?'Ace':(score.tieMM/304.8).toFixed(1)+' ft'):'Penalty';
 const scoreOf=(total,par)=>total+' ('+(total===par?'E':total>par?'+'+(total-par):total-par)+')';
 function loadPreviewWinners(){
@@ -90,22 +90,6 @@ function rankBoard(kind,rows){
   last=row;
   return {...row,rank};
  });
-}
-function playerLabel(entry){
- const label=document.createElement('span'),name=document.createElement('span');
- name.textContent=entry.name;
- label.append(name);
- const device=recordedPlayDevice(entry.device);
- if(device){
-  const icon=document.createElement('span'),description=device==='mobile'?'Played on a phone or tablet':'Played on a computer';
-  icon.className='device-badge';
-  icon.dataset.device=device;
-  icon.setAttribute('role','img');
-  icon.setAttribute('aria-label',description);
-  icon.setAttribute('title',description);
-  label.append(icon);
- }
- return label;
 }
 function renderSummary(){
  const past=summaryPeriod==='yesterday',data=past?yesterdayBoards:boards;
@@ -189,7 +173,6 @@ function personal(){
   $('play-'+kind).textContent=complete?'Review today’s result':round?'Resume '+playLabel:playLabel;
  }
 }
-function cellRow(values,tag='td'){const row=document.createElement('tr');for(const value of values){const cell=document.createElement(tag);cell.append(value);row.append(cell);}return row;}
 function render(){
  if(!localOnly()&&boards.eighteen?.setup?.weather?.day===day){
   $('today-conditions').hidden=false;
@@ -216,9 +199,12 @@ function render(){
   const attempts=board.attempts;
   $('board-source').textContent+=' · '+attempts+(attempts===1?' attempt':' attempts')+' · '+posted+' posted';
  }
- $('tie-rule').hidden=selected==='ace';$('tie-rule').textContent='Lowest total score wins. Ties use the first tee shot on Hole '+closingHole+'. Closer wins. Penalty shots rank behind in-play shots. Exact ties share rank.';$('board-head').replaceChildren(cellRow(selected==='ace'?['Rank','Player','Result']:['Rank','Player','Strokes','Hole '+closingHole+' tee shot'],'th'));
+ $('tie-rule').hidden=selected==='ace';$('tie-rule').textContent='Lowest total score wins. Ties use the first tee shot on Hole '+closingHole+'. Closer wins. Penalty shots rank behind in-play shots. Exact ties share rank.';
  const rows=rankBoard(selected,board?.leaders??[]);
- $('board-rows').replaceChildren(...rows.map(row=>cellRow(selected==='ace'?[row.rank,playerLabel(row),nameOf(row)]:[row.rank,playerLabel(row),scoreOf(row.total,par),tieOf(row)])));
+ const columns=selected==='ace'?['Rank','Player','Result']:['Rank','Player','Strokes','Hole '+closingHole+' tee shot'];
+ renderLeaderboard($('board-head'),$('board-rows'),columns,rows.map(row=>({
+  ...row,results:selected==='ace'?[nameOf(row)]:[scoreOf(row.total,par),tieOf(row)]
+ })));
  $('board-empty').textContent=historical?(board?'No scores were posted yesterday.':loadingYesterday?'Loading standings…':'Standings unavailable for this challenge.'):'No scores yet. Be the first on today’s leaderboard.';
  $('board-empty').hidden=rows.length>0;$('board-count').textContent=(board?.total??0)+((board?.total??0)===1?' player':' players')+' · Posted results';
  const bands=selected==='ace'?['Ace','Inside 3 ft','3–under 10 ft','10–under 25 ft','25 ft or more']:['Under par','Even par','+1 to +3','+4 to +6','+7 or more'];

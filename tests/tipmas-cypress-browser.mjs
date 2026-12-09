@@ -113,7 +113,7 @@ try{
  },sawgrassActivityId);
  assert.equal(sawgrassShot.outcome,'in-play',JSON.stringify(sawgrassShot));
  await page.getByRole('link',{name:'View leaderboard',exact:true}).click();
- await page.getByRole('heading',{name:'Day 12 leaderboard',exact:true}).waitFor();
+ await page.getByRole('heading',{name:'TPC Sawgrass No. 17',exact:true}).waitFor();
  await page.getByRole('cell',{name:'TIPmas Three-Day Tester',exact:true}).waitFor();
  await page.goto(url);
  await page.getByText('My TIPmas progress · 3 of 12').waitFor();
@@ -123,11 +123,11 @@ try{
  assert.equal(new URL(await retry.getAttribute('href')).searchParams.get('new'),'1');
  assert.equal(await cypressCard.getByRole('link',{name:'Play Day 11 again',exact:true}).textContent(),'Play again');
  await page.getByRole('link',{name:'Day 11 leaderboard',exact:true}).click();
- await page.getByRole('heading',{name:'Day 11 leaderboard',exact:true}).waitFor();
+ await page.getByRole('heading',{name:'Cypress Point No. 16',exact:true}).waitFor();
  await page.getByRole('cell',{name:'TIPmas Three-Day Tester',exact:true}).waitFor();
  await page.goto(url);
  await page.getByRole('link',{name:'Day 10 leaderboard',exact:true}).click();
- await page.getByRole('heading',{name:'Day 10 leaderboard',exact:true}).waitFor();
+ await page.getByRole('heading',{name:'Royal Portrush No. 16',exact:true}).waitFor();
  await page.getByRole('cell',{name:'TIPmas Three-Day Tester',exact:true}).waitFor();
  const saved=await page.evaluate(async ({portrush,cypress,sawgrass,day,key,value})=>{
   const {streak}=await import('../core/daily-client.mjs');

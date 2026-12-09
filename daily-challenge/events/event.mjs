@@ -1,10 +1,11 @@
-import {configured,isRehearsal,distance,publicEvent,playAction,activityPlayState,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=15-tipmas';
+import {configured,isRehearsal,distance,organizer,page,publicEvent,playAction,activityPlayState,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=15-tipmas';
 import {pilotEvent} from './config.mjs';
-import {courseForActivity} from './tipmas-pilot.mjs?v=15-tipmas';
+import {courseForActivity,tipmasActivity,tipmasSeriesId} from './tipmas-pilot.mjs?v=15-tipmas';
 import {createConnectedCourse} from '../course/connected-view.mjs';
 import {holeByNumber} from '../course/catalog.mjs';
 import {landingPreview} from './landing-preview.mjs?v=10-cover';
 import {coverArt,catalogArt,showArt} from './event-art.mjs?v=15-tipmas';
+import {closestResult,renderLeaderboard} from '../ui/leaderboard.mjs?v=16-board';
 import {greenStimp} from '../core/physics.mjs';
 import {attemptsCopy,eventTime,guestTitle,virtualIntro} from './guest-copy.mjs?v=10-cover';
 const el=id=>document.getElementById(id);
@@ -13,7 +14,8 @@ const sample=qs.get('preview')==='1'||(!qs.has('event')&&!configured());
 const parentId=qs.get('series');
 const id=qs.get('event')||pilotEvent||(isRehearsal?(await import('./rehearsal.mjs')).sampleNo6Id:'');
 const design=landingPreview('single');
-let event=null,player=null,conditionKey=null;
+const compact=Boolean(screen&&isRehearsal&&tipmasActivity(id)&&!design);
+let event=null,player=null,conditionKey=null,renderedDays='';
 const set=(id,value)=>el(id).textContent=value;
 function renderConditions(challenge){
  const key=JSON.stringify(challenge);
@@ -27,6 +29,43 @@ function renderConditions(challenge){
  }));
  el('conditions-details').hidden=false;
 }
+function renderRows(labels,result){
+ renderLeaderboard(el('event-board-head'),el('leaders'),labels,
+  event.leaders.map(row=>({...row,results:[result(row)]})));
+ set('empty',event.leaders.length?'':event.status==='upcoming'?'Standings will appear after play opens.':'No ranked shots yet.');
+ el('empty').hidden=event.leaders.length>0;
+}
+
+async function renderCompact(){
+ const back=seriesPage(event.seriesId),nav=el('event-board-days');
+ if(qs.get('from')==='clubhouse')back.searchParams.set('view','board');
+ el('board-back').href=back;
+ set('board-title',event.activityName??event.challenges[0].label);
+ set('stats',['Best shot per player',event.attempts+(event.attempts===1?' attempt':' attempts'),'Saved in this browser'].join(' · '));
+ renderRows(['Rank','Player','Result'],closestResult);
+ const series=await organizer('series-view',{id:event.seriesId});
+ const selectable=series.activities.filter(a=>a.id&&a.status!=='upcoming');
+ const key=selectable.map(a=>a.id).join(',');
+ if(renderedDays===key)return;
+ const options=selectable.map(a=>{
+  const link=document.createElement('a');
+  const label='Day '+a.dayNumber;
+  link.textContent=label;
+  link.setAttribute('aria-label',label+' · '+a.activityName);
+  link.href=page(a.id,{view:'board',series:series.id,...(qs.get('from')==='clubhouse'?{from:'clubhouse'}:{})});
+  if(a.id===id)link.setAttribute('aria-current','page');
+  return link;
+ });
+ nav.replaceChildren(...options);
+ nav.hidden=!options.length;
+ nav.classList.toggle('board-tabs-scroll',options.length>4);
+ const selected=options.find(a=>a.hasAttribute('aria-current'));
+ if(selected&&options.length>4){
+  nav.scrollLeft=selected.offsetLeft-nav.clientWidth/2+selected.offsetWidth/2;
+ }
+ renderedDays=key;
+}
+
 async function render(){
  const challenge=event.challenges[0];
  if(event.seriesId){
@@ -71,23 +110,45 @@ async function render(){
  }
  set('board-title',event.pilot?'Day '+event.dayNumber+' leaderboard':event.status==='closed'?'Final standings':screen?'Clubhouse leaderboard':'Leaderboard');
  set('stats',event.players+' players · '+event.attempts+' attempts · '+event.aces+' aces');
- el('leaders').replaceChildren(...event.leaders.map(r=>{
-  const row=document.createElement('tr');
-  for(const v of [r.rank,r.name,r.ace?'ACE':distance(r.mm)]){const cell=row.insertCell();cell.textContent=v;}
-  return row;
- }));
- set('empty',event.leaders.length?'':event.status==='upcoming'?'Standings will appear after play opens.':'No ranked shots yet.');
+ renderRows(['Rank','Player','Best shot'],r=>r.ace?'ACE':distance(r.mm));
 }
 async function refresh(){
  if(!id)return;
  try{
   event=await publicEvent(id);
   if(!screen&&event.status==='live')player=await playAction(id,'player');
-  await render();
- }catch(err){set('message',err.message);}
+  if(compact)await renderCompact();
+  else await render();
+ }catch(err){
+  if(compact){
+   set('empty',err.message);
+   el('empty').hidden=false;
+  }else set('message',err.message);
+ }
 }
 if(parentId){set('title','Event activity');el('series-back').href=seriesPage(parentId);el('series-back').hidden=false;}
-if(screen){document.querySelector('main').classList.add('screen');document.querySelector('footer').hidden=true;set('masthead','Clubhouse Leaderboard');}
+if(compact){
+ document.body.classList.add('compact-event-board');
+ el('activity-hero').hidden=true;
+ el('compact-board-nav').hidden=false;
+ el('board-eyebrow').hidden=true;
+ el('standings').classList.remove('card');
+ el('standings').querySelector('.table-wrap').classList.add('leaderboard-panel');
+ el('standings').querySelector('table').classList.add('leaderboard-table');
+ const back=seriesPage(tipmasSeriesId);
+ if(qs.get('from')==='clubhouse'){
+  back.searchParams.set('view','board');
+  set('board-back','Back to clubhouse leaderboard');
+ }
+ el('board-back').href=back;
+ set('masthead','TIPmas Leaderboards');
+ document.title='TIPmas Leaderboards · The Irish Par';
+ set('empty','Loading standings…');
+}else if(screen){
+ document.querySelector('main').classList.add('screen');
+ document.querySelector('footer').hidden=true;
+ set('masthead','Clubhouse Leaderboard');
+}
 if(design){
  event=design;el('guest-name').disabled=true;
  set('preview-note','Design preview only. No play or scores.');el('preview-note').hidden=false;
@@ -101,7 +162,7 @@ if(design){
  if(id&&isRehearsal)try{renderConditions((await publicEvent(id)).challenges[0]);}catch{/* The unranked shot remains available. */}
 }else if(id){
  await importEventLink(id);
- el('refresh').hidden=false;el('refresh').onclick=refresh;
+ el('refresh').hidden=compact;el('refresh').onclick=refresh;
  if(isRehearsal){
   set('preview-note','Rehearsal only. Scores stay in this browser and do not sync to other phones.');
   el('preview-note').hidden=false;

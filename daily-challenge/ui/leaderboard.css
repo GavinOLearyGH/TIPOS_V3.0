@@ -1,0 +1,45 @@
+/* Shared standings presentation. The page supplies its theme and score columns. */
+.board-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0}
+.board-tabs > :is(button,a){
+ display:inline-flex;align-items:center;justify-content:center;
+ min-height:44px;padding:.55rem .8rem;border:1px solid var(--line);border-radius:8px;
+ background:var(--panel);color:var(--ink);font:inherit;text-decoration:none;white-space:nowrap
+}
+.board-tabs > :is([aria-pressed="true"],[aria-current="page"]){
+ background:var(--board-selected,var(--gold));color:var(--board-selected-ink,#1d291d);font-weight:700
+}
+[data-club-theme="springhaven"] .board-tabs{
+ --board-selected:var(--club-gold);
+ --board-selected-ink:var(--ink)
+}
+[data-club-theme="springhaven"] .board-tabs > [aria-pressed="true"],
+.board-tabs > [aria-current="page"]{border-color:var(--board-selected,var(--gold))}
+.leaderboard-panel{
+ border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:24px;
+ min-width:0
+}
+table.leaderboard-table{
+ width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums
+}
+.leaderboard-table :is(th,td){
+ text-align:left;padding:10px 7px;border-bottom:1px solid var(--line);
+ overflow-wrap:anywhere
+}
+.leaderboard-table tbody tr:last-child td{border-bottom:1px solid var(--line)}
+.leaderboard-table th{font-size:inherit;letter-spacing:normal;text-transform:none;color:inherit}
+.leaderboard-table :is(th,td):last-child{text-align:right;white-space:nowrap}
+@media(max-width:650px){
+ .leaderboard-panel{padding:18px}
+ table.leaderboard-table{font-size:12px}
+}
+.device-badge{
+    display:inline-block;width:1em;height:1em;margin-inline-start:.35em;vertical-align:-.12em;
+    background:currentColor;color:var(--muted);
+    -webkit-mask:var(--device-icon) center / contain no-repeat;mask:var(--device-icon) center / contain no-repeat;
+}
+.device-badge[data-device="mobile"]{
+    --device-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round'%3E%3Crect x='5' y='1.9' width='10' height='16.2' rx='2'/%3E%3Cpath d='M9 15.2h2'/%3E%3C/svg%3E");
+}
+.device-badge[data-device="computer"]{
+    --device-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 13V4h13v9m-13 0-2 3h17l-2-3z'/%3E%3C/svg%3E");
+}

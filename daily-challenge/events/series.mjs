@@ -1,5 +1,6 @@
 import {isRehearsal,organizer,page,distance,importSeriesLink,playerFor,activityPlayer,activityPlayState,shotURL} from './client.mjs?v=15-tipmas';
 import {tipmasActivity} from './tipmas-pilot.mjs?v=15-tipmas';
+import {renderLeaderboard} from '../ui/leaderboard.mjs?v=16-board';
 import {landingPreview} from './landing-preview.mjs?v=10-cover';
 import {coverArt,catalogArt,showArt} from './event-art.mjs?v=15-tipmas';
 import {sampleSeriesId} from './series-model.mjs?v=10-cover';
@@ -74,13 +75,8 @@ async function render(){
    if(boardOnly&&a.top?.length){
     const table=document.createElement('table');
     table.setAttribute('aria-label','Day '+a.dayNumber+' top standings');
-    const head=table.createTHead().insertRow();
-    for(const label of ['Rank','Player','Best shot']){const th=text('th',label);th.scope='col';head.append(th);}
-    const body=table.createTBody();
-    for(const r of a.top){
-     const row=body.insertRow();
-     for(const val of [r.rank,r.name,r.ace?'ACE':distance(r.mm)])row.insertCell().textContent=val;
-    }
+    renderLeaderboard(table.createTHead(),table.createTBody(),['Rank','Player','Best shot'],
+     a.top.map(r=>({...r,results:[r.ace?'ACE':distance(r.mm)]})));
     card.append(table);
    }else card.append(text('p',a.leader?'Leader · '+a.leader.name+' · '+(a.leader.ace?'ACE':distance(a.leader.mm)):a.attempts?'No qualifying shots yet.':'No shots yet.','subtle'));
    const actions=document.createElement('div');actions.className='actions activity-actions';

@@ -1,0 +1,27 @@
+.compact-event-board{
+ --panel:var(--paper);
+ --muted:var(--slate);
+ --line:#cbd2db;
+ --board-selected:#bf9854;
+ --board-selected-ink:var(--ink)
+}
+.compact-event-board .player-top .header-inner{
+ flex-direction:row;align-items:center;padding-block:12px
+}
+.compact-event-board #masthead{font-size:clamp(1.28rem,5.5vw,2.15rem)}
+.compact-event-board #board-back{
+ display:inline-flex;align-items:center;min-height:44px;color:var(--ink)
+}
+.compact-event-board .board-tabs{margin:2px 0 14px}
+.compact-event-board .board-tabs[hidden]{display:none}
+.compact-event-board .board-tabs-scroll{
+ position:relative;flex-wrap:nowrap;overflow-x:auto;padding:3px 2px 7px
+}
+.compact-event-board #standings .card-head{margin-bottom:4px}
+.compact-event-board #board-title{font-size:clamp(1.25rem,4.8vw,1.85rem)}
+.compact-event-board #stats{
+ margin-bottom:14px;font-size:.84rem;line-height:1.45
+}
+.event-player:not(.compact-event-board) #board-title{
+ font:700 1.13rem/1.22 system-ui,sans-serif;letter-spacing:normal
+}

@@ -67,9 +67,9 @@ try{
     },sawgrassActivityId);
     assert.equal(settled.outcome,'in-play',JSON.stringify(settled));
     await page.getByRole('link',{name:'View leaderboard',exact:true}).click();
-    await page.getByRole('heading',{name:'Day 12 leaderboard',exact:true}).waitFor();
+    await page.getByRole('heading',{name:'TPC Sawgrass No. 17',exact:true}).waitFor();
     await page.getByRole('cell',{name:'TIPmas Sawgrass Tester',exact:true}).waitFor();
-    await page.getByText('1 players · 1 attempts · 0 aces',{exact:true}).waitFor();
+    await page.getByText('Best shot per player · 1 attempt · Saved in this browser',{exact:true}).waitFor();
     await page.goto(url);
     await page.getByText('My TIPmas progress · 1 of 12').waitFor();
     await page.reload();
@@ -79,7 +79,7 @@ try{
     await page.goto(url);
     await page.getByText('My TIPmas progress · 1 of 12').waitFor();
     await page.getByRole('link',{name:'Day 12 leaderboard',exact:true}).click();
-    await page.getByText('1 players · 2 attempts · 0 aces',{exact:true}).waitFor();
+    await page.getByText('Best shot per player · 2 attempts · Saved in this browser',{exact:true}).waitFor();
     const dailyAfter=await page.evaluate(async({today,key})=>{
         const {streak}=await import('../core/daily-client.mjs');
         return {streak:streak(today),record:localStorage.getItem(key),officialKeys:Object.keys(localStorage).filter(k=>/^irish-par-(ace|three|nine|eighteen|official):/.test(k))};
@@ -89,7 +89,7 @@ try{
     const other=await fresh.newPage();await other.goto(url);
     await other.getByText('My TIPmas progress · 0 of 12').waitFor();
     await other.getByRole('link',{name:'Day 12 leaderboard',exact:true}).click();
-    await other.getByText('0 players · 0 attempts · 0 aces',{exact:true}).waitFor();
+    await other.getByText('Best shot per player · 0 attempts · Saved in this browser',{exact:true}).waitFor();
     assert.deepEqual(errors,[]);
     console.log('Mobile WebGL shot and ranked Day 12 board, 1 of 12 after reload/replay, local browser isolation, and unchanged Springhaven streak verified.');
 }finally{await browser.close();if(server)await new Promise(resolve=>server.close(resolve));}
