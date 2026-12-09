@@ -1,6 +1,8 @@
 import {standaloneCourse,standaloneHole} from '../course/standalone.mjs?v=25-pebble';
+import {tipmasWeatherSetup} from './tipmas-weather.mjs?v=26-weather';
 
 export const tipmasSeriesId='ser-'+'1712'.padStart(36,'0');
+export const tipmasWeatherSeriesId='ser-'+'2612'.padStart(36,'0');
 export const pebbleActivityId='evt-'+'0701'.padStart(36,'0');
 export const rivieraActivityId='evt-'+'0602'.padStart(36,'0');
 export const merionActivityId='evt-'+'1303'.padStart(36,'0');
@@ -56,21 +58,37 @@ const activities=Object.freeze([
     {id:cypressActivityId,dayNumber:11,activityName:'Cypress Point No. 16',hole:16,holeId:cypressHoleId,placement:cypressSetup,shortLabel:'Cypress Point'},
     {id:sawgrassActivityId,dayNumber:12,activityName:'TPC Sawgrass No. 17',hole:17,holeId:sawgrassHoleId,placement:sawgrassSetup,shortLabel:'Sawgrass'}
 ].map(Object.freeze));
-const order=activities.map(a=>a.id);
-export const tipmasActivity=id=>activities.find(a=>a.id===id);
-export const tipmasPlayerScope=id=>tipmasActivity(id)?tipmasSeriesId:id;
-export const nextTipmasActivity=id=>tipmasActivity(id)?order[order.indexOf(id)+1]??null:null;
+const weatherActivities=activities.map(a=>Object.freeze({...a,id:'evt-'+(0x2600+a.dayNumber).toString(16).padStart(36,'0'),
+    placement:tipmasWeatherSetup(a.holeId,a.placement,previewDay(a.dayNumber),standaloneHole(a.holeId)?.bearing??0),
+    weatherPreview:true}));
+const activityById=new Map([...activities,...weatherActivities].map(a=>[a.id,a]));
+function previewDay(number){return '2026-12-'+String(number).padStart(2,'0');}
+export const tipmasActivity=id=>activityById.get(id);
+export const tipmasPlayerScope=id=>{
+    const activity=tipmasActivity(id);
+    return !activity?id:activity.weatherPreview?tipmasWeatherSeriesId:tipmasSeriesId;
+};
+export const nextTipmasActivity=id=>{
+    const activity=tipmasActivity(id);
+    if(!activity)return null;
+    return (activity.weatherPreview?weatherActivities:activities)[activity.dayNumber]?.id??null;
+};
 export const courseForActivity=challenge=>standaloneHole(challenge.holeId)?standaloneCourse(challenge.holeId):null;
-export function makeTipmasPilot(build){
+function makePreview(build,weather){
     const opens=Date.UTC(2026,11,1),closes=Date.UTC(2099,0,1),zone='America/New_York';
-    const series={id:tipmasSeriesId,name:'12 Days of TIPmas',publicTitle:'12 Days of TIPmas',
-        zone,opens,closes,published:true,imported:true,pilot:true,totalActivities:tipmasTotal,
-        cover:'tipmas',activities:order};
-    const events=activities.map(({id,dayNumber,activityName,hole,holeId,placement})=>{
+    const days=weather?weatherActivities:activities;
+    const seriesId=weather?tipmasWeatherSeriesId:tipmasSeriesId;
+    const name=weather?'12 Days of TIPmas · Weather Rehearsal':'12 Days of TIPmas';
+    const flags=weather?{weatherPreview:true}:{};
+    const series={id:seriesId,name,publicTitle:name,zone,opens,closes,published:true,imported:true,pilot:true,
+        ...flags,totalActivities:tipmasTotal,cover:'tipmas',activities:days.map(a=>a.id)};
+    const events=days.map(({id,dayNumber,activityName,hole,holeId,placement})=>{
         const title='Day '+dayNumber+' · '+activityName;
-        return {id,seriesId:tipmasSeriesId,dayNumber,activityName,name:title,publicTitle:title,brand:'The Irish Par',
-            day:'2026-12-'+String(dayNumber).padStart(2,'0'),zone,opens,closes,published:true,imported:true,pilot:true,closed:false,maxAttempts:null,build,
+        return {id,seriesId,dayNumber,activityName,name:title,publicTitle:title,brand:'The Irish Par',
+            day:previewDay(dayNumber),zone,opens,closes,published:true,imported:true,pilot:true,...flags,closed:false,maxAttempts:null,build,
             challenges:[{id:placement.windSeed,hole,holeId,label:activityName,setup:placement}]};
     });
     return {series,events};
 }
+export const makeTipmasPilot=build=>makePreview(build,false);
+export const makeTipmasWeatherPilot=build=>makePreview(build,true);

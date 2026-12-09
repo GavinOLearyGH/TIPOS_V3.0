@@ -1,5 +1,6 @@
-import {isRehearsal,organizer,page,distance,importSeriesLink,playerFor,activityPlayer,activityPlayState,shotURL} from './client.mjs?v=25-pebble';
-import {tipmasActivity} from './tipmas-pilot.mjs?v=25-pebble';
+import {isRehearsal,organizer,page,distance,importSeriesLink,playerFor,activityPlayer,activityPlayState,shotURL,seriesPage} from './client.mjs?v=26-weather';
+import {tipmasActivity,tipmasSeriesId,tipmasWeatherSeriesId} from './tipmas-pilot.mjs?v=26-weather';
+import {tipmasWeatherReadout} from './tipmas-weather.mjs?v=26-weather';
 import {renderLeaderboard} from '../ui/leaderboard.mjs?v=16-board';
 import {landingPreview} from './landing-preview.mjs?v=10-cover';
 import {coverArt,catalogArt,showArt} from './event-art.mjs?v=25-pebble';
@@ -28,13 +29,13 @@ async function render(){
   const open=series.activities.filter(a=>a.status==='live');
   let days=[];
   if(series.pilot){
-   if(!boardOnly)el('series-intro').textContent='Play the preview holes in order or jump straight to any open day.';
+   if(!boardOnly)el('series-intro').textContent=series.weatherPreview?'Try the locked weather on any of the twelve holes. Wind, sky and turf vary by venue.':'Play the preview holes in order or jump straight to any open day.';
    const {completed,total,days:playedDays}=await organizer('series-progress',{id,player:playerFor(id)});
    days=playedDays;
-   el('tipmas-progress').textContent='My TIPmas progress · '+completed+' of '+total;
+   el('tipmas-progress').textContent=(series.weatherPreview?'My weather rehearsal progress':'My TIPmas progress')+' · '+completed+' of '+total;
    el('tipmas-progress').hidden=boardOnly;
   }
-  el('window').textContent=series.pilot?open.map(a=>'Day '+a.dayNumber+' · '+(tipmasActivity(a.id)?.shortLabel??a.activityName)).join('  /  '):series.status==='upcoming'?'First hole opens '+eventTime(series.opens,series.zone):
+  el('window').textContent=series.weatherPreview?open.length+' holes open · Play in any order':series.pilot?open.map(a=>'Day '+a.dayNumber+' · '+(tipmasActivity(a.id)?.shortLabel??a.activityName)).join('  /  '):series.status==='upcoming'?'First hole opens '+eventTime(series.opens,series.zone):
    closed?'Event closed '+eventTime(series.closes,series.zone):'Play until '+eventTime(series.closes,series.zone);
   const players=new Map();
   if(!boardOnly&&!design){
@@ -46,7 +47,11 @@ async function render(){
   const suggested=series.pilot?(playable.find(a=>!days.includes(a.dayNumber))??playable[0]):playable.at(-1);
   const latest=suggested?.dayNumber;
   const featured=el('featured-action'),note=el('featured-note');
-  if(series.pilot)el('series-note').textContent='Pages rehearsal · No scores go to Springhaven.';
+  if(series.pilot){
+   const modeNote=series.weatherPreview?'Weather scores stay in this browser, separate from calm and Springhaven scores.':'Pages rehearsal · No scores go to Springhaven.';
+   el('series-note').replaceChildren(modeNote,' ',link(series.weatherPreview?'Open calm rehearsal':'Try weather rehearsal',
+    seriesPage(series.weatherPreview?tipmasSeriesId:tipmasWeatherSeriesId),''));
+  }
   featured.hidden=boardOnly||(!closed&&!open.length);note.hidden=boardOnly||!live||!suggested;
   if(!boardOnly&&suggested){
    if(design){featured.removeAttribute('href');featured.setAttribute('aria-disabled','true');}
@@ -72,6 +77,10 @@ async function render(){
    const holeLabel=a.holeLabel||'Hole '+a.hole;
    const info=[...(a.activityName===holeLabel?[]:[holeLabel]),'Par 3',a.maxAttempts===null?'Unlimited attempts':a.maxAttempts+' attempts per player'];
    card.append(text('h3',a.activityName),text('p',info.join(' · '),'subtle'));
+   if(!boardOnly&&series.weatherPreview&&a.setup){
+    const {sky,wind,turf}=tipmasWeatherReadout(a.setup);
+    card.append(text('p',[sky,wind,turf].join(' · '),'subtle pilot-conditions'));
+   }
    if(boardOnly&&a.top?.length){
     const table=document.createElement('table');
     table.setAttribute('aria-label','Day '+a.dayNumber+' top standings');

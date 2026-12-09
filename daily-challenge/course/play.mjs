@@ -32,7 +32,7 @@ import {clubs,ballRadius,stepTime,clamp,mix,ease,newBall,estimatePutt,estimateTe
 
 const requested=new URLSearchParams(location.search);
 const eventMode=requested.has('event')&&/\/events\/play\.html$/.test(location.pathname);
-const eventPlay=eventMode?(await import('../events/play-adapter.mjs?v=25-pebble')).eventGame(requested):null;
+const eventPlay=eventMode?(await import('../events/play-adapter.mjs?v=26-weather')).eventGame(requested):null;
 let eventData=null;
 const previewSite=location.hostname.endsWith('.github.io')||['localhost','127.0.0.1'].includes(location.hostname);
 const theme=eventPlay?.tipmas?'tipmas':applyClubTheme(requested.get('overview')==='1'?'springhaven':undefined);
@@ -334,7 +334,7 @@ function showSeries(){
     if(officialSession){
         const finished=officialSession.kind==='eighteen'?scorecardPart(officialSession):null;
         const through=finished?.played?' · '+formatRelative(finished.relative)+' through '+finished.played:'';
-        $('series-status').hidden=false;$('series-status').textContent=eventMode?eventData.event.name+' · '+(eventPlay.preview?'Unranked':eventPlay.rehearsal?'Rehearsal · One shot per attempt':'One shot per attempt'):officialSession.kind==='ace'?'Official Hole-in-One Challenge · Hole '+course.number+' · First shot counts':'Official '+roundModes[mode].label+' · '+roundProgress(officialSession,officialSession.hole)+' · '+totalScore(officialSession)+' strokes'+through;
+        $('series-status').hidden=false;$('series-status').textContent=eventMode?eventData.event.name+' · '+(eventPlay.preview?'Unranked':eventPlay.rehearsal?(eventData.event.weatherPreview?'Weather rehearsal':'Rehearsal')+' · One shot per attempt':'One shot per attempt'):officialSession.kind==='ace'?'Official Hole-in-One Challenge · Hole '+course.number+' · First shot counts':'Official '+roundModes[mode].label+' · '+roundProgress(officialSession,officialSession.hole)+' · '+totalScore(officialSession)+' strokes'+through;
         for(const id of ['hole','tee','pin','wind','wind-speed','green-speed','apply'])$(id).disabled=true;
         return;
     }

@@ -1,6 +1,7 @@
-import {configured,isRehearsal,distance,organizer,page,publicEvent,playAction,activityPlayState,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=25-pebble';
+import {configured,isRehearsal,distance,organizer,page,publicEvent,playAction,activityPlayState,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=26-weather';
 import {pilotEvent} from './config.mjs';
-import {courseForActivity,tipmasActivity,tipmasSeriesId} from './tipmas-pilot.mjs?v=25-pebble';
+import {courseForActivity,tipmasActivity,tipmasPlayerScope} from './tipmas-pilot.mjs?v=26-weather';
+import {tipmasWeatherReadout} from './tipmas-weather.mjs?v=26-weather';
 import {createConnectedCourse} from '../course/connected-view.mjs';
 import {holeByNumber} from '../course/catalog.mjs';
 import {landingPreview} from './landing-preview.mjs?v=10-cover';
@@ -14,7 +15,7 @@ const sample=qs.get('preview')==='1'||(!qs.has('event')&&!configured());
 const parentId=qs.get('series');
 const id=qs.get('event')||pilotEvent||(isRehearsal?(await import('./rehearsal.mjs')).sampleNo6Id:'');
 const design=landingPreview('single');
-const compact=Boolean(screen&&isRehearsal&&tipmasActivity(id)&&!design);
+const tipmas=tipmasActivity(id),compact=Boolean(screen&&isRehearsal&&tipmas&&!design);
 let event=null,player=null,conditionKey=null,renderedDays='';
 const set=(id,value)=>el(id).textContent=value;
 function renderConditions(challenge){
@@ -23,7 +24,10 @@ function renderConditions(challenge){
  conditionKey=key;
  const {setup:s}=challenge,c=courseForActivity(challenge)??createConnectedCourse(challenge.hole),tee=c.tees.find(t=>t.id===s.tee),pin=c.pins.find(p=>p.id===s.pin);
  const yards=tee&&pin?Math.round(Math.hypot(tee.x-pin.x,tee.z-pin.z)/.9144):tee?.yards;
- el('conditions').replaceChildren(...[['Hole',(challenge.label||'Hole '+challenge.hole)+' · Par 3'],['Tee',(tee?.name??s.tee)+(yards?' · '+yards+' yd':'')],['Pin',pin?.name??(s.pin==='sunday-right'?'Sunday right':s.pin.replace(/(^[a-z])|([A-Z])/g,(_,first,cap)=>first?first.toUpperCase():' '+cap))],['Conditions',(+s.mph===0?'Calm':s.mph+' mph')+' · Stimp '+greenStimp(Number(s.speed))]].map(([title,value])=>{
+ const detail=tipmas?.weatherPreview?tipmasWeatherReadout(s):null;
+ const conditions=detail?[['Sky',detail.sky],['Wind',detail.wind],['Turf and green speed',detail.turf]]:
+  [['Conditions',(+s.mph===0?'Calm':s.mph+' mph')+' · Stimp '+greenStimp(Number(s.speed))]];
+ el('conditions').replaceChildren(...[['Hole',(challenge.label||'Hole '+challenge.hole)+' · Par 3'],['Tee',(tee?.name??s.tee)+(yards?' · '+yards+' yd':'')],['Pin',pin?.name??(s.pin==='sunday-right'?'Sunday right':s.pin.replace(/(^[a-z])|([A-Z])/g,(_,first,cap)=>first?first.toUpperCase():' '+cap))],...conditions].map(([title,value])=>{
   const cell=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');
   dt.textContent=title;dd.textContent=value;cell.append(dt,dd);return cell;
  }));
@@ -80,7 +84,7 @@ async function render(){
   virtualIntro+' '+(event.status==='live'?'Enter your name and '+attemptsCopy(event.maxAttempts).toLowerCase()+'. A hole-in-one tops the leaderboard. Otherwise, closest to the pin leads.':'When it opens, enter your name and '+attemptsCopy(event.maxAttempts).toLowerCase()+'.'));
  el('guest-credit').hidden=screen;
  el('final-results').hidden=screen||event.status!=='closed';
- set('window',event.pilot?'TIPmas rehearsal · Day '+event.dayNumber:event.status==='upcoming'?'Opens '+eventTime(event.opens,event.zone):event.status==='closed'?'Closed '+eventTime(event.closes,event.zone):'Play until '+eventTime(event.closes,event.zone));
+ set('window',event.pilot?(event.weatherPreview?'TIPmas weather rehearsal':'TIPmas rehearsal')+' · Day '+event.dayNumber:event.status==='upcoming'?'Opens '+eventTime(event.opens,event.zone):event.status==='closed'?'Closed '+eventTime(event.closes,event.zone):'Play until '+eventTime(event.closes,event.zone));
  const cover=coverArt(event.seriesCover??event.cover),holeArt=catalogArt({id:challenge.holeId??holeByNumber(challenge.hole)?.id});
  const art=el('event-art');
  art.classList.toggle('event-banner',screen||event.status!=='upcoming'&&Boolean(cover));
@@ -135,14 +139,15 @@ if(compact){
  el('standings').classList.remove('card');
  el('standings').querySelector('.table-wrap').classList.add('leaderboard-panel');
  el('standings').querySelector('table').classList.add('leaderboard-table');
- const back=seriesPage(tipmasSeriesId);
+ const back=seriesPage(tipmasPlayerScope(id));
  if(qs.get('from')==='clubhouse'){
   back.searchParams.set('view','board');
   set('board-back','Back to clubhouse leaderboard');
  }
  el('board-back').href=back;
- set('masthead','TIPmas Leaderboards');
- document.title='TIPmas Leaderboards · The Irish Par';
+ const heading=tipmas.weatherPreview?'TIPmas Weather Leaderboards':'TIPmas Leaderboards';
+ set('masthead',heading);
+ document.title=heading+' · The Irish Par';
  set('empty','Loading standings…');
 }else if(screen){
  document.querySelector('main').classList.add('screen');

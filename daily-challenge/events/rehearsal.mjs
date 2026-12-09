@@ -3,7 +3,7 @@ import {guestTitle,multiTitle,exampleSeriesTitle} from './guest-copy.mjs?v=10-co
 import {sampleSeriesId,seriesKey,seriesDraft,exampleSeries} from './series-model.mjs?v=10-cover';
 import {eventBuild,holes,eventDraft,clean,bad,key} from './definition.mjs?v=10-cover';
 import {localTime} from './time.mjs';
-import {tipmasSeriesId,makeTipmasPilot,courseForActivity} from './tipmas-pilot.mjs?v=25-pebble';
+import {makeTipmasPilot,makeTipmasWeatherPilot,courseForActivity} from './tipmas-pilot.mjs?v=26-weather';
 import {newEventAceCompetition,applyCompetitionShot} from '../core/competition.mjs?v=12-tipmas';
 
 export const sampleNo6Id='evt-'+'6'.padStart(36,'0');
@@ -50,14 +50,18 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
    save(data);
   }
   data.series??={};
-  const {series,events}=makeTipmasPilot(eventBuild);
-  if(data.series[tipmasSeriesId]?.activities.join(',')!==series.activities.join(',')||
-     events.some(e=>!data.events[e.id])){
-   // Add new rehearsal days without touching names, attempts, or results.
-   data.series[series.id]=series;
-   for(const event of events)data.events[event.id]??=newRec(event);
-   save(data);
+  let added=false;
+  for(const makePreview of [makeTipmasPilot,makeTipmasWeatherPilot]){
+   const {series,events}=makePreview(eventBuild);
+   if(data.series[series.id]?.activities.join(',')!==series.activities.join(',')||events.some(e=>!data.events[e.id])){
+    // A weather setup has its own series and activity IDs. Never replace an
+    // existing activity's setup, player names, attempts, or results.
+    data.series[series.id]=series;
+    for(const event of events)data.events[event.id]??=newRec(event);
+    added=true;
+   }
   }
+  if(added)save(data);
   return data;
  };
  const save=data=>storage.setItem(stateKey,JSON.stringify(data));
@@ -76,7 +80,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
    const rec=state.events[id],e=eventView(rec.event,state),base={dayNumber:e.dayNumber,opens:e.opens,status:e.status};
    if(!admin&&e.status==='upcoming')return base;
    const {leaders,attempts}=scorecard(rec);
-   return {...base,id,activityName:e.activityName,hole:e.challenges[0].hole,holeId:e.challenges[0].holeId??holes.find(h=>h.number===e.challenges[0].hole)?.id,holeLabel:e.challenges[0].label,maxAttempts:e.maxAttempts,attempts,leader:leaders[0]??null,top:leaders.slice(0,3)};
+   return {...base,id,activityName:e.activityName,hole:e.challenges[0].hole,holeId:e.challenges[0].holeId??holes.find(h=>h.number===e.challenges[0].hole)?.id,holeLabel:e.challenges[0].label,...(e.weatherPreview?{setup:e.challenges[0].setup}:{}),maxAttempts:e.maxAttempts,attempts,leader:leaders[0]??null,top:leaders.slice(0,3)};
   });
   return {...series,cover:seriesCover(series),...(!admin?{name:seriesTitle(series),publicTitle:seriesTitle(series)}:{}),activities,editable:editable(series,activities.some(a=>a.attempts),now),serverTime:now,status:!series.published?'draft':now<series.opens?'upcoming':now>=series.closes?'closed':'live'};
  }
