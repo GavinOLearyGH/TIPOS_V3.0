@@ -3,7 +3,7 @@ import {guestTitle,multiTitle,exampleSeriesTitle} from './guest-copy.mjs?v=10-co
 import {sampleSeriesId,seriesKey,seriesDraft,exampleSeries} from './series-model.mjs?v=10-cover';
 import {eventBuild,holes,eventDraft,clean,bad,key} from './definition.mjs?v=10-cover';
 import {localTime} from './time.mjs';
-import {tipmasSeriesId,makeTipmasPilot,courseForActivity} from './tipmas-pilot.mjs?v=17-redan';
+import {tipmasSeriesId,makeTipmasPilot,courseForActivity} from './tipmas-pilot.mjs?v=18-dell';
 import {newEventAceCompetition,applyCompetitionShot} from '../core/competition.mjs?v=12-tipmas';
 
 export const sampleNo6Id='evt-'+'6'.padStart(36,'0');

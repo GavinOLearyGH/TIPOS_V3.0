@@ -2,6 +2,7 @@ export const covers=Object.freeze({
  tipmas:{file:'tipmas-cover.webp',title:'TIPmas holiday cover',alt:'Illustrated golf ball on a tee in a snowy evergreen setting with golden holiday lights'}
 });
 const holeArt=Object.freeze({
+ 'lahinch-5':{file:'lahinch-5.webp',alt:'The in-game Dell green tucked between the dunes at Lahinch, with the white aiming stone on the near ridge'},
  'north-berwick-15':{file:'north-berwick-15.webp',alt:'The in-game North Berwick Redan green with a high right shoulder and deep front-left bunker'},
  'royal-portrush-16':{file:'royal-portrush-16.webp',alt:'In-game recreation of Calamity Corner at Royal Portrush, with a grassed ravine right of the green'},
  'cypress-point-16':{file:'cypress-point-16.webp',alt:'In-game recreation of Cypress Point No. 16 above the Pacific carry, with a bunkered clifftop green'},

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {pathToFileURL} from 'node:url';
 import {eventServer} from '../daily-challenge/events/server.mjs';
-import {tipmasSeriesId,redanActivityId,portrushActivityId,cypressActivityId,sawgrassActivityId} from '../daily-challenge/events/tipmas-pilot.mjs';
+import {tipmasSeriesId,dellActivityId,redanActivityId,portrushActivityId,cypressActivityId,sawgrassActivityId} from '../daily-challenge/events/tipmas-pilot.mjs';
 
 const pkg=process.env.TIP_PLAYWRIGHT_MODULE?pathToFileURL(process.env.TIP_PLAYWRIGHT_MODULE).href:'playwright';
 const {chromium}=await import(pkg);
@@ -10,8 +10,8 @@ const server=process.env.TIP_PAGES_BASE?null:eventServer({serveFiles:true});
 if(server){server.listen(0,'127.0.0.1');await once(server,'listening');}
 const base=process.env.TIP_PAGES_BASE??'http://127.0.0.1:'+server.address().port+'/daily-challenge/events/';
 const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
-const seriesURL=base+'series.html?series='+tipmasSeriesId+(server?'&rehearsal=1':'&v=17');
-const courseNames=['North Berwick No. 15','Royal Portrush No. 16','Cypress Point No. 16','TPC Sawgrass No. 17'];
+const seriesURL=base+'series.html?series='+tipmasSeriesId+(server?'&rehearsal=1':'&v=18');
+const courseNames=['Lahinch No. 5','North Berwick No. 15','Royal Portrush No. 16','Cypress Point No. 16','TPC Sawgrass No. 17'];
 const errors=[];
 try{
  const ctx=await browser.newContext({viewport:{width:320,height:568},isMobile:true,hasTouch:true});
@@ -41,10 +41,10 @@ try{
  async function verifyBoard(i){
   await page.getByRole('heading',{name:courseNames[i],exact:true}).waitFor();
   await nav.waitFor();
-  assert.equal(await nav.locator('[aria-current=page]').innerText(),'Day '+(i+9));
-  assert.equal(new URL(page.url()).searchParams.get('event'),[redanActivityId,portrushActivityId,cypressActivityId,sawgrassActivityId][i]);
+  assert.equal(await nav.locator('[aria-current=page]').innerText(),'Day '+(i+8));
+  assert.equal(new URL(page.url()).searchParams.get('event'),[dellActivityId,redanActivityId,portrushActivityId,cypressActivityId,sawgrassActivityId][i]);
  }
- await verifyBoard(1);
+ await verifyBoard(2);
  await page.getByRole('heading',{name:'TIPmas Leaderboards',exact:true}).waitFor();
  assert.deepEqual(await page.getByRole('columnheader').allTextContents(),['Rank','Player','Result']);
  assert.equal(await page.locator('#activity-hero').isVisible(),false);
@@ -57,28 +57,33 @@ try{
  const metrics=async locator=>locator.evaluate(el=>{const s=getComputedStyle(el);return [s.fontSize,s.padding,s.borderBottomStyle]});
  const tableMetrics=await metrics(page.locator('#leaders td:last-child'));
  const tabs=await nav.getByRole('link').all();
- assert.equal(tabs.length,4);
+ assert.equal(tabs.length,5);
  const yPositions=await Promise.all(tabs.map(async tab=>(await tab.boundingBox()).y));
- assert.equal(new Set(yPositions).size,1,'all four days should fit in one row at 320px');
+ assert.equal(new Set(yPositions).size,1,'keep the day selector to one scrollable row at 320px');
  const inside=await page.locator('#leaders tr').boundingBox();
  assert.ok(inside.y+inside.height<495,'scores should appear above the fold');
  for(const tab of await nav.getByRole('link').all())assert.ok((await tab.boundingBox()).height>=44);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
  if(process.env.TIP_BOARD_SCREEN)await page.screenshot({path:process.env.TIP_BOARD_SCREEN});
- await nav.getByRole('link',{name:/^Day 9 ·/}).click();
+ await nav.getByRole('link',{name:/^Day 8 ·/}).click();
  await verifyBoard(0);
  await page.getByText('No ranked shots yet.',{exact:true}).waitFor();
+ await nav.getByRole('link',{name:/^Day 9 ·/}).click();
+ await verifyBoard(1);
+ await page.getByText('No ranked shots yet.',{exact:true}).waitFor();
  await nav.getByRole('link',{name:/^Day 11/}).click();
- await verifyBoard(2);
+ await verifyBoard(3);
  await page.getByRole('cell',{name:'Cypress Tester',exact:true}).waitFor();
  assert.equal(await page.getByRole('cell',{name:'Gav',exact:true}).count(),0);
  await nav.getByRole('link',{name:/^Day 12/}).click();
- await verifyBoard(3);
+ await verifyBoard(4);
+ const autoScrolled=await nav.evaluate(el=>el.scrollLeft>0);
+ assert.equal(autoScrolled,true,'Day 12 should scroll into view on arrival');
  await page.getByText('No ranked shots yet.',{exact:true}).waitFor();
  await page.goBack();
- await verifyBoard(2);
+ await verifyBoard(3);
  await page.goto(base+'?event='+portrushActivityId+'&view=board');
- await verifyBoard(1);
+ await verifyBoard(2);
  await page.getByRole('link',{name:'Back to event activities',exact:true}).click();
  await page.getByText('My TIPmas progress · 2 of 12').waitFor();
  assert.equal(await page.evaluate(()=>localStorage.getItem('tip-events-pages-rehearsal:v1')),state.rehearsal);
