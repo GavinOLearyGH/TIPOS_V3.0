@@ -23,7 +23,12 @@
  --board-selected:#bf9854;
  --board-selected-ink:var(--ink)
 }
-.tipmas-series #series-actions{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;gap:8px}
+#tipmas-crest{float:right;position:relative;width:clamp(84px,19vw,128px);aspect-ratio:320/383;margin:0 3px 0 12px;overflow:hidden}
+/* Trim the source's white margin in the card while keeping the original WebP. */
+#tipmas-crest img{position:absolute;width:125%;max-width:none;height:auto;left:-14.6875%;top:-7.31%}
+@media(max-width:540px){#tipmas-crest{width:56px;margin-right:0;margin-left:8px}}
+@media(max-width:369px){#tipmas-crest{display:none}}
+.tipmas-series #series-actions{clear:both;display:grid;grid-template-columns:1fr 1fr;align-items:stretch;gap:8px}
 .tipmas-series #series-actions .button{width:100%;text-align:center;line-height:1.22}
 .tipmas-series #series-actions:has(#featured-action[hidden]),.tipmas-series #series-actions:has(#tournament-action[hidden]){grid-template-columns:1fr}
 .tipmas-series #tipmas-progress{font-weight:700;margin:10px 0 0}

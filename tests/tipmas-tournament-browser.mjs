@@ -11,7 +11,7 @@ if(server){server.listen(0,'127.0.0.1');await once(server,'listening');}
 const base=process.env.TIP_PAGES_BASE??'http://127.0.0.1:'+server.address().port+'/daily-challenge/events/';
 const proxy=!server&&process.env.TIP_TEST_PROXY?{server:process.env.TIP_TEST_PROXY}:undefined;
 const browser=await chromium.launch({headless:true,proxy,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
-const url=base+'series.html?series='+tipmasWeatherSeriesId+(server?'&rehearsal=1':'&v=27');
+const url=base+'series.html?series='+tipmasWeatherSeriesId+(server?'&rehearsal=1':'&v=28');
 const {events}=makeTipmasWeatherPilot('tournament-browser');
 const errors=[];
 try{
@@ -23,6 +23,7 @@ try{
  await page.getByText('My TIPmas progress · 0 of 12',{exact:true}).waitFor();
  await page.getByText('Weather rehearsal · 12 holes open',{exact:true}).waitFor();
  assert.equal(await page.locator('#series-cover img').count(),0);
+ assert.equal(await page.locator('#tipmas-crest').isVisible(),false);
  assert.equal(await page.locator('#activities .activity-card img').count(),12);
  const featured=page.locator('#featured-action'),tournament=page.getByRole('link',{name:'Tournament Leaderboard',exact:true});
  assert.equal(await featured.innerText(),'Play Day 1');
@@ -33,12 +34,25 @@ try{
  assert.ok(playBox.x+playBox.width<boardBox.x);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
  assert.equal(await page.getByRole('link',{name:'Play Day 12',exact:true}).isVisible(),true);
+ for(const width of [375,600,1280]){
+  await page.setViewportSize({width,height:668});
+  const crest=page.locator('#tipmas-crest'),title=page.locator('#series-title');
+  await crest.waitFor({state:'visible'});
+  assert.equal(await crest.locator('img').evaluate(async img=>{await img.decode();return img.naturalWidth;}),400);
+  const [badge,heading,play,board]=await Promise.all([crest.boundingBox(),title.boundingBox(),featured.boundingBox(),tournament.boundingBox()]);
+  assert.ok(badge.x>heading.x&&badge.y<=heading.y);
+  assert.ok(heading.height<parseFloat(await title.evaluate(el=>getComputedStyle(el).lineHeight))*1.5,'Title stays on one line at '+width+'px');
+  assert.ok(badge.y+badge.height<=play.y&&play.y+play.height<=668&&play.y===board.y);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+ }
+ await page.setViewportSize({width:320,height:568});
  await tournament.click();
  await page.getByRole('heading',{name:'Tournament standings',exact:true}).waitFor();
  await page.getByText('No overall ranks yet. Post a ranked shot on all 12 holes to qualify.',{exact:true}).waitFor();
  const views=page.getByRole('navigation',{name:'TIPmas leaderboard views'});
  assert.equal(await views.getByRole('link',{name:'Overall',exact:true}).getAttribute('aria-current'),'page');
  await views.getByRole('link',{name:'By Day',exact:true}).click();
+ assert.equal(await page.locator('#tipmas-crest img').getAttribute('src'),null);
  await page.getByRole('link',{name:'Day 1 leaderboard',exact:true}).click();
  await page.getByRole('heading',{name:'Pebble Beach No. 7',exact:true}).waitFor();
  assert.deepEqual(await page.getByRole('columnheader').allTextContents(),['Rank','Player','Result']);
@@ -108,5 +122,5 @@ try{
  await page.getByText(/TIPmas Champion · Weather Golfer · .* average/).waitFor();
  assert.equal(await page.locator('#tournament-next').isVisible(),false);
  assert.deepEqual(errors,[]);
- console.log('320 px cover-free TIPmas home, Overall and By Day navigation, 12/12 finisher with 11 scores, qualifying replay, named champion, and unchanged calm/Springhaven scores verified.');
+ console.log('Responsive TIPmas crest, above-the-fold actions, Overall and By Day navigation, 12/12 finisher with 11 scores, qualifying replay, named champion, and unchanged calm/Springhaven scores verified.');
 }finally{await browser.close();if(server)await new Promise(resolve=>server.close(resolve));}

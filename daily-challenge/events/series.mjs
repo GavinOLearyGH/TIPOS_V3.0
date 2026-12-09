@@ -85,6 +85,11 @@ async function render(){
   el('series-welcome').hidden=boardOnly||closed||!series.welcome;
   el('series-credit').hidden=boardOnly;
   const cover=el('series-cover');
+  if(series.pilot&&!boardOnly){
+   const crest=el('tipmas-crest');
+   crest.querySelector('img').src=new URL('./images/tipmas-crest.webp',import.meta.url).href;
+   crest.hidden=false;
+  }
   cover.classList.toggle('event-banner',boardOnly||live||closed);
   showArt(cover,series.pilot?null:coverArt(series.cover));
   const open=series.activities.filter(a=>a.status==='live');
