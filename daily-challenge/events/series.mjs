@@ -1,6 +1,7 @@
-import {isRehearsal,organizer,page,distance,importSeriesLink,playerFor,activityPlayer,activityPlayState,shotURL} from './client.mjs?v=14-card-actions';
+import {isRehearsal,organizer,page,distance,importSeriesLink,playerFor,activityPlayer,activityPlayState,shotURL} from './client.mjs?v=15-tipmas';
+import {tipmasActivity} from './tipmas-pilot.mjs?v=15-tipmas';
 import {landingPreview} from './landing-preview.mjs?v=10-cover';
-import {coverArt,catalogArt,showArt} from './event-art.mjs?v=13-tipmas';
+import {coverArt,catalogArt,showArt} from './event-art.mjs?v=15-tipmas';
 import {sampleSeriesId} from './series-model.mjs?v=10-cover';
 import {attemptsCopy,eventTime} from './guest-copy.mjs?v=10-cover';
 const el=id=>document.getElementById(id);
@@ -23,17 +24,17 @@ async function render(){
   const cover=el('series-cover');
   cover.classList.toggle('event-banner',boardOnly||live||closed);
   showArt(cover,coverArt(series.cover));
+  const open=series.activities.filter(a=>a.status==='live');
   let days=[];
   if(series.pilot){
-   el('series-intro').textContent='Both preview holes are open. Play them in order or jump to either one.';
+   if(!boardOnly)el('series-intro').textContent='Play the preview holes in order or jump straight to any open day.';
    const {completed,total,days:playedDays}=await organizer('series-progress',{id,player:playerFor(id)});
    days=playedDays;
    el('tipmas-progress').textContent='My TIPmas progress · '+completed+' of '+total;
    el('tipmas-progress').hidden=boardOnly;
   }
-  el('window').textContent=series.pilot?'Day 11 · Cypress Point  /  Day 12 · Sawgrass':series.status==='upcoming'?'First hole opens '+eventTime(series.opens,series.zone):
+  el('window').textContent=series.pilot?open.map(a=>'Day '+a.dayNumber+' · '+(tipmasActivity(a.id)?.shortLabel??a.activityName)).join('  /  '):series.status==='upcoming'?'First hole opens '+eventTime(series.opens,series.zone):
    closed?'Event closed '+eventTime(series.closes,series.zone):'Play until '+eventTime(series.closes,series.zone);
-  const open=series.activities.filter(a=>a.status==='live');
   const players=new Map();
   if(!boardOnly&&!design){
    const loaded=await Promise.allSettled(open.map(async a=>activityPlayer(a.id)));
@@ -52,7 +53,7 @@ async function render(){
    const action=playStates.get(suggested.id);
    featured.textContent=action.kind==='resume'?'Resume Day '+suggested.dayNumber:
     'Play Day '+suggested.dayNumber+(action.kind==='again'?' again':'');
-   note.textContent=series.pilot?(days.length===open.length?'Both preview holes complete. Play either again.':
+   note.textContent=series.pilot?(open.every(a=>days.includes(a.dayNumber))?'All preview holes complete. Play any of them again.':
      (days.length?'Next up · ':'Start with ')+(suggested.holeLabel||'Hole '+suggested.hole)+'.'):
      'Start with '+(suggested.holeLabel||'Hole '+suggested.hole)+'. '+attemptsCopy(suggested.maxAttempts)+'.';
   }else if(!boardOnly&&(closed||open.length)){

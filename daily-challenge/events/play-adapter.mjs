@@ -1,7 +1,7 @@
 import {buildId} from '../core/build-info.mjs';
 import {newEventAceCompetition,applyCompetitionShot,dayKey} from '../core/competition.mjs?v=12-tipmas';
-import {organizer,playAction,page,shotURL,randomKey,resultLabel,isRehearsal,seriesPage} from './client.mjs?v=13-tipmas';
-import {nextTipmasActivity} from './tipmas-pilot.mjs?v=13-tipmas';
+import {organizer,playAction,page,shotURL,randomKey,resultLabel,isRehearsal,seriesPage} from './client.mjs?v=15-tipmas';
+import {nextTipmasActivity,tipmasActivity} from './tipmas-pilot.mjs?v=15-tipmas';
 import {guestTitle} from './guest-copy.mjs?v=9-art';
 export const eventBuild=buildId+'-event-v1';
 export function eventGame(query){
@@ -12,8 +12,8 @@ export function eventGame(query){
  sessionStorage.setItem(attemptKey,attempt);
  let parent=null;
  const returnURL=()=>parent?seriesPage(parent):demo?page('',{preview:'1'}):preview?new URL('admin.html?event='+encodeURIComponent(id),page()):page(id);
- return {id,preview,demo,rehearsal:isRehearsal&&!preview,attempt,returnURL,resultLabel,
-   nextActivityURL:()=>{const next=nextTipmasActivity(id);return parent&&next?page(next,{series:parent}):null;},
+ return {id,preview,demo,tipmas:Boolean(tipmasActivity(id)),rehearsal:isRehearsal&&!preview,attempt,returnURL,resultLabel,
+   nextActivity:()=>{const next=tipmasActivity(nextTipmasActivity(id));return parent&&next?{url:page(next.id,{series:parent}),dayNumber:next.dayNumber}:null;},
    boardURL:()=>demo||preview?returnURL():page(id,{view:'board'}),
    againURL:()=>shotURL(id,{new:'1',...(demo?{demo:'1'}:preview?{preview:'1'}:{})}),
    async open(){

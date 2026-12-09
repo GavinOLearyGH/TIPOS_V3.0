@@ -1,0 +1,54 @@
+/* TIPmas is an event skin, not a saved club-theme choice. */
+:root[data-event-theme="tipmas"] {
+    color-scheme:light;
+    --tipmas-navy:#152746;
+    --tipmas-hud:#152746ed;
+    --tipmas-gold:#be944f;
+    --bg:#f3f5f7;
+    --panel:#fff;
+    --line:#c6d1dc;
+    --ink:var(--tipmas-navy);
+    --muted:#4b5e77;
+    --gold:#75511a;
+}
+[data-event-theme="tipmas"] .course-play main > header {
+    padding:.6rem .85rem .8rem;
+    border-bottom:3px solid var(--tipmas-gold);
+    border-radius:10px 10px 0 0;
+    background:var(--tipmas-navy);
+    color:#fff;
+}
+[data-event-theme="tipmas"] header :is(.brand,.game-nav a) {color:#f3d68f}
+[data-event-theme="tipmas"] header .brand {letter-spacing:.17em}
+[data-event-theme="tipmas"] header .club-name {color:#d8e2ee}
+[data-event-theme="tipmas"] .stage {border-color:#8fa4bb}
+[data-event-theme="tipmas"] :is(.game-hud,#strike-panel,#expand-course,#tour-label) {
+    color-scheme:dark;
+    --ink:#fff;
+    --panel:var(--tipmas-navy);
+    --line:#f4e8d450;
+    --muted:#d8e2ee;
+    --gold:#f3d68f;
+    color:var(--ink);
+}
+[data-event-theme="tipmas"] :is(.hud,.hud-status,.hud-tip,.power-rail,.map,.view-tools button,.shot-controls button,.shot-controls label,
+    .shot-summary,#club,#power,#strike-panel,#expand-course,#tour-label) {
+    background:var(--tipmas-hud);
+    border-color:var(--line);
+}
+[data-event-theme="tipmas"] dialog {
+    border-top:4px solid var(--tipmas-gold);
+    box-shadow:0 12px 35px #15274630;
+}
+[data-event-theme="tipmas"] dialog::backdrop {background:#142644a8}
+[data-event-theme="tipmas"] dialog .actions :is(.primary,a.button.primary) {
+    background:var(--tipmas-navy);
+    border-color:var(--tipmas-navy);
+    color:#fff;
+}
+[data-event-theme="tipmas"] dialog .actions #next-hole:not([hidden]) {order:-1}
+[data-event-theme="tipmas"] #complete:has(#next-hole:not([hidden])) #replay {
+    background:#f3f5f7;
+    border-color:var(--line);
+    color:var(--ink);
+}

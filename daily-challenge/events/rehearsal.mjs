@@ -3,7 +3,7 @@ import {guestTitle,multiTitle,exampleSeriesTitle} from './guest-copy.mjs?v=10-co
 import {sampleSeriesId,seriesKey,seriesDraft,exampleSeries} from './series-model.mjs?v=10-cover';
 import {eventBuild,holes,eventDraft,clean,bad,key} from './definition.mjs?v=10-cover';
 import {localTime} from './time.mjs';
-import {tipmasSeriesId,makeTipmasPilot,courseForActivity} from './tipmas-pilot.mjs?v=13-tipmas';
+import {tipmasSeriesId,makeTipmasPilot,courseForActivity} from './tipmas-pilot.mjs?v=15-tipmas';
 import {newEventAceCompetition,applyCompetitionShot} from '../core/competition.mjs?v=12-tipmas';
 
 export const sampleNo6Id='evt-'+'6'.padStart(36,'0');
@@ -53,7 +53,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
   const {series,events}=makeTipmasPilot(eventBuild);
   if(data.series[tipmasSeriesId]?.activities.join(',')!==series.activities.join(',')||
      events.some(e=>!data.events[e.id])){
-   // Upgrade the one-day rehearsal without touching its names, results, or ID.
+   // Add new rehearsal days without touching names, attempts, or results.
    data.series[series.id]=series;
    for(const event of events)data.events[event.id]??=newRec(event);
    save(data);

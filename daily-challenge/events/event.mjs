@@ -1,10 +1,10 @@
-import {configured,isRehearsal,distance,publicEvent,playAction,activityPlayState,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=14-card-actions';
+import {configured,isRehearsal,distance,publicEvent,playAction,activityPlayState,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=15-tipmas';
 import {pilotEvent} from './config.mjs';
-import {courseForActivity} from './tipmas-pilot.mjs?v=13-tipmas';
+import {courseForActivity} from './tipmas-pilot.mjs?v=15-tipmas';
 import {createConnectedCourse} from '../course/connected-view.mjs';
 import {holeByNumber} from '../course/catalog.mjs';
 import {landingPreview} from './landing-preview.mjs?v=10-cover';
-import {coverArt,catalogArt,showArt} from './event-art.mjs?v=13-tipmas';
+import {coverArt,catalogArt,showArt} from './event-art.mjs?v=15-tipmas';
 import {greenStimp} from '../core/physics.mjs';
 import {attemptsCopy,eventTime,guestTitle,virtualIntro} from './guest-copy.mjs?v=10-cover';
 const el=id=>document.getElementById(id);
@@ -41,7 +41,7 @@ async function render(){
   virtualIntro+' '+(event.status==='live'?'Enter your name and '+attemptsCopy(event.maxAttempts).toLowerCase()+'. A hole-in-one tops the leaderboard. Otherwise, closest to the pin leads.':'When it opens, enter your name and '+attemptsCopy(event.maxAttempts).toLowerCase()+'.'));
  el('guest-credit').hidden=screen;
  el('final-results').hidden=screen||event.status!=='closed';
- set('window',event.pilot?'TIPmas rehearsal · Days 11 and 12 are open':event.status==='upcoming'?'Opens '+eventTime(event.opens,event.zone):event.status==='closed'?'Closed '+eventTime(event.closes,event.zone):'Play until '+eventTime(event.closes,event.zone));
+ set('window',event.pilot?'TIPmas rehearsal · Day '+event.dayNumber:event.status==='upcoming'?'Opens '+eventTime(event.opens,event.zone):event.status==='closed'?'Closed '+eventTime(event.closes,event.zone):'Play until '+eventTime(event.closes,event.zone));
  const cover=coverArt(event.seriesCover??event.cover),holeArt=catalogArt({id:challenge.holeId??holeByNumber(challenge.hole)?.id});
  const art=el('event-art');
  art.classList.toggle('event-banner',screen||event.status!=='upcoming'&&Boolean(cover));

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {pathToFileURL} from 'node:url';
 import {eventServer} from '../daily-challenge/events/server.mjs';
-import {tipmasSeriesId,cypressActivityId,sawgrassActivityId} from '../daily-challenge/events/tipmas-pilot.mjs';
+import {tipmasSeriesId,portrushActivityId,cypressActivityId,sawgrassActivityId} from '../daily-challenge/events/tipmas-pilot.mjs';
 
 const pkg=process.env.TIP_PLAYWRIGHT_MODULE?pathToFileURL(process.env.TIP_PLAYWRIGHT_MODULE).href:'playwright';
 const {chromium}=await import(pkg);
@@ -15,11 +15,11 @@ try{
  const context=await browser.newContext({viewport:{width:320,height:568},isMobile:true,hasTouch:true});
  const page=await context.newPage();
  await page.goto(url);
- const card=day=>page.locator('.activity-card').filter({hasText:day===11?'Cypress Point No. 16':'TPC Sawgrass No. 17'});
+ const card=day=>page.locator('.activity-card').filter({hasText:{10:'Royal Portrush No. 16',11:'Cypress Point No. 16',12:'TPC Sawgrass No. 17'}[day]});
  const primary=day=>card(day).locator('.activity-actions .primary');
  const board=day=>card(day).getByRole('link',{name:'Day '+day+' leaderboard',exact:true});
  await board(12).waitFor();
- for(const day of [11,12]){
+ for(const day of [10,11,12]){
   assert.equal(await primary(day).textContent(),'Play');
   assert.equal(await board(day).textContent(),'Leaderboard');
   const box=await primary(day).boundingBox();
@@ -34,7 +34,10 @@ try{
  },cypressActivityId);
  await page.reload();
  await page.getByText('My TIPmas progress · 1 of 12').waitFor();
- await page.locator('#featured-action').and(page.getByRole('link',{name:'Play Day 12',exact:true})).waitFor();
+ await page.locator('#featured-action').and(page.getByRole('link',{name:'Play Day 10',exact:true})).waitFor();
+ assert.equal(await primary(10).textContent(),'Play');
+ assert.equal(await board(10).isVisible(),true);
+ assert.equal(new URL(await primary(10).getAttribute('href')).searchParams.get('event'),portrushActivityId);
  assert.equal(await primary(12).textContent(),'Play');
  assert.equal(await board(12).isVisible(),true);
  assert.equal(await primary(11).textContent(),'Play again');
@@ -51,5 +54,5 @@ try{
  assert.equal(await board(11).isVisible(),true);
  await page.goto(url+'&view=board');await board(12).waitFor();
  assert.equal(await page.locator('.activity-actions .primary').count(),0);
- console.log('Small mobile cards: Play on both open days, including featured Day 12; Play again after a shot; leaderboard only at the attempt cap and in clubhouse view.');
+ console.log('Small mobile cards: Play on all three open days, including featured Day 10; Play again after a shot; leaderboard only at the attempt cap and in clubhouse view.');
 }finally{await browser.close();if(server)await new Promise(resolve=>server.close(resolve));}

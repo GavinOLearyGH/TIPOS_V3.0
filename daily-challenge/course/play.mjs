@@ -32,10 +32,18 @@ import {clubs,ballRadius,stepTime,clamp,mix,ease,newBall,estimatePutt,estimateTe
 
 const requested=new URLSearchParams(location.search);
 const eventMode=requested.has('event')&&/\/events\/play\.html$/.test(location.pathname);
-const eventPlay=eventMode?(await import('../events/play-adapter.mjs?v=13-tipmas')).eventGame(requested):null;
+const eventPlay=eventMode?(await import('../events/play-adapter.mjs?v=15-tipmas')).eventGame(requested):null;
 let eventData=null;
 const previewSite=location.hostname.endsWith('.github.io')||['localhost','127.0.0.1'].includes(location.hostname);
-const theme=applyClubTheme(requested.get('overview')==='1'?'springhaven':undefined);
+const theme=eventPlay?.tipmas?'tipmas':applyClubTheme(requested.get('overview')==='1'?'springhaven':undefined);
+if(eventMode){
+    delete document.documentElement.dataset.eventTheme;
+    if(eventPlay.tipmas){
+        document.documentElement.dataset.eventTheme='tipmas';
+        delete document.documentElement.dataset.clubTheme;
+    }
+    document.querySelector('meta[name="theme-color"]').content=theme==='tipmas'?'#152746':theme==='springhaven'?'#f6f6f3':'#111d17';
+}
 
 const $=id=>document.getElementById(id);
 const links=gameLinks(location.href);links.home+='?build='+buildId;links.practice+='?build='+buildId;
@@ -69,7 +77,7 @@ const practiceAceDay=!officialSession&&!isCrossCountry&&/^\d{4}-\d{2}-\d{2}$/.te
     Number.isFinite(Date.parse(requestedPracticeAceDay))&&
     (requestedPracticeAceDay!==dayKey()||savedAcePractice?.status==='completed'||legacyAcePractice)?requestedPracticeAceDay:null;
 const practiceAceHole=practiceAceDay?(savedAcePractice?.hole??(legacyAcePractice?6:dailyAceHole(practiceAceDay))):null;
-const standalone=eventMode&&officialSession?.holeId?await import('./standalone.mjs?v=13-tipmas'):null;
+const standalone=eventMode&&officialSession?.holeId?await import('./standalone.mjs?v=15-tipmas'):null;
 const definition=standalone?standalone.standaloneHole(officialSession.holeId):holeByNumber(openPlay?1:crossCountry?.to??officialSession?.hole??practiceAceHole??requested.get('hole')??1);
 if(!definition)throw Error('This hole is not available yet.');
 const crossGame=crossCountry?createCrossCountryGame(crossCountry):null;
@@ -624,7 +632,15 @@ function cameraForBall(){
     const ball=round.state.ball,visible=renderer.ballPosition(ball),near=$('club').value==='Putter';
     const offset=visible.y-ball.y;
     const ground=offset?(x,z)=>course.ground(x,z)+offset:course.ground;
-    return shotCamera(visible,ground,drag?drag.heading:heading,near,active()&&ball.time>.3&&ball.mode!=='drop');
+    const bearing=drag?.heading??heading;
+    if(course.teeCamera&&!near&&!active()&&round.getLie().teed){
+        // Some elevated tees need extra headroom to show the carry and the ball.
+        const {back,height,look,targetRise}=course.teeCamera,dx=Math.cos(bearing),dz=Math.sin(bearing);
+        const y=ground(ball.x,ball.z);
+        return {eye:[ball.x-back*dx,y+height,ball.z-back*dz],
+            target:[ball.x+look*dx,y+targetRise,ball.z+look*dz]};
+    }
+    return shotCamera(visible,ground,bearing,near,active()&&ball.time>.3&&ball.mode!=='drop');
 }
 function stopTour(){
     if(tour?.overview){
@@ -1045,9 +1061,9 @@ function showEventDialog(){
     $('series-card').textContent=eventPlay.preview?'Preview only · nothing posted.':
         'Personal best: '+eventPlay.resultLabel(best)+(eventData.remaining==null?' · Unlimited attempts':' · '+eventData.remaining+' attempts left')+(eventPlay.rehearsal?' · Saved in this browser':'');
     $('practice-home').hidden=$('friend-share').hidden=$('official-result').hidden=true;
-    const nextActivity=eventPlay.nextActivityURL();
+    const nextActivity=eventPlay.nextActivity();
     $('next-hole').hidden=!nextActivity;
-    if(nextActivity){$('next-hole').href=nextActivity;$('next-hole').className='button primary';$('next-hole').textContent='Continue to Day 12';}
+    if(nextActivity){$('next-hole').href=nextActivity.url;$('next-hole').className='button primary';$('next-hole').textContent='Continue to Day '+nextActivity.dayNumber;}
     $('complete-home').href=eventPlay.returnURL();$('complete-home').textContent='Back to event';
     $('official-board').href=eventPlay.boardURL();$('official-board').hidden=eventPlay.preview;
     $('replay').textContent='Try again';$('replay').hidden=!eventPlay.preview&&eventData.remaining===0;
