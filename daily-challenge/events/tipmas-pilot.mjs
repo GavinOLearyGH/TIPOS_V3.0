@@ -1,6 +1,7 @@
-import {standaloneCourse,standaloneHole} from '../course/standalone.mjs?v=18-dell';
+import {standaloneCourse,standaloneHole} from '../course/standalone.mjs?v=19-golden-bell';
 
 export const tipmasSeriesId='ser-'+'1712'.padStart(36,'0');
+export const goldenBellActivityId='evt-'+'1207'.padStart(36,'0');
 export const dellActivityId='evt-'+'0508'.padStart(36,'0');
 export const redanActivityId='evt-'+'1509'.padStart(36,'0');
 export const portrushActivityId='evt-'+'1610'.padStart(36,'0');
@@ -9,6 +10,7 @@ export const sawgrassActivityId='evt-'+'1712'.padStart(36,'0');
 export const tipmasTotal=12;
 export const sawgrassHoleId='tpc-sawgrass-17';
 export const cypressHoleId='cypress-point-16';
+export const goldenBellHoleId='augusta-national-12';
 export const dellHoleId='lahinch-5';
 export const redanHoleId='north-berwick-15';
 export const portrushHoleId='royal-portrush-16';
@@ -21,7 +23,9 @@ export const cypressSetup=setup('walker-cup','center','tipmas-cypress-point-16-v
 export const portrushSetup=setup('open','center','tipmas-royal-portrush-16-v1',59);
 export const redanSetup=setup('medal','back-left','tipmas-north-berwick-15-v1',55);
 export const dellSetup=setup('blue','center','tipmas-lahinch-5-v1',58);
+export const goldenBellSetup=setup('masters','center','tipmas-augusta-national-12-v1',67);
 const activities=Object.freeze([
+    {id:goldenBellActivityId,dayNumber:7,activityName:'Augusta National No. 12',hole:12,holeId:goldenBellHoleId,placement:goldenBellSetup,shortLabel:'Augusta National'},
     {id:dellActivityId,dayNumber:8,activityName:'Lahinch No. 5',hole:5,holeId:dellHoleId,placement:dellSetup,shortLabel:'Lahinch'},
     {id:redanActivityId,dayNumber:9,activityName:'North Berwick No. 15',hole:15,holeId:redanHoleId,placement:redanSetup,shortLabel:'North Berwick'},
     {id:portrushActivityId,dayNumber:10,activityName:'Royal Portrush No. 16',hole:16,holeId:portrushHoleId,placement:portrushSetup,shortLabel:'Royal Portrush'},

@@ -52,7 +52,8 @@ function paintHole(c,course,foreground,pass=null){
         pass==='water'?['water']:pass==='islands'?['sandIsland']:pass==='hazards'?[]:['rock','coastalScrub','road','teeArea','tee','fairway','surround','water','green','sand','sandIsland'];
     for(const kind of kinds){
         if(!course.shapes[kind])continue;
-        c.fillStyle=kind==='sandIsland'?surfaceColors.rough:surfaceColors[kind];
+        const material=kind==='sandIsland'?'rough':kind;
+        c.fillStyle=course.palette?.[material]??surfaceColors[material];
         c.fill(new Path2D(course.shapes[kind]),kind==='water'&&course.evenOddWater?'evenodd':'nonzero');
     }
     if(!pass||pass==='hazards')for(const feature of course.landforms??[]){

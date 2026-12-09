@@ -1,7 +1,7 @@
 import {buildId} from '../core/build-info.mjs';
 import {newEventAceCompetition,applyCompetitionShot,dayKey} from '../core/competition.mjs?v=12-tipmas';
-import {organizer,playAction,page,shotURL,randomKey,resultLabel,isRehearsal,seriesPage} from './client.mjs?v=18-dell';
-import {nextTipmasActivity,tipmasActivity} from './tipmas-pilot.mjs?v=18-dell';
+import {organizer,playAction,page,shotURL,randomKey,resultLabel,isRehearsal,seriesPage} from './client.mjs?v=19-golden-bell';
+import {nextTipmasActivity,tipmasActivity} from './tipmas-pilot.mjs?v=19-golden-bell';
 import {guestTitle} from './guest-copy.mjs?v=9-art';
 export const eventBuild=buildId+'-event-v1';
 export function eventGame(query){
