@@ -25,7 +25,7 @@ export function makeAtlas(course,view){
     const c=map.getContext('2d'),b=view?.bounds??course.atlasBounds??course.bounds;
     c.scale(map.width/(b.maxX-b.minX),map.height/(b.maxZ-b.minZ));
     c.translate(-b.minX,-b.minZ);
-    c.fillStyle=surfaceColors.rough;c.fillRect(b.minX,b.minZ,b.maxX-b.minX,b.maxZ-b.minZ);
+    c.fillStyle=course.palette?.rough??surfaceColors.rough;c.fillRect(b.minX,b.minZ,b.maxX-b.minX,b.maxZ-b.minZ);
     if(view){
         // Paint all corridors before the high-priority lies so a neighbouring
         // fairway never colors over a tee, putting surface or hazard.

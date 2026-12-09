@@ -2,6 +2,7 @@ export const covers=Object.freeze({
  tipmas:{file:'tipmas-cover.webp',title:'TIPmas holiday cover',alt:'Illustrated golf ball on a tee in a snowy evergreen setting with golden holiday lights'}
 });
 const holeArt=Object.freeze({
+ 'tpc-scottsdale-16':{file:'tpc-scottsdale-16.webp',alt:'The virtual Coliseum at TPC Scottsdale, with tournament grandstands enclosing the 16th green'},
  'augusta-national-12':{file:'augusta-national-12.webp',alt:'The virtual Golden Bell green with three bunkers, Rae’s Creek and the stone Hogan Bridge at Augusta National'},
  'lahinch-5':{file:'lahinch-5.webp',alt:'The in-game Dell green tucked between the dunes at Lahinch, with the white aiming stone on the near ridge'},
  'north-berwick-15':{file:'north-berwick-15.webp',alt:'The in-game North Berwick Redan green with a high right shoulder and deep front-left bunker'},
