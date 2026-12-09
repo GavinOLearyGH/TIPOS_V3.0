@@ -1,6 +1,7 @@
-import {standaloneCourse,standaloneHole} from '../course/standalone.mjs?v=23-merion';
+import {standaloneCourse,standaloneHole} from '../course/standalone.mjs?v=24-riviera';
 
 export const tipmasSeriesId='ser-'+'1712'.padStart(36,'0');
+export const rivieraActivityId='evt-'+'0602'.padStart(36,'0');
 export const merionActivityId='evt-'+'1303'.padStart(36,'0');
 export const sandbeltActivityId='evt-'+'0504'.padStart(36,'0');
 export const postageStampActivityId='evt-'+'0805'.padStart(36,'0');
@@ -14,6 +15,7 @@ export const sawgrassActivityId='evt-'+'1712'.padStart(36,'0');
 export const tipmasTotal=12;
 export const sawgrassHoleId='tpc-sawgrass-17';
 export const cypressHoleId='cypress-point-16';
+export const rivieraHoleId='riviera-6';
 export const merionHoleId='merion-east-13';
 export const sandbeltHoleId='royal-melbourne-west-5';
 export const postageStampHoleId='royal-troon-8';
@@ -36,7 +38,9 @@ export const coliseumSetup=setup('tournament','center','tipmas-tpc-scottsdale-16
 export const postageStampSetup=setup('open','center','tipmas-royal-troon-8-v1',57);
 export const sandbeltSetup=setup('back','center','tipmas-royal-melbourne-west-5-v1',73);
 export const merionSetup=setup('us-open','center','tipmas-merion-east-13-v1',54);
+export const rivieraSetup=setup('championship','back-left','tipmas-riviera-6-v1',64);
 const activities=Object.freeze([
+    {id:rivieraActivityId,dayNumber:2,activityName:'Riviera No. 6',hole:6,holeId:rivieraHoleId,placement:rivieraSetup,shortLabel:'Riviera'},
     {id:merionActivityId,dayNumber:3,activityName:'Merion East No. 13',hole:13,holeId:merionHoleId,placement:merionSetup,shortLabel:'Merion'},
     {id:sandbeltActivityId,dayNumber:4,activityName:'Royal Melbourne West No. 5',hole:5,holeId:sandbeltHoleId,placement:sandbeltSetup,shortLabel:'Royal Melbourne'},
     {id:postageStampActivityId,dayNumber:5,activityName:'Royal Troon No. 8',hole:8,holeId:postageStampHoleId,placement:postageStampSetup,shortLabel:'Royal Troon'},
