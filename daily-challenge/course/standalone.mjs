@@ -20,7 +20,9 @@ import {merionEast13} from './holes/merion-east-13.mjs';
 
 import {riviera6} from './holes/riviera-6.mjs';
 
-const entries=new Map([sawgrass17,cypressPoint16,royalPortrush16,northBerwick15,lahinch5,augustaNational12,tpcScottsdale16,royalTroon8,royalMelbourneWest5,merionEast13,riviera6].map(hole=>[hole.id,hole]));
+import {pebbleBeach7} from './holes/pebble-beach-7.mjs';
+
+const entries=new Map([sawgrass17,cypressPoint16,royalPortrush16,northBerwick15,lahinch5,augustaNational12,tpcScottsdale16,royalTroon8,royalMelbourneWest5,merionEast13,riviera6,pebbleBeach7].map(hole=>[hole.id,hole]));
 export function standaloneHole(id){return entries.get(id);}
 export function standaloneCourse(id){
     const definition=standaloneHole(id);

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {pathToFileURL} from 'node:url';
 import {eventServer} from '../daily-challenge/events/server.mjs';
-import {tipmasSeriesId,rivieraActivityId,merionActivityId,sandbeltActivityId,postageStampActivityId,coliseumActivityId,goldenBellActivityId,dellActivityId,redanActivityId,portrushActivityId,cypressActivityId,sawgrassActivityId} from '../daily-challenge/events/tipmas-pilot.mjs';
+import {tipmasSeriesId,pebbleActivityId,rivieraActivityId,merionActivityId,sandbeltActivityId,postageStampActivityId,coliseumActivityId,goldenBellActivityId,dellActivityId,redanActivityId,portrushActivityId,cypressActivityId,sawgrassActivityId} from '../daily-challenge/events/tipmas-pilot.mjs';
 
 const pkg=process.env.TIP_PLAYWRIGHT_MODULE?pathToFileURL(process.env.TIP_PLAYWRIGHT_MODULE).href:'playwright';
 const {chromium}=await import(pkg);
@@ -10,13 +10,14 @@ const server=process.env.TIP_PAGES_BASE?null:eventServer({serveFiles:true});
 if(server){server.listen(0,'127.0.0.1');await once(server,'listening');}
 const base=process.env.TIP_PAGES_BASE??'http://127.0.0.1:'+server.address().port+'/daily-challenge/events/';
 const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox','--enable-unsafe-swiftshader']});
-const url=base+'series.html?series='+tipmasSeriesId+(server?'&rehearsal=1':'&v=24');
+const url=base+'series.html?series='+tipmasSeriesId+(server?'&rehearsal=1':'&v=25');
 const errors=[];
 try{
  const ctx=await browser.newContext({viewport:{width:360,height:760},isMobile:true,hasTouch:true});
  const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));
  await page.goto(url);
  await page.getByText('My TIPmas progress · 0 of 12').waitFor();
+ const pebbleCard=page.locator('.activity-card').filter({hasText:'Pebble Beach No. 7'});
  const rivieraCard=page.locator('.activity-card').filter({hasText:'Riviera No. 6'});
  const merionCard=page.locator('.activity-card').filter({hasText:'Merion East No. 13'});
  const sandbeltCard=page.locator('.activity-card').filter({hasText:'Royal Melbourne West No. 5'});
@@ -30,7 +31,7 @@ try{
  const sawgrassCard=page.locator('.activity-card').filter({hasText:'TPC Sawgrass No. 17'});
  const box=await page.locator('#featured-action').boundingBox();assert.ok(box.y+box.height<760);
  assert.equal(await sawgrassCard.getByRole('link',{name:'Play Day 12',exact:true}).isVisible(),true);
- for(const [card,day] of [[rivieraCard,2],[merionCard,3],[sandbeltCard,4],[postageCard,5],[coliseumCard,6],[goldenBellCard,7],[dellCard,8],[redanCard,9],[portrushCard,10],[cypressCard,11],[sawgrassCard,12]]){
+ for(const [card,day] of [[pebbleCard,1],[rivieraCard,2],[merionCard,3],[sandbeltCard,4],[postageCard,5],[coliseumCard,6],[goldenBellCard,7],[dellCard,8],[redanCard,9],[portrushCard,10],[cypressCard,11],[sawgrassCard,12]]){
   assert.equal(await card.getByRole('link',{name:'Play Day '+day,exact:true}).textContent(),'Play');
   assert.equal(await card.getByRole('link',{name:'Day '+day+' leaderboard',exact:true}).textContent(),'Leaderboard');
  }
@@ -70,10 +71,32 @@ try{
    await aceCard.getByRole('button',{name:'Close Ace Card'}).click();
   }
  }
- await rivieraCard.locator('img').scrollIntoViewIfNeeded();
- await page.waitForFunction(()=>[...document.querySelectorAll('#activities img')].some(img=>img.src.endsWith('/riviera-6.webp')&&img.naturalWidth>0));
+ await pebbleCard.locator('img').scrollIntoViewIfNeeded();
+ await page.waitForFunction(()=>[...document.querySelectorAll('#activities img')].some(img=>img.src.endsWith('/pebble-beach-7.webp')&&img.naturalWidth>0));
+ await pebbleCard.getByRole('link',{name:'Play Day 1',exact:true}).click();
+ await page.locator('#conditions-details summary').click();
+ await page.getByText('Championship tee · 106 yd',{exact:true}).waitFor();
+ await page.getByLabel('Leaderboard name').fill('TIPmas Twelve-Day Tester');
+ await page.getByRole('button',{name:'Play Pebble Beach No. 7'}).click();
+ await page.getByText('Ready. Pull back',{exact:false}).waitFor({timeout:30000});
+ await page.getByText('Allow for the downhill drop',{exact:true}).waitFor();
+ assert.match(await page.locator('#hole-title').textContent(),/Pebble Beach No. 7/);
+ await assertTheme();
+ if(process.env.TIP_PEBBLE_SCREEN)await page.screenshot({path:process.env.TIP_PEBBLE_SCREEN});
+ await swing('GW');
+ await page.getByRole('link',{name:'Continue to Day 2',exact:true}).click();
+ await page.getByText('Playing as TIPmas Twelve-Day Tester',{exact:true}).waitFor();
+ const check=await ctx.newPage();
+ await check.goto(url);
+ await check.getByText('My TIPmas progress · 1 of 12').waitFor();
+ await check.locator('.activity-card').filter({hasText:'Pebble Beach No. 7'}).getByRole('link',{name:'Day 1 leaderboard',exact:true}).click();
+ await check.getByRole('heading',{name:'Pebble Beach No. 7',exact:true}).waitFor();
+ await check.getByRole('cell',{name:'TIPmas Twelve-Day Tester',exact:true}).waitFor();
+ assert.equal(await check.getByRole('navigation',{name:'Choose TIPmas day'}).getByRole('link').count(),12);
+ await check.close();
+ await page.bringToFront();
  const potPaint=await page.evaluate(async()=>{
-  const {standaloneCourse,standaloneView}=await import('../course/standalone.mjs?v=24-riviera');
+  const {standaloneCourse,standaloneView}=await import('../course/standalone.mjs?v=25-pebble');
   const {makeAtlas}=await import('../core/renderer.mjs?v=23-merion');
   const course=standaloneCourse('riviera-6'),atlas=makeAtlas(course,standaloneView(course));
   const {minX,maxX,minZ,maxZ}=course.bounds,c=atlas.getContext('2d');
@@ -82,12 +105,10 @@ try{
  });
  assert.ok(potPaint.sand[0]>potPaint.sand[1]+10&&potPaint.sand[1]>potPaint.sand[2]+12,JSON.stringify(potPaint));
  assert.ok(potPaint.green[1]>potPaint.green[0],JSON.stringify(potPaint));
- await rivieraCard.getByRole('link',{name:'Play Day 2',exact:true}).click();
  await page.locator('#conditions-details summary').click();
  await page.getByText('Championship tee · 199 yd',{exact:true}).waitFor();
  await page.getByText('Back left',{exact:true}).waitFor();
- await page.getByLabel('Leaderboard name').fill('TIPmas Eleven-Day Tester');
- await page.getByRole('button',{name:'Play Riviera No. 6'}).click();
+ await page.getByRole('link',{name:'Play Riviera No. 6'}).click();
  await page.getByText('Ready. Pull back',{exact:false}).waitFor({timeout:30000});
  await page.getByText('Aim left of the center bunker',{exact:true}).waitFor();
  assert.match(await page.locator('#hole-title').textContent(),/Riviera No. 6/);
@@ -95,7 +116,7 @@ try{
  if(process.env.TIP_RIVIERA_SCREEN)await page.screenshot({path:process.env.TIP_RIVIERA_SCREEN});
  await swing('3 Wood');
  await page.getByRole('link',{name:'Continue to Day 3',exact:true}).click();
- await page.getByText('Playing as TIPmas Eleven-Day Tester',{exact:true}).waitFor();
+ await page.getByText('Playing as TIPmas Twelve-Day Tester',{exact:true}).waitFor();
  await page.locator('#conditions-details summary').click();
  await page.getByText('U.S. Open tee · 115 yd',{exact:true}).waitFor();
  await page.getByRole('link',{name:'Play Merion East No. 13'}).click();
@@ -106,7 +127,7 @@ try{
  if(process.env.TIP_MERION_SCREEN)await page.screenshot({path:process.env.TIP_MERION_SCREEN});
  await swing('PW');
  await page.getByRole('link',{name:'Continue to Day 4',exact:true}).click();
- await page.getByText('Playing as TIPmas Eleven-Day Tester',{exact:true}).waitFor();
+ await page.getByText('Playing as TIPmas Twelve-Day Tester',{exact:true}).waitFor();
  await page.locator('#conditions-details summary').click();
  await page.getByText('Back tee · 176 yd',{exact:true}).waitFor();
  await page.getByRole('link',{name:'Play Royal Melbourne West No. 5'}).click();
@@ -117,7 +138,7 @@ try{
  if(process.env.TIP_SANDBELT_SCREEN)await page.screenshot({path:process.env.TIP_SANDBELT_SCREEN});
  await swing('4 Iron');
  await page.getByRole('link',{name:'Continue to Day 5',exact:true}).click();
- await page.getByText('Playing as TIPmas Eleven-Day Tester',{exact:true}).waitFor();
+ await page.getByText('Playing as TIPmas Twelve-Day Tester',{exact:true}).waitFor();
  await page.locator('#conditions-details summary').click();
  await page.getByText('Open tee · 123 yd',{exact:true}).waitFor();
  await page.getByRole('link',{name:'Play Royal Troon No. 8'}).click();
@@ -128,7 +149,7 @@ try{
  if(process.env.TIP_POSTAGE_STAMP_SCREEN)await page.screenshot({path:process.env.TIP_POSTAGE_STAMP_SCREEN});
  await swing('9 Iron');
  await page.getByRole('link',{name:'Continue to Day 6',exact:true}).click();
- await page.getByText('Playing as TIPmas Eleven-Day Tester',{exact:true}).waitFor();
+ await page.getByText('Playing as TIPmas Twelve-Day Tester',{exact:true}).waitFor();
  await page.locator('#conditions-details summary').click();
  await page.getByText('Tournament tee · 163 yd',{exact:true}).waitFor();
  await page.getByRole('link',{name:'Play Scottsdale No. 16'}).click();
@@ -139,7 +160,7 @@ try{
  if(process.env.TIP_COLISEUM_SCREEN)await page.screenshot({path:process.env.TIP_COLISEUM_SCREEN});
  await swing('6 Iron');
  await page.getByRole('link',{name:'Continue to Day 7',exact:true}).click();
- await page.getByText('Playing as TIPmas Eleven-Day Tester',{exact:true}).waitFor();
+ await page.getByText('Playing as TIPmas Twelve-Day Tester',{exact:true}).waitFor();
  await page.locator('#conditions-details summary').click();
  await page.getByText('Masters tee · 155 yd',{exact:true}).waitFor();
  await page.getByRole('link',{name:'Play Augusta National No. 12'}).click();
@@ -150,7 +171,7 @@ try{
  if(process.env.TIP_GOLDEN_BELL_SCREEN)await page.screenshot({path:process.env.TIP_GOLDEN_BELL_SCREEN});
  await swing('6 Iron');
  await page.getByRole('link',{name:'Continue to Day 8',exact:true}).click();
- await page.getByText('Playing as TIPmas Eleven-Day Tester',{exact:true}).waitFor();
+ await page.getByText('Playing as TIPmas Twelve-Day Tester',{exact:true}).waitFor();
  await page.locator('#conditions-details summary').click();
  await page.getByText('Blue tee · 154 yd',{exact:true}).waitFor();
  await page.getByRole('link',{name:'Play Lahinch No. 5'}).click();
@@ -161,7 +182,7 @@ try{
  if(process.env.TIP_DELL_SCREEN)await page.screenshot({path:process.env.TIP_DELL_SCREEN});
  await swing('7 Iron');
  await page.getByRole('link',{name:'Continue to Day 9',exact:true}).click();
- await page.getByText('Playing as TIPmas Eleven-Day Tester',{exact:true}).waitFor();
+ await page.getByText('Playing as TIPmas Twelve-Day Tester',{exact:true}).waitFor();
  await page.locator('#conditions-details summary').click();
  await page.getByText('Medal tee · 189 yd',{exact:true}).waitFor();
  await page.getByText('Back left',{exact:true}).waitFor();
@@ -172,7 +193,7 @@ try{
  if(process.env.TIP_REDAN_SCREEN)await page.screenshot({path:process.env.TIP_REDAN_SCREEN});
  await swing('4 Iron',14);
  await page.getByRole('link',{name:'Continue to Day 10',exact:true}).click();
- await page.getByText('Playing as TIPmas Eleven-Day Tester',{exact:true}).waitFor();
+ await page.getByText('Playing as TIPmas Twelve-Day Tester',{exact:true}).waitFor();
  await page.locator('#conditions-details summary').click();
  await page.getByText('Open tee · 236 yd',{exact:true}).waitFor();
  await page.getByRole('link',{name:'Play Royal Portrush No. 16'}).click();
@@ -184,7 +205,7 @@ try{
  const resultColor=await page.locator('#complete').evaluate(el=>getComputedStyle(el).backgroundColor);
  assert.equal(resultColor,'rgb(255, 255, 255)');
  await page.getByRole('link',{name:'Continue to Day 11',exact:true}).click();
- await page.getByText('Playing as TIPmas Eleven-Day Tester',{exact:true}).waitFor();
+ await page.getByText('Playing as TIPmas Twelve-Day Tester',{exact:true}).waitFor();
  await page.locator('#conditions-details summary').click();
  await page.getByText('Walker Cup tee · 233 yd',{exact:true}).waitFor();
  await page.getByRole('link',{name:'Play Cypress Point No. 16'}).click();
@@ -200,7 +221,7 @@ try{
  assert.equal(cypressShot.outcome,'in-play',JSON.stringify(cypressShot));
  // Day 12 remains playable on its card when it also becomes featured.
  const atOne=await ctx.newPage();await atOne.goto(url);
- await atOne.getByText('My TIPmas progress · 10 of 12').waitFor();
+ await atOne.getByText('My TIPmas progress · 11 of 12').waitFor();
  await atOne.locator('#featured-action').and(atOne.getByRole('link',{name:'Play Day 12',exact:true})).waitFor();
  const sawgrassAtOne=atOne.locator('.activity-card').filter({hasText:'TPC Sawgrass No. 17'});
  const cypressAtOne=atOne.locator('.activity-card').filter({hasText:'Cypress Point No. 16'});
@@ -212,7 +233,7 @@ try{
  await atOne.close();
  await page.bringToFront();
  await page.getByRole('link',{name:'Continue to Day 12',exact:true}).click();
- await page.getByText('Playing as TIPmas Eleven-Day Tester',{exact:true}).waitFor();
+ await page.getByText('Playing as TIPmas Twelve-Day Tester',{exact:true}).waitFor();
  await page.getByRole('link',{name:'Play Sawgrass No. 17',exact:true}).click();
  await page.getByText('Ready. Pull back',{exact:false}).waitFor({timeout:30000});
  assert.match(await page.locator('#hole-title').textContent(),/Island Green/);
@@ -226,60 +247,65 @@ try{
  assert.equal(sawgrassShot.outcome,'in-play',JSON.stringify(sawgrassShot));
  await page.getByRole('link',{name:'View leaderboard',exact:true}).click();
  await page.getByRole('heading',{name:'TPC Sawgrass No. 17',exact:true}).waitFor();
- await page.getByRole('cell',{name:'TIPmas Eleven-Day Tester',exact:true}).waitFor();
+ await page.getByRole('cell',{name:'TIPmas Twelve-Day Tester',exact:true}).waitFor();
  await page.goto(url);
- await page.getByText('My TIPmas progress · 11 of 12').waitFor();
- assert.equal(await page.getByText(/Day (2|3|4|5|6|7|8|9|10|11|12) · Complete/).count(),11);
+ await page.getByText('My TIPmas progress · 12 of 12').waitFor();
+ await page.getByText('All preview holes complete. Play any of them again.',{exact:true}).waitFor();
+ assert.equal(await page.getByText(/Day (1|2|3|4|5|6|7|8|9|10|11|12) · Complete/).count(),12);
  const retry=sawgrassCard.getByRole('link',{name:'Play Day 12 again',exact:true});
  assert.equal(await retry.textContent(),'Play again');
  assert.equal(new URL(await retry.getAttribute('href')).searchParams.get('new'),'1');
  assert.equal(await cypressCard.getByRole('link',{name:'Play Day 11 again',exact:true}).textContent(),'Play again');
  await page.getByRole('link',{name:'Day 11 leaderboard',exact:true}).click();
  await page.getByRole('heading',{name:'Cypress Point No. 16',exact:true}).waitFor();
- await page.getByRole('cell',{name:'TIPmas Eleven-Day Tester',exact:true}).waitFor();
+ await page.getByRole('cell',{name:'TIPmas Twelve-Day Tester',exact:true}).waitFor();
  await page.goto(url);
  await page.getByRole('link',{name:'Day 10 leaderboard',exact:true}).click();
  await page.getByRole('heading',{name:'Royal Portrush No. 16',exact:true}).waitFor();
- await page.getByRole('cell',{name:'TIPmas Eleven-Day Tester',exact:true}).waitFor();
+ await page.getByRole('cell',{name:'TIPmas Twelve-Day Tester',exact:true}).waitFor();
  await page.getByRole('navigation',{name:'Choose TIPmas day'}).getByRole('link',{name:/^Day 9 ·/}).click();
  await page.getByRole('heading',{name:'North Berwick No. 15',exact:true}).waitFor();
- await page.getByRole('cell',{name:'TIPmas Eleven-Day Tester',exact:true}).waitFor();
+ await page.getByRole('cell',{name:'TIPmas Twelve-Day Tester',exact:true}).waitFor();
  assert.equal(await page.locator('#event-board-days [aria-current=page]').textContent(),'Day 9');
  await page.getByRole('navigation',{name:'Choose TIPmas day'}).getByRole('link',{name:/^Day 8 ·/}).click();
  await page.getByRole('heading',{name:'Lahinch No. 5',exact:true}).waitFor();
- await page.getByRole('cell',{name:'TIPmas Eleven-Day Tester',exact:true}).waitFor();
+ await page.getByRole('cell',{name:'TIPmas Twelve-Day Tester',exact:true}).waitFor();
  assert.equal(await page.locator('#event-board-days [aria-current=page]').textContent(),'Day 8');
  await page.getByRole('navigation',{name:'Choose TIPmas day'}).getByRole('link',{name:/^Day 7 ·/}).click();
  await page.getByRole('heading',{name:'Augusta National No. 12',exact:true}).waitFor();
- await page.getByRole('cell',{name:'TIPmas Eleven-Day Tester',exact:true}).waitFor();
+ await page.getByRole('cell',{name:'TIPmas Twelve-Day Tester',exact:true}).waitFor();
  assert.equal(await page.locator('#event-board-days [aria-current=page]').textContent(),'Day 7');
  await page.getByRole('navigation',{name:'Choose TIPmas day'}).getByRole('link',{name:/^Day 6 ·/}).click();
  await page.getByRole('heading',{name:'TPC Scottsdale No. 16',exact:true}).waitFor();
- await page.getByRole('cell',{name:'TIPmas Eleven-Day Tester',exact:true}).waitFor();
+ await page.getByRole('cell',{name:'TIPmas Twelve-Day Tester',exact:true}).waitFor();
  assert.equal(await page.locator('#event-board-days [aria-current=page]').textContent(),'Day 6');
  await page.getByRole('navigation',{name:'Choose TIPmas day'}).getByRole('link',{name:/^Day 5 ·/}).click();
  await page.getByRole('heading',{name:'Royal Troon No. 8',exact:true}).waitFor();
- await page.getByRole('cell',{name:'TIPmas Eleven-Day Tester',exact:true}).waitFor();
+ await page.getByRole('cell',{name:'TIPmas Twelve-Day Tester',exact:true}).waitFor();
  assert.equal(await page.locator('#event-board-days [aria-current=page]').textContent(),'Day 5');
  await page.getByRole('navigation',{name:'Choose TIPmas day'}).getByRole('link',{name:/^Day 4 ·/}).click();
  await page.getByRole('heading',{name:'Royal Melbourne West No. 5',exact:true}).waitFor();
- await page.getByRole('cell',{name:'TIPmas Eleven-Day Tester',exact:true}).waitFor();
+ await page.getByRole('cell',{name:'TIPmas Twelve-Day Tester',exact:true}).waitFor();
  assert.equal(await page.locator('#event-board-days [aria-current=page]').textContent(),'Day 4');
  await page.getByRole('navigation',{name:'Choose TIPmas day'}).getByRole('link',{name:/^Day 3 ·/}).click();
  await page.getByRole('heading',{name:'Merion East No. 13',exact:true}).waitFor();
- await page.getByRole('cell',{name:'TIPmas Eleven-Day Tester',exact:true}).waitFor();
+ await page.getByRole('cell',{name:'TIPmas Twelve-Day Tester',exact:true}).waitFor();
  assert.equal(await page.locator('#event-board-days [aria-current=page]').textContent(),'Day 3');
  await page.getByRole('navigation',{name:'Choose TIPmas day'}).getByRole('link',{name:/^Day 2 ·/}).click();
  await page.getByRole('heading',{name:'Riviera No. 6',exact:true}).waitFor();
- await page.getByRole('cell',{name:'TIPmas Eleven-Day Tester',exact:true}).waitFor();
+ await page.getByRole('cell',{name:'TIPmas Twelve-Day Tester',exact:true}).waitFor();
  assert.equal(await page.locator('#event-board-days [aria-current=page]').textContent(),'Day 2');
- const saved=await page.evaluate(async ({riviera,merion,sandbelt,postage,coliseum,goldenBell,dell,redan,portrush,cypress,sawgrass,day,key,value})=>{
+ await page.getByRole('navigation',{name:'Choose TIPmas day'}).getByRole('link',{name:/^Day 1 ·/}).click();
+ await page.getByRole('heading',{name:'Pebble Beach No. 7',exact:true}).waitFor();
+ await page.getByRole('cell',{name:'TIPmas Twelve-Day Tester',exact:true}).waitFor();
+ assert.equal(await page.locator('#event-board-days [aria-current=page]').textContent(),'Day 1');
+ const saved=await page.evaluate(async ({pebble,riviera,merion,sandbelt,postage,coliseum,goldenBell,dell,redan,portrush,cypress,sawgrass,day,key,value})=>{
   const {streak}=await import('../core/daily-client.mjs');
   const recs=JSON.parse(localStorage.getItem('tip-events-pages-rehearsal:v1')).events;
   const entry=id=>Object.entries(recs[id].shots);
-  return {streak:streak(day),dailyUnchanged:localStorage.getItem(key)===value,oneEach:[riviera,merion,sandbelt,postage,coliseum,goldenBell,dell,redan,portrush,cypress,sawgrass].every(id=>entry(id).length===1&&Object.keys(entry(id)[0][1]).length===1),samePlayer:[riviera,merion,sandbelt,postage,goldenBell,dell,redan,portrush,cypress,sawgrass].every(id=>entry(id)[0][0]===entry(coliseum)[0][0])};
- },{riviera:rivieraActivityId,merion:merionActivityId,sandbelt:sandbeltActivityId,postage:postageStampActivityId,coliseum:coliseumActivityId,goldenBell:goldenBellActivityId,dell:dellActivityId,redan:redanActivityId,portrush:portrushActivityId,cypress:cypressActivityId,sawgrass:sawgrassActivityId,...dailyRecord});
+  return {streak:streak(day),dailyUnchanged:localStorage.getItem(key)===value,oneEach:[pebble,riviera,merion,sandbelt,postage,coliseum,goldenBell,dell,redan,portrush,cypress,sawgrass].every(id=>entry(id).length===1&&Object.keys(entry(id)[0][1]).length===1),samePlayer:[pebble,riviera,merion,sandbelt,postage,goldenBell,dell,redan,portrush,cypress,sawgrass].every(id=>entry(id)[0][0]===entry(coliseum)[0][0])};
+ },{pebble:pebbleActivityId,riviera:rivieraActivityId,merion:merionActivityId,sandbelt:sandbeltActivityId,postage:postageStampActivityId,coliseum:coliseumActivityId,goldenBell:goldenBellActivityId,dell:dellActivityId,redan:redanActivityId,portrush:portrushActivityId,cypress:cypressActivityId,sawgrass:sawgrassActivityId,...dailyRecord});
  assert.deepEqual(saved,{streak:1,dailyUnchanged:true,oneEach:true,samePlayer:true});
  assert.deepEqual(errors,[]);
- console.log('Mobile Days 2–12 through eleven shots, shared leaderboard, 11/12 and unchanged Springhaven streak verified.');
+ console.log('Mobile Days 1–12 through twelve shots, shared leaderboard, 12/12 and unchanged Springhaven streak verified.');
 }finally{await browser.close();if(server)await new Promise(resolve=>server.close(resolve));}
