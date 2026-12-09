@@ -1,7 +1,9 @@
 import {createCourse} from '../core/course.mjs';
-import {sawgrass17} from './holes/sawgrass-17.mjs';
+import {sawgrass17} from './holes/sawgrass-17.mjs?v=13-tipmas';
 
-const entries=new Map([[sawgrass17.id,sawgrass17]]);
+import {cypressPoint16} from './holes/cypress-point-16.mjs';
+
+const entries=new Map([sawgrass17,cypressPoint16].map(hole=>[hole.id,hole]));
 export function standaloneHole(id){return entries.get(id);}
 export function standaloneCourse(id){
     const definition=standaloneHole(id);

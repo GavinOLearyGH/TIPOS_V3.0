@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import {openRehearsal,stateKey} from '../daily-challenge/events/rehearsal.mjs';
+import {tipmasSeriesId,cypressActivityId,sawgrassActivityId,tipmasPlayerScope,courseForActivity} from '../daily-challenge/events/tipmas-pilot.mjs';
+import {streak} from '../daily-challenge/core/daily-client.mjs';
+
+const values=new Map(),storage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)},clock=()=>Date.UTC(2026,11,9,1);
+globalThis.localStorage=storage;
+storage.setItem('irish-par-three:2026-12-08','{"status":"completed"}');
+const player='c'.repeat(36);
+const cap='1'.repeat(36),snow='2'.repeat(36),repeat='3'.repeat(36);
+let api=openRehearsal({storage,clock});
+const board=id=>api.player(id,'board',{});
+const act=(id,action,args={})=>api.player(id,action,{player,...args});
+const progress=()=>api.organizer({id:tipmasSeriesId,player,action:'series-progress'});
+const shot=(hole,club,power)=>({hole,club,power,position:0,heading:0,releaseTick:0});
+
+// Create a saved Sawgrass result and roll the stored manifest back to the
+// format already in players' browsers. Loading the update must preserve it.
+act(sawgrassActivityId,'join',{name:'Returning golfer'});
+act(sawgrassActivityId,'start',{attempt:snow});
+const old=act(sawgrassActivityId,'shot',{attempt:snow,shot:shot(17,'8 Iron',.975)}).result;
+const prior=JSON.parse(storage.getItem(stateKey));
+delete prior.events[cypressActivityId];
+prior.series[tipmasSeriesId].activities=[sawgrassActivityId];
+storage.setItem(stateKey,JSON.stringify(prior));
+api=openRehearsal({storage,clock});
+const series=api.organizer({action:'series-view',id:tipmasSeriesId});
+assert.deepEqual(series.activities.map(a=>[a.dayNumber,a.status]),[[11,'live'],[12,'live']]);
+assert.deepEqual(progress(),{completed:1,total:12,days:[12]});
+assert.deepEqual(act(sawgrassActivityId,'start',{attempt:snow}).result,old);
+assert.equal(tipmasPlayerScope(cypressActivityId),tipmasPlayerScope(sawgrassActivityId));
+assert.equal(act(cypressActivityId,'player').name,'Returning golfer');
+const start=act(cypressActivityId,'start',{attempt:cap});
+assert.equal(start.name,'Returning golfer');
+assert.equal(start.session.holeId,'cypress-point-16');
+const course=courseForActivity(start.event.challenges[0]);
+assert.equal(course.tees.length,1);assert.equal(course.pins.length,1);
+assert.equal(course.tees[0].yards,233);
+assert.ok(course.ground(0,0)-course.ground(course.pins[0].x,course.pins[0].z)>2);
+assert.equal(course.surface(100,0),'water');
+assert.equal(course.surface(140,-55),'fairway');
+assert.equal(course.surface(course.pins[0].x,course.pins[0].z),'green');
+const r=act(cypressActivityId,'shot',{attempt:cap,shot:shot(16,'3 Wood',1)}).result;
+assert.equal(r.outcome,'in-play');assert.ok(r.mm<10000);
+assert.ok(r.session.state.history[0].metrics.firstContact.y>8,'first impact must be on the elevated green');
+assert.equal(board(cypressActivityId).leaders[0].name,'Returning golfer');
+assert.equal(board(sawgrassActivityId).leaders[0].mm,old.mm);
+assert.deepEqual(progress(),{completed:2,total:12,days:[11,12]});
+assert.equal(act(cypressActivityId,'shot',{attempt:repeat,shot:shot(16,'8 Iron',.62)}).result.outcome,'water');
+assert.equal(board(cypressActivityId).attempts,2);
+assert.equal(board(sawgrassActivityId).attempts,1);
+assert.equal(progress().completed,2);
+assert.equal(streak('2026-12-09'),1);
+assert.deepEqual([...values.keys()].filter(k=>k.startsWith('irish-par-')),['irish-par-three:2026-12-08']);
+console.log('Both days open, old Sawgrass shot retained, shared player name, independent boards, elevated green collision, 2/12, and untouched Springhaven streak verified.');

@@ -3,7 +3,7 @@ import {guestTitle,multiTitle,exampleSeriesTitle} from './guest-copy.mjs?v=10-co
 import {sampleSeriesId,seriesKey,seriesDraft,exampleSeries} from './series-model.mjs?v=10-cover';
 import {eventBuild,holes,eventDraft,clean,bad,key} from './definition.mjs?v=10-cover';
 import {localTime} from './time.mjs';
-import {tipmasSeriesId,makeTipmasPilot,courseForActivity} from './tipmas-pilot.mjs';
+import {tipmasSeriesId,makeTipmasPilot,courseForActivity} from './tipmas-pilot.mjs?v=13-tipmas';
 import {newEventAceCompetition,applyCompetitionShot} from '../core/competition.mjs?v=12-tipmas';
 
 export const sampleNo6Id='evt-'+'6'.padStart(36,'0');
@@ -50,10 +50,12 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
    save(data);
   }
   data.series??={};
-  if(!data.series[tipmasSeriesId]){
-   const {series,event}=makeTipmasPilot(eventBuild);
+  const {series,events}=makeTipmasPilot(eventBuild);
+  if(data.series[tipmasSeriesId]?.activities.join(',')!==series.activities.join(',')||
+     events.some(e=>!data.events[e.id])){
+   // Upgrade the one-day rehearsal without touching its names, results, or ID.
    data.series[series.id]=series;
-   data.events[event.id]=newRec(event);
+   for(const event of events)data.events[event.id]??=newRec(event);
    save(data);
   }
   return data;
@@ -184,11 +186,14 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
    const {entries,...results}=scorecard(rec);return {...event,...results};
   }
   if(!key.test(data.player))throw bad('Join the event first.');
-  const p=rec.players[data.player],shots=rec.shots[data.player]??{};
+  let p=rec.players[data.player];
+  const shots=rec.shots[data.player]??{};
+  const siblingName=()=>event.pilot?state.series[event.seriesId].activities
+   .map(id=>state.events[id]?.players[data.player]?.name).find(Boolean)??null:null;
   const summary=()=>{
    const results=Object.values(shots),attempts=results.length,remaining=event.maxAttempts===null?null:Math.max(0,event.maxAttempts-attempts);
    const publicResult=s=>s?{ace:s.ace,mm:s.mm,outcome:s.outcome}:null;
-   return {attempts,remaining,best:publicResult(best(results)),last:publicResult(results.at(-1)),name:rec.players[data.player]?.name??null};
+   return {attempts,remaining,best:publicResult(best(results)),last:publicResult(results.at(-1)),name:rec.players[data.player]?.name??siblingName()};
   };
   if(action==='player')return summary();
   if(p&&key.test(data.attempt)&&shots[data.attempt]&&['shot','start'].includes(action)){
@@ -198,6 +203,10 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
   if(action==='join'){
    const name=clean(data.name,28);if(!name)throw bad('Enter a display name.');
    if(!p){rec.players[data.player]={name,hidden:false};save(state);}return summary();
+  }
+  if(!p&&action==='start'&&key.test(data.attempt)){
+   const name=siblingName();
+   if(name){p=rec.players[data.player]={name,hidden:false};save(state);}
   }
   if(!p||!key.test(data.attempt))throw bad('Join the event before taking a shot.');
   const before=summary();if(before.remaining===0)throw bad('All rehearsal attempts have been used.',409);

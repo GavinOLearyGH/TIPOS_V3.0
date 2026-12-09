@@ -2,6 +2,7 @@ export const covers=Object.freeze({
  tipmas:{file:'tipmas-cover.webp',title:'TIPmas holiday cover',alt:'Illustrated golf ball on a tee in a snowy evergreen setting with golden holiday lights'}
 });
 const holeArt=Object.freeze({
+ 'cypress-point-16':{file:'cypress-point-16.webp',alt:'In-game recreation of Cypress Point No. 16 above the Pacific carry, with a bunkered clifftop green'},
  'tpc-sawgrass-17':{file:'tpc-sawgrass-17.webp',alt:'In-game recreation of Sawgrass No. 17 showing the island green, right-front bunker and grass causeway'},
  'springhaven-6':{file:'springhaven-6.webp',alt:'Virtual Springhaven No. 6 from above the tee, looking across the pond toward the green'},
  'springhaven-9':{file:'springhaven-9.webp',alt:'Virtual Springhaven No. 9 from above the tee, looking toward the elevated green and its bunkers'}

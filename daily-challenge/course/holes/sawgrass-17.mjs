@@ -53,6 +53,7 @@ const trees=[
 const waterHeight=0;
 const waterSkin=shore+' '+garden; // SVG even/odd fill is selected for this hole's water cutout.
 const definition={
+    courseName:'TPC Sawgrass · Players Stadium Course',playTitle:'Island Green · No. 17 · Par 3',cardLabel:'TPC Sawgrass',
     id:'tpc-sawgrass-17',number:17,name:'TPC Sawgrass · No. 17',title:'Island Green',par:3,
     plan:{metresPerUnit:1},bounds,playBounds,atlasBounds:bounds,renderStep:.78,
     shapes:{tee:teePad,teeArea:flank,fairway:garden,surround:collar+' '+island,green,sand,water:waterSkin},

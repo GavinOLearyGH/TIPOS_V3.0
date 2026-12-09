@@ -1,6 +1,6 @@
 # TIPmas Sawgrass No. 17 — recreation and Pages rehearsal
 
-This is the first playable non-Springhaven TIPmas hole. The Pages rehearsal opens Day 12 by itself so the finale can be tested now without pretending Days 1–11 exist. The same static URL gives each browser an independent rehearsal. It does not submit to live Daily Challenge or share scores between devices.
+This is the first playable non-Springhaven TIPmas hole. The first Pages rehearsal opened Day 12 by itself. The expanded rehearsal opens Days 11 and 12 without exposing unavailable holes. The same static URL gives each browser an independent rehearsal. It does not submit to live Daily Challenge or share scores between devices.
 
 ## Fixed preview setup
 

@@ -1,6 +1,6 @@
-import {isRehearsal,organizer,page,distance,importSeriesLink,playerFor} from './client.mjs?v=12-tipmas';
+import {isRehearsal,organizer,page,distance,importSeriesLink,playerFor} from './client.mjs?v=13-tipmas';
 import {landingPreview} from './landing-preview.mjs?v=10-cover';
-import {coverArt,catalogArt,showArt} from './event-art.mjs?v=12-tipmas';
+import {coverArt,catalogArt,showArt} from './event-art.mjs?v=13-tipmas';
 import {sampleSeriesId} from './series-model.mjs?v=10-cover';
 import {attemptsCopy,eventTime} from './guest-copy.mjs?v=10-cover';
 const el=id=>document.getElementById(id);
@@ -23,15 +23,19 @@ async function render(){
   const cover=el('series-cover');
   cover.classList.toggle('event-banner',boardOnly||live||closed);
   showArt(cover,coverArt(series.cover));
+  let days=[];
   if(series.pilot){
-   el('series-intro').textContent='Rehearse the TIPmas finale at the island green. This preview includes only Day 12. Scores stay in this browser.';
-   const {completed,total}=await organizer('series-progress',{id,player:playerFor(id)});
+   el('series-intro').textContent='Both preview holes are open. Play them in order or jump to either one.';
+   const {completed,total,days:playedDays}=await organizer('series-progress',{id,player:playerFor(id)});
+   days=playedDays;
    el('tipmas-progress').textContent='My TIPmas progress · '+completed+' of '+total;
    el('tipmas-progress').hidden=boardOnly;
   }
-  el('window').textContent=series.pilot?'The other 11 holes are not part of this rehearsal.':series.status==='upcoming'?'First hole opens '+eventTime(series.opens,series.zone):
+  el('window').textContent=series.pilot?'Day 11 · Cypress Point  /  Day 12 · Sawgrass':series.status==='upcoming'?'First hole opens '+eventTime(series.opens,series.zone):
    closed?'Event closed '+eventTime(series.closes,series.zone):'Play until '+eventTime(series.closes,series.zone);
-  const suggested=series.activities.filter(a=>a.status==='live').at(-1),latest=suggested?.dayNumber;
+  const open=series.activities.filter(a=>a.status==='live');
+  const suggested=series.pilot?(open.find(a=>!days.includes(a.dayNumber))??open[0]):open.at(-1);
+  const latest=suggested?.dayNumber;
   const featured=el('featured-action'),note=el('featured-note');
   if(series.pilot)el('series-note').textContent='Pages rehearsal · No scores go to Springhaven.';
   featured.hidden=boardOnly||(!closed&&!suggested);note.hidden=boardOnly||!live||!suggested;
@@ -39,12 +43,14 @@ async function render(){
    if(design){featured.removeAttribute('href');featured.setAttribute('aria-disabled','true');}
    else featured.href=page(suggested.id,{series:id});
    featured.textContent='Play Day '+suggested.dayNumber;
-   note.textContent='Start with '+(suggested.holeLabel||'Hole '+suggested.hole)+'. '+attemptsCopy(suggested.maxAttempts)+'.';
+   note.textContent=series.pilot?(days.length===open.length?'Both preview holes complete. Play either again.':
+     (days.length?'Next up · ':'Start with ')+(suggested.holeLabel||'Hole '+suggested.hole)+'.'):
+     'Start with '+(suggested.holeLabel||'Hole '+suggested.hole)+'. '+attemptsCopy(suggested.maxAttempts)+'.';
   }else if(!boardOnly&&closed){featured.href='#activities';featured.textContent='View final results';}
   el('activities').replaceChildren(...series.activities.map(a=>{
    const card=document.createElement('article');card.className='card activity-card'+(latest===a.dayNumber?' activity-latest':'');
    const header=document.createElement('div');header.className='card-head';
-   header.append(text('p','Day '+a.dayNumber+(latest===a.dayNumber?' · Latest unlock':''),'eyebrow'),text('span',statusLabels[a.status],'tag '+(a.status==='live'?'visible-tag':'neutral')));
+   header.append(text('p','Day '+a.dayNumber+(series.pilot?(days.includes(a.dayNumber)?' · Complete':''):(latest===a.dayNumber?' · Latest unlock':'')),'eyebrow'),text('span',statusLabels[a.status],'tag '+(a.status==='live'?'visible-tag':'neutral')));
    card.append(header);
    if(a.status==='upcoming'){
     card.append(text('h3','Hole reveal coming soon'),text('p','Unlocks '+eventTime(a.opens,series.zone),'subtle'));

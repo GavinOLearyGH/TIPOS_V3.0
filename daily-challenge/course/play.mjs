@@ -27,12 +27,12 @@ import {createRound,fullBag,canPlayShortShot,estimateShortCarry,texasWedgeLabel,
 import {chipProfile,chipTiming,chipTypes,chipUnavailable,isPerfectChip} from '../core/short-game.mjs';
 import {precipitationOverlay} from './precipitation.mjs';
 import {turfLabel,greenSurfaceLabel} from '../core/daily-weather.mjs';
-import {createRenderer,makeAtlas} from '../core/renderer.mjs?v=12-tipmas';
+import {createRenderer,makeAtlas} from '../core/renderer.mjs?v=13-tipmas';
 import {clubs,ballRadius,stepTime,clamp,mix,ease,newBall,estimatePutt,estimateTexasWedge,greenSpeedLabel} from '../core/physics.mjs';
 
 const requested=new URLSearchParams(location.search);
 const eventMode=requested.has('event')&&/\/events\/play\.html$/.test(location.pathname);
-const eventPlay=eventMode?(await import('../events/play-adapter.mjs?v=12-tipmas')).eventGame(requested):null;
+const eventPlay=eventMode?(await import('../events/play-adapter.mjs?v=13-tipmas')).eventGame(requested):null;
 let eventData=null;
 const previewSite=location.hostname.endsWith('.github.io')||['localhost','127.0.0.1'].includes(location.hostname);
 const theme=applyClubTheme(requested.get('overview')==='1'?'springhaven':undefined);
@@ -69,7 +69,7 @@ const practiceAceDay=!officialSession&&!isCrossCountry&&/^\d{4}-\d{2}-\d{2}$/.te
     Number.isFinite(Date.parse(requestedPracticeAceDay))&&
     (requestedPracticeAceDay!==dayKey()||savedAcePractice?.status==='completed'||legacyAcePractice)?requestedPracticeAceDay:null;
 const practiceAceHole=practiceAceDay?(savedAcePractice?.hole??(legacyAcePractice?6:dailyAceHole(practiceAceDay))):null;
-const standalone=eventMode&&officialSession?.holeId?await import('./standalone.mjs'):null;
+const standalone=eventMode&&officialSession?.holeId?await import('./standalone.mjs?v=13-tipmas'):null;
 const definition=standalone?standalone.standaloneHole(officialSession.holeId):holeByNumber(openPlay?1:crossCountry?.to??officialSession?.hole??practiceAceHole??requested.get('hole')??1);
 if(!definition)throw Error('This hole is not available yet.');
 const crossGame=crossCountry?createCrossCountryGame(crossCountry):null;
@@ -148,11 +148,11 @@ setWindAngle(weatherSetup.windAngle);$('wind-speed').value=weatherSetup.mph;
 if(course.tees.some(tee=>tee.id===requested.get('tee')))$('tee').value=requested.get('tee');
 if(course.pins.some(pin=>pin.id===requested.get('pin')))$('pin').value=requested.get('pin');
 if(standalone){
-    document.querySelector('header .club-name').textContent='TPC Sawgrass · Players Stadium Course';
+    document.querySelector('header .club-name').textContent=definition.courseName;
     document.querySelector('header .springhaven-wordmark').hidden=true;
     document.querySelector('header .springhaven-wordmark').style.display='none';
 }
-$('hole-title').textContent=standalone?'Island Green · No. 17 · Par 3':isCrossCountry?'Cross Country Mode':'Hole '+course.number+' · Par '+course.par;
+$('hole-title').textContent=standalone?definition.playTitle:isCrossCountry?'Cross Country Mode':'Hole '+course.number+' · Par '+course.par;
 function labelHUDHole(){
     const number=openTarget?.number??crossCountry?.to??course.number;
     const par=crossCountry?.par??course.par;
@@ -555,7 +555,7 @@ function captureAceArt(){
 function awardAce(last,strokes,penalties,cardMode,day){
     if(isCrossCountry)return false;
     const card=aceCardData({last,strokes,penalties,pin:round.settings.pin,hole:course.number,par:course.par,
-        mode:cardMode,day,courseLabel:standalone?'TPC Sawgrass':undefined,event:eventMode?eventData.event.name:null,wind:last?.metrics?.wind===null?round.settings.wind:null});
+        mode:cardMode,day,courseLabel:standalone?definition.cardLabel:undefined,event:eventMode?eventData.event.name:null,wind:last?.metrics?.wind===null?round.settings.wind:null});
     if(!card)return false;
     if(eventMode){card.name=eventData.name??'';card.eventAttempt=eventPlay.attempt;card.eventRehearsal=eventPlay.rehearsal;}
     aceCards.award(card,captureAceArt());
@@ -1044,7 +1044,10 @@ function showEventDialog(){
     $('complete-detail').textContent=eventPlay.resultLabel(saved);
     $('series-card').textContent=eventPlay.preview?'Preview only · nothing posted.':
         'Personal best: '+eventPlay.resultLabel(best)+(eventData.remaining==null?' · Unlimited attempts':' · '+eventData.remaining+' attempts left')+(eventPlay.rehearsal?' · Saved in this browser':'');
-    $('practice-home').hidden=$('friend-share').hidden=$('official-result').hidden=$('next-hole').hidden=true;
+    $('practice-home').hidden=$('friend-share').hidden=$('official-result').hidden=true;
+    const nextActivity=eventPlay.nextActivityURL();
+    $('next-hole').hidden=!nextActivity;
+    if(nextActivity){$('next-hole').href=nextActivity;$('next-hole').className='button primary';$('next-hole').textContent='Continue to Day 12';}
     $('complete-home').href=eventPlay.returnURL();$('complete-home').textContent='Back to event';
     $('official-board').href=eventPlay.boardURL();$('official-board').hidden=eventPlay.preview;
     $('replay').textContent='Try again';$('replay').hidden=!eventPlay.preview&&eventData.remaining===0;

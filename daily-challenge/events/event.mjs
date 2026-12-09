@@ -1,10 +1,10 @@
-import {configured,isRehearsal,distance,publicEvent,playAction,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=12-tipmas';
+import {configured,isRehearsal,distance,publicEvent,playAction,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=13-tipmas';
 import {pilotEvent} from './config.mjs';
-import {courseForActivity} from './tipmas-pilot.mjs';
+import {courseForActivity} from './tipmas-pilot.mjs?v=13-tipmas';
 import {createConnectedCourse} from '../course/connected-view.mjs';
 import {holeByNumber} from '../course/catalog.mjs';
 import {landingPreview} from './landing-preview.mjs?v=10-cover';
-import {coverArt,catalogArt,showArt} from './event-art.mjs?v=12-tipmas';
+import {coverArt,catalogArt,showArt} from './event-art.mjs?v=13-tipmas';
 import {greenStimp} from '../core/physics.mjs';
 import {attemptsCopy,eventTime,guestTitle,virtualIntro} from './guest-copy.mjs?v=10-cover';
 const el=id=>document.getElementById(id);
@@ -21,7 +21,7 @@ function renderConditions(challenge){
  conditionKey=key;
  const {setup:s}=challenge,c=courseForActivity(challenge)??createConnectedCourse(challenge.hole),tee=c.tees.find(t=>t.id===s.tee),pin=c.pins.find(p=>p.id===s.pin);
  const yards=tee&&pin?Math.round(Math.hypot(tee.x-pin.x,tee.z-pin.z)/.9144):tee?.yards;
- el('conditions').replaceChildren(...[['Hole',(challenge.label||'Hole '+challenge.hole)+' · Par 3'],['Tee',(tee?.name??s.tee)+(yards?' · '+yards+' yd':'')],['Pin',event?.pilot?'Sunday right':s.pin.replace(/([A-Z])/g,' $1')],['Conditions',(+s.mph===0?'Calm':s.mph+' mph')+' · Stimp '+greenStimp(Number(s.speed))]].map(([title,value])=>{
+ el('conditions').replaceChildren(...[['Hole',(challenge.label||'Hole '+challenge.hole)+' · Par 3'],['Tee',(tee?.name??s.tee)+(yards?' · '+yards+' yd':'')],['Pin',s.pin==='sunday-right'?'Sunday right':s.pin.replace(/(^[a-z])|([A-Z])/g,(_,first,cap)=>first?first.toUpperCase():' '+cap)],['Conditions',(+s.mph===0?'Calm':s.mph+' mph')+' · Stimp '+greenStimp(Number(s.speed))]].map(([title,value])=>{
   const cell=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');
   dt.textContent=title;dd.textContent=value;cell.append(dt,dd);return cell;
  }));
@@ -41,7 +41,7 @@ async function render(){
   virtualIntro+' '+(event.status==='live'?'Enter your name and '+attemptsCopy(event.maxAttempts).toLowerCase()+'. A hole-in-one tops the leaderboard. Otherwise, closest to the pin leads.':'When it opens, enter your name and '+attemptsCopy(event.maxAttempts).toLowerCase()+'.'));
  el('guest-credit').hidden=screen;
  el('final-results').hidden=screen||event.status!=='closed';
- set('window',event.pilot?'TIPmas rehearsal · Day 12 unlocked':event.status==='upcoming'?'Opens '+eventTime(event.opens,event.zone):event.status==='closed'?'Closed '+eventTime(event.closes,event.zone):'Play until '+eventTime(event.closes,event.zone));
+ set('window',event.pilot?'TIPmas rehearsal · Days 11 and 12 are open':event.status==='upcoming'?'Opens '+eventTime(event.opens,event.zone):event.status==='closed'?'Closed '+eventTime(event.closes,event.zone):'Play until '+eventTime(event.closes,event.zone));
  const cover=coverArt(event.seriesCover??event.cover),holeArt=catalogArt({id:challenge.holeId??holeByNumber(challenge.hole)?.id});
  const art=el('event-art');
  art.classList.toggle('event-banner',screen||event.status!=='upcoming'&&Boolean(cover));
@@ -61,7 +61,7 @@ async function render(){
  el('play').hidden=screen||event.status!=='live'||!player?.name||player.remaining===0;
  const attempt=sessionStorage.getItem('tip-event-attempt:'+id),pending=attempt&&localStorage.getItem('tip-event-pending:'+id+':'+attempt);
  el('play').href=shotURL(id,player?.last&&!pending?{new:'1'}:{});
- const startLabel=event.pilot?'Play Sawgrass No. 17':'Play Hole '+challenge.hole;
+ const startLabel=event.pilot?'Play '+challenge.label.replace(/^TPC /,''):'Play Hole '+challenge.hole;
  el('join').querySelector('button').textContent=startLabel;
  el('join').querySelector('button').disabled=Boolean(design);
  el('play').textContent=player?.last&&!pending?'Play another shot':startLabel;
@@ -69,7 +69,7 @@ async function render(){
   el('leaderboard-link').href=await sharePage(event,{view:'board'});
   el('leaderboard-link').hidden=false;
  }
- set('board-title',event.pilot?'Day 12 leaderboard':event.status==='closed'?'Final standings':screen?'Clubhouse leaderboard':'Leaderboard');
+ set('board-title',event.pilot?'Day '+event.dayNumber+' leaderboard':event.status==='closed'?'Final standings':screen?'Clubhouse leaderboard':'Leaderboard');
  set('stats',event.players+' players · '+event.attempts+' attempts · '+event.aces+' aces');
  el('leaders').replaceChildren(...event.leaders.map(r=>{
   const row=document.createElement('tr');

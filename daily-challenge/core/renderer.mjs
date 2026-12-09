@@ -12,11 +12,12 @@ const treeProfiles={
     tuliptree:{crown:[.17,.32,.16],center:.83,trunk:.73,bark:[.34,.28,.20],leaf:[.36,.48,.24]},
     sycamore:{crown:[.34,.31,.30],center:.67,trunk:.55,bark:[.47,.45,.38],leaf:[.36,.49,.25],lobe:[.14,.05,-.09]},
     pine:{trunk:.53,bark:[.31,.24,.15],leaf:[.21,.35,.22],conifer:true},
+    cypress:{crown:[.52,.20,.32],center:.74,trunk:.69,bark:[.22,.19,.13],leaf:[.23,.35,.16],lobe:[-.29,.09,.13]},
     dogwood:{crown:[.37,.19,.34],center:.60,trunk:.49,bark:[.35,.27,.18],leaf:[.40,.53,.30]}
 };
 
 export const surfaceColors={rough:'#4e6c40',tee:'#78a66b',fairway:'#7da65c',
-    bridge:'#a69677',water:'#356a7e',teeArea:'#577b46',surround:'#668a4f',green:'#92b864',sand:'#d7be88',path:'#98998a',road:'#777875'};
+    bridge:'#a69677',water:'#356a7e',teeArea:'#577b46',surround:'#668a4f',green:'#92b864',rock:'#a89a7e',coastalScrub:'#666948',sand:'#d7be88',path:'#98998a',road:'#777875'};
 
 export function makeAtlas(course,view){
     const map=document.createElement('canvas');
@@ -47,8 +48,8 @@ export function makeAtlas(course,view){
 function paintHole(c,course,foreground,pass=null){
     const b=course.atlasBounds??course.bounds,unit=course.plan.metresPerUnit;
     c.save();c.scale(unit,unit);
-    const kinds=pass==='low'?['teeArea','fairway','surround']:pass==='high'?['sand','tee','green']:
-        pass==='water'?['water']:pass==='islands'?['sandIsland']:pass==='hazards'?[]:['road','teeArea','tee','fairway','surround','water','green','sand','sandIsland'];
+    const kinds=pass==='low'?['rock','coastalScrub','teeArea','fairway','surround']:pass==='high'?['sand','tee','green']:
+        pass==='water'?['water']:pass==='islands'?['sandIsland']:pass==='hazards'?[]:['rock','coastalScrub','road','teeArea','tee','fairway','surround','water','green','sand','sandIsland'];
     for(const kind of kinds){
         if(!course.shapes[kind])continue;
         c.fillStyle=kind==='sandIsland'?surfaceColors.rough:surfaceColors[kind];
