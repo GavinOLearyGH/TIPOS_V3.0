@@ -1,6 +1,7 @@
-import {standaloneCourse,standaloneHole} from '../course/standalone.mjs?v=21-postage-stamp';
+import {standaloneCourse,standaloneHole} from '../course/standalone.mjs?v=22-sandbelt';
 
 export const tipmasSeriesId='ser-'+'1712'.padStart(36,'0');
+export const sandbeltActivityId='evt-'+'0504'.padStart(36,'0');
 export const postageStampActivityId='evt-'+'0805'.padStart(36,'0');
 export const coliseumActivityId='evt-'+'1606'.padStart(36,'0');
 export const goldenBellActivityId='evt-'+'1207'.padStart(36,'0');
@@ -12,6 +13,7 @@ export const sawgrassActivityId='evt-'+'1712'.padStart(36,'0');
 export const tipmasTotal=12;
 export const sawgrassHoleId='tpc-sawgrass-17';
 export const cypressHoleId='cypress-point-16';
+export const sandbeltHoleId='royal-melbourne-west-5';
 export const postageStampHoleId='royal-troon-8';
 export const coliseumHoleId='tpc-scottsdale-16';
 export const goldenBellHoleId='augusta-national-12';
@@ -30,7 +32,9 @@ export const dellSetup=setup('blue','center','tipmas-lahinch-5-v1',58);
 export const goldenBellSetup=setup('masters','center','tipmas-augusta-national-12-v1',67);
 export const coliseumSetup=setup('tournament','center','tipmas-tpc-scottsdale-16-v1',74);
 export const postageStampSetup=setup('open','center','tipmas-royal-troon-8-v1',57);
+export const sandbeltSetup=setup('back','center','tipmas-royal-melbourne-west-5-v1',73);
 const activities=Object.freeze([
+    {id:sandbeltActivityId,dayNumber:4,activityName:'Royal Melbourne West No. 5',hole:5,holeId:sandbeltHoleId,placement:sandbeltSetup,shortLabel:'Royal Melbourne'},
     {id:postageStampActivityId,dayNumber:5,activityName:'Royal Troon No. 8',hole:8,holeId:postageStampHoleId,placement:postageStampSetup,shortLabel:'Royal Troon'},
     {id:coliseumActivityId,dayNumber:6,activityName:'TPC Scottsdale No. 16',hole:16,holeId:coliseumHoleId,placement:coliseumSetup,shortLabel:'TPC Scottsdale'},
     {id:goldenBellActivityId,dayNumber:7,activityName:'Augusta National No. 12',hole:12,holeId:goldenBellHoleId,placement:goldenBellSetup,shortLabel:'Augusta National'},

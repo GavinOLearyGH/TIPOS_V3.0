@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {pathToFileURL} from 'node:url';
 import {eventServer} from '../daily-challenge/events/server.mjs';
-import {tipmasSeriesId,postageStampActivityId,coliseumActivityId,goldenBellActivityId,dellActivityId,redanActivityId,portrushActivityId,cypressActivityId,sawgrassActivityId} from '../daily-challenge/events/tipmas-pilot.mjs';
+import {tipmasSeriesId,sandbeltActivityId,postageStampActivityId,coliseumActivityId,goldenBellActivityId,dellActivityId,redanActivityId,portrushActivityId,cypressActivityId,sawgrassActivityId} from '../daily-challenge/events/tipmas-pilot.mjs';
 
 const pkg=process.env.TIP_PLAYWRIGHT_MODULE?pathToFileURL(process.env.TIP_PLAYWRIGHT_MODULE).href:'playwright';
 const {chromium}=await import(pkg);
@@ -10,16 +10,16 @@ const server=process.env.TIP_PAGES_BASE?null:eventServer({serveFiles:true});
 if(server){server.listen(0,'127.0.0.1');await once(server,'listening');}
 const base=process.env.TIP_PAGES_BASE??'http://127.0.0.1:'+server.address().port+'/daily-challenge/events/';
 const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox','--enable-unsafe-swiftshader']});
-const url=base+'series.html?series='+tipmasSeriesId+(server?'&rehearsal=1':'&v=21');
+const url=base+'series.html?series='+tipmasSeriesId+(server?'&rehearsal=1':'&v=22');
 try{
  const context=await browser.newContext({viewport:{width:320,height:568},isMobile:true,hasTouch:true});
  const page=await context.newPage();
  await page.goto(url);
- const card=day=>page.locator('.activity-card').filter({hasText:{5:'Royal Troon No. 8',6:'TPC Scottsdale No. 16',7:'Augusta National No. 12',8:'Lahinch No. 5',9:'North Berwick No. 15',10:'Royal Portrush No. 16',11:'Cypress Point No. 16',12:'TPC Sawgrass No. 17'}[day]});
+ const card=day=>page.locator('.activity-card').filter({hasText:{4:'Royal Melbourne West No. 5',5:'Royal Troon No. 8',6:'TPC Scottsdale No. 16',7:'Augusta National No. 12',8:'Lahinch No. 5',9:'North Berwick No. 15',10:'Royal Portrush No. 16',11:'Cypress Point No. 16',12:'TPC Sawgrass No. 17'}[day]});
  const primary=day=>card(day).locator('.activity-actions .primary');
  const board=day=>card(day).getByRole('link',{name:'Day '+day+' leaderboard',exact:true});
  await board(12).waitFor();
- for(const day of [5,6,7,8,9,10,11,12]){
+ for(const day of [4,5,6,7,8,9,10,11,12]){
   assert.equal(await primary(day).textContent(),'Play');
   assert.equal(await board(day).textContent(),'Leaderboard');
   const box=await primary(day).boundingBox();
@@ -34,7 +34,10 @@ try{
  },cypressActivityId);
  await page.reload();
  await page.getByText('My TIPmas progress · 1 of 12').waitFor();
- await page.locator('#featured-action').and(page.getByRole('link',{name:'Play Day 5',exact:true})).waitFor();
+ await page.locator('#featured-action').and(page.getByRole('link',{name:'Play Day 4',exact:true})).waitFor();
+ assert.equal(await primary(4).textContent(),'Play');
+ assert.equal(await board(4).isVisible(),true);
+ assert.equal(new URL(await primary(4).getAttribute('href')).searchParams.get('event'),sandbeltActivityId);
  assert.equal(await primary(5).textContent(),'Play');
  assert.equal(await board(5).isVisible(),true);
  assert.equal(new URL(await primary(5).getAttribute('href')).searchParams.get('event'),postageStampActivityId);
@@ -69,5 +72,5 @@ try{
  assert.equal(await board(11).isVisible(),true);
  await page.goto(url+'&view=board');await board(12).waitFor();
  assert.equal(await page.locator('.activity-actions .primary').count(),0);
- console.log('Small mobile cards: Play on all eight open days, including featured Day 5; Play again after a shot; leaderboard only at the attempt cap and in clubhouse view.');
+ console.log('Small mobile cards: Play on all nine open days, including featured Day 4; Play again after a shot; leaderboard only at the attempt cap and in clubhouse view.');
 }finally{await browser.close();if(server)await new Promise(resolve=>server.close(resolve));}
