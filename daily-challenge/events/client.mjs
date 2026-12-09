@@ -34,12 +34,26 @@ export async function api(path,body,key){
 }
 export const publicEvent=id=>api('events/'+id+'/board');
 export const organizer=(action,data={},key=sessionStorage.getItem('tip-event-admin'))=>api('admin',{action,...data},key);
+const playerStorageKey=id=>'tip-event-player:'+tipmasPlayerScope(id);
 export function playerFor(id){
- const k='tip-event-player:'+tipmasPlayerScope(id);let token=localStorage.getItem(k);
+ const k=playerStorageKey(id);let token=localStorage.getItem(k);
  if(!/^[a-f0-9]{36}$/.test(token)){token=randomKey();localStorage.setItem(k,token);}
  return token;
 }
 export function playAction(id,action,body={}){return api('events/'+id+'/'+action,{...body,player:playerFor(id)});}
+// Read the visitor's own activity state without assigning identities on view.
+export function activityPlayer(id){
+ const player=localStorage.getItem(playerStorageKey(id));
+ return /^[a-f0-9]{36}$/.test(player)?api('events/'+id+'/player',{player}):null;
+}
+export function activityPlayState(id,player){
+ const attempt=sessionStorage.getItem('tip-event-attempt:'+id);
+ const pending=Boolean(player?.name&&attempt&&localStorage.getItem('tip-event-pending:'+id+':'+attempt));
+ if(pending)return {kind:'resume',text:'Resume',params:{}};
+ if(player?.remaining===0)return null;
+ if(player?.attempts>0)return {kind:'again',text:'Play again',params:{new:'1'}};
+ return {kind:'play',text:'Play',params:{}};
+}
 export function shotURL(id,params={}){
  const url=new URL('play.html',eventRoot());url.searchParams.set('event',id);url.searchParams.set('theme',tipmasPlayerScope(id)!==id?'irish-par':'springhaven');if(local()&&isRehearsal)url.searchParams.set('rehearsal','1');
  for(const [k,v] of Object.entries(params))url.searchParams.set(k,v);

@@ -52,7 +52,7 @@ try{
  assert.ok(!artRequests.some(url=>/springhaven-/.test(url)));
  await player.clock.setFixedTime(new Date('2026-12-08T19:00:00Z'));
  await player.reload();
- await player.getByRole('link',{name:'Play Day 1',exact:true}).waitFor();
+ await player.locator('#featured-action').and(player.getByRole('link',{name:'Play Day 1',exact:true})).waitFor();
  assert.equal(await player.locator('#featured-action').textContent(),'Play Day 1');
  assert.ok((await player.locator('#series-cover img').boundingBox()).height<=106);
  const smallPhone=await browser.newContext({viewport:{width:320,height:568},isMobile:true,hasTouch:true});
@@ -60,7 +60,7 @@ try{
  await smallPlayer.clock.setFixedTime(new Date('2026-12-08T19:00:00Z'));
  await smallPlayer.goto(await active.getAttribute('href'));
  await smallPlayer.waitForFunction(()=>document.querySelector('#series-cover img')?.naturalWidth>0);
- await smallPlayer.getByRole('link',{name:'Play Day 1',exact:true}).waitFor();
+ await smallPlayer.locator('#featured-action').and(smallPlayer.getByRole('link',{name:'Play Day 1',exact:true})).waitFor();
  const layout=await smallPlayer.evaluate(()=>{
   const title=document.querySelector('#series-title'),cover=document.querySelector('#series-cover');
   const play=document.querySelector('#featured-action').getBoundingClientRect();
@@ -74,7 +74,7 @@ try{
  assert.equal(await player.getByRole('link',{name:'Play Day 2',exact:true}).count(),0);
  assert.equal(await player.getByText('Springhaven No. 9',{exact:true}).count(),0);
  assert.equal(await player.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
- await player.getByRole('link',{name:'Play Day 1',exact:true}).click();
+ await player.locator('#featured-action').click();
  await player.getByLabel('Leaderboard name').fill('TIPmas Tester');
  await player.getByRole('button',{name:'Play Hole 6'}).click();
  await player.getByText('Ready. Pull back',{exact:false}).waitFor({timeout:25000});
@@ -87,12 +87,12 @@ try{
  await clubhouse.close();
  await player.clock.setFixedTime(new Date('2026-12-09T15:00:00Z'));
  await player.reload();
- await player.getByRole('link',{name:'Play Day 2',exact:true}).waitFor();
+ await player.locator('#featured-action').and(player.getByRole('link',{name:'Play Day 2',exact:true})).waitFor();
  const unlocked=player.getByRole('img',{name:/Springhaven No\. 9 from above the tee/});
  await unlocked.waitFor();
  await unlocked.scrollIntoViewIfNeeded();
  await player.waitForFunction(()=>Array.from(document.images).some(img=>img.src.endsWith('springhaven-9.webp')&&img.naturalWidth>0));
- assert.equal(await player.getByRole('link',{name:'Play Day 1',exact:true}).isVisible(),true);
+ assert.equal(await player.getByRole('link',{name:'Play Day 1 again',exact:true}).isVisible(),true);
  await player.getByRole('link',{name:'Day 2 leaderboard',exact:true}).click();
  await player.getByText('0 players · 0 attempts · 0 aces',{exact:true}).waitFor();
  await player.getByRole('link',{name:'Back to event activities'}).click();
@@ -100,7 +100,7 @@ try{
  await player.reload();
  await player.getByRole('link',{name:'Day 1 results',exact:true}).waitFor();
  assert.equal(await player.getByRole('link',{name:'View final results'}).isVisible(),true);
- assert.equal(await player.getByRole('link',{name:'Play Day 1',exact:true}).count(),0);
+ assert.equal(await player.locator('.activity-actions .primary').count(),0);
  await player.getByRole('link',{name:'Day 1 results',exact:true}).click();
  await player.getByText(/1 players · 1 attempts ·/).waitFor();
  await organizer.getByRole('cell',{name:/TIPmas Tester/}).waitFor();
@@ -175,10 +175,10 @@ try{
  await timed.goto(await active.getAttribute('href'));
  await timed.getByRole('heading',{name:'TIPmas at Springhaven'}).waitFor();
  await timed.getByText('Welcome to our holiday challenge.',{exact:true}).waitFor();
- await timed.getByRole('link',{name:'Play Day 1',exact:true}).waitFor();
+ await timed.locator('#featured-action').and(timed.getByRole('link',{name:'Play Day 1',exact:true})).waitFor();
  assert.equal(await timed.getByRole('link',{name:'Play Day 2',exact:true}).count(),0);
  await timed.clock.runFor(15000);
- await timed.getByRole('link',{name:'Play Day 2',exact:true}).waitFor();
+ await timed.locator('#featured-action').and(timed.getByRole('link',{name:'Play Day 2',exact:true})).waitFor();
  assert.equal(await timed.getByRole('link',{name:'Play Day 1',exact:true}).isVisible(),true);
  await organizer.getByRole('button',{name:'Back to Multi-Events'}).click();
  const updated=organizer.locator('.event-card').filter({hasText:'Edited two-day event'});

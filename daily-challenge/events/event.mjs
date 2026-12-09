@@ -1,4 +1,4 @@
-import {configured,isRehearsal,distance,publicEvent,playAction,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=13-tipmas';
+import {configured,isRehearsal,distance,publicEvent,playAction,activityPlayState,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=14-card-actions';
 import {pilotEvent} from './config.mjs';
 import {courseForActivity} from './tipmas-pilot.mjs?v=13-tipmas';
 import {createConnectedCourse} from '../course/connected-view.mjs';
@@ -56,15 +56,15 @@ async function render(){
  }else el('brand').hidden=true;
  const minutes=Math.max(1,Math.ceil((event.opens-(event.serverTime??Date.now()))/60000));
  const opensIn=minutes>=60?Math.floor(minutes/60)+' hr '+minutes%60+' min':minutes+' min';
- set('message',event.status==='upcoming'?'Opens in '+opensIn+'.':event.status==='closed'?'':!screen&&player?.remaining===0?'You’ve used all '+event.maxAttempts+' attempts.':!screen&&player?.name?'Playing as '+player.name+(player.remaining===null?'':' · '+player.remaining+' attempts left'):'');
+ const action=activityPlayState(id,player);
+ set('message',event.status==='upcoming'?'Opens in '+opensIn+'.':event.status==='closed'?'':!screen&&action?.kind==='resume'?'Finish saving your last shot.':!screen&&player?.remaining===0?'You’ve used all '+event.maxAttempts+' attempts.':!screen&&player?.name?'Playing as '+player.name+(player.remaining===null?'':' · '+player.remaining+' attempts left'):'');
  el('join').hidden=screen||event.status!=='live'||Boolean(player?.name);
- el('play').hidden=screen||event.status!=='live'||!player?.name||player.remaining===0;
- const attempt=sessionStorage.getItem('tip-event-attempt:'+id),pending=attempt&&localStorage.getItem('tip-event-pending:'+id+':'+attempt);
- el('play').href=shotURL(id,player?.last&&!pending?{new:'1'}:{});
+ el('play').hidden=screen||event.status!=='live'||!player?.name||!action;
+ if(action)el('play').href=shotURL(id,action.params);
  const startLabel=event.pilot?'Play '+challenge.label.replace(/^TPC /,''):'Play Hole '+challenge.hole;
  el('join').querySelector('button').textContent=startLabel;
  el('join').querySelector('button').disabled=Boolean(design);
- el('play').textContent=player?.last&&!pending?'Play another shot':startLabel;
+ el('play').textContent=action?.kind==='resume'?'Resume shot':action?.kind==='again'?'Play again':startLabel;
  if(!screen&&!design){
   el('leaderboard-link').href=await sharePage(event,{view:'board'});
   el('leaderboard-link').hidden=false;

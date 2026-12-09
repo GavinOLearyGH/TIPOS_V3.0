@@ -1,4 +1,4 @@
-import {isRehearsal,organizer,page,distance,importSeriesLink,playerFor} from './client.mjs?v=13-tipmas';
+import {isRehearsal,organizer,page,distance,importSeriesLink,playerFor,activityPlayer,activityPlayState,shotURL} from './client.mjs?v=14-card-actions';
 import {landingPreview} from './landing-preview.mjs?v=10-cover';
 import {coverArt,catalogArt,showArt} from './event-art.mjs?v=13-tipmas';
 import {sampleSeriesId} from './series-model.mjs?v=10-cover';
@@ -34,19 +34,30 @@ async function render(){
   el('window').textContent=series.pilot?'Day 11 · Cypress Point  /  Day 12 · Sawgrass':series.status==='upcoming'?'First hole opens '+eventTime(series.opens,series.zone):
    closed?'Event closed '+eventTime(series.closes,series.zone):'Play until '+eventTime(series.closes,series.zone);
   const open=series.activities.filter(a=>a.status==='live');
-  const suggested=series.pilot?(open.find(a=>!days.includes(a.dayNumber))??open[0]):open.at(-1);
+  const players=new Map();
+  if(!boardOnly&&!design){
+   const loaded=await Promise.allSettled(open.map(async a=>activityPlayer(a.id)));
+   open.forEach((a,i)=>{if(loaded[i].status==='fulfilled')players.set(a.id,loaded[i].value);});
+  }
+  const playStates=new Map(open.map(a=>[a.id,activityPlayState(a.id,players.get(a.id))]));
+  const playable=open.filter(a=>playStates.get(a.id));
+  const suggested=series.pilot?(playable.find(a=>!days.includes(a.dayNumber))??playable[0]):playable.at(-1);
   const latest=suggested?.dayNumber;
   const featured=el('featured-action'),note=el('featured-note');
   if(series.pilot)el('series-note').textContent='Pages rehearsal · No scores go to Springhaven.';
-  featured.hidden=boardOnly||(!closed&&!suggested);note.hidden=boardOnly||!live||!suggested;
+  featured.hidden=boardOnly||(!closed&&!open.length);note.hidden=boardOnly||!live||!suggested;
   if(!boardOnly&&suggested){
    if(design){featured.removeAttribute('href');featured.setAttribute('aria-disabled','true');}
    else featured.href=page(suggested.id,{series:id});
-   featured.textContent='Play Day '+suggested.dayNumber;
+   const action=playStates.get(suggested.id);
+   featured.textContent=action.kind==='resume'?'Resume Day '+suggested.dayNumber:
+    'Play Day '+suggested.dayNumber+(action.kind==='again'?' again':'');
    note.textContent=series.pilot?(days.length===open.length?'Both preview holes complete. Play either again.':
      (days.length?'Next up · ':'Start with ')+(suggested.holeLabel||'Hole '+suggested.hole)+'.'):
      'Start with '+(suggested.holeLabel||'Hole '+suggested.hole)+'. '+attemptsCopy(suggested.maxAttempts)+'.';
-  }else if(!boardOnly&&closed){featured.href='#activities';featured.textContent='View final results';}
+  }else if(!boardOnly&&(closed||open.length)){
+   featured.href='#activities';featured.textContent=closed?'View final results':'View leaderboards';
+  }
   el('activities').replaceChildren(...series.activities.map(a=>{
    const card=document.createElement('article');card.className='card activity-card'+(latest===a.dayNumber?' activity-latest':'');
    const header=document.createElement('div');header.className='card-head';
@@ -71,10 +82,23 @@ async function render(){
     }
     card.append(table);
    }else card.append(text('p',a.leader?'Leader · '+a.leader.name+' · '+(a.leader.ace?'ACE':distance(a.leader.mm)):a.attempts?'No qualifying shots yet.':'No shots yet.','subtle'));
-   const actions=document.createElement('div');actions.className='actions';
-   if(a.status==='live'&&!boardOnly&&a.dayNumber!==latest)actions.append(link('Play Day '+a.dayNumber,page(a.id,{series:id}),'button primary action'));
-   if(!design)actions.append(link(a.status==='closed'?'Day '+a.dayNumber+' results':'Day '+a.dayNumber+' leaderboard',page(a.id,{view:'board',series:id,...(boardOnly?{from:'clubhouse'}:{})}),'button secondary action'));
-   card.append(actions);
+   const actions=document.createElement('div');actions.className='actions activity-actions';
+   const play=playStates.get(a.id);
+   if(a.status==='live'&&!boardOnly&&!design&&play){
+    // Keep play on the card even if this day is also featured above.
+    const href=players.get(a.id)?.name?shotURL(a.id,play.params):page(a.id,{series:id});
+    const button=link(play.text,href,'button primary action');
+    button.setAttribute('aria-label',play.kind==='resume'?'Resume Day '+a.dayNumber:
+     'Play Day '+a.dayNumber+(play.kind==='again'?' again':''));
+    actions.append(button);
+   }
+   if(!design){
+    const final=a.status==='closed',button=link(final?'Results':'Leaderboard',
+     page(a.id,{view:'board',series:id,...(boardOnly?{from:'clubhouse'}:{})}),'button secondary action');
+    button.setAttribute('aria-label','Day '+a.dayNumber+(final?' results':' leaderboard'));
+    actions.append(button);
+   }
+   if(actions.childElementCount)card.append(actions);
    if(!boardOnly&&catalogArt({id:a.holeId})){
     const art=text('figure','','event-art activity-art');showArt(art,catalogArt({id:a.holeId}));card.append(art);
    }

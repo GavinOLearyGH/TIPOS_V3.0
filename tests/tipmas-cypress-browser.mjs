@@ -17,9 +17,15 @@ try{
  const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));
  await page.goto(url);
  await page.getByText('My TIPmas progress · 0 of 12').waitFor();
- const play11=page.getByRole('link',{name:'Play Day 11',exact:true});
- const box=await play11.boundingBox();assert.ok(box.y+box.height<760);
- assert.equal(await page.getByRole('link',{name:'Play Day 12',exact:true}).isVisible(),true);
+ const cypressCard=page.locator('.activity-card').filter({hasText:'Cypress Point No. 16'});
+ const sawgrassCard=page.locator('.activity-card').filter({hasText:'TPC Sawgrass No. 17'});
+ const play11=cypressCard.getByRole('link',{name:'Play Day 11',exact:true});
+ const box=await page.locator('#featured-action').boundingBox();assert.ok(box.y+box.height<760);
+ assert.equal(await sawgrassCard.getByRole('link',{name:'Play Day 12',exact:true}).isVisible(),true);
+ for(const [card,day] of [[cypressCard,11],[sawgrassCard,12]]){
+  assert.equal(await card.getByRole('link',{name:'Play Day '+day,exact:true}).textContent(),'Play');
+  assert.equal(await card.getByRole('link',{name:'Day '+day+' leaderboard',exact:true}).textContent(),'Leaderboard');
+ }
  assert.equal(await page.getByText('Locked',{exact:true}).count(),0);
  const dailyRecord=await page.evaluate(async()=>{
   const d=await import('../core/daily-client.mjs'),day=d.dayKey();
@@ -43,6 +49,7 @@ try{
  async function swing(club){
   if(!(await page.evaluate(()=>Boolean(window.__tipClockInstalled)))){
    await page.clock.install({time:new Date()});
+   await page.clock.pauseAt(new Date(Date.now()+500));
    await page.evaluate(()=>window.__tipClockInstalled=true);
   }
   await page.locator('#club').selectOption(club);
@@ -50,6 +57,7 @@ try{
   await page.keyboard.down('Space');
   await page.clock.runFor(1710);
   await page.keyboard.up('Space');
+  await page.clock.resume();
   await page.getByText('REHEARSAL RESULT',{exact:true}).waitFor({timeout:45000});
  }
  await swing('3 Wood');
@@ -59,18 +67,41 @@ try{
   return {outcome:shot.outcome,mm:shot.mm,input:shot.session.shots[0]};
  },cypressActivityId);
  assert.equal(cypressShot.outcome,'in-play',JSON.stringify(cypressShot));
+ // The user's reported state: Day 11 complete, Day 12 also featured.
+ const atOne=await ctx.newPage();await atOne.goto(url);
+ await atOne.getByText('My TIPmas progress · 1 of 12').waitFor();
+ await atOne.locator('#featured-action').and(atOne.getByRole('link',{name:'Play Day 12',exact:true})).waitFor();
+ const sawgrassAtOne=atOne.locator('.activity-card').filter({hasText:'TPC Sawgrass No. 17'});
+ const cypressAtOne=atOne.locator('.activity-card').filter({hasText:'Cypress Point No. 16'});
+ assert.equal(await sawgrassAtOne.getByRole('link',{name:'Play Day 12',exact:true}).isVisible(),true);
+ assert.equal(await cypressAtOne.getByRole('link',{name:'Play Day 11 again',exact:true}).textContent(),'Play again');
+ assert.equal(await cypressAtOne.getByRole('link',{name:'Day 11 leaderboard',exact:true}).isVisible(),true);
+ const direct=await sawgrassAtOne.getByRole('link',{name:'Play Day 12',exact:true}).getAttribute('href');
+ assert.ok(new URL(direct).pathname.endsWith('/events/play.html'));
+ await atOne.close();
+ await page.bringToFront();
  await page.getByRole('link',{name:'Continue to Day 12',exact:true}).click();
  await page.getByText('Playing as TIPmas Two-Day Tester',{exact:true}).waitFor();
  await page.getByRole('link',{name:'Play Sawgrass No. 17',exact:true}).click();
  await page.getByText('Ready. Pull back',{exact:false}).waitFor({timeout:30000});
  assert.match(await page.locator('#hole-title').textContent(),/Island Green/);
  await swing('8 Iron');
+ const sawgrassShot=await page.evaluate(id=>{
+  const rec=JSON.parse(localStorage.getItem('tip-events-pages-rehearsal:v1')).events[id];
+  const shot=Object.values(Object.values(rec.shots)[0])[0];
+  return {outcome:shot.outcome,mm:shot.mm,input:shot.session.shots[0]};
+ },sawgrassActivityId);
+ assert.equal(sawgrassShot.outcome,'in-play',JSON.stringify(sawgrassShot));
  await page.getByRole('link',{name:'View leaderboard',exact:true}).click();
  await page.getByRole('heading',{name:'Day 12 leaderboard',exact:true}).waitFor();
  await page.getByRole('cell',{name:'TIPmas Two-Day Tester',exact:true}).waitFor();
  await page.goto(url);
  await page.getByText('My TIPmas progress · 2 of 12').waitFor();
  assert.equal(await page.getByText(/Day (11|12) · Complete/).count(),2);
+ const retry=sawgrassCard.getByRole('link',{name:'Play Day 12 again',exact:true});
+ assert.equal(await retry.textContent(),'Play again');
+ assert.equal(new URL(await retry.getAttribute('href')).searchParams.get('new'),'1');
+ assert.equal(await cypressCard.getByRole('link',{name:'Play Day 11 again',exact:true}).textContent(),'Play again');
  await page.getByRole('link',{name:'Day 11 leaderboard',exact:true}).click();
  await page.getByRole('heading',{name:'Day 11 leaderboard',exact:true}).waitFor();
  await page.getByRole('cell',{name:'TIPmas Two-Day Tester',exact:true}).waitFor();

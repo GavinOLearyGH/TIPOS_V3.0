@@ -24,9 +24,9 @@ try{
         localStorage.setItem(key,JSON.stringify({status:'completed'}));
         return {today,key,record:localStorage.getItem(key)};
     });
-    const featured=page.getByRole('link',{name:'Play Day 12',exact:true});
-    assert.ok((await featured.boundingBox()).y+(await featured.boundingBox()).height<760);
-    await featured.click();
+    const card=page.locator('.activity-card').filter({hasText:'TPC Sawgrass No. 17'});
+    const firstPlay=card.getByRole('link',{name:'Play Day 12',exact:true});
+    await firstPlay.click();
     if(await page.locator('#conditions-details').count())await page.locator('#conditions-details summary').click();
     await page.getByText('Players tee · 141 yd',{exact:true}).waitFor();
     await page.getByText('Sunday right',{exact:true}).waitFor();
@@ -48,6 +48,7 @@ try{
     async function swing(ms){
         if(!(await page.evaluate(()=>Boolean(window.__tipClockInstalled)))){
             await page.clock.install({time:new Date()});
+            await page.clock.pauseAt(new Date(Date.now()+500));
             await page.evaluate(()=>window.__tipClockInstalled=true);
         }
         await page.locator('#club').selectOption('8 Iron');
@@ -55,7 +56,7 @@ try{
         await page.keyboard.down('Space');
         await page.clock.runFor(ms);
         await page.keyboard.up('Space');
-        await page.clock.runFor(12000);
+        await page.clock.resume();
         await page.getByText('REHEARSAL RESULT',{exact:true}).waitFor({timeout:30000});
     }
     await swing(1710);
@@ -73,9 +74,7 @@ try{
     await page.getByText('My TIPmas progress · 1 of 12').waitFor();
     await page.reload();
     await page.getByText('My TIPmas progress · 1 of 12').waitFor();
-    await featured.click();
-    if(await page.locator('#conditions-details').count())await page.locator('#conditions-details summary').click();
-    await page.getByRole('link',{name:'Play another shot',exact:true}).click();
+    await card.getByRole('link',{name:'Play Day 12 again',exact:true}).click();
     await ready();await swing(570);
     await page.goto(url);
     await page.getByText('My TIPmas progress · 1 of 12').waitFor();
