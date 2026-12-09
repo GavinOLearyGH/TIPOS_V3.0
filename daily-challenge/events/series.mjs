@@ -1,8 +1,8 @@
-import {isRehearsal,organizer,page,distance,importSeriesLink,playerFor,activityPlayer,activityPlayState,shotURL} from './client.mjs?v=15-tipmas';
-import {tipmasActivity} from './tipmas-pilot.mjs?v=15-tipmas';
+import {isRehearsal,organizer,page,distance,importSeriesLink,playerFor,activityPlayer,activityPlayState,shotURL} from './client.mjs?v=17-redan';
+import {tipmasActivity} from './tipmas-pilot.mjs?v=17-redan';
 import {renderLeaderboard} from '../ui/leaderboard.mjs?v=16-board';
 import {landingPreview} from './landing-preview.mjs?v=10-cover';
-import {coverArt,catalogArt,showArt} from './event-art.mjs?v=15-tipmas';
+import {coverArt,catalogArt,showArt} from './event-art.mjs?v=17-redan';
 import {sampleSeriesId} from './series-model.mjs?v=10-cover';
 import {attemptsCopy,eventTime} from './guest-copy.mjs?v=10-cover';
 const el=id=>document.getElementById(id);

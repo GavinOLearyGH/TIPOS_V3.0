@@ -1,10 +1,10 @@
-import {configured,isRehearsal,distance,organizer,page,publicEvent,playAction,activityPlayState,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=15-tipmas';
+import {configured,isRehearsal,distance,organizer,page,publicEvent,playAction,activityPlayState,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=17-redan';
 import {pilotEvent} from './config.mjs';
-import {courseForActivity,tipmasActivity,tipmasSeriesId} from './tipmas-pilot.mjs?v=15-tipmas';
+import {courseForActivity,tipmasActivity,tipmasSeriesId} from './tipmas-pilot.mjs?v=17-redan';
 import {createConnectedCourse} from '../course/connected-view.mjs';
 import {holeByNumber} from '../course/catalog.mjs';
 import {landingPreview} from './landing-preview.mjs?v=10-cover';
-import {coverArt,catalogArt,showArt} from './event-art.mjs?v=15-tipmas';
+import {coverArt,catalogArt,showArt} from './event-art.mjs?v=17-redan';
 import {closestResult,renderLeaderboard} from '../ui/leaderboard.mjs?v=16-board';
 import {greenStimp} from '../core/physics.mjs';
 import {attemptsCopy,eventTime,guestTitle,virtualIntro} from './guest-copy.mjs?v=10-cover';
@@ -23,7 +23,7 @@ function renderConditions(challenge){
  conditionKey=key;
  const {setup:s}=challenge,c=courseForActivity(challenge)??createConnectedCourse(challenge.hole),tee=c.tees.find(t=>t.id===s.tee),pin=c.pins.find(p=>p.id===s.pin);
  const yards=tee&&pin?Math.round(Math.hypot(tee.x-pin.x,tee.z-pin.z)/.9144):tee?.yards;
- el('conditions').replaceChildren(...[['Hole',(challenge.label||'Hole '+challenge.hole)+' · Par 3'],['Tee',(tee?.name??s.tee)+(yards?' · '+yards+' yd':'')],['Pin',s.pin==='sunday-right'?'Sunday right':s.pin.replace(/(^[a-z])|([A-Z])/g,(_,first,cap)=>first?first.toUpperCase():' '+cap)],['Conditions',(+s.mph===0?'Calm':s.mph+' mph')+' · Stimp '+greenStimp(Number(s.speed))]].map(([title,value])=>{
+ el('conditions').replaceChildren(...[['Hole',(challenge.label||'Hole '+challenge.hole)+' · Par 3'],['Tee',(tee?.name??s.tee)+(yards?' · '+yards+' yd':'')],['Pin',pin?.name??(s.pin==='sunday-right'?'Sunday right':s.pin.replace(/(^[a-z])|([A-Z])/g,(_,first,cap)=>first?first.toUpperCase():' '+cap))],['Conditions',(+s.mph===0?'Calm':s.mph+' mph')+' · Stimp '+greenStimp(Number(s.speed))]].map(([title,value])=>{
   const cell=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');
   dt.textContent=title;dd.textContent=value;cell.append(dt,dd);return cell;
  }));

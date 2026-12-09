@@ -1,12 +1,14 @@
-import {standaloneCourse,standaloneHole} from '../course/standalone.mjs?v=15-tipmas';
+import {standaloneCourse,standaloneHole} from '../course/standalone.mjs?v=17-redan';
 
 export const tipmasSeriesId='ser-'+'1712'.padStart(36,'0');
+export const redanActivityId='evt-'+'1509'.padStart(36,'0');
 export const portrushActivityId='evt-'+'1610'.padStart(36,'0');
 export const cypressActivityId='evt-'+'1611'.padStart(36,'0');
 export const sawgrassActivityId='evt-'+'1712'.padStart(36,'0');
 export const tipmasTotal=12;
 export const sawgrassHoleId='tpc-sawgrass-17';
 export const cypressHoleId='cypress-point-16';
+export const redanHoleId='north-berwick-15';
 export const portrushHoleId='royal-portrush-16';
 const setup=(tee,pin,windSeed,temperature)=>Object.freeze({
     tee,pin,mph:'0',windAngle:'0',windModel:'fixed',windSeed,speed:'1',
@@ -15,7 +17,9 @@ const setup=(tee,pin,windSeed,temperature)=>Object.freeze({
 export const sawgrassSetup=setup('players','sunday-right','tipmas-sawgrass-17-v1',72);
 export const cypressSetup=setup('walker-cup','center','tipmas-cypress-point-16-v1',62);
 export const portrushSetup=setup('open','center','tipmas-royal-portrush-16-v1',59);
+export const redanSetup=setup('medal','back-left','tipmas-north-berwick-15-v1',55);
 const activities=Object.freeze([
+    {id:redanActivityId,dayNumber:9,activityName:'North Berwick No. 15',hole:15,holeId:redanHoleId,placement:redanSetup,shortLabel:'North Berwick'},
     {id:portrushActivityId,dayNumber:10,activityName:'Royal Portrush No. 16',hole:16,holeId:portrushHoleId,placement:portrushSetup,shortLabel:'Royal Portrush'},
     {id:cypressActivityId,dayNumber:11,activityName:'Cypress Point No. 16',hole:16,holeId:cypressHoleId,placement:cypressSetup,shortLabel:'Cypress Point'},
     {id:sawgrassActivityId,dayNumber:12,activityName:'TPC Sawgrass No. 17',hole:17,holeId:sawgrassHoleId,placement:sawgrassSetup,shortLabel:'Sawgrass'}
@@ -33,7 +37,7 @@ export function makeTipmasPilot(build){
     const events=activities.map(({id,dayNumber,activityName,hole,holeId,placement})=>{
         const title='Day '+dayNumber+' · '+activityName;
         return {id,seriesId:tipmasSeriesId,dayNumber,activityName,name:title,publicTitle:title,brand:'The Irish Par',
-            day:'2026-12-'+dayNumber,zone,opens,closes,published:true,imported:true,pilot:true,closed:false,maxAttempts:null,build,
+            day:'2026-12-'+String(dayNumber).padStart(2,'0'),zone,opens,closes,published:true,imported:true,pilot:true,closed:false,maxAttempts:null,build,
             challenges:[{id:placement.windSeed,hole,holeId,label:activityName,setup:placement}]};
     });
     return {series,events};

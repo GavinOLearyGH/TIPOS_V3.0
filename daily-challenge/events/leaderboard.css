@@ -25,3 +25,7 @@
 .event-player:not(.compact-event-board) #board-title{
  font:700 1.13rem/1.22 system-ui,sans-serif;letter-spacing:normal
 }
+
+@media(max-width:380px){
+ .compact-event-board .board-tabs > a{padding-inline:.44rem}
+}

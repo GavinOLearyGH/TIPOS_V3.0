@@ -4,7 +4,9 @@ import {cypressPoint16} from './holes/cypress-point-16.mjs';
 
 import {royalPortrush16} from './holes/royal-portrush-16.mjs';
 
-const entries=new Map([sawgrass17,cypressPoint16,royalPortrush16].map(hole=>[hole.id,hole]));
+import {northBerwick15} from './holes/north-berwick-15.mjs';
+
+const entries=new Map([sawgrass17,cypressPoint16,royalPortrush16,northBerwick15].map(hole=>[hole.id,hole]));
 export function standaloneHole(id){return entries.get(id);}
 export function standaloneCourse(id){
     const definition=standaloneHole(id);
