@@ -16,7 +16,9 @@ import {royalTroon8} from './holes/royal-troon-8.mjs';
 
 import {royalMelbourneWest5} from './holes/royal-melbourne-west-5.mjs';
 
-const entries=new Map([sawgrass17,cypressPoint16,royalPortrush16,northBerwick15,lahinch5,augustaNational12,tpcScottsdale16,royalTroon8,royalMelbourneWest5].map(hole=>[hole.id,hole]));
+import {merionEast13} from './holes/merion-east-13.mjs';
+
+const entries=new Map([sawgrass17,cypressPoint16,royalPortrush16,northBerwick15,lahinch5,augustaNational12,tpcScottsdale16,royalTroon8,royalMelbourneWest5,merionEast13].map(hole=>[hole.id,hole]));
 export function standaloneHole(id){return entries.get(id);}
 export function standaloneCourse(id){
     const definition=standaloneHole(id);

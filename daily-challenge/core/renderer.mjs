@@ -1,5 +1,5 @@
 import {ballRadius,clamp,ease} from './physics.mjs';
-import {createVisuals} from './visuals.mjs';
+import {createVisuals} from './visuals.mjs?v=23-merion';
 import {geometryPath} from './geometry.mjs';
 import {skyAppearance,skyTexture,skyTextureSize} from './sky.mjs';
 import {sampleTerrain,meshTerrain,terrainVisible,terrainWallSeam} from './terrain-tiles.mjs';

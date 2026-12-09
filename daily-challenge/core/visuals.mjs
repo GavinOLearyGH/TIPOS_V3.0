@@ -116,10 +116,24 @@ export function createVisuals({gl,uniform,draw,buffer,mobile,ground,surface,gree
             const visibleCup=cupRadius*(reading?2.2:1);
             disk(moving,pin.x,base+.010,pin.z,visibleCup*1.18,[.79,.84,.65]);
             disk(moving,pin.x,base+.013,pin.z,visibleCup,[.025,.035,.023]);
-            post(moving,pin.x,pin.z,base,1.95,reading?.029:.021,[1,1,.91]);
-            const flagWidth=reading?.97:.75;
-            triangle(moving,[pin.x,base+1.94,pin.z],[pin.x,base+1.38,pin.z],
-                [pin.x+right[0]*flagWidth,base+1.68,pin.z+right[2]*flagWidth],[1,.22,.13]);
+            if(pin.marker==='wicker'){
+                post(moving,pin.x,pin.z,base,1.85,reading?.029:.022,[.95,.94,.87]);
+                ellipsoid(moving,pin.x,base+1.91,pin.z,.136,.187,.136,[1,.40,.08],10,5);
+                // Fine orange-brown bands read as wicker in the flyover.
+                for(const h of [-.090,0,.090]){
+                    const r=.137*Math.sqrt(1-(h/.187)**2)+.004;
+                    for(let i=0;i<10;i++){
+                        const a=i*Math.PI/5,b=(i+1)*Math.PI/5,y=base+1.91+h;
+                        const pt=(ang,d)=>[pin.x+r*Math.cos(ang),y+d,pin.z+r*Math.sin(ang)];
+                        quad(moving,pt(a,-.006),pt(b,-.006),pt(b,.006),pt(a,.006),[.77,.23,.06]);
+                    }
+                }
+            }else{
+                post(moving,pin.x,pin.z,base,1.95,reading?.029:.021,[1,1,.91]);
+                const flagWidth=reading?.97:.75;
+                triangle(moving,[pin.x,base+1.94,pin.z],[pin.x,base+1.38,pin.z],
+                    [pin.x+right[0]*flagWidth,base+1.68,pin.z+right[2]*flagWidth],[1,.22,.13]);
+            }
         }
         if(aim)disk(moving,aim.x,aim.y+.035,aim.z,aim.near?.095:.20,[.95,.79,.41]);
         if(ball.mode!=='holed'){
