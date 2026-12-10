@@ -1,6 +1,11 @@
 // An overall score uses one ranked result per hole. A completed attempt can
 // count for the finisher badge without supplying a championship score.
 const completed=shot=>shot.session?.status==='completed';
+// Only a placement explicitly retired by a rehearsal is partitioned.
+export function rankingShots(record,attempts,pin){
+ const challenge=record.event.challenges?.[0];
+ return challenge?.archivedPin?attempts.filter(s=>s.session?.setup?.pin===(pin??challenge.setup.pin)):attempts;
+}
 const ranked=shot=>shot.outcome==='in-play'&&Number.isFinite(shot.mm)&&shot.mm>=0;
 const dayOrder=activity=>activity.event.dayNumber;
 const byName=(a,b)=>a.name.localeCompare(b.name);
@@ -15,7 +20,7 @@ export function tipmasStandings(activities,total,viewer){
    const attempts=Object.values(record.shots[id]??{}).filter(completed);
    if(!attempts.length)continue;
    const player=players.get(id)??{name:person.name,holes:new Map()};
-   const valid=attempts.filter(ranked);
+   const valid=rankingShots(record,attempts).filter(ranked);
    const ace=valid.some(attempt=>attempt.ace);
    const best=ace?0:valid.reduce((mm,attempt)=>Math.min(mm,attempt.mm),Infinity);
    player.holes.set(day,{ace,best:Number.isFinite(best)?best:null});

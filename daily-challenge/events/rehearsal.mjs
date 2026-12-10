@@ -3,8 +3,8 @@ import {guestTitle,multiTitle,exampleSeriesTitle} from './guest-copy.mjs?v=10-co
 import {sampleSeriesId,seriesKey,seriesDraft,exampleSeries} from './series-model.mjs?v=10-cover';
 import {eventBuild,holes,eventDraft,clean,bad,key} from './definition.mjs?v=10-cover';
 import {localTime} from './time.mjs';
-import {makeTipmasPilot,makeTipmasWeatherPilot,courseForActivity} from './tipmas-pilot.mjs?v=35-scottsdale';
-import {tipmasStandings} from './tipmas-standings.mjs?v=27-tournament';
+import {makeTipmasPilot,makeTipmasWeatherPilot,courseForActivity} from './tipmas-pilot.mjs?v=36-golden-bell';
+import {rankingShots,tipmasStandings} from './tipmas-standings.mjs?v=36-golden-bell';
 import {newEventAceCompetition,applyCompetitionShot} from '../core/competition.mjs?v=12-tipmas';
 
 export const sampleNo6Id='evt-'+'6'.padStart(36,'0');
@@ -20,9 +20,9 @@ function publishRecord(event,now){
  return {...event,status,serverTime:now,rehearsal:true};
 }
 function newRec(event){return {event,players:{},shots:{}};}
-function scorecard(rec){
+function scorecard(rec,pin){
  const players=Object.entries(rec.players).map(([id,p])=>{
-  const shots=Object.values(rec.shots[id]??{}),top=best(shots);
+  const shots=rankingShots(rec,Object.values(rec.shots[id]??{}),pin),top=best(shots);
   return {id,name:p.name,hidden:Boolean(p.hidden),attempts:shots.length,aces:shots.filter(s=>s.ace).length,best:top?.mm??null,ace:Boolean(top?.ace)};
  });
  const ranked=players.filter(p=>!p.hidden&&p.best!==null).map(p=>({name:p.name,mm:p.best,ace:p.ace,attempts:p.attempts})).sort(compare);
@@ -61,12 +61,13 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
     for(const event of events)data.events[event.id]??=newRec(event);
     added=true;
    }
-   for(const event of events.slice(0,6)){
+   for(const event of events.slice(0,7)){
     const old=data.events[event.id]?.event,seed=event.challenges[0].setup.windSeed;
     const versions=seed.endsWith('-v3')?['v1','v2']:seed.endsWith('-v2')?['v1']:[];
     const oldSetup=old?.challenges[0]?.setup,revision=event.challenges[0].setup.terrainRevision;
     const revisedTerrain=revision&&oldSetup?.windSeed===seed&&!oldSetup.terrainRevision;
-    if(old?.pilot&&(revisedTerrain||versions.some(v=>oldSetup?.windSeed===seed.replace(/v[23]$/,v)))){
+    const c=event.challenges[0],newPin=c.archivedPin&&oldSetup?.pin===c.archivedPin;
+    if(old?.pilot&&(newPin||revisedTerrain||versions.some(v=>oldSetup?.windSeed===seed.replace(/v[23]$/,v)))){
      // Existing shots keep their exact scores and original setup. Only
      // new attempts use the revised terrain and its current setup version.
      old.challenges=event.challenges;
@@ -93,7 +94,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
    const rec=state.events[id],e=eventView(rec.event,state),base={dayNumber:e.dayNumber,opens:e.opens,status:e.status};
    if(!admin&&e.status==='upcoming')return base;
    const {leaders,attempts}=scorecard(rec);
-   return {...base,id,activityName:e.activityName,hole:e.challenges[0].hole,holeId:e.challenges[0].holeId??holes.find(h=>h.number===e.challenges[0].hole)?.id,holeLabel:e.challenges[0].label,...(e.weatherPreview?{setup:e.challenges[0].setup}:{}),maxAttempts:e.maxAttempts,attempts,leader:leaders[0]??null,top:leaders.slice(0,3)};
+   return {...base,id,activityName:e.activityName,hole:e.challenges[0].hole,holeId:e.challenges[0].holeId??holes.find(h=>h.number===e.challenges[0].hole)?.id,holeLabel:e.challenges[0].label,...(e.challenges[0].pinLabel?{pinLabel:e.challenges[0].pinLabel}:{}),...(e.weatherPreview?{setup:e.challenges[0].setup}:{}),maxAttempts:e.maxAttempts,attempts,leader:leaders[0]??null,top:leaders.slice(0,3)};
   });
   return {...series,cover:seriesCover(series),...(!admin?{name:seriesTitle(series),publicTitle:seriesTitle(series)}:{}),activities,editable:editable(series,activities.some(a=>a.attempts),now),serverTime:now,status:!series.published?'draft':now<series.opens?'upcoming':now>=series.closes?'closed':'live'};
  }
@@ -204,7 +205,10 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
   const raw=eventView(rec.event,state),event={...raw,name:guestTitle(raw),publicTitle:guestTitle(raw)};
   if(action==='board'){
    if(event.seriesId&&event.status==='upcoming')throw bad('This activity is locked. Return to the event to see its unlock time.',409);
-   const {entries,...results}=scorecard(rec);return {...event,...results};
+   const retired=event.challenges[0].archivedPin,archive=Boolean(retired&&data?.archive===true);
+   const {entries,...results}=scorecard(rec,archive?retired:undefined);
+   const archivedAttempts=retired?(archive?results.attempts:scorecard(rec,retired).attempts):0;
+   return {...event,...results,...(retired?{archivedAttempts,viewingArchivedPin:archive}:{})};
   }
   if(!key.test(data.player))throw bad('Join the event first.');
   let p=rec.players[data.player];
@@ -214,7 +218,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
   const summary=()=>{
    const results=Object.values(shots),attempts=results.length,remaining=event.maxAttempts===null?null:Math.max(0,event.maxAttempts-attempts);
    const publicResult=s=>s?{ace:s.ace,mm:s.mm,outcome:s.outcome}:null;
-   return {attempts,remaining,best:publicResult(best(results)),last:publicResult(results.at(-1)),name:rec.players[data.player]?.name??siblingName()};
+   return {attempts,remaining,best:publicResult(best(rankingShots(rec,results))),last:publicResult(rankingShots(rec,results).at(-1)),name:rec.players[data.player]?.name??siblingName()};
   };
   if(action==='player')return summary();
   if(p&&key.test(data.attempt)&&shots[data.attempt]&&['shot','start'].includes(action)){

@@ -1,9 +1,9 @@
 import {buildId} from '../core/build-info.mjs';
 import {newEventAceCompetition,applyCompetitionShot,dayKey} from '../core/competition.mjs?v=12-tipmas';
-import {organizer,playAction,page,shotURL,randomKey,resultLabel,isRehearsal,seriesPage} from './client.mjs?v=35-scottsdale';
-import {nextTipmasActivity,tipmasActivity} from './tipmas-pilot.mjs?v=35-scottsdale';
+import {organizer,playAction,page,shotURL,randomKey,resultLabel,isRehearsal,seriesPage} from './client.mjs?v=36-golden-bell';
+import {nextTipmasActivity,tipmasActivity} from './tipmas-pilot.mjs?v=36-golden-bell';
 import {guestTitle} from './guest-copy.mjs?v=9-art';
-import {tipmasPlayOutHint,tipmasPlayOut} from './tipmas-play-out.mjs?v=6';
+import {tipmasPlayOutHint,tipmasPlayOut} from './tipmas-play-out.mjs?v=7';
 export const eventBuild=buildId+'-event-v1';
 export function eventGame(query){
  const id=query.get('event'),demo=query.get('demo')==='1'&&id==='no6-preview',preview=demo||query.get('preview')==='1';
@@ -11,13 +11,13 @@ export function eventGame(query){
  if(fresh){sessionStorage.removeItem(attemptKey);const url=new URL(location.href);url.searchParams.delete('new');history.replaceState(history.state,'',url.href);}
  const attempt=sessionStorage.getItem(attemptKey)||randomKey();
  sessionStorage.setItem(attemptKey,attempt);
- let parent=null;
+ let parent=null,archivedPin=false;
  const returnURL=()=>parent?seriesPage(parent):demo?page('',{preview:'1'}):preview?new URL('admin.html?event='+encodeURIComponent(id),page()):page(id);
  return {id,preview,demo,tipmas:Boolean(tipmasActivity(id)),rehearsal:isRehearsal&&!preview,attempt,returnURL,resultLabel,
    playOut:(course,session)=>isRehearsal&&!preview&&tipmasActivity(id)?.holeId===course.id?tipmasPlayOut(course,session):null,
    playOutHint:tipmasPlayOutHint,
    nextActivity:()=>{const next=tipmasActivity(nextTipmasActivity(id));return parent&&next?{url:page(next.id,{series:parent}),dayNumber:next.dayNumber}:null;},
-   boardURL:()=>demo||preview?returnURL():page(id,{view:'board'}),
+   boardURL:()=>demo||preview?returnURL():page(id,{view:'board',...(archivedPin?{pin:'center'}:{})}),
    againURL:()=>shotURL(id,{new:'1',...(demo?{demo:'1'}:preview?{preview:'1'}:{})}),
    async open(){
     if(demo)return {session:newEventAceCompetition({day:dayKey(),build:eventBuild,id:attempt,hole:6,
@@ -25,6 +25,7 @@ export function eventGame(query){
        event:{name:'Springhaven No. 6 · Unranked preview'}};
     const state=preview?await organizer('preview',{id,attempt}):await playAction(id,'start',{attempt});
     parent=state.event?.seriesId??null;
+    archivedPin=state.event?.challenges[0]?.archivedPin===state.session.setup.pin;
     if(!preview&&state.event)state.event={...state.event,name:guestTitle(state.event)};
     if(state.session.build!==eventBuild)throw Error('This event requires a different game build.');
     return state;

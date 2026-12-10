@@ -1,7 +1,7 @@
 import {createRound} from '../core/round.mjs';
 import {ballRadius} from '../core/physics.mjs';
 
-const refinedHoles=new Set(['pebble-beach-7','riviera-6','merion-east-13','royal-melbourne-west-5','royal-troon-8','tpc-scottsdale-16']);
+const refinedHoles=new Set(['pebble-beach-7','riviera-6','merion-east-13','royal-melbourne-west-5','royal-troon-8','tpc-scottsdale-16','augusta-national-12']);
 
 // Copy the saved tee shot to a personal round. The original session
 // remains complete, and only that tee shot belongs on the leaderboard.
@@ -12,8 +12,10 @@ export function tipmasPlayOut(course,session){
   ['tipmas-royal-troon-8-v1','tipmas-royal-troon-8-weather-v1'].includes(seed);
  const currentColiseum=id==='tpc-scottsdale-16'&&setup?.terrainRevision==='coliseum-v2'&&
   ['tipmas-tpc-scottsdale-16-v1','tipmas-tpc-scottsdale-16-weather-v1'].includes(seed);
+ const currentGoldenBell=id==='augusta-national-12'&&setup?.pin==='sunday-right'&&
+  ['tipmas-augusta-national-12-v1','tipmas-augusta-national-12-weather-v1'].includes(seed);
  if(!refinedHoles.has(id)||session?.holeId!==id||session.status!=='completed'||session.ace||
-   (!currentColiseum&&!currentTroon&&!currentRiviera&&seed!=='tipmas-'+id+'-v2'&&seed!=='tipmas-'+id+'-weather-v2')||
+   (!currentGoldenBell&&!currentColiseum&&!currentTroon&&!currentRiviera&&seed!=='tipmas-'+id+'-v2'&&seed!=='tipmas-'+id+'-weather-v2')||
    !state?.complete||state.ball.mode!=='rest'||state.history.length!==1)return null;
  const round=createRound(course,{tee:setup.tee,pin:setup.pin,windProfile:setup,greenSpeed:Number(setup.speed),
   dailyWeather:setup.weather,windTick:state.windTick,allowChipShots:true});

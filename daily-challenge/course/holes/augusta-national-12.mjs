@@ -28,14 +28,17 @@ const creek=trace('M-275 530 Q-24 474 130 472 Q245 471 310 455 Q400 446 476 443 
 const forestFloor=trace('M318 576 Q367 571 404 586 Q444 585 475 580 Q512 559 557 557 Q588 531 632 520 Q692 513 715 473 L799 454 Q889 450 937 405 Q1041 418 1115 376 L1280 960 L120 980 L190 683 Z');
 
 const tee={id:'masters',name:'Masters tee',yards,x:0,z:0};
-const pin={id:'center',...point(...target)};
+const pin={id:'center',name:'Center',...point(...target)};
+// 2026 Masters R4 reference: 19 on, five in from the right. Fit the
+// placement to this traced surface without moving the 155-yard tee.
+const sundayPin={id:'sunday-right',name:'Sunday · Back right',x:153.42,z:10.50};
 const bounds={minX:-70,maxX:253,minZ:-151,maxZ:134};
 const playBounds={minX:-14,maxX:190,minZ:-46,maxZ:45};
-const waterHeight=0,wetPath=geometryPath(creek);
+const waterHeight=0,wetPath=geometryPath(creek),greenPath=geometryPath(green);
 const wet=(x,z)=>containsPoint(wetPath,x,z);
-function shoreDistance(x,z){
+function edgeDistance(paths,x,z){
     let best=121;
-    for(const ring of wetPath)for(let i=1;i<ring.length;i++){
+    for(const ring of paths)for(let i=1;i<ring.length;i++){
         const [a,b]=ring[i-1],[c,d]=ring[i],dx=c-a,dz=d-b;
         const t=clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1),0,1);
         best=Math.min(best,(x-a-t*dx)**2+(z-b-t*dz)**2);
@@ -51,11 +54,16 @@ function elevation(x,z){
     const bank=mix(teeSide,1.52+2.8*ease((x-148)/39),ease((x-96)/32));
     const woods=hill(x,z,189,-18,38,46)*1.63+hill(x,z,173,55,34,23)*.8;
     const along=x-pin.x-.46*z;
-    const greenY=1.67+.015*along-.016*z+.12*Math.cos(z/8)+.085*Math.sin(along/4);
+    const greenY=1.67+.015*along-.016*z+.12*Math.cos(z/8)+.085*Math.sin(along/4)
+        +.135*ease((z-7)/8);
     const intoGreen=1-ease((Math.hypot(along/9.7,z/16.5)-1.05)/1.07);
     const shape=mix(bank+woods,greenY,intoGreen);
-    const lip=mix(.14,shape,ease(shoreDistance(x,z)/5.6));
-    return mix(4.35,lip,ease((Math.hypot(x,z)-5.2)/9.6));
+    const lip=mix(.14,shape,ease(edgeDistance(wetPath,x,z)/5.6));
+    // Keep the shaved creek bank below the green. In the right lobe a
+    // shore blend that runs onto the putting surface turns lags into water balls.
+    const greenWeight=x>132&&x<164&&Math.abs(z)<20?
+        (containsPoint(greenPath,x,z)?1:1-ease(edgeDistance(greenPath,x,z)/3.1)):0;
+    return mix(4.35,mix(lip,greenY,greenWeight),ease((Math.hypot(x,z)-5.2)/9.6));
 }
 
 const bridgeNear=point(600,419),bridgeFar=point(621,475);
@@ -92,7 +100,7 @@ const layout={
     palette:{sand:'#f1ebdc'},
     shapes:{tee:teePad,teeArea:sideTee,green,surround:apron,fairway:shortGrass+' '+farBank,sand,water:creek,coastalScrub:forestFloor},
     scenery:{trees,buildings:[]},
-    tees:[tee],pins:[pin],aimPoints:[],flyoverPoints:[],
+    tees:[tee],pins:[pin,sundayPin],aimPoints:[],flyoverPoints:[],
     green:{center:[pin.x,pin.z],blend:[12,17],front:130,depth:27,backToFrontRise:0},
     terrain:{baseRipple:0,rippleLength:1,elevation,bunkerDepth:.72,bunkerBlend:1.32},
     mapFeatures:[{color:'#b9ad93',points:[[0,-1.5],[span,-1.5],[span,1.5],[0,1.5]].map(([t,v])=>{
@@ -136,6 +144,9 @@ const layout={
 export const augustaNational12={...layout,create(){
     const course=createCourse(layout),terrainSurface=(x,z)=>wet(x,z)?'water':course.surface(x,z);
     return {...course,terrainGround:course.ground,terrainSurface,
+        // Offer the safe line at the tee. From the saved lie, aim at the
+        // actual cup rather than at the archived center location.
+        aimTarget:(ball,activePin=pin)=>Math.hypot(ball.x-tee.x,ball.z-tee.z)<4?pin:activePin,
         ground:(x,z)=>bridgeHeight(x,z)??course.ground(x,z),
         surface:(x,z)=>bridgeHeight(x,z)===undefined?terrainSurface(x,z):'bridge',
         bridgeHeight,waterLevelAt:(x,z)=>wet(x,z)?waterHeight:-Infinity};

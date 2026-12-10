@@ -1,18 +1,18 @@
-import {configured,isRehearsal,distance,organizer,page,publicEvent,playAction,activityPlayState,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=35-scottsdale';
+import {configured,isRehearsal,distance,organizer,page,publicEvent,playAction,activityPlayState,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=36-golden-bell';
 import {pilotEvent} from './config.mjs';
-import {courseForActivity,tipmasActivity,tipmasPlayerScope} from './tipmas-pilot.mjs?v=35-scottsdale';
-import {tipmasWeatherReadout} from './tipmas-weather.mjs?v=35-scottsdale';
+import {courseForActivity,tipmasActivity,tipmasPlayerScope} from './tipmas-pilot.mjs?v=36-golden-bell';
+import {tipmasWeatherReadout} from './tipmas-weather.mjs?v=36-golden-bell';
 import {createConnectedCourse} from '../course/connected-view.mjs';
 import {holeByNumber} from '../course/catalog.mjs';
 import {landingPreview} from './landing-preview.mjs?v=10-cover';
-import {coverArt,catalogArt,showArt} from './event-art.mjs?v=35-scottsdale';
+import {coverArt,catalogArt,showArt} from './event-art.mjs?v=36-golden-bell';
 import {closestResult,renderLeaderboard} from '../ui/leaderboard.mjs?v=16-board';
 import {greenStimp} from '../core/physics.mjs';
 import {attemptsCopy,eventTime,guestTitle,virtualIntro} from './guest-copy.mjs?v=10-cover';
 const el=id=>document.getElementById(id);
 const qs=new URLSearchParams(location.search),screen=qs.get('view')==='board';
 const sample=qs.get('preview')==='1'||(!qs.has('event')&&!configured());
-const parentId=qs.get('series');
+const parentId=qs.get('series'),archive=screen&&qs.get('pin')==='center';
 const id=qs.get('event')||pilotEvent||(isRehearsal?(await import('./rehearsal.mjs')).sampleNo6Id:'');
 const design=landingPreview('single');
 const tipmas=tipmasActivity(id),compact=Boolean(screen&&isRehearsal&&tipmas&&!design);
@@ -40,13 +40,24 @@ function renderRows(labels,result){
  el('empty').hidden=event.leaders.length>0;
 }
 
+function renderPinBoardLink(){
+ const link=el('pin-board-link'),show=Boolean(event.archivedAttempts||event.viewingArchivedPin);
+ el('pin-board-nav').hidden=!show;
+ if(!show)return;
+ const params={view:'board',series:event.seriesId};
+ if(qs.get('from')==='clubhouse')params.from='clubhouse';
+ if(!event.viewingArchivedPin)params.pin='center';
+ link.href=page(event.id,params);
+ link.textContent=event.viewingArchivedPin?'Back to the Sunday pin standings':'View archived center-pin scores';
+}
 async function renderCompact(){
  const back=seriesPage(event.seriesId),nav=el('event-board-days');
  if(qs.get('from')==='clubhouse')back.searchParams.set('view','board');
  el('board-back').href=back;
  set('board-title',event.activityName??event.challenges[0].label);
- set('stats',['Best shot per player',event.attempts+(event.attempts===1?' attempt':' attempts'),'Saved in this browser',...(event.weatherPreview?['Weather rehearsal']:[])].join(' · '));
+ set('stats',[...(event.challenges[0].pinLabel?[event.viewingArchivedPin?'Archived · Center pin':event.challenges[0].pinLabel]:[]),'Best shot per player',event.attempts+(event.attempts===1?' attempt':' attempts'),'Saved in this browser',...(event.weatherPreview?['Weather rehearsal']:[])].join(' · '));
  renderRows(['Rank','Player','Result'],closestResult);
+ renderPinBoardLink();
  const series=await organizer('series-view',{id:event.seriesId});
  const selectable=series.activities.filter(a=>a.id&&a.status!=='upcoming');
  const key=selectable.map(a=>a.id).join(',');
@@ -84,7 +95,7 @@ async function render(){
   virtualIntro+' '+(event.status==='live'?'Enter your name and '+attemptsCopy(event.maxAttempts).toLowerCase()+'. A hole-in-one tops the leaderboard. Otherwise, closest to the pin leads.':'When it opens, enter your name and '+attemptsCopy(event.maxAttempts).toLowerCase()+'.'));
  el('guest-credit').hidden=screen;
  el('final-results').hidden=screen||event.status!=='closed';
- set('window',event.pilot?(event.weatherPreview?'TIPmas weather rehearsal':'TIPmas rehearsal')+' · Day '+event.dayNumber:event.status==='upcoming'?'Opens '+eventTime(event.opens,event.zone):event.status==='closed'?'Closed '+eventTime(event.closes,event.zone):'Play until '+eventTime(event.closes,event.zone));
+ set('window',event.pilot?(event.weatherPreview?'TIPmas weather rehearsal':'TIPmas rehearsal')+' · Day '+event.dayNumber+(challenge.pinLabel?' · '+challenge.pinLabel:''):event.status==='upcoming'?'Opens '+eventTime(event.opens,event.zone):event.status==='closed'?'Closed '+eventTime(event.closes,event.zone):'Play until '+eventTime(event.closes,event.zone));
  const cover=event.pilot?null:coverArt(event.seriesCover??event.cover),holeArt=catalogArt({id:challenge.holeId??holeByNumber(challenge.hole)?.id});
  const art=el('event-art');
  art.classList.toggle('event-banner',screen||event.status!=='upcoming'&&Boolean(cover));
@@ -115,11 +126,12 @@ async function render(){
  set('board-title',event.pilot?'Day '+event.dayNumber+' leaderboard':event.status==='closed'?'Final standings':screen?'Clubhouse leaderboard':'Leaderboard');
  set('stats',event.players+' players · '+event.attempts+' attempts · '+event.aces+' aces');
  renderRows(['Rank','Player','Best shot'],r=>r.ace?'ACE':distance(r.mm));
+ renderPinBoardLink();
 }
 async function refresh(){
  if(!id)return;
  try{
-  event=await publicEvent(id);
+  event=await publicEvent(id,archive);
   if(!screen&&event.status==='live')player=await playAction(id,'player');
   if(compact)await renderCompact();
   else await render();

@@ -31,7 +31,7 @@ const expected=[
 ];
 const shots=[
  ['PW',.93,.05,0,0],['3 Wood',.95,-.046],['9 Iron',.95,0],['5 Iron',1,-.035],
- ['9 Iron',.95,-.07,720],['6 Iron',1,0],['5 Iron',.975,.035,7980],['7 Iron',.95,0],
+ ['9 Iron',.95,-.07,720],['6 Iron',1,0],['4 Iron',.96,.020,7980,0],['7 Iron',.95,0],
  ['4 Hybrid',.975,.08,0,0],['Driver',.975,.105,7620],['Driver',.95,0],['8 Iron',.975,-.07]
 ];
 
@@ -81,7 +81,7 @@ for(const [i,e] of weather.events.entries()){
  assert.equal(start.session.state.windTick,0);
  assert.deepEqual(start.session.setup,s);
  assert.deepEqual(board(e).challenges[0].setup,s);
- const [club,power,off,releaseTick=0,position=.12]=shots[i],pin=course.pins[0],tee=course.tees[0];
+ const [club,power,off,releaseTick=0,position=.12]=shots[i],pin=course.pins.find(p=>p.id===s.pin),tee=course.tees[0];
  const heading=Math.atan2(pin.z-tee.z,pin.x-tee.x)+off;
  const shot={hole:a.hole,club,power,heading,position,releaseTick};
  const result=go(e,'shot',weatherPlayer,{attempt,shot}).result;

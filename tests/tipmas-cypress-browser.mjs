@@ -162,7 +162,7 @@ try{
  await page.getByRole('link',{name:'Continue to Day 7',exact:true}).click();
  await page.getByText('Playing as TIPmas Twelve-Day Tester',{exact:true}).waitFor();
  await page.locator('#conditions-details summary').click();
- await page.getByText('Masters tee · 155 yd',{exact:true}).waitFor();
+ await page.getByText('Masters tee · 168 yd',{exact:true}).waitFor();
  await page.getByRole('link',{name:'Play Augusta National No. 12'}).click();
  await page.getByText('Ready. Pull back',{exact:false}).waitFor({timeout:30000});
  await page.getByText('Carry Rae’s Creek',{exact:true}).waitFor();

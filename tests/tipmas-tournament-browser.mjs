@@ -76,7 +76,7 @@ try{
   for(const event of season.activities.slice(1,-1)){
    const row=state.events[event];
    row.players[p]={name:'Weather Golfer'};
-   row.shots[p]={['2'.repeat(36)]:{mm:3000,ace:false,outcome:'in-play',session:{status:'completed'}}};
+   row.shots[p]={['2'.repeat(36)]:{mm:3000,ace:false,outcome:'in-play',session:{status:'completed',setup:{pin:row.event.challenges[0].setup.pin}}}};
   }
   localStorage.setItem(key,JSON.stringify(state));
   await playAction(last,'join',{name:'Weather Golfer'});

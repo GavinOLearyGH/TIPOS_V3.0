@@ -1,5 +1,5 @@
-import {standaloneCourse,standaloneHole} from '../course/standalone.mjs?v=35-scottsdale';
-import {tipmasWeatherSetup} from './tipmas-weather.mjs?v=35-scottsdale';
+import {standaloneCourse,standaloneHole} from '../course/standalone.mjs?v=36-golden-bell';
+import {tipmasWeatherSetup} from './tipmas-weather.mjs?v=36-golden-bell';
 
 export const tipmasSeriesId='ser-'+'1712'.padStart(36,'0');
 export const tipmasWeatherSeriesId='ser-'+'2612'.padStart(36,'0');
@@ -37,7 +37,7 @@ export const cypressSetup=setup('walker-cup','center','tipmas-cypress-point-16-v
 export const portrushSetup=setup('open','center','tipmas-royal-portrush-16-v1',59);
 export const redanSetup=setup('medal','back-left','tipmas-north-berwick-15-v1',55);
 export const dellSetup=setup('blue','center','tipmas-lahinch-5-v1',58);
-export const goldenBellSetup=setup('masters','center','tipmas-augusta-national-12-v1',67);
+export const goldenBellSetup=setup('masters','sunday-right','tipmas-augusta-national-12-v1',67);
 export const coliseumSetup=Object.freeze({...setup('tournament','center','tipmas-tpc-scottsdale-16-v1',74),terrainRevision:'coliseum-v2'});
 // Keep the original seed so the gust timing and strength do not change.
 export const postageStampSetup=Object.freeze({...setup('open','center','tipmas-royal-troon-8-v1',57),terrainRevision:'postage-stamp-v2'});
@@ -87,7 +87,8 @@ function makePreview(build,weather){
         const title='Day '+dayNumber+' · '+activityName;
         return {id,seriesId,dayNumber,activityName,name:title,publicTitle:title,brand:'The Irish Par',
             day:previewDay(dayNumber),zone,opens,closes,published:true,imported:true,pilot:true,...flags,closed:false,maxAttempts:null,build,
-            challenges:[{id:placement.windSeed,hole,holeId,label:activityName,setup:placement}]};
+            challenges:[{id:placement.windSeed,hole,holeId,label:activityName,setup:placement,
+                ...(holeId===goldenBellHoleId?{archivedPin:'center',pinLabel:'Sunday · Back right'}:{})}]};
     });
     return {series,events};
 }

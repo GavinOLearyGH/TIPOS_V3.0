@@ -15,7 +15,7 @@ function record(event,id,name,mm,{ace=false,hidden=false,pending=false,attempt='
  const rec=state.events[event];
  rec.players[id]={name,hidden};
  rec.shots[id]??={};
- rec.shots[id][attempt]={ace,mm,outcome:mm===null?'water':'in-play',session:{status:pending?'in-progress':'completed'}};
+ rec.shots[id][attempt]={ace,mm,outcome:mm===null?'water':'in-play',session:{status:pending?'in-progress':'completed',setup:{pin:rec.event.challenges[0].setup.pin}}};
 }
 for(const [i,event] of weather.entries()){
  for(const [id,name] of [[a,'Avery'],[b,'Blake']]){

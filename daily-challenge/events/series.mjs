@@ -1,9 +1,9 @@
-import {isRehearsal,organizer,page,distance,importSeriesLink,playerFor,activityPlayer,activityPlayState,shotURL,seriesPage} from './client.mjs?v=35-scottsdale';
-import {tipmasSeriesId,tipmasWeatherSeriesId} from './tipmas-pilot.mjs?v=35-scottsdale';
-import {tipmasWeatherReadout} from './tipmas-weather.mjs?v=35-scottsdale';
+import {isRehearsal,organizer,page,distance,importSeriesLink,playerFor,activityPlayer,activityPlayState,shotURL,seriesPage} from './client.mjs?v=36-golden-bell';
+import {tipmasSeriesId,tipmasWeatherSeriesId} from './tipmas-pilot.mjs?v=36-golden-bell';
+import {tipmasWeatherReadout} from './tipmas-weather.mjs?v=36-golden-bell';
 import {renderLeaderboard} from '../ui/leaderboard.mjs?v=16-board';
 import {landingPreview} from './landing-preview.mjs?v=10-cover';
-import {coverArt,catalogArt,showArt} from './event-art.mjs?v=35-scottsdale';
+import {coverArt,catalogArt,showArt} from './event-art.mjs?v=36-golden-bell';
 import {sampleSeriesId} from './series-model.mjs?v=10-cover';
 import {attemptsCopy,eventTime} from './guest-copy.mjs?v=10-cover';
 const el=id=>document.getElementById(id);
@@ -147,7 +147,7 @@ async function render(){
     return card;
    }
    const holeLabel=a.holeLabel||'Hole '+a.hole;
-   const info=[...(a.activityName===holeLabel?[]:[holeLabel]),'Par 3',a.maxAttempts===null?'Unlimited attempts':a.maxAttempts+' attempts per player'];
+   const info=[...(a.activityName===holeLabel?[]:[holeLabel]),'Par 3',...(a.pinLabel?[a.pinLabel]:[]),a.maxAttempts===null?'Unlimited attempts':a.maxAttempts+' attempts per player'];
    card.append(text('h3',a.activityName),text('p',info.join(' · '),'subtle'));
    if(!boardOnly&&series.weatherPreview&&a.setup){
     const {sky,wind,turf}=tipmasWeatherReadout(a.setup);
