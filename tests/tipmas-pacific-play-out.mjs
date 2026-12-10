@@ -3,6 +3,7 @@ import {openRehearsal,stateKey} from '../daily-challenge/events/rehearsal.mjs';
 import {makeTipmasPilot,makeTipmasWeatherPilot,courseForActivity} from '../daily-challenge/events/tipmas-pilot.mjs';
 import {tipmasPlayOut,tipmasPlayOutHint} from '../daily-challenge/events/tipmas-play-out.mjs';
 import {newEventAceCompetition,applyCompetitionShot} from '../daily-challenge/core/competition.mjs';
+import {standaloneView} from '../daily-challenge/course/standalone.mjs';
 import {groundGradient} from '../daily-challenge/core/physics.mjs';
 
 const values=new Map(),storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)};
@@ -31,12 +32,35 @@ for(let x=greenBounds.minX;x<=greenBounds.maxX;x+=.7)for(let z=greenBounds.minZ;
  assert.ok(Math.hypot(grade.x,grade.z)<.065);
 }
 
-for(const make of [makeTipmasPilot,makeTipmasWeatherPilot]){
+// Check the actual opening camera, water notch and rock crests together.
+const view=standaloneView(course),{back,height}=course.teeCamera,eyeY=ground(0,0)+height;
+function visible(x,z,y){
+ for(let q=-back+.3;q<x-.3;q+=.45){
+  const t=(q+back)/(x+back);
+  if(view.ground(q,z*t)>=eyeY*(1-t)+y*t)return false;
+ }
+ return true;
+}
+let visibleWater=0;
+for(let z=-24;z<=38;z++)if(surface(150,z)==='water'&&visible(150,z,.04))visibleWater++;
+assert.ok(visibleWater>=35,'the tee sightline should see open water across the eroded notch');
+for(const [x,z] of [[119,0],[127,5],[139,5]]){
+ assert.ok(course.isOutOfBounds(x,z)&&ground(x,z)>0&&ground(x,z)<2.2,'exposed rock fingers stay low and unplayable');
+}
+for(const [x,z] of [[204,-6],[204,0],[204,7],[213,0],[218,3],[221,7]]){
+ assert.equal(surface(x,z),'green');
+ assert.ok(visible(x,z,view.ground(x,z)),'the green face should be visible from the tee');
+}
+assert.equal(surface(130,0),'water');
+
+for(const make of [makeTipmasPilot,makeTipmasWeatherPilot])for(const legacyRevision of [undefined,'pacific-v2']){
  const earlier=make('test').events[10],oldId=earlier.id;
  const act=(action,args={})=>api.player(oldId,action,{player,...args});
  act('join',{name:'Pacific tester'});
  const snap=JSON.parse(storage.getItem(stateKey)),rec=snap.events[oldId];
- const {setup:oldSetup}=rec.event.challenges[0];delete oldSetup.terrainRevision;
+ const {setup:oldSetup}=rec.event.challenges[0];
+ if(legacyRevision)oldSetup.terrainRevision=legacyRevision;
+ else delete oldSetup.terrainRevision;
  const attempt='0'.repeat(36);
  const pre=newEventAceCompetition({day:earlier.day,build:'test',id:attempt,hole:16,setup:oldSetup,eventCourse:course});
  const session=applyCompetitionShot(pre,shot('5 Iron',1,-.28),course);
@@ -44,10 +68,18 @@ for(const make of [makeTipmasPilot,makeTipmasWeatherPilot]){
  const saved={attempt,session,mm:session.mm,ace:session.ace,outcome:session.outcome};
  rec.shots[player]={[attempt]:saved};
  storage.setItem(stateKey,JSON.stringify(snap));
- assert.equal(act('start',{attempt:'e'.repeat(36)}).session.setup.terrainRevision,'pacific-v2');
+ assert.equal(act('start',{attempt:'e'.repeat(36)}).session.setup.terrainRevision,'pacific-v3');
  assert.equal(act('board').leaders[0].mm,saved.mm);
  assert.deepEqual(JSON.parse(storage.getItem(stateKey)).events[oldId].shots[player][attempt],saved);
- assert.equal(tipmasPlayOut(course,session),null);
+ if(!legacyRevision)assert.equal(tipmasPlayOut(course,session),null);
+ else{
+  const resumed=tipmasPlayOut(course,session);
+  assert.equal(resumed.getLie().surface,'fairway');
+  assert.deepEqual([resumed.state.ball.x,resumed.state.ball.z],[session.state.ball.x,session.state.ball.z]);
+  const removedLie=structuredClone(session);
+  Object.assign(removedLie.state.ball,{x:130,z:0});
+  assert.equal(tipmasPlayOut(course,removedLie),null);
+ }
 }
 
 const clean=tee('1','Driver',.95),safe=tee('2','5 Iron',1,-.28),long=tee('3','Driver',1);

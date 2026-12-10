@@ -1,9 +1,9 @@
-import {isRehearsal,organizer,page,distance,importSeriesLink,playerFor,activityPlayer,activityPlayState,shotURL,seriesPage} from './client.mjs?v=42-pacific';
-import {tipmasSeriesId,tipmasWeatherSeriesId} from './tipmas-pilot.mjs?v=42-pacific';
-import {tipmasWeatherReadout} from './tipmas-weather.mjs?v=42-pacific';
+import {isRehearsal,organizer,page,distance,importSeriesLink,playerFor,activityPlayer,activityPlayState,shotURL,seriesPage} from './client.mjs?v=43-cypress-cove';
+import {tipmasSeriesId,tipmasWeatherSeriesId} from './tipmas-pilot.mjs?v=43-cypress-cove';
+import {tipmasWeatherReadout} from './tipmas-weather.mjs?v=43-cypress-cove';
 import {renderLeaderboard} from '../ui/leaderboard.mjs?v=16-board';
 import {landingPreview} from './landing-preview.mjs?v=10-cover';
-import {coverArt,catalogArt,showArt} from './event-art.mjs?v=42-pacific';
+import {coverArt,catalogArt,showArt} from './event-art.mjs?v=43-cypress-cove';
 import {sampleSeriesId} from './series-model.mjs?v=10-cover';
 import {attemptsCopy,eventTime} from './guest-copy.mjs?v=10-cover';
 const el=id=>document.getElementById(id);

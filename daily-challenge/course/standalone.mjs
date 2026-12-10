@@ -1,6 +1,6 @@
 import {createCourse} from '../core/course.mjs';
 import {sawgrass17} from './holes/sawgrass-17.mjs?v=13-tipmas';
-import {cypressPoint16} from './holes/cypress-point-16.mjs?v=2';
+import {cypressPoint16} from './holes/cypress-point-16.mjs?v=3';
 
 import {royalPortrush16} from './holes/royal-portrush-16.mjs?v=2';
 

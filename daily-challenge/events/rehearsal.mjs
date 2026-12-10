@@ -3,8 +3,8 @@ import {guestTitle,multiTitle,exampleSeriesTitle} from './guest-copy.mjs?v=10-co
 import {sampleSeriesId,seriesKey,seriesDraft,exampleSeries} from './series-model.mjs?v=10-cover';
 import {eventBuild,holes,eventDraft,clean,bad,key} from './definition.mjs?v=10-cover';
 import {localTime} from './time.mjs';
-import {makeTipmasPilot,makeTipmasWeatherPilot,courseForActivity} from './tipmas-pilot.mjs?v=42-pacific';
-import {rankingShots,tipmasStandings} from './tipmas-standings.mjs?v=42-pacific';
+import {makeTipmasPilot,makeTipmasWeatherPilot,courseForActivity} from './tipmas-pilot.mjs?v=43-cypress-cove';
+import {rankingShots,tipmasStandings} from './tipmas-standings.mjs?v=43-cypress-cove';
 import {newEventAceCompetition,applyCompetitionShot} from '../core/competition.mjs?v=12-tipmas';
 
 export const sampleNo6Id='evt-'+'6'.padStart(36,'0');
@@ -65,7 +65,8 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
     const old=data.events[event.id]?.event,seed=event.challenges[0].setup.windSeed;
     const versions=seed.endsWith('-v3')?['v1','v2']:seed.endsWith('-v2')?['v1']:[];
     const oldSetup=old?.challenges[0]?.setup,revision=event.challenges[0].setup.terrainRevision;
-    const revisedTerrain=revision&&oldSetup?.windSeed===seed&&!oldSetup.terrainRevision;
+    const revisedTerrain=revision&&oldSetup?.windSeed===seed&&
+     (!oldSetup.terrainRevision||revision==='pacific-v3'&&oldSetup.terrainRevision==='pacific-v2');
     const c=event.challenges[0],newPin=c.archivedPin&&oldSetup?.pin===c.archivedPin;
     if(old?.pilot&&(newPin||revisedTerrain||versions.some(v=>oldSetup?.windSeed===seed.replace(/v[23]$/,v)))){
      // Existing shots keep their exact scores and original setup. Only

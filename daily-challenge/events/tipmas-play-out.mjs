@@ -20,15 +20,22 @@ export function tipmasPlayOut(course,session){
   ['tipmas-north-berwick-15-v1','tipmas-north-berwick-15-weather-v1'].includes(seed);
  const currentCalamity=id==='royal-portrush-16'&&setup?.terrainRevision==='calamity-v2'&&
   ['tipmas-royal-portrush-16-v1','tipmas-royal-portrush-16-weather-v1'].includes(seed);
- const currentPacific=id==='cypress-point-16'&&setup?.terrainRevision==='pacific-v2'&&
+ const currentPacific=id==='cypress-point-16'&&['pacific-v2','pacific-v3'].includes(setup?.terrainRevision)&&
   ['tipmas-cypress-point-16-v1','tipmas-cypress-point-16-weather-v1'].includes(seed);
  if(!refinedHoles.has(id)||session?.holeId!==id||session.status!=='completed'||session.ace||
    (!currentPacific&&!currentCalamity&&!currentRedan&&!currentDell&&!currentGoldenBell&&!currentColiseum&&!currentTroon&&!currentRiviera&&seed!=='tipmas-'+id+'-v2'&&seed!=='tipmas-'+id+'-weather-v2')||
    !state?.complete||state.ball.mode!=='rest'||state.history.length!==1)return null;
+ const earlierShore=currentPacific&&setup.terrainRevision==='pacific-v2';
+ if(earlierShore){
+  // Keep already recorded Cypress scores. A playable older lie can
+  // continue from the same spot, but a removed outcrop cannot.
+  const {x,z}=state.ball;
+  if(course.surface(x,z)==='water'||course.isOutOfBounds?.(x,z))return null;
+ }
  const round=createRound(course,{tee:setup.tee,pin:setup.pin,windProfile:setup,greenSpeed:Number(setup.speed),
   dailyWeather:setup.weather,windTick:state.windTick,allowChipShots:true});
  Object.assign(round.state,structuredClone(state),{complete:false});
- if(id==='riviera-6'&&!currentRiviera){
+ if(earlierShore||id==='riviera-6'&&!currentRiviera){
   // Keep the saved horizontal lie and score; only seat the bonus ball
   // on the new turf height when an older v2 result is replayed.
   const ball=round.state.ball;

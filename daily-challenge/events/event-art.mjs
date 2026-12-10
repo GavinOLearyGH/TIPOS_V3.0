@@ -12,7 +12,7 @@ const holeArt=Object.freeze({
  'lahinch-5':{file:'lahinch-5.webp?v=2',alt:'The in-game Dell green tucked between the dunes at Lahinch, with the white aiming stone on the near ridge'},
  'north-berwick-15':{file:'north-berwick-15.webp?v=2',alt:'The in-game North Berwick Redan green with a high right shoulder and deep front-left bunker'},
  'royal-portrush-16':{file:'royal-portrush-16.webp?v=2',alt:'In-game recreation of Calamity Corner at Royal Portrush, with a grassed ravine right of the green'},
- 'cypress-point-16':{file:'cypress-point-16.webp?v=2',alt:'In-game recreation of Cypress Point No. 16 above the Pacific carry, with a bunkered clifftop green'},
+ 'cypress-point-16':{file:'cypress-point-16.webp?v=3',alt:'In-game recreation of Cypress Point No. 16 above the Pacific carry, with a bunkered clifftop green'},
  'tpc-sawgrass-17':{file:'tpc-sawgrass-17.webp',alt:'In-game recreation of Sawgrass No. 17 showing the island green, right-front bunker and grass causeway'},
  'springhaven-6':{file:'springhaven-6.webp',alt:'Virtual Springhaven No. 6 from above the tee, looking across the pond toward the green'},
  'springhaven-9':{file:'springhaven-9.webp',alt:'Virtual Springhaven No. 9 from above the tee, looking toward the elevated green and its bunkers'}
