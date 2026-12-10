@@ -1,5 +1,5 @@
-import {standaloneCourse,standaloneHole} from '../course/standalone.mjs?v=25-pebble';
-import {tipmasWeatherSetup} from './tipmas-weather.mjs?v=26-weather';
+import {standaloneCourse,standaloneHole} from '../course/standalone.mjs?v=29-pebble';
+import {tipmasWeatherSetup} from './tipmas-weather.mjs?v=29-pebble';
 
 export const tipmasSeriesId='ser-'+'1712'.padStart(36,'0');
 export const tipmasWeatherSeriesId='ser-'+'2612'.padStart(36,'0');
@@ -43,7 +43,7 @@ export const postageStampSetup=setup('open','center','tipmas-royal-troon-8-v1',5
 export const sandbeltSetup=setup('back','center','tipmas-royal-melbourne-west-5-v1',73);
 export const merionSetup=setup('us-open','center','tipmas-merion-east-13-v1',54);
 export const rivieraSetup=setup('championship','back-left','tipmas-riviera-6-v1',64);
-export const pebbleSetup=setup('championship','center','tipmas-pebble-beach-7-v1',60);
+export const pebbleSetup=setup('championship','center','tipmas-pebble-beach-7-v2',60);
 const activities=Object.freeze([
     {id:pebbleActivityId,dayNumber:1,activityName:'Pebble Beach No. 7',hole:7,holeId:pebbleHoleId,placement:pebbleSetup,shortLabel:'Pebble Beach'},
     {id:rivieraActivityId,dayNumber:2,activityName:'Riviera No. 6',hole:6,holeId:rivieraHoleId,placement:rivieraSetup,shortLabel:'Riviera'},

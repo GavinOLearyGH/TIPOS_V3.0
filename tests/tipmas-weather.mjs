@@ -16,7 +16,7 @@ storage.setItem('irish-par-three:2026-12-25','{"status":"completed"}');
 const build='weather-verification',calm=makeTipmasPilot(build),weather=makeTipmasWeatherPilot(build);
 const calmPlayer='a'.repeat(36),weatherPlayer='b'.repeat(36),attempt='1'.repeat(36),retry='2'.repeat(36);
 const expected=[
- ['partly cloudy',60,4,90,null,'neutral',11],
+ ['partly cloudy',60,6,225,null,'neutral',11],
  ['partly cloudy',64,5,90,null,'neutral',11],
  ['overcast',66,2,180,null,'soft',11],
  ['clear',74,4,45,null,'firm',12],
@@ -30,7 +30,7 @@ const expected=[
  ['clear',72,6,90,null,'neutral',11]
 ];
 const shots=[
- ['PW',.90,-.035],['3 Wood',.95,-.035],['9 Iron',.95,0],['5 Iron',1,-.035],
+ ['PW',.93,.05,0,0],['3 Wood',.95,-.035],['9 Iron',.95,0],['5 Iron',1,-.035],
  ['9 Iron',.95,-.07,720],['6 Iron',1,0],['5 Iron',.975,.035,7980],['7 Iron',.95,0],
  ['4 Hybrid',.975,.08,0,0],['Driver',.975,.105,7620],['Driver',.95,0],['8 Iron',.975,-.07]
 ];

@@ -1,8 +1,9 @@
 import {buildId} from '../core/build-info.mjs';
 import {newEventAceCompetition,applyCompetitionShot,dayKey} from '../core/competition.mjs?v=12-tipmas';
-import {organizer,playAction,page,shotURL,randomKey,resultLabel,isRehearsal,seriesPage} from './client.mjs?v=27-tournament';
-import {nextTipmasActivity,tipmasActivity} from './tipmas-pilot.mjs?v=26-weather';
+import {organizer,playAction,page,shotURL,randomKey,resultLabel,isRehearsal,seriesPage} from './client.mjs?v=29-pebble';
+import {nextTipmasActivity,tipmasActivity} from './tipmas-pilot.mjs?v=29-pebble';
 import {guestTitle} from './guest-copy.mjs?v=9-art';
+import {pebblePlayOut} from './pebble-play-out.mjs?v=1';
 export const eventBuild=buildId+'-event-v1';
 export function eventGame(query){
  const id=query.get('event'),demo=query.get('demo')==='1'&&id==='no6-preview',preview=demo||query.get('preview')==='1';
@@ -13,6 +14,7 @@ export function eventGame(query){
  let parent=null;
  const returnURL=()=>parent?seriesPage(parent):demo?page('',{preview:'1'}):preview?new URL('admin.html?event='+encodeURIComponent(id),page()):page(id);
  return {id,preview,demo,tipmas:Boolean(tipmasActivity(id)),rehearsal:isRehearsal&&!preview,attempt,returnURL,resultLabel,
+   playOut:(course,session)=>isRehearsal&&!preview&&tipmasActivity(id)?.dayNumber===1?pebblePlayOut(course,session):null,
    nextActivity:()=>{const next=tipmasActivity(nextTipmasActivity(id));return parent&&next?{url:page(next.id,{series:parent}),dayNumber:next.dayNumber}:null;},
    boardURL:()=>demo||preview?returnURL():page(id,{view:'board'}),
    againURL:()=>shotURL(id,{new:'1',...(demo?{demo:'1'}:preview?{preview:'1'}:{})}),

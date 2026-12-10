@@ -22,7 +22,7 @@ try{
  await page.goto(url(tipmasSeriesId));
  await page.getByText('My TIPmas progress · 0 of 12',{exact:true}).waitFor();
  const original=await page.evaluate(async ({dayOne,calm})=>{
-  const {playAction}=await import('./client.mjs?v=27-tournament');
+  const {playAction}=await import('./client.mjs?v=29-pebble');
   const {aceKey,dayKey}=await import('../core/daily-client.mjs');
   await playAction(dayOne,'join',{name:'Calm Browser Golfer'});
   await playAction(dayOne,'shot',{attempt:'c'.repeat(36),shot:{hole:7,club:'GW',power:1,heading:0,position:0,releaseTick:0}});
@@ -52,12 +52,12 @@ try{
  await featured.click();
  await page.locator('#conditions-details summary').click();
  await page.getByText('Partly cloudy · 60°F',{exact:true}).waitFor();
- await page.getByText('4 mph left to right',{exact:true}).waitFor();
+ await page.getByText('6 mph quartering headwind from the right',{exact:true}).waitFor();
  await page.getByLabel('Leaderboard name').fill('Weather Browser Golfer');
  await page.getByRole('button',{name:'Play Pebble Beach No. 7'}).click();
  await page.getByText('Ready. Pull back',{exact:false}).waitFor({timeout:30000});
  await page.locator('#series-status').getByText(/Weather rehearsal/).waitFor();
- await page.locator('#wind-text').getByText(/4 mph/).waitFor();
+ await page.locator('#wind-text').getByText(/6 mph/).waitFor();
  assert.equal(await page.locator('html').getAttribute('data-event-theme'),'tipmas');
  await page.clock.install({time:new Date()});
  await page.clock.pauseAt(new Date(Date.now()+500));

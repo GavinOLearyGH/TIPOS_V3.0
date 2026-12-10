@@ -2,7 +2,7 @@ export const covers=Object.freeze({
  tipmas:{file:'tipmas-cover.webp',title:'TIPmas holiday cover',alt:'Illustrated golf ball on a tee in a snowy evergreen setting with golden holiday lights'}
 });
 const holeArt=Object.freeze({
- 'pebble-beach-7':{file:'pebble-beach-7.webp',alt:'In-game recreation of Pebble Beach No. 7 with its steep downhill tee shot and bunker-ringed headland above Carmel Bay'},
+ 'pebble-beach-7':{file:'pebble-beach-7.webp?v=2',alt:'In-game recreation of Pebble Beach No. 7 with its steep downhill tee shot and bunker-ringed headland above Carmel Bay'},
  'riviera-6':{file:'riviera-6.webp',alt:'In-game recreation of Riviera No. 6 with a pot bunker in the middle of its two-tier green'},
  'merion-east-13':{file:'merion-east-13.webp',alt:'In-game recreation of Merion East No. 13 with its broad front bunker and orange wicker basket'},
  'royal-melbourne-west-5':{file:'royal-melbourne-west-5.webp',alt:'In-game recreation of Royal Melbourne West No. 5 with a raised green and Sandbelt bunkers on both sides'},

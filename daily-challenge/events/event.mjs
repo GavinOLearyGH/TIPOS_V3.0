@@ -1,11 +1,11 @@
-import {configured,isRehearsal,distance,organizer,page,publicEvent,playAction,activityPlayState,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=27-tournament';
+import {configured,isRehearsal,distance,organizer,page,publicEvent,playAction,activityPlayState,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=29-pebble';
 import {pilotEvent} from './config.mjs';
-import {courseForActivity,tipmasActivity,tipmasPlayerScope} from './tipmas-pilot.mjs?v=26-weather';
-import {tipmasWeatherReadout} from './tipmas-weather.mjs?v=26-weather';
+import {courseForActivity,tipmasActivity,tipmasPlayerScope} from './tipmas-pilot.mjs?v=29-pebble';
+import {tipmasWeatherReadout} from './tipmas-weather.mjs?v=29-pebble';
 import {createConnectedCourse} from '../course/connected-view.mjs';
 import {holeByNumber} from '../course/catalog.mjs';
 import {landingPreview} from './landing-preview.mjs?v=10-cover';
-import {coverArt,catalogArt,showArt} from './event-art.mjs?v=25-pebble';
+import {coverArt,catalogArt,showArt} from './event-art.mjs?v=29-pebble';
 import {closestResult,renderLeaderboard} from '../ui/leaderboard.mjs?v=16-board';
 import {greenStimp} from '../core/physics.mjs';
 import {attemptsCopy,eventTime,guestTitle,virtualIntro} from './guest-copy.mjs?v=10-cover';
@@ -85,7 +85,7 @@ async function render(){
  el('guest-credit').hidden=screen;
  el('final-results').hidden=screen||event.status!=='closed';
  set('window',event.pilot?(event.weatherPreview?'TIPmas weather rehearsal':'TIPmas rehearsal')+' · Day '+event.dayNumber:event.status==='upcoming'?'Opens '+eventTime(event.opens,event.zone):event.status==='closed'?'Closed '+eventTime(event.closes,event.zone):'Play until '+eventTime(event.closes,event.zone));
- const cover=coverArt(event.seriesCover??event.cover),holeArt=catalogArt({id:challenge.holeId??holeByNumber(challenge.hole)?.id});
+ const cover=event.pilot?null:coverArt(event.seriesCover??event.cover),holeArt=catalogArt({id:challenge.holeId??holeByNumber(challenge.hole)?.id});
  const art=el('event-art');
  art.classList.toggle('event-banner',screen||event.status!=='upcoming'&&Boolean(cover));
  showArt(art,screen||event.status==='upcoming'?cover:cover??holeArt,screen||event.status==='upcoming'?null:holeArt);

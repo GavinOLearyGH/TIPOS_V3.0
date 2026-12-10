@@ -11,7 +11,7 @@ if(server){server.listen(0,'127.0.0.1');await once(server,'listening');}
 const base=process.env.TIP_PAGES_BASE??'http://127.0.0.1:'+server.address().port+'/daily-challenge/events/';
 const proxy=!server&&process.env.TIP_TEST_PROXY?{server:process.env.TIP_TEST_PROXY}:undefined;
 const browser=await chromium.launch({headless:true,proxy,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
-const url=base+'series.html?series='+tipmasWeatherSeriesId+(server?'&rehearsal=1':'&v=28');
+const url=base+'series.html?series='+tipmasWeatherSeriesId+(server?'&rehearsal=1':'&v=29');
 const {events}=makeTipmasWeatherPilot('tournament-browser');
 const errors=[];
 try{
@@ -61,14 +61,14 @@ try{
  await page.getByText('My TIPmas progress · 0 of 12',{exact:true}).waitFor();
 
  const old=await page.evaluate(async ({first,last,calm})=>{
-  const {playAction,playerFor}=await import('./client.mjs?v=27-tournament');
+  const {playAction,playerFor}=await import('./client.mjs?v=29-pebble');
   const {aceKey,dayKey}=await import('../core/daily-client.mjs');
   await playAction(calm,'join',{name:'Calm Golfer'});
   await playAction(calm,'shot',{attempt:'c'.repeat(36),shot:{hole:7,club:'GW',power:1,heading:0,position:0,releaseTick:0}});
   const dailyKey=aceKey(dayKey()),dailyValue=JSON.stringify({status:'completed',name:'Springhaven Golfer',mm:137});
   localStorage.setItem(dailyKey,dailyValue);
   await playAction(first,'join',{name:'Weather Golfer'});
-  await playAction(first,'shot',{attempt:'1'.repeat(36),shot:{hole:7,club:'PW',power:.90,heading:-.035,position:.12,releaseTick:0}});
+  await playAction(first,'shot',{attempt:'1'.repeat(36),shot:{hole:7,club:'PW',power:.93,heading:.05,position:0,releaseTick:0}});
   // Seed previously recorded middle days, then use real shot validation for
   // the finishing water miss and the retry that earns a championship rank.
   const key='tip-events-pages-rehearsal:v1',state=JSON.parse(localStorage.getItem(key)),p=playerFor(first);
@@ -95,7 +95,7 @@ try{
  const next=page.getByRole('link',{name:'Play Day 12 to post a score · TPC Sawgrass No. 17',exact:true});
  assert.equal(new URL(await next.getAttribute('href')).searchParams.get('event'),events[11].id);
  const retry=await page.evaluate(async last=>{
-  const {playAction}=await import('./client.mjs?v=27-tournament');
+  const {playAction}=await import('./client.mjs?v=29-pebble');
   return (await playAction(last,'shot',{attempt:'4'.repeat(36),shot:{hole:17,club:'8 Iron',power:.975,heading:-.07,position:.12,releaseTick:0}})).result.mm;
  },events[11].id);
  assert.ok(Number.isFinite(retry));

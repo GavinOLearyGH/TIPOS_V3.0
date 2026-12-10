@@ -72,7 +72,7 @@ try{
   }
  }
  await pebbleCard.locator('img').scrollIntoViewIfNeeded();
- await page.waitForFunction(()=>[...document.querySelectorAll('#activities img')].some(img=>img.src.endsWith('/pebble-beach-7.webp')&&img.naturalWidth>0));
+ await page.waitForFunction(()=>[...document.querySelectorAll('#activities img')].some(img=>new URL(img.src).pathname.endsWith('/pebble-beach-7.webp')&&img.naturalWidth>0));
  await pebbleCard.getByRole('link',{name:'Play Day 1',exact:true}).click();
  await page.locator('#conditions-details summary').click();
  await page.getByText('Championship tee · 106 yd',{exact:true}).waitFor();

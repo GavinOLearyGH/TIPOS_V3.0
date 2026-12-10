@@ -6,7 +6,7 @@ import {greenSurfaceLabel} from '../core/daily-weather.mjs';
 const preset=(sky,temperature,mph,angle,turf,speed='1',gust=null)=>
     Object.freeze({sky,temperature,mph,angle,turf,speed,gust});
 const presets=Object.freeze({
-    'pebble-beach-7':        preset('partly cloudy',60,4,90,'neutral'),
+    'pebble-beach-7':        preset('partly cloudy',60,6,225,'neutral'),
     'riviera-6':             preset('partly cloudy',64,5,90,'neutral'),
     'merion-east-13':        preset('overcast',66,2,180,'soft'),
     'royal-melbourne-west-5':preset('clear',74,4,45,'firm','1.1'),
@@ -26,7 +26,7 @@ export function tipmasWeatherSetup(holeId,calm,day,bearing=0){
     const {sky,temperature,mph,angle,turf,speed,gust}=presets[holeId];
     const windAngle=((angle+bearing)%360+360)%360;
     return Object.freeze({...calm,speed,mph:String(mph),windAngle:String(windAngle),
-        windModel:gust===null?'fixed':'gust-v3',windSeed:'tipmas-'+holeId+'-weather-v1',
+        windModel:gust===null?'fixed':'gust-v3',windSeed:'tipmas-'+holeId+'-weather-'+(holeId==='pebble-beach-7'?'v2':'v1'),
         ...(gust===null?{}:{gustMph:String(gust)}),windLabel:windLabels[angle],
         weather:Object.freeze({sky,temperature,mph,gust,day,from:(windAngle+180)%360,
             recentPrecipMm:turf==='soft'?4:0,eventTurf:turf})});

@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import {openRehearsal,stateKey} from '../daily-challenge/events/rehearsal.mjs';
+import {pebblePlayOut} from '../daily-challenge/events/pebble-play-out.mjs';
+import {makeTipmasWeatherPilot,courseForActivity} from '../daily-challenge/events/tipmas-pilot.mjs';
+
+const now=Date.UTC(2026,11,10,17),memory=new Map();
+const storage={getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)};
+const {events,series}=makeTipmasWeatherPilot('test'),event=events[0],id=event.id;
+const api=openRehearsal({storage,clock:()=>now}),player='a'.repeat(36);
+const course=courseForActivity(event.challenges[0]),pin=course.pins[0];
+const post=(action,args={})=>api.player(id,action,{player,...args});
+const attempt=(n,power,heading)=>post('shot',{attempt:n.repeat(36),shot:{hole:7,releaseTick:0,club:'PW',position:0,power,heading}}).result;
+const play=(round,club,power,off=0,type='')=>{
+ const {x,z}=round.state.ball;
+ assert.ok(round.hit(club,power,Math.atan2(pin.z-z,pin.x-x)+off,0,type));
+ let ticks=0;
+ while(['air','roll','drop'].includes(round.state.ball.mode)&&ticks++<6000)round.step();
+ assert.ok(ticks<6000);
+};
+post('join',{name:'Pebble tester'});
+const back=attempt('1',.95,.025),fringe=attempt('2',.84,-.025),sand=attempt('3',.67,.075);
+const water=attempt('4',.65,.125),ace=attempt('5',.932,.045),tap=attempt('6',.93,.05);
+const snapshot=storage.getItem(stateKey);
+for(const [record,expected] of [[back,'green'],[fringe,'surround'],[sand,'sand'],[water,'tee']]){
+ assert.equal(record.outcome,record===water?'water':'in-play');
+ const round=pebblePlayOut(course,record.session);
+ assert.ok(round);
+ assert.equal(round.getLie().surface,expected);
+ assert.deepEqual(round.state.ball,record.session.state.ball);
+ assert.notEqual(round.state.ball,record.session.state.ball);
+ assert.equal(round.state.strokes,record===water?2:1);
+ assert.equal(round.state.penalties,record===water?1:0);
+ assert.equal(round.state.complete,false);
+}
+assert.ok(back.session.state.ball.x>pin.x+1);
+const putt=pebblePlayOut(course,back.session);
+play(putt,'Putter',.49);
+assert.equal(putt.getLie().surface,'green');
+assert.ok(Math.hypot(putt.state.ball.x-pin.x,putt.state.ball.z-pin.z)<2);
+const chip=pebblePlayOut(course,fringe.session);
+play(chip,'SW',.5,0,'chip-sit');
+assert.equal(chip.getLie().surface,'green');
+assert.match(chip.state.history.at(-1).metrics.shotType,/Chip & Sit/);
+const recovery=pebblePlayOut(course,sand.session);
+play(recovery,'SW',.72,.05);
+assert.equal(recovery.getLie().surface,'green');
+assert.equal(recovery.state.history.at(-1).metrics.startingLie,'sand');
+const finish=pebblePlayOut(course,tap.session);
+play(finish,'Putter',.29);
+assert.equal(finish.state.complete,true);
+assert.equal(finish.state.strokes,2);
+assert.equal(ace.ace,true);
+assert.equal(pebblePlayOut(course,ace.session),null);
+assert.equal(storage.getItem(stateKey),snapshot);
+assert.equal(post('board').attempts,6);
+assert.equal(api.organizer({action:'series-progress',id:series.id,player}).completed,1);
+
+// An existing browser moves to the refined setup for new shots only.
+const stored=JSON.parse(snapshot),old=stored.events[id],setup=old.event.challenges[0].setup;
+setup.windSeed='tipmas-pebble-beach-7-weather-v1';setup.mph='4';setup.windAngle='90';
+old.shots[player]['6'.repeat(36)].session.setup=structuredClone(setup);
+storage.setItem(stateKey,JSON.stringify(stored));
+const reopened=post('start',{attempt:'6'.repeat(36)});
+assert.deepEqual(reopened.result,old.shots[player]['6'.repeat(36)]);
+assert.equal(pebblePlayOut(course,reopened.session),null);
+const migrated=JSON.parse(storage.getItem(stateKey));
+assert.deepEqual(migrated.events[id].shots,old.shots);
+assert.deepEqual(migrated.events[events[1].id],stored.events[events[1].id]);
+const fresh=post('start',{attempt:'7'.repeat(36)}).session.setup;
+assert.deepEqual([fresh.mph,fresh.windAngle,fresh.windSeed],['6','225','tipmas-pebble-beach-7-weather-v2']);
+console.log('Pebble Day 1: back-green putt, fringe chip, front-sand recovery, water relief, birdie finish, ace gate, unchanged scores and browser upgrade verified.');
