@@ -8,7 +8,7 @@ import {northBerwick15} from './holes/north-berwick-15.mjs';
 
 import {lahinch5} from './holes/lahinch-5.mjs';
 
-import {augustaNational12} from './holes/augusta-national-12.mjs?v=2';
+import {augustaNational12} from './holes/augusta-national-12.mjs?v=3';
 
 import {tpcScottsdale16} from './holes/tpc-scottsdale-16.mjs?v=2';
 

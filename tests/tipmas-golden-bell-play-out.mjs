@@ -79,7 +79,8 @@ function stroke(round,club,power,off=0){
  return distance(round.state.ball);
 }
 const birdie=from(right,'green');
-assert.equal(course.aimTarget(course.tees[0],pin).id,'center');
+assert.equal(course.aimTarget(course.tees[0],pin),pin);
+assert.equal(course.aimTarget(course.tees[0],course.pins[0]).id,'center');
 assert.equal(course.aimTarget(birdie.state.ball,pin),pin);
 stroke(birdie,'Putter',.17);
 assert.ok(birdie.state.complete);

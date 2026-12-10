@@ -58,6 +58,28 @@ try{
  await page.locator('#ball-ring').waitFor();
  const [ball,scene]=await Promise.all([page.locator('#ball-ring').boundingBox(),page.locator('#scene').boundingBox()]);
  assert.ok(ball.y>=scene.y&&ball.y+ball.height<=scene.y+scene.height);
+ // The minimap redraws at frame intervals, independently of the DOM labels.
+ // Prove the opening aim and Face pin render the same line, then verify
+ // this comparison can detect a real turn.
+ const map=()=>page.locator('#map').evaluate(canvas=>canvas.toDataURL());
+ const redraw=()=>page.evaluate(()=>new Promise(resolve=>{
+  let frames=0;
+  const tick=()=>++frames>=8?resolve():requestAnimationFrame(tick);
+  requestAnimationFrame(tick);
+ }));
+ await redraw();
+ const openingAim=await map();
+ await page.getByRole('button',{name:'Face pin'}).click();
+ await redraw();
+ assert.equal((await map())===openingAim,true,'opening aim must already face the Sunday pin');
+ await page.locator('#scene').focus();
+ for(let i=0;i<8;i++)await page.keyboard.press('ArrowLeft');
+ await redraw();
+ assert.equal((await map())===openingAim,false,'turning must change the minimap aim line');
+ await page.getByRole('button',{name:'Face pin'}).click();
+ await redraw();
+ assert.equal((await map())===openingAim,true,'Face pin must restore the opening aim');
+
  await simulateOlderBuild();
  await recordedShot('1','4 Iron',.91,.04);
  await finish.click();

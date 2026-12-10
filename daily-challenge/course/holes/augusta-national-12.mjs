@@ -144,9 +144,8 @@ const layout={
 export const augustaNational12={...layout,create(){
     const course=createCourse(layout),terrainSurface=(x,z)=>wet(x,z)?'water':course.surface(x,z);
     return {...course,terrainGround:course.ground,terrainSurface,
-        // Offer the safe line at the tee. From the saved lie, aim at the
-        // actual cup rather than at the archived center location.
-        aimTarget:(ball,activePin=pin)=>Math.hypot(ball.x-tee.x,ball.z-tee.z)<4?pin:activePin,
+        // Face the pin selected for this round, including from the tee.
+        aimTarget:(_ball,activePin=pin)=>activePin,
         ground:(x,z)=>bridgeHeight(x,z)??course.ground(x,z),
         surface:(x,z)=>bridgeHeight(x,z)===undefined?terrainSurface(x,z):'bridge',
         bridgeHeight,waterLevelAt:(x,z)=>wet(x,z)?waterHeight:-Infinity};
