@@ -1,9 +1,9 @@
-import {isRehearsal,organizer,page,distance,importSeriesLink,playerFor,activityPlayer,activityPlayState,shotURL,seriesPage} from './client.mjs?v=41-calamity';
-import {tipmasSeriesId,tipmasWeatherSeriesId} from './tipmas-pilot.mjs?v=41-calamity';
-import {tipmasWeatherReadout} from './tipmas-weather.mjs?v=41-calamity';
+import {isRehearsal,organizer,page,distance,importSeriesLink,playerFor,activityPlayer,activityPlayState,shotURL,seriesPage} from './client.mjs?v=42-pacific';
+import {tipmasSeriesId,tipmasWeatherSeriesId} from './tipmas-pilot.mjs?v=42-pacific';
+import {tipmasWeatherReadout} from './tipmas-weather.mjs?v=42-pacific';
 import {renderLeaderboard} from '../ui/leaderboard.mjs?v=16-board';
 import {landingPreview} from './landing-preview.mjs?v=10-cover';
-import {coverArt,catalogArt,showArt} from './event-art.mjs?v=41-calamity';
+import {coverArt,catalogArt,showArt} from './event-art.mjs?v=42-pacific';
 import {sampleSeriesId} from './series-model.mjs?v=10-cover';
 import {attemptsCopy,eventTime} from './guest-copy.mjs?v=10-cover';
 const el=id=>document.getElementById(id);

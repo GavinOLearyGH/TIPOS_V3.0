@@ -1,5 +1,5 @@
 import {createCourse} from '../../core/course.mjs';
-import {geometryPath,containsPoint} from '../../core/geometry.mjs';
+import {geometryPath,containsPoint,sampleGeometryPath} from '../../core/geometry.mjs';
 import {clamp,ease,mix} from '../../core/physics.mjs';
 
 // North-up aerial reference sampled in local metres. The tee is set just
@@ -28,6 +28,7 @@ const scrub=trace('M204 278 Q236 245 263 273 Q285 301 314 321 Q339 339 309 379 Q
 const landMask=geometryPath(shore),rockMask=geometryPath(rocks),greenMask=geometryPath(green),sandMask=geometryPath(sand);
 const frame=trace('M-380 -420 L1600 -420 L1600 1560 L-380 1560 Z');
 const waterHeight=0;
+const greenEdge=sampleGeometryPath(greenMask[0],95);
 const bounds={minX:-76,maxX:362,minZ:-261,maxZ:210},playBounds={minX:-14,maxX:251,minZ:-81,maxZ:46};
 const land=(x,z)=>containsPoint(landMask,x,z);
 const rock=(x,z)=>containsPoint(rockMask,x,z);
@@ -47,8 +48,56 @@ const wood=[
     [664,403,8],[694,437,10],[705,475,11],[751,527,10],[773,562,11],
     [577,303,5],[297,351,4],[611,527,7],[734,686,9],[804,655,11],[960,588,12]
 ].map(([x,z,height],i)=>({...point(x,z),height,species:i%5===0?'pine':'cypress'}));
+function collarDistance(x,z){
+    let nearest=25;
+    for(let i=1;i<greenEdge.length;i++){
+        const a=greenEdge[i-1],b=greenEdge[i],dx=b.x-a.x,dz=b.z-a.z;
+        const t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1),0,1);
+        nearest=Math.min(nearest,(x-a.x-t*dx)**2+(z-a.z-t*dz)**2);
+    }
+    return Math.sqrt(nearest);
+}
+function paintGroundDetails(c){
+    const grain=(x,z,rx,rz,a,rgb,opacity)=>{
+        c.save();c.translate(x,z);c.rotate(a);c.scale(rx,rz);
+        const g=c.createRadialGradient(0,0,0,0,0,1);
+        g.addColorStop(0,`rgba(${rgb},${opacity})`);
+        g.addColorStop(.58,`rgba(${rgb},${opacity*.56})`);
+        g.addColorStop(1,`rgba(${rgb},0)`);
+        c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
+    };
+    c.save();c.clip(new Path2D(fairway));
+    for(const [x,z,w] of [[132,-49,24],[155,-36,27],[181,-22,22]])
+        grain(x,z,w,12,.36,'180,187,113',.30);
+    c.restore();
+    c.save();c.clip(new Path2D(shore));
+    for(const [x,z,w,h,a] of [[22,10,15,11,-.36],[117,-9,22,8,.36],[167,6,19,8,.31],[188,18,16,7,.34],[212,23,17,8,.25]])
+        grain(x,z,w,h,a,'88,77,51',.54);
+    c.restore();
+}
+function seaFoam({quad}){
+    const solid=[];
+    // Small ribbons of wash on the seaward side of the existing rocks.
+    // No collision, water rules or out-of-bounds geometry are changed.
+    for(const ring of [...landMask,...rockMask])for(let i=1;i+3<ring.length;i+=3){
+        const [ax,az]=ring[i],[bx,bz]=ring[i+3];
+        const x=(ax+bx)/2,z=(az+bz)/2,len=Math.hypot(bx-ax,bz-az);
+        if(x<12||x>276||z< -44||z>75||len<.38||len>5.2||i%13===1)continue;
+        const nx=-(bz-az)/len,nz=(bx-ax)/len;
+        const sign=isWater(x+nx*.8,z+nz*.8)?1:-1;
+        const pt=(x,z,d)=>[x+nx*d*sign,.035,z+nz*d*sign];
+        const offset=.65+.25*Math.sin(i*1.9);
+        const a=pt(ax,az,offset),b=pt(bx,bz,offset+.16),c=pt(bx,bz,offset+.59),d=pt(ax,az,offset+.34);
+        if([a,b,c,d].every(p=>isWater(p[0],p[2])))
+            quad(solid,a,b,c,d,i%9===1?[.68,.78,.73]:[.47,.65,.65]);
+    }
+    return {solid,mesh:[]};
+}
 const landmarks={
     name:'Cypress Point Club',courseName:'Cypress Point Club',playTitle:'Pacific Carry · No. 16 · Par 3',
+    teeCamera:{back:6.2,height:3.45,look:24,targetRise:-.15,lens:1.13},
+    teeAimNote:'Carry the cove · Bailout left',
+    palette:{fairway:'#86a65f',sand:'#dfcca0',rock:'#9b8e72'},paintGroundDetails,decorate:seaFoam,
     cardLabel:'Cypress Point',id:'cypress-point-16',number:16,par:3,title:'Pacific Carry',
     plan:{metresPerUnit:1},bounds,playBounds,atlasBounds:bounds,renderStep:1,
     waterBounds:{minX:-1050,maxX:1050,minZ:-1050,maxZ:1050},waterHeight,airClearance:18,evenOddWater:true,scenery:{trees:wood,buildings:[]},
@@ -69,11 +118,22 @@ function ground(x,z){
     let elevation=mix(teeUpland,headland,ease((x-14)/158));
     elevation+=2.8*ease((-z-19)/85)*ease((x-46)/68);
     elevation=mix(putting(x,z),elevation,ease((d-17)/16));
-    if(containsPoint(sandMask,x,z))elevation-=.69*ease(near(sandMask,x,z)/1.7);
+    const inSand=containsPoint(sandMask,x,z);
+    if(inSand)elevation-=.69*ease(near(sandMask,x,z)/1.7);
     if(containsPoint(greenMask,x,z))return putting(x,z);
     const edge=near(landMask,x,z);
     const cliff=(.8+.45*Math.cos(x*1.1)+.40*Math.sin(z*.91))*ease(edge/1.3)*(1-ease((edge-5)/7));
     elevation=mix(.35,elevation,ease(edge/(5.8+1.8*Math.sin(x/24))))+cliff;
+    // Pull the front rough down into a shallow catch area instead of
+    // letting the landward pitch launch a short shot onto the green.
+    if(x>166&&x<192&&!inSand)
+        elevation-=1.36*Math.exp(-(((x-178.5)/7.1)**2+(z/8.6)**2))*ease((x-166)/5)*(1-ease((x-186)/6))*ease(edge/2.4);
+    // Match the putting grade on the turf immediately outside the traced
+    // green, then let the land fall away at the real peninsula boundary.
+    if(d<27&&!inSand){
+        const blend=(1-ease(collarDistance(x,z)/4.9))*ease(edge/2.1);
+        elevation=mix(elevation,putting(x,z),blend);
+    }
     return mix(elevation,11.16,1-ease((Math.hypot(x,z)-3.8)/8));
 }
 export const cypressPoint16={...landmarks,
@@ -82,7 +142,15 @@ export const cypressPoint16={...landmarks,
         const scenery={...base.scenery,trees:wood.map(tree=>({...tree,y:ground(tree.x,tree.z)}))};
         const obstacles=scenery.trees.map(({x,z,y,height:h})=>({kind:'tree canopy',center:{x,y:y+h*.64,z},
             radii:{x:h*.45,y:h*.32,z:h*.41},restitution:.08,retention:.52}));
-        return {...base,ground,terrainGround:ground,scenery,obstacles,waterHeight,
+        const renderGround=(x,z)=>{
+            const y=ground(x,z);
+            if(x<3||x>29||Math.abs(z)>25||y<8||!land(x,z))return y;
+            // Dress back the foreground turf lip to open the water view.
+            // Keep the actual tee and every playable lie unchanged here.
+            const lip=.93*Math.exp(-(((x-13)/7.5)**2+((z-3)/15)**2))*ease((x-3)/9)*(1-ease((x-23)/6));
+            return y-lip*ease((y-8)/2);
+        };
+        return {...base,ground,terrainGround:ground,renderGround,scenery,obstacles,waterHeight,
             waterLevelAt:(x,z)=>isWater(x,z)?0:-Infinity,
             surface:(x,z)=>isWater(x,z)?'water':base.surface(x,z),
             isOutOfBounds:(x,z)=>rock(x,z)||x<bounds.minX||x>bounds.maxX||z<bounds.minZ||z>bounds.maxZ};

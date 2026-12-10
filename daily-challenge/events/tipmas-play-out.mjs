@@ -1,7 +1,7 @@
 import {createRound} from '../core/round.mjs';
 import {ballRadius} from '../core/physics.mjs';
 
-const refinedHoles=new Set(['pebble-beach-7','riviera-6','merion-east-13','royal-melbourne-west-5','royal-troon-8','tpc-scottsdale-16','augusta-national-12','lahinch-5','north-berwick-15','royal-portrush-16']);
+const refinedHoles=new Set(['pebble-beach-7','riviera-6','merion-east-13','royal-melbourne-west-5','royal-troon-8','tpc-scottsdale-16','augusta-national-12','lahinch-5','north-berwick-15','royal-portrush-16','cypress-point-16']);
 
 // Copy the saved tee shot to a personal round. The original session
 // remains complete, and only that tee shot belongs on the leaderboard.
@@ -20,8 +20,10 @@ export function tipmasPlayOut(course,session){
   ['tipmas-north-berwick-15-v1','tipmas-north-berwick-15-weather-v1'].includes(seed);
  const currentCalamity=id==='royal-portrush-16'&&setup?.terrainRevision==='calamity-v2'&&
   ['tipmas-royal-portrush-16-v1','tipmas-royal-portrush-16-weather-v1'].includes(seed);
+ const currentPacific=id==='cypress-point-16'&&setup?.terrainRevision==='pacific-v2'&&
+  ['tipmas-cypress-point-16-v1','tipmas-cypress-point-16-weather-v1'].includes(seed);
  if(!refinedHoles.has(id)||session?.holeId!==id||session.status!=='completed'||session.ace||
-   (!currentCalamity&&!currentRedan&&!currentDell&&!currentGoldenBell&&!currentColiseum&&!currentTroon&&!currentRiviera&&seed!=='tipmas-'+id+'-v2'&&seed!=='tipmas-'+id+'-weather-v2')||
+   (!currentPacific&&!currentCalamity&&!currentRedan&&!currentDell&&!currentGoldenBell&&!currentColiseum&&!currentTroon&&!currentRiviera&&seed!=='tipmas-'+id+'-v2'&&seed!=='tipmas-'+id+'-weather-v2')||
    !state?.complete||state.ball.mode!=='rest'||state.history.length!==1)return null;
  const round=createRound(course,{tee:setup.tee,pin:setup.pin,windProfile:setup,greenSpeed:Number(setup.speed),
   dailyWeather:setup.weather,windTick:state.windTick,allowChipShots:true});
@@ -46,6 +48,11 @@ export function rivieraPlayOutHint(course,ball,pin){
 }
 
 export function tipmasPlayOutHint(course,ball,pin){
+ if(course.id==='cypress-point-16'){
+  const lie=course.surface(ball.x,ball.z);
+  if(lie==='sand'&&ball.x>pin.x)return 'Back bunker · Land the pitch on the green';
+  if(lie==='fairway'&&ball.z< -18)return 'Left bailout · Leave your pitch on the point';
+ }
  if(course.id==='royal-portrush-16'){
   const lie=course.surface(ball.x,ball.z);
   if(lie==='rough'&&ball.z>9&&course.ground(pin.x,pin.z)-course.ground(ball.x,ball.z)>4.5)
