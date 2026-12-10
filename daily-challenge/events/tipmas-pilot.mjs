@@ -1,5 +1,5 @@
-import {standaloneCourse,standaloneHole} from '../course/standalone.mjs?v=34-troon';
-import {tipmasWeatherSetup} from './tipmas-weather.mjs?v=34-troon';
+import {standaloneCourse,standaloneHole} from '../course/standalone.mjs?v=35-scottsdale';
+import {tipmasWeatherSetup} from './tipmas-weather.mjs?v=35-scottsdale';
 
 export const tipmasSeriesId='ser-'+'1712'.padStart(36,'0');
 export const tipmasWeatherSeriesId='ser-'+'2612'.padStart(36,'0');
@@ -38,7 +38,7 @@ export const portrushSetup=setup('open','center','tipmas-royal-portrush-16-v1',5
 export const redanSetup=setup('medal','back-left','tipmas-north-berwick-15-v1',55);
 export const dellSetup=setup('blue','center','tipmas-lahinch-5-v1',58);
 export const goldenBellSetup=setup('masters','center','tipmas-augusta-national-12-v1',67);
-export const coliseumSetup=setup('tournament','center','tipmas-tpc-scottsdale-16-v1',74);
+export const coliseumSetup=Object.freeze({...setup('tournament','center','tipmas-tpc-scottsdale-16-v1',74),terrainRevision:'coliseum-v2'});
 // Keep the original seed so the gust timing and strength do not change.
 export const postageStampSetup=Object.freeze({...setup('open','center','tipmas-royal-troon-8-v1',57),terrainRevision:'postage-stamp-v2'});
 export const sandbeltSetup=setup('back','center','tipmas-royal-melbourne-west-5-v2',73);

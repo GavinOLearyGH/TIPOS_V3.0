@@ -1,9 +1,9 @@
 import {buildId} from '../core/build-info.mjs';
 import {newEventAceCompetition,applyCompetitionShot,dayKey} from '../core/competition.mjs?v=12-tipmas';
-import {organizer,playAction,page,shotURL,randomKey,resultLabel,isRehearsal,seriesPage} from './client.mjs?v=34-troon';
-import {nextTipmasActivity,tipmasActivity} from './tipmas-pilot.mjs?v=34-troon';
+import {organizer,playAction,page,shotURL,randomKey,resultLabel,isRehearsal,seriesPage} from './client.mjs?v=35-scottsdale';
+import {nextTipmasActivity,tipmasActivity} from './tipmas-pilot.mjs?v=35-scottsdale';
 import {guestTitle} from './guest-copy.mjs?v=9-art';
-import {tipmasPlayOutHint,tipmasPlayOut} from './tipmas-play-out.mjs?v=5';
+import {tipmasPlayOutHint,tipmasPlayOut} from './tipmas-play-out.mjs?v=6';
 export const eventBuild=buildId+'-event-v1';
 export function eventGame(query){
  const id=query.get('event'),demo=query.get('demo')==='1'&&id==='no6-preview',preview=demo||query.get('preview')==='1';

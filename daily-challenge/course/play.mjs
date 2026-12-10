@@ -32,7 +32,7 @@ import {clubs,ballRadius,stepTime,clamp,mix,ease,newBall,estimatePutt,estimateTe
 
 const requested=new URLSearchParams(location.search);
 const eventMode=requested.has('event')&&/\/events\/play\.html$/.test(location.pathname);
-const eventPlay=eventMode?(await import('../events/play-adapter.mjs?v=34-troon')).eventGame(requested):null;
+const eventPlay=eventMode?(await import('../events/play-adapter.mjs?v=35-scottsdale')).eventGame(requested):null;
 let eventData=null,playingOut=false,playOutFinished=false;
 const previewSite=location.hostname.endsWith('.github.io')||['localhost','127.0.0.1'].includes(location.hostname);
 const theme=eventPlay?.tipmas?'tipmas':applyClubTheme(requested.get('overview')==='1'?'springhaven':undefined);
@@ -77,7 +77,7 @@ const practiceAceDay=!officialSession&&!isCrossCountry&&/^\d{4}-\d{2}-\d{2}$/.te
     Number.isFinite(Date.parse(requestedPracticeAceDay))&&
     (requestedPracticeAceDay!==dayKey()||savedAcePractice?.status==='completed'||legacyAcePractice)?requestedPracticeAceDay:null;
 const practiceAceHole=practiceAceDay?(savedAcePractice?.hole??(legacyAcePractice?6:dailyAceHole(practiceAceDay))):null;
-const standalone=eventMode&&officialSession?.holeId?await import('./standalone.mjs?v=34-troon'):null;
+const standalone=eventMode&&officialSession?.holeId?await import('./standalone.mjs?v=35-scottsdale'):null;
 const definition=standalone?standalone.standaloneHole(officialSession.holeId):holeByNumber(openPlay?1:crossCountry?.to??officialSession?.hole??practiceAceHole??requested.get('hole')??1);
 if(!definition)throw Error('This hole is not available yet.');
 const crossGame=crossCountry?createCrossCountryGame(crossCountry):null;
@@ -650,7 +650,8 @@ function cameraForBall(){
         return {eye:[ball.x-back*dx,y+height,ball.z-back*dz],
             target:[ball.x+look*dx,y+targetRise,ball.z+look*dz],lens};
     }
-    return shotCamera(visible,ground,bearing,near,active()&&ball.time>.3&&ball.mode!=='drop');
+    const camera=shotCamera(visible,ground,bearing,near,active()&&ball.time>.3&&ball.mode!=='drop');
+    return course.limitShotCamera?.(camera,visible)??camera;
 }
 function stopTour(){
     if(tour?.overview){

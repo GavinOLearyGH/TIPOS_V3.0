@@ -10,7 +10,7 @@ import {lahinch5} from './holes/lahinch-5.mjs';
 
 import {augustaNational12} from './holes/augusta-national-12.mjs';
 
-import {tpcScottsdale16} from './holes/tpc-scottsdale-16.mjs';
+import {tpcScottsdale16} from './holes/tpc-scottsdale-16.mjs?v=2';
 
 import {royalTroon8} from './holes/royal-troon-8.mjs?v=2';
 

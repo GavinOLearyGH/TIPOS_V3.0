@@ -1,6 +1,6 @@
 import {createCourse} from '../../core/course.mjs';
 import {geometryPath,containsPoint} from '../../core/geometry.mjs';
-import {ease,mix} from '../../core/physics.mjs';
+import {clamp,ease,mix} from '../../core/physics.mjs';
 
 // Stadium Course No. 16. Tee and green anchors from GolfTraxx set to the
 // tournament card's 163 yards. The course and grandstand footprint follow
@@ -40,13 +40,79 @@ const arena=[
 ];
 const rail=geometryPath('M'+arena.map(({p})=>p.join(' ')).join(' L')+' Z');
 const inside=(x,z)=>containsPoint(rail,x,z);
+const greenEdge=geometryPath(green);
+function edgeDistance(paths,x,z){
+    let least=Infinity;
+    for(const path of paths)for(let i=1;i<path.length;i++){
+        const [ax,az]=path[i-1],[bx,bz]=path[i],dx=bx-ax,dz=bz-az;
+        const t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);
+        least=Math.min(least,(x-ax-t*dx)**2+(z-az-t*dz)**2);
+    }
+    return Math.sqrt(least);
+}
+
+// The stands are a camera obstruction, not a reason to move a playable lie.
+function limitShotCamera(camera,ball){
+    const [x,y,z]=camera.eye;
+    const clear=(x,z)=>inside(x,z)&&edgeDistance(rail,x,z)>=.68;
+    if(clear(x,z)||!inside(ball.x,ball.z))return camera;
+    // Retreat up to the rail along the ordinary camera line. If the ball
+    // is itself against the rail, start a little toward the arena interior.
+    let ax=ball.x,az=ball.z;
+    if(!clear(ax,az)){
+        for(let i=1;i<=20;i++){
+            const t=i/20;
+            ax=mix(ball.x,clamp(ball.x,-13,169),t);
+            az=mix(ball.z,0,t);
+            if(clear(ax,az))break;
+        }
+    }
+    let lo=0,hi=1;
+    for(let i=0;i<13;i++){
+        const mid=(lo+hi)/2;
+        if(clear(mix(ax,x,mid),mix(az,z,mid)))lo=mid;
+        else hi=mid;
+    }
+    let ex=mix(ax,x,lo),ez=mix(az,z,lo),wide=false;
+    const [tx,ty,tz]=camera.target;
+    const angleDelta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
+    if(Math.hypot(ball.x-ex,ball.z-ez)<2){
+        // A short, steep camera looks straight at the lie. Set it farther
+        // along the inside of the rail to show both the ball and the aim.
+        const back=Math.atan2(z-ball.z,x-ball.x);
+        let best=Infinity;
+        for(const length of [3.8,5.1,6.4])for(let i=-9;i<=9;i++){
+            const a=back+i*Math.PI/18,px=ball.x+Math.cos(a)*length,pz=ball.z+Math.sin(a)*length;
+            if(!clear(px,pz))continue;
+            const aim=Math.atan2(tz-pz,tx-px),toBall=Math.atan2(ball.z-pz,ball.x-px);
+            const score=Math.abs(angleDelta(aim,toBall))+.016*length;
+            if(score<best){best=score;ex=px;ez=pz;wide=true;}
+        }
+    }
+    const bx=ball.x-ex,bz=ball.z-ez,dist=Math.hypot(bx,bz);
+    const ey=Math.max(elevation(ex,ez)+.35,Math.min(y,ball.y+Math.max(.68,dist*.81)));
+    const look=Math.max(4,Math.hypot(tx-ex,tz-ez));
+    const normalYaw=Math.atan2(tz-ez,tx-ex),ballYaw=dist<.025?normalYaw:Math.atan2(bz,bx);
+    const offset=angleDelta(normalYaw,ballYaw);
+    const yaw=ballYaw+(wide?clamp(offset*.43,-.21,.21):clamp(offset,-.16,.16));
+    const ballPitch=Math.atan2(ball.y-ey,Math.max(dist,.12)),aimPitch=Math.atan2(ty-ey,look);
+    const pitch=wide?clamp(aimPitch,ballPitch+.17,ballPitch+.24):Math.min(aimPitch,ballPitch+.22);
+    return {...camera,...(wide?{lens:.77}:{}),eye:[ex,ey,ez],target:[ex+Math.cos(yaw)*look,ey+Math.tan(pitch)*look,ez+Math.sin(yaw)*look]};
+}
+
 const g=(x,z,a,b,w,d)=>Math.exp(-(((x-a)/w)**2+((z-b)/d)**2));
 function elevation(x,z){
     const flat=-.66-1.76*g(x,z,75,1,45,52)+.40*Math.sin(z/19)+.15*Math.cos(x/12-z/10);
     const ledges=.8*g(x,z,12,-27,25,9)+.62*g(x,z,155,36,33,14)+1.12*g(x,z,186,5,22,39);
     const dx=x-pin.x;
-    const greenY=-1.23+.0063*dx-.0055*z+.078*Math.cos(dx/6.7)*Math.cos(z/7.1);
-    const greenBlend=1-ease((Math.hypot(dx/19,z/13)-.73)/.77);
+    // Broad front-center landing area. The back section falls to the left
+    // off the right shoulder, with a milder break around the center pin.
+    const back=ease((dx+4)/13);
+    const greenY=-1.23+.0063*dx+mix(.0025,.019,back)*z
+        +.065*Math.cos(dx/7.6)*Math.cos(z/8.4)
+        +.075*g(x,z,157,6,7.4,4.8)-.034*g(x,z,140,1,7.4,5.9);
+    const greenBlend=x>125&&x<174&&Math.abs(z)<20?
+        (containsPoint(greenEdge,x,z)?1:1-ease(edgeDistance(greenEdge,x,z)/6.4)):0;
     return mix(0,mix(flat+ledges,greenY,greenBlend),ease((Math.hypot(x,z)-5.4)/14));
 }
 
@@ -164,14 +230,15 @@ const layout={
     name:'TPC Scottsdale',courseName:'TPC Scottsdale · Stadium Course',
     playTitle:'The Coliseum · No. 16 · Par\u00a03',cardLabel:'TPC Scottsdale',
     id:'tpc-scottsdale-16',number:16,par:3,title:'The Coliseum',
-    plan:{metresPerUnit:1},bounds,playBounds,atlasBounds:bounds,renderStep:1.15,airClearance:18,
-    teeCamera:{back:6.15,height:2.75,look:25,targetRise:-.1},
+    plan:{metresPerUnit:1},bounds,playBounds,atlasBounds:bounds,renderStep:.86,airClearance:18,
+    teeCamera:{back:6.55,height:2.72,look:25,targetRise:-1.05,lens:1.23},
+    limitShotCamera,
     teeAimNote:'Carry the front bunkers',
     shapes:{tee:teePad,fairway:shortGrass,surround:collar,green,sand,coastalScrub:landscape},
     palette,scenery:{trees:[],buildings:[]},
     tees:[tee],pins:[pin],aimPoints:[],flyoverPoints:[],
     green:{center:[pin.x,pin.z],blend:[18,14],front:133,depth:32,backToFrontRise:0},
-    terrain:{baseRipple:0,rippleLength:1,elevation,bunkerDepth:.86,bunkerBlend:1.43},
+    terrain:{baseRipple:0,rippleLength:1,elevation,bunkerDepth:.86,bunkerBlend:1.19},
     decorate:stadiumMesh
 };
 export const tpcScottsdale16={...layout,create(){
