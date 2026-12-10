@@ -108,6 +108,9 @@ function paintHole(c,course,foreground,pass=null){
         c.lineWidth=.85/unit;c.stroke(sand);
         c.restore();
     }
+    // Course-specific scenic shading on the texture, not a new lie or
+    // collision surface. Do this after the tee, green and sand are painted.
+    if(!pass||pass==='high')course.paintGroundDetails?.(c);
     c.restore();
 }
 
@@ -135,9 +138,9 @@ function paintTrees(c,trees){
     }
 }
 
-// Use the rendered sand for ball presentation while retaining the exact shot terrain.
-export function bunkerBallPosition(ball,course,renderHeight){
-    if(!renderHeight||!['rest','roll','air'].includes(ball.mode)||course.surface(ball.x,ball.z)!=='sand')return ball;
+// Seat the drawn ball on the rendered sand or scenic relief without altering physics.
+export function bunkerBallPosition(ball,course,renderHeight,scenic=false){
+    if(!renderHeight||!['rest','roll','air'].includes(ball.mode)||(!scenic&&course.surface(ball.x,ball.z)!=='sand'))return ball;
     const floor=course.ground(ball.x,ball.z),sand=renderHeight(ball.x,ball.z);
     const clearance=Math.max(0,ball.y-floor-ballRadius);
     const blend=ball.mode==='air'?1-ease(clearance/Math.max(.65,Math.abs(sand-floor)*2)):1;
@@ -271,7 +274,9 @@ export function createRenderer(canvas,course,atlas,view,weather){
     }:undefined;
     const terrainField=view&&sampleTerrain(b,course.playBounds,unit,renderGround,6,view.detailBounds,wallDetail);
     const wallSeam=wall?.length>1&&terrainWallSeam(terrainField,wall,course.waterHeight,unit);
-    const ballPosition=ball=>bunkerBallPosition(ball,course,terrainField?.height);
+    const scenicRelief=Boolean(view&&course.renderGround&&view.ground===course.renderGround);
+    const ballPosition=ball=>bunkerBallPosition(ball,course,terrainField?.height,
+        scenicRelief&&Math.abs(renderGround(ball.x,ball.z)-course.ground(ball.x,ball.z))>.005);
     const visuals=createVisuals({gl,uniform:uniforms,draw,buffer:upload,mobile:()=>mobile,
         ground:course.ground,surface:course.surface,greenBounds:course.greenBounds??course.bounds,
         gridGround:terrainField?.height,release:mesh=>gl.deleteBuffer(mesh.handle)});
@@ -291,7 +296,7 @@ export function createRenderer(canvas,course,atlas,view,weather){
     const terrain=[],scenery=[];
     const custom=view?undefined:course.meshes?.(visuals);
     const sceneryLayout=view?.scenery??course.scenery;
-    const sceneryGround=course.ground;
+    const sceneryGround=scenicRelief?renderGround:course.ground;
     if(!view&&!custom){
         // Sample each terrain vertex once, including the finer church-pew relief.
         const nx=Math.ceil((b.maxX-b.minX)/unit),nz=Math.ceil((b.maxZ-b.minZ)/unit);
@@ -383,14 +388,14 @@ export function createRenderer(canvas,course,atlas,view,weather){
     }
     // Dry fescue blades are decorative. The underlying grass island still
     // plays as rough, with no obstruction or extra penalty.
-    for(const [i,{x,z,height,radius}] of (sceneryLayout?.fescue??[]).entries()){
+    for(const [i,{x,z,height,radius,color=[.69,.59,.36]}] of (sceneryLayout?.fescue??[]).entries()){
         for(let blade=0;blade<6;blade++){
             const angle=i*2.399+blade*2.399,dx=Math.cos(angle),dz=Math.sin(angle);
             const spread=radius*(.21+.13*blade),px=x+dx*spread,pz=z+dz*spread;
             const py=sceneryGround(px,pz)-.025,bend=radius*(.5+.1*blade),width=.105*radius;
             const tip=height*(.68+.064*blade),tone=.88+.052*((i+blade)%5);
             triangle(scenery,[px-dz*width,py,pz+dx*width],[px+dz*width,py,pz-dx*width],
-                [px+dx*bend,py+tip,pz+dz*bend],[.69*tone,.59*tone,.36*tone]);
+                [px+dx*bend,py+tip,pz+dz*bend],color.map(value=>value*tone));
         }
     }
     // Drain outlets are scenery only. Draw the mouth against the turf bank,

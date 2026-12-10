@@ -25,7 +25,7 @@ const redraw=()=>page.evaluate(()=>new Promise(resolve=>{
 const map=()=>page.locator('#map').evaluate(canvas=>canvas.toDataURL());
 async function recordedShot(key,club,power,heading=0){
  const link=await page.evaluate(async ({id,key,club,power,heading})=>{
-  const {playAction,shotURL}=await import('./client.mjs?v=39-redan');
+  const {playAction,shotURL}=await import('./client.mjs?v=40-redan-view');
   await playAction(id,'shot',{attempt:key,shot:{hole:15,club,power,heading,position:0,releaseTick:0}});
   sessionStorage.setItem('tip-event-attempt:'+id,key);
   return shotURL(id).href;
@@ -34,7 +34,7 @@ async function recordedShot(key,club,power,heading=0){
  await page.getByRole('heading',{name:'Your tee shot',exact:true}).waitFor();
 }
 try{
- await page.goto(base+'?event='+id+'&series='+tipmasWeatherSeriesId+(server?'&rehearsal=1':'&v=39'));
+ await page.goto(base+'?event='+id+'&series='+tipmasWeatherSeriesId+(server?'&rehearsal=1':'&v=40'));
  await page.getByRole('heading',{name:'Day 9 · North Berwick No. 15',exact:true}).waitFor();
  const art=page.locator('#event-art img');
  assert.match(await art.getAttribute('src'),/north-berwick-15\.webp\?v=2$/);
@@ -42,6 +42,9 @@ try{
  await page.getByLabel('Leaderboard name').fill('Redan Preview');
  await page.getByRole('button',{name:'Play North Berwick No. 15'}).click();
  await page.getByText('Ready. Pull back',{exact:false}).waitFor({timeout:20000});
+ const scripts=await page.evaluate(()=>performance.getEntriesByType('resource').map(r=>r.name));
+ assert.ok(scripts.some(url=>url.includes('/north-berwick-15.mjs?v=3')));
+ assert.ok(scripts.some(url=>url.includes('/renderer.mjs?v=40-redan-view')));
  await page.getByText(/Medal tee · 189 yd · back left pin/).waitFor();
  await page.getByText('Carry the rise · Land right, feed left',{exact:true}).waitFor();
  const [ball,view]=await Promise.all([page.locator('#ball-ring').boundingBox(),scene.boundingBox()]);

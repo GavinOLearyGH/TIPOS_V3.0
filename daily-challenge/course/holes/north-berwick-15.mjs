@@ -74,6 +74,116 @@ for(let i=0;i<1051;i++){
         fescue.push({x,z,height:.29+(i%8)*.077,radius:.27+(i%4)*.062});
     }
 }
+// Taller, olive rough on the right-hand bank. It adds a visible edge
+// to the carry without adding a different lie or interfering with the ball.
+const roughColors=[[.37,.44,.22],[.46,.48,.27],[.51,.51,.30],[.57,.55,.34]];
+for(let i=0;i<550;i++){
+    const x=28+((i*213)%547)/547*78;
+    const z=12+.17*x+3*Math.sin(x*.22)+((i*351)%547)/547*10;
+    if(!containsPoint(shortGrass,x,z)&&Math.cos(x*.57-z*.85)>-.52){
+        fescue.push({x,z,height:.32+(i*3%8)*.09,radius:.28+(i*5%6)*.08,color:roughColors[i%4]});
+    }
+}
+
+function paintGroundDetails(c){
+    // Make the folds legible at address without changing a surface, lie
+    // or elevation used by the ball. Paint in world metres, not screen space.
+    const shade=(x,z,w,d,angle,rgb)=>{
+        c.save();c.translate(x,z);c.rotate(angle);c.scale(w,d);
+        const ink=c.createRadialGradient(0,0,0,0,0,1);
+        const rgba=a=>`rgba(${rgb},${a})`;
+        ink.addColorStop(0,rgba(.88));
+        ink.addColorStop(.45,rgba(.63));
+        ink.addColorStop(1,rgba(0));
+        c.fillStyle=ink;c.fillRect(-1,-1,2,2);c.restore();
+    };
+    const dark='31,49,20',warm='160,174,77',roughInk='78,89,39';
+    c.save();
+    c.clip(new Path2D('M6 -55 L136 -55 L136 60 L6 60 Z '+teeShape+' '+carrySand),'evenodd');
+    // A dark near fold, a sunlit toe below it, and a second soft dip.
+    shade(21,-9,13,10,-.53,dark);
+    shade(28,-11,15,11,-.29,dark);
+    shade(31,-3,22,9,-.44,warm);
+    shade(48,10,21,9,.47,'126,144,59');
+    shade(62,-10,18,13,.08,dark);
+    shade(76,2,23,14,-.30,warm);
+    shade(86,18,18,11,-.19,roughInk);
+    // Rough stays rough. Give the irregular right-hand bank both a dark
+    // toe and sparser golden crests, rather than a straight turf boundary.
+    shade(45,22,34,8,-.15,dark);
+    shade(54,28,27,10,-.19,roughInk);
+    shade(66,25,23,6,-.18,'149,152,73');
+    shade(92,12.5,15,9,.30,'68,81,36');
+    shade(103,21,13,10,.18,'35,50,19');
+    c.restore();
+
+    // Place grass-face shadow inside the real sand outlines, with a
+    // muted flash of sand beneath each dark face.
+    const face=(path,marks)=>{
+        c.save();c.clip(new Path2D(path));
+        for(const mark of marks)shade(...mark);
+        c.restore();
+    };
+    face(carrySand,[
+        [101.9,23.7,4.1,6.1,-.27,'44,54,24'],
+        [105.6,9.5,3.0,4.5,.18,'48,56,25'],
+        [97.6,23.6,2.2,4.6,-.15,'213,190,124'],
+        [102.8,9.5,1.25,2.65,.14,'217,192,127']
+    ]);
+    face(leftSand,[[147,-6,5.5,10.5,-.3,'55,56,27']]);
+    c.save();
+    const pad=new Path2D(teeShape);
+    c.clip(pad);
+    c.strokeStyle='rgba(50,73,40,.32)';c.lineWidth=1.05;c.stroke(pad);
+    c.restore();
+}
+
+const wallLine=z=>193-.075*z+1.3*Math.sin(z/20)+.023*Math.max(0,z-11)**2;
+
+function viewRelief(x,z){
+    // Visual framing only. Fade the extra folds in beyond the tee, out
+    // before the green complex and clear of the original cup sightline.
+    const fade=ease((x-8)/13)*(1-ease((x-122)/13));
+    const folds=.95*g(x,z,20,-13,13,6.8)-1.12*g(x,z,28,-6,18,10)
+        -.48*g(x,z,47,8,17,15)+.85*g(x,z,67,-5,19,15)
+        +1.45*g(x,z,55,24,35,10)-.80*g(x,z,85,15,13,13)
+        +.90*g(x,z,103,23,5.2,7.0)+.58*g(x,z,106,9.0,3.5,4.8);
+    // A low scenic rise beneath the wall lets it read from the tee.
+    const bank=.92*Math.exp(-(((x-wallLine(z))/8.5)**2))*(1-ease((Math.abs(z)-50)/38))*ease((x-187)/12);
+    return fade*folds+bank;
+}
+
+function sceneryDetails(ground,{quad}){
+    const solid=[];
+    // Two runs of a low dry-stone wall beyond the putting surface,
+    // interrupted by a gap. It isn't a boundary or a ball obstacle.
+
+    const stoneColors=[[.30,.30,.245],[.41,.39,.335],[.34,.34,.29],[.46,.435,.365]];
+    const step=1.16,rowH=.38;
+    for(const [start,end] of [[-79,-7],[-3.3,55]]){
+        for(let row=0;row<3;row++){
+            for(let z=start-step*((row%2)*.5),i=0;z<end;z+=step,i++){
+                const a=Math.max(start,z)+.025,b=Math.min(end,z+step)-.025;
+                if(b-a<.12)continue;
+                const tone=stoneColors[(i*7+row*5)%stoneColors.length];
+                const offset=row*.068,jitter=.055*Math.sin(i*2.75+row*1.4);
+                const half=.45-offset;
+                const profile=(s,side,lift)=>{
+                    const x=wallLine(s);
+                    return [x+side*half,ground(x,s)+row*rowH-.035+lift,s];
+                };
+                const top=rowH-.026+jitter;
+                const p=profile(a,-1,0),q=profile(b,-1,0),r=profile(a,-1,top),s=profile(b,-1,top);
+                const u=profile(a,1,top),v=profile(b,1,top);
+                quad(solid,p,q,s,r,tone);
+                quad(solid,r,s,v,u,tone.map(c=>c*1.24));
+                quad(solid,q,profile(b,1,0),v,s,tone.map(c=>c*.81));
+                quad(solid,profile(a,1,0),profile(b,1,0),v,u,tone.map(c=>c*.88));
+            }
+        }
+    }
+    return {solid,mesh:[]};
+}
 
 const layout={
     name:'North Berwick Golf Club',courseName:'North Berwick · West Links',
@@ -82,6 +192,7 @@ const layout={
     plan:{metresPerUnit:1},bounds,playBounds,atlasBounds:bounds,renderStep:1.1,airClearance:10,
     teeCamera:{back:6.1,height:2.55,look:23,targetRise:.48},waterHeight,
     teeAimNote:'Carry the rise · Land right, feed left',
+    palette:{tee:'#779856',rough:'#536c3c',fairway:'#86a652'},paintGroundDetails,
     waterBounds:{minX:-900,maxX:900,minZ:-900,maxZ:200},
     shapes:{tee:teeShape,green,surround,fairway,sand,teeArea:adjacent,coastalScrub:scrub,water,rock:coast},
     scenery:{trees:[],buildings:[],fescue},
@@ -92,6 +203,8 @@ const layout={
 };
 export const northBerwick15={...layout,create(){
     const course=createCourse(layout),isWater=(x,z)=>containsPoint(wet,x,z);
+    const renderGround=(x,z)=>course.ground(x,z)+viewRelief(x,z);
     return {...course,surface:(x,z)=>isWater(x,z)?'water':course.surface(x,z),
-        waterLevelAt:(x,z)=>isWater(x,z)?waterHeight:-Infinity};
+        waterLevelAt:(x,z)=>isWater(x,z)?waterHeight:-Infinity,
+        renderGround,decorate:tools=>sceneryDetails(renderGround,tools)};
 }};

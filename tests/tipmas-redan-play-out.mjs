@@ -19,17 +19,27 @@ assert.equal(Math.round(distance(course.tees[0])/.9144),189);
 assert.deepEqual([setup.tee,setup.pin,setup.windSeed,setup.mph,setup.windAngle,setup.speed,setup.weather.sky,setup.weather.temperature,setup.weather.eventTurf],
  ['medal','back-left','tipmas-north-berwick-15-weather-v1','4','270','.9','partly cloudy',55,'soft']);
 assert.equal(course.teeCamera.height,2.55);
-function obstruction(x,z,h){
+function obstruction(x,z,h,ground=course.ground){
  const {back,height}=course.teeCamera;
  let highest=-Infinity;
  for(let q=0;q<x-.35;q+=.55){
   const t=(q+back)/(x+back);
-  highest=Math.max(highest,course.ground(q,z*t)-(height+(course.ground(x,z)+h-height)*t));
+  highest=Math.max(highest,ground(q,z*t)-(height+(ground(x,z)+h-height)*t));
  }
  return highest;
 }
 assert.ok(obstruction(pin.x,pin.z,0)>.4);
 assert.ok(obstruction(pin.x,pin.z,1.95)<-.3);
+assert.ok(obstruction(pin.x,pin.z,0,course.renderGround)>.4,'the scenic relief must keep the cup hidden');
+assert.ok(obstruction(pin.x,pin.z,1.95,course.renderGround)<-.3,'the flag tip must remain in view');
+for(const [x,z] of [[102,20.5],[105.5,9.5]]){
+ assert.equal(course.surface(x,z),'sand');
+ assert.ok(obstruction(x,z,0,course.renderGround)<-.15,'both short bunkers need a visible flash of sand');
+}
+assert.equal(course.renderGround(0,0),course.ground(0,0));
+assert.equal(course.renderGround(pin.x,pin.z),course.ground(pin.x,pin.z));
+assert.ok(course.renderGround(25,-6)<course.ground(25,-6)-.45,'the dip belongs to the view alone');
+assert.deepEqual(course.obstacles,[],'the wall is scenery only');
 assert.ok(course.ground(157,12)-course.ground(157,-6)>1.1);
 assert.ok(course.ground(152,1)-course.ground(147,-8)>1.65,'the left bunker must remain deep from the green side');
 

@@ -1,5 +1,5 @@
-import {standaloneCourse,standaloneHole} from '../course/standalone.mjs?v=39-redan';
-import {tipmasWeatherSetup} from './tipmas-weather.mjs?v=39-redan';
+import {standaloneCourse,standaloneHole} from '../course/standalone.mjs?v=40-redan-view';
+import {tipmasWeatherSetup} from './tipmas-weather.mjs?v=40-redan-view';
 
 export const tipmasSeriesId='ser-'+'1712'.padStart(36,'0');
 export const tipmasWeatherSeriesId='ser-'+'2612'.padStart(36,'0');
