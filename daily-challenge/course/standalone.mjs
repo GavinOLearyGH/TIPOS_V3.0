@@ -12,7 +12,7 @@ import {augustaNational12} from './holes/augusta-national-12.mjs';
 
 import {tpcScottsdale16} from './holes/tpc-scottsdale-16.mjs';
 
-import {royalTroon8} from './holes/royal-troon-8.mjs';
+import {royalTroon8} from './holes/royal-troon-8.mjs?v=2';
 
 import {royalMelbourneWest5} from './holes/royal-melbourne-west-5.mjs?v=2';
 

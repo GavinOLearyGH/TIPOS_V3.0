@@ -1,9 +1,9 @@
 import {buildId} from '../core/build-info.mjs';
 import {newEventAceCompetition,applyCompetitionShot,dayKey} from '../core/competition.mjs?v=12-tipmas';
-import {organizer,playAction,page,shotURL,randomKey,resultLabel,isRehearsal,seriesPage} from './client.mjs?v=33-melbourne';
-import {nextTipmasActivity,tipmasActivity} from './tipmas-pilot.mjs?v=33-melbourne';
+import {organizer,playAction,page,shotURL,randomKey,resultLabel,isRehearsal,seriesPage} from './client.mjs?v=34-troon';
+import {nextTipmasActivity,tipmasActivity} from './tipmas-pilot.mjs?v=34-troon';
 import {guestTitle} from './guest-copy.mjs?v=9-art';
-import {rivieraPlayOutHint,tipmasPlayOut} from './tipmas-play-out.mjs?v=4';
+import {tipmasPlayOutHint,tipmasPlayOut} from './tipmas-play-out.mjs?v=5';
 export const eventBuild=buildId+'-event-v1';
 export function eventGame(query){
  const id=query.get('event'),demo=query.get('demo')==='1'&&id==='no6-preview',preview=demo||query.get('preview')==='1';
@@ -15,7 +15,7 @@ export function eventGame(query){
  const returnURL=()=>parent?seriesPage(parent):demo?page('',{preview:'1'}):preview?new URL('admin.html?event='+encodeURIComponent(id),page()):page(id);
  return {id,preview,demo,tipmas:Boolean(tipmasActivity(id)),rehearsal:isRehearsal&&!preview,attempt,returnURL,resultLabel,
    playOut:(course,session)=>isRehearsal&&!preview&&tipmasActivity(id)?.holeId===course.id?tipmasPlayOut(course,session):null,
-   playOutHint:rivieraPlayOutHint,
+   playOutHint:tipmasPlayOutHint,
    nextActivity:()=>{const next=tipmasActivity(nextTipmasActivity(id));return parent&&next?{url:page(next.id,{series:parent}),dayNumber:next.dayNumber}:null;},
    boardURL:()=>demo||preview?returnURL():page(id,{view:'board'}),
    againURL:()=>shotURL(id,{new:'1',...(demo?{demo:'1'}:preview?{preview:'1'}:{})}),

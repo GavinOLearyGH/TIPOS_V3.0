@@ -328,7 +328,7 @@ assert.equal(stampGreen.session.state.ball.firstLie,'green');
 assert.ok(stampGreen.mm<7000);
 const coffin=act(postageStampActivityId,'shot',{attempt:repeat,shot:{...shot(8,'8 Iron',.92),heading:-.052}}).result;
 assert.equal(coffin.session.state.ball.firstLie,'sand');
-assert.ok(coffin.session.state.ball.firstContact.y<stamp.ground(stamp.pins[0].x,stamp.pins[0].z)-1.5);
+assert.ok(stamp.ground(coffin.session.state.ball.x,coffin.session.state.ball.z)<stamp.ground(stamp.pins[0].x,stamp.pins[0].z)-1.5);
 const gullyMiss=act(postageStampActivityId,'shot',{attempt:'4'.repeat(36),shot:shot(8,'SW',1)}).result;
 assert.equal(gullyMiss.session.state.ball.firstLie,'fairway');
 assert.ok(gullyMiss.mm>stampGreen.mm);

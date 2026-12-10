@@ -1,15 +1,17 @@
 import {createRound} from '../core/round.mjs';
 import {ballRadius} from '../core/physics.mjs';
 
-const refinedHoles=new Set(['pebble-beach-7','riviera-6','merion-east-13','royal-melbourne-west-5']);
+const refinedHoles=new Set(['pebble-beach-7','riviera-6','merion-east-13','royal-melbourne-west-5','royal-troon-8']);
 
 // Copy the saved tee shot to a personal round. The original session
 // remains complete, and only that tee shot belongs on the leaderboard.
 export function tipmasPlayOut(course,session){
  const {state,setup}=session??{},id=course.id,seed=setup?.windSeed;
  const currentRiviera=id==='riviera-6'&&['tipmas-riviera-6-v3','tipmas-riviera-6-weather-v3'].includes(seed);
+ const currentTroon=id==='royal-troon-8'&&setup?.terrainRevision==='postage-stamp-v2'&&
+  ['tipmas-royal-troon-8-v1','tipmas-royal-troon-8-weather-v1'].includes(seed);
  if(!refinedHoles.has(id)||session?.holeId!==id||session.status!=='completed'||session.ace||
-   (!currentRiviera&&seed!=='tipmas-'+id+'-v2'&&seed!=='tipmas-'+id+'-weather-v2')||
+   (!currentTroon&&!currentRiviera&&seed!=='tipmas-'+id+'-v2'&&seed!=='tipmas-'+id+'-weather-v2')||
    !state?.complete||state.ball.mode!=='rest'||state.history.length!==1)return null;
  const round=createRound(course,{tee:setup.tee,pin:setup.pin,windProfile:setup,greenSpeed:Number(setup.speed),
   dailyWeather:setup.weather,windTick:state.windTick,allowChipShots:true});
@@ -31,4 +33,12 @@ export function rivieraPlayOutHint(course,ball,pin){
   return 'Bunker in your line · Putt around or carry it with a wedge';
  }
  return '';
+}
+
+export function tipmasPlayOutHint(course,ball,pin){
+ if(course.id==='royal-troon-8'&&course.surface(ball.x,ball.z)==='sand'){
+  if(ball.x>109&&ball.z<0)return 'Coffin bunker · If the lip blocks you, play sideways';
+  return 'Pot bunker · Use loft or play away from the lip';
+ }
+ return rivieraPlayOutHint(course,ball,pin);
 }
