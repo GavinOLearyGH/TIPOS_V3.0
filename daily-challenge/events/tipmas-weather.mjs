@@ -26,7 +26,7 @@ export function tipmasWeatherSetup(holeId,calm,day,bearing=0){
     const {sky,temperature,mph,angle,turf,speed,gust}=presets[holeId];
     const windAngle=((angle+bearing)%360+360)%360;
     return Object.freeze({...calm,speed,mph:String(mph),windAngle:String(windAngle),
-        windModel:gust===null?'fixed':'gust-v3',windSeed:'tipmas-'+holeId+'-weather-'+(holeId==='pebble-beach-7'?'v2':'v1'),
+        windModel:gust===null?'fixed':'gust-v3',windSeed:'tipmas-'+holeId+'-weather-'+(['pebble-beach-7','riviera-6'].includes(holeId)?'v2':'v1'),
         ...(gust===null?{}:{gustMph:String(gust)}),windLabel:windLabels[angle],
         weather:Object.freeze({sky,temperature,mph,gust,day,from:(windAngle+180)%360,
             recentPrecipMm:turf==='soft'?4:0,eventTurf:turf})});

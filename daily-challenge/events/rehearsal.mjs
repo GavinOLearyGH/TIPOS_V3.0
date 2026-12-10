@@ -3,7 +3,7 @@ import {guestTitle,multiTitle,exampleSeriesTitle} from './guest-copy.mjs?v=10-co
 import {sampleSeriesId,seriesKey,seriesDraft,exampleSeries} from './series-model.mjs?v=10-cover';
 import {eventBuild,holes,eventDraft,clean,bad,key} from './definition.mjs?v=10-cover';
 import {localTime} from './time.mjs';
-import {makeTipmasPilot,makeTipmasWeatherPilot,courseForActivity} from './tipmas-pilot.mjs?v=29-pebble';
+import {makeTipmasPilot,makeTipmasWeatherPilot,courseForActivity} from './tipmas-pilot.mjs?v=30-riviera';
 import {tipmasStandings} from './tipmas-standings.mjs?v=27-tournament';
 import {newEventAceCompetition,applyCompetitionShot} from '../core/competition.mjs?v=12-tipmas';
 
@@ -61,12 +61,14 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
     for(const event of events)data.events[event.id]??=newRec(event);
     added=true;
    }
-   const [pebble]=events,dayOne=data.events[pebble.id]?.event;
-   if(dayOne?.pilot&&/^tipmas-pebble-beach-7-(?:weather-)?v1$/.test(dayOne.challenges[0]?.setup.windSeed)){
-    // The next tee shot uses the refinement. Keep results/sessions from
-    // the earlier rehearsal exactly as recorded, and don't touch other days.
-    dayOne.challenges=pebble.challenges;
-    added=true;
+   for(const event of events.slice(0,2)){
+    const old=data.events[event.id]?.event,seed=event.challenges[0].setup.windSeed;
+    if(old?.pilot&&seed.endsWith('-v2')&&old.challenges[0]?.setup.windSeed===seed.replace(/-v2$/,'-v1')){
+     // Existing shots keep their exact scores and original setup. Only
+     // new attempts use the revised terrain and its current setup version.
+     old.challenges=event.challenges;
+     added=true;
+    }
    }
   }
   if(added)save(data);

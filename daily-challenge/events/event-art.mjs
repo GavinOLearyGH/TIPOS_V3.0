@@ -3,7 +3,7 @@ export const covers=Object.freeze({
 });
 const holeArt=Object.freeze({
  'pebble-beach-7':{file:'pebble-beach-7.webp?v=2',alt:'In-game recreation of Pebble Beach No. 7 with its steep downhill tee shot and bunker-ringed headland above Carmel Bay'},
- 'riviera-6':{file:'riviera-6.webp',alt:'In-game recreation of Riviera No. 6 with a pot bunker in the middle of its two-tier green'},
+ 'riviera-6':{file:'riviera-6.webp?v=2',alt:'In-game recreation of Riviera No. 6 with a pot bunker in the middle of its two-tier green'},
  'merion-east-13':{file:'merion-east-13.webp',alt:'In-game recreation of Merion East No. 13 with its broad front bunker and orange wicker basket'},
  'royal-melbourne-west-5':{file:'royal-melbourne-west-5.webp',alt:'In-game recreation of Royal Melbourne West No. 5 with a raised green and Sandbelt bunkers on both sides'},
  'royal-troon-8':{file:'royal-troon-8.webp',alt:'The narrow Postage Stamp green at Royal Troon, guarded by five bunkers including the deep Coffin bunker'},

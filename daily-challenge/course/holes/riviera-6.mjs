@@ -37,11 +37,19 @@ function altitude(worldX,z){
     const side=-.88*Math.tanh(z/15)-.42*g(x,z,79,19,41,13)
         +1.25*g(x,z,69,-20,30,14)+.92*g(x,z,151,-19,22,10);
     const ripples=.21*Math.sin(x/12+z/19)+.17*Math.cos(x/11-z/10);
-    // Lower approach tier first, then a diagonal step behind the pot.
-    // The left and right routes stay playable around the sand.
-    const stepAt=153.6+.23*z,upper=ease((x-stepAt)/6.8);
-    const greenY=.42+.027*(x-151)-.024*z+.61*upper
-        +.06*g(x,z,162,-4,8,7)-.12*g(x,z,144,9,11,9);
+    // A broad low right section feeds into an angled climb to the
+    // back-left shelf. Give the cup and the low side room to hold a ball.
+    const rampAt=151.8+.32*z,upper=ease((x-rampAt)/11.25);
+    const shelf=g(x,z,159,-8,7.2,7);
+    const tiers=.40+.023*(x-151)-.022*z+.68*upper
+        -(.010*(x-159)-.011*(z+8))*shelf
+        +.12*g(x,z,163,-10,7,5.5)-.17*g(x,z,145,10,11,9)
+        +.06*g(x,z,151,-4,4.4,3.2);
+    // Keep a continuous, puttable grade around the right of the pot.
+    // It climbs onto the back tier without simply rolling the ball back.
+    const bypass=.22+.048*(x-151)-.010*(z-6);
+    const rightSide=.87*ease((z+1.2)/7.8)*(1-ease((z-11)/7))*ease((x-140)/9)*(1-ease((x-166)/6));
+    const greenY=mix(tiers,bypass,rightSide);
     const edge=Math.hypot((x-153)/20,(z-1)/20);
     const y=mix(greenY,dip+hill+rearBank+startingBank+side+ripples,ease((edge-.88)/.79));
     return mix(0,y,ease((Math.hypot(worldX,z*.84)-7.0)/10));
@@ -65,14 +73,15 @@ export const riviera6={
     playTitle:'Riviera No. 6 · Par\u00a03',cardLabel:'Riviera',
     id:'riviera-6',number:6,par:3,title:'No. 6',
     plan:{metresPerUnit:1},bounds,playBounds,atlasBounds:bounds,renderStep:.76,airClearance:25,
-    teeCamera:{back:6.3,height:2.65,look:25,targetRise:-.13},
+    teeCamera:{back:18,height:11.6,look:34,targetRise:-4.3,lens:1.28},
     teeAimNote:'Aim left of the center bunker',
     palette:{rough:'#5b7943',fairway:'#769d53',tee:'#85a65b',surround:'#83a35c',green:'#96b760',
-        sand:'#eee0bd',coastalScrub:'#637344'},
+        sand:'#efe0b8',coastalScrub:'#637344'},
     shapes:{tee:teeShape,green,surround:apron,fairway,sand,teeArea:tees,coastalScrub:scrub},
     scenery:{trees,buildings:[],fescue:[]},
     tees:[tee],pins:[pin],aimPoints:[],flyoverPoints:[],
     green:{center:[xOnCourse(153),1],blend:[20,20],front:xOnCourse(136),depth:34,backToFrontRise:0},
     terrain:{baseRipple:0,rippleLength:1,elevation:altitude,bunkerDepth:1.30,bunkerBlend:1.13,
-        bunkerDepthAt:(x,z)=>Math.abs(x-xOnCourse(155))<3&&Math.abs(z)<4?1.06:x<xOnCourse(136)?1.68:1.12}
+        bunkerDepthAt:(x,z)=>Math.abs(x-xOnCourse(155))<3&&Math.abs(z)<4?
+            .95+.17*ease((x-xOnCourse(153.5))/3.0):x<xOnCourse(136)?1.68:1.12}
 };

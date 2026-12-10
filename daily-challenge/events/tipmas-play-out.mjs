@@ -1,0 +1,26 @@
+import {createRound} from '../core/round.mjs';
+
+const refinedHoles=new Set(['pebble-beach-7','riviera-6']);
+
+// Copy the saved tee shot to a personal round. The original session
+// remains complete, and only that tee shot belongs on the leaderboard.
+export function tipmasPlayOut(course,session){
+ const {state,setup}=session??{},id=course.id,seed=setup?.windSeed;
+ if(!refinedHoles.has(id)||session?.holeId!==id||session.status!=='completed'||session.ace||
+   (seed!=='tipmas-'+id+'-v2'&&seed!=='tipmas-'+id+'-weather-v2')||
+   !state?.complete||state.ball.mode!=='rest'||state.history.length!==1)return null;
+ const round=createRound(course,{tee:setup.tee,pin:setup.pin,windProfile:setup,greenSpeed:Number(setup.speed),
+  dailyWeather:setup.weather,windTick:state.windTick,allowChipShots:true});
+ Object.assign(round.state,structuredClone(state),{complete:false});
+ return round;
+}
+
+// Let players read the route without drawing an automatic line to the cup.
+export function rivieraPlayOutHint(course,ball,pin){
+ if(course.id!=='riviera-6'||course.surface(ball.x,ball.z)!=='green')return '';
+ const dx=pin.x-ball.x,dz=pin.z-ball.z,steps=Math.ceil(Math.hypot(dx,dz)/.35);
+ for(let i=1;i<steps;i++)if(course.surface(ball.x+dx*i/steps,ball.z+dz*i/steps)==='sand'){
+  return 'Bunker in your line · Putt around or carry it with a wedge';
+ }
+ return '';
+}

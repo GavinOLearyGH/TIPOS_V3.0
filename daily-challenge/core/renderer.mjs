@@ -151,7 +151,7 @@ export function createRenderer(canvas,course,atlas,view,weather){
     const b=view?.bounds??course.atlasBounds??course.bounds;
     const vertex=`
         attribute vec3 a,c;uniform vec3 eye,right,up,forward;
-        uniform float ratio,depthScale,kind;varying vec3 world,color;varying float depth;
+        uniform float ratio,lens,depthScale,kind;varying vec3 world,color;varying float depth;
         void main(){
             if(kind>4.5){
                 gl_Position=vec4(a.xy,0.,1.);
@@ -159,14 +159,14 @@ export function createRenderer(canvas,course,atlas,view,weather){
                 return;
             }
             vec3 d=a-eye;float z=dot(d,forward);
-            gl_Position=vec4(dot(d,right)*1.72/ratio,dot(d,up)*1.72,z*depthScale-.14,z);
+            gl_Position=vec4(dot(d,right)*lens/ratio,dot(d,up)*lens,z*depthScale-.14,z);
             world=a;color=c;depth=z;
         }`;
     const fragment=`
         precision highp float;varying vec3 world,color;varying float depth;
         uniform sampler2D atlas,skyNoise;uniform float kind,opacity,droneView,courseOverview;
         uniform vec3 haze,hazeDepth,skyHorizon,skyZenith,cloudColor,eye,right,up,forward,overviewCircle;
-        uniform vec2 skyHeading,skyOffset;uniform vec4 cloudShape;uniform float daylight,ratio;
+        uniform vec2 skyHeading,skyOffset;uniform vec4 cloudShape;uniform float daylight,ratio,lens;
         float courseEdge(vec2 at){
             return 1.-smoothstep(1.,1.22,length(at-overviewCircle.xy)/overviewCircle.z);
         }
@@ -177,7 +177,7 @@ export function createRenderer(canvas,course,atlas,view,weather){
         void main(){
             if(kind>4.5){
                 // Use the camera ray so the fade stays with the horizon as the camera tilts.
-                vec3 ray=normalize(forward+(world.x*ratio*right+world.y*up)/1.72);
+                vec3 ray=normalize(forward+(world.x*ratio*right+world.y*up)/lens);
                 if(courseOverview>.5){
                     vec2 at=eye.xz+ray.xz*(eye.y/max(.01,-ray.y));
                     gl_FragColor=vec4(overviewGround(at),1.);
@@ -228,7 +228,7 @@ export function createRenderer(canvas,course,atlas,view,weather){
     gl.linkProgram(program);
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
-    const uniforms=Object.fromEntries(['eye','right','up','forward','ratio','depthScale','droneView','courseOverview',
+    const uniforms=Object.fromEntries(['eye','right','up','forward','ratio','lens','depthScale','droneView','courseOverview',
         'overviewCircle','kind','opacity','haze','hazeDepth','daylight','skyHorizon','skyZenith','cloudColor','cloudShape',
         'skyHeading','skyOffset','atlas','skyNoise'].map(name=>[name,gl.getUniformLocation(program,name)]));
     const bearing=(course.bearing??0)*Math.PI/180;
@@ -472,15 +472,16 @@ export function createRenderer(canvas,course,atlas,view,weather){
             gl.drawElements(gl.TRIANGLES,buffer.count,gl.UNSIGNED_SHORT,0);
         }else gl.drawArrays(gl.TRIANGLES,0,buffer.count);
     }
-    function frame({eye,target,ball,pin,aim,trail=[],orangeTrail=false,greenGrid=false,gridRegion,time=0,flying=false,readOpacity=null,selectedTarget=null,drone=false,overviewFar=0,overviewCenter,overviewRadius}){
+    function frame({eye,target,lens=1,ball,pin,aim,trail=[],orangeTrail=false,greenGrid=false,gridRegion,time=0,flying=false,readOpacity=null,selectedTarget=null,drone=false,overviewFar=0,overviewCenter,overviewRadius}){
         const ratio=Math.min(devicePixelRatio||1,1.5);
         const width=Math.max(1,Math.round(canvas.clientWidth*ratio)),height=Math.max(1,Math.round(canvas.clientHeight*ratio));
         if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
         const forward=normalize(target.map((n,i)=>n-eye[i])),right=normalize(cross(forward,[0,1,0])),up=cross(right,forward);
-        camera={eye,forward,right,up,ratio:width/height,far:overviewFar||(drone?1800:700)};
+        camera={eye,forward,right,up,lens:1.72*lens,ratio:width/height,far:overviewFar||(drone?1800:700)};
         gl.viewport(0,0,width,height);
         for(const name of ['eye','forward','right','up'])gl.uniform3fv(uniforms[name],camera[name]);
         gl.uniform1f(uniforms.ratio,camera.ratio);
+        gl.uniform1f(uniforms.lens,camera.lens);
         gl.uniform1f(uniforms.droneView,Number(drone||Boolean(overviewFar)));
         gl.uniform1f(uniforms.courseOverview,Number(Boolean(overviewFar)));
         if(overviewFar)gl.uniform3f(uniforms.overviewCircle,...overviewCenter,overviewRadius);
@@ -528,8 +529,8 @@ export function createRenderer(canvas,course,atlas,view,weather){
         if(!camera)return null;
         const d=[point.x-camera.eye[0],point.y-camera.eye[1],point.z-camera.eye[2]];
         const depth=dot(d,camera.forward);if(depth<=.1)return null;
-        return {x:(.5+.86*dot(d,camera.right)/depth/camera.ratio)*canvas.clientWidth,
-            y:(.5-.86*dot(d,camera.up)/depth)*canvas.clientHeight};
+        return {x:(.5+camera.lens*.5*dot(d,camera.right)/depth/camera.ratio)*canvas.clientWidth,
+            y:(.5-camera.lens*.5*dot(d,camera.up)/depth)*canvas.clientHeight};
     }
     return {frame,project,ballPosition,setWeather};
 }

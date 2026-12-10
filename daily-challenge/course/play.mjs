@@ -27,12 +27,12 @@ import {createRound,fullBag,canPlayShortShot,estimateShortCarry,texasWedgeLabel,
 import {chipProfile,chipTiming,chipTypes,chipUnavailable,isPerfectChip} from '../core/short-game.mjs';
 import {precipitationOverlay} from './precipitation.mjs';
 import {turfLabel,greenSurfaceLabel} from '../core/daily-weather.mjs';
-import {createRenderer,makeAtlas} from '../core/renderer.mjs?v=23-merion';
+import {createRenderer,makeAtlas} from '../core/renderer.mjs?v=30-riviera';
 import {clubs,ballRadius,stepTime,clamp,mix,ease,newBall,estimatePutt,estimateTexasWedge,greenSpeedLabel} from '../core/physics.mjs';
 
 const requested=new URLSearchParams(location.search);
 const eventMode=requested.has('event')&&/\/events\/play\.html$/.test(location.pathname);
-const eventPlay=eventMode?(await import('../events/play-adapter.mjs?v=29-pebble')).eventGame(requested):null;
+const eventPlay=eventMode?(await import('../events/play-adapter.mjs?v=30-riviera')).eventGame(requested):null;
 let eventData=null,playingOut=false,playOutFinished=false;
 const previewSite=location.hostname.endsWith('.github.io')||['localhost','127.0.0.1'].includes(location.hostname);
 const theme=eventPlay?.tipmas?'tipmas':applyClubTheme(requested.get('overview')==='1'?'springhaven':undefined);
@@ -77,7 +77,7 @@ const practiceAceDay=!officialSession&&!isCrossCountry&&/^\d{4}-\d{2}-\d{2}$/.te
     Number.isFinite(Date.parse(requestedPracticeAceDay))&&
     (requestedPracticeAceDay!==dayKey()||savedAcePractice?.status==='completed'||legacyAcePractice)?requestedPracticeAceDay:null;
 const practiceAceHole=practiceAceDay?(savedAcePractice?.hole??(legacyAcePractice?6:dailyAceHole(practiceAceDay))):null;
-const standalone=eventMode&&officialSession?.holeId?await import('./standalone.mjs?v=29-pebble'):null;
+const standalone=eventMode&&officialSession?.holeId?await import('./standalone.mjs?v=30-riviera'):null;
 const definition=standalone?standalone.standaloneHole(officialSession.holeId):holeByNumber(openPlay?1:crossCountry?.to??officialSession?.hole??practiceAceHole??requested.get('hole')??1);
 if(!definition)throw Error('This hole is not available yet.');
 const crossGame=crossCountry?createCrossCountryGame(crossCountry):null;
@@ -430,7 +430,8 @@ function updateHUD(){
     }
     const nearGreen=nearTargetGreen();
     const message=moving||tour||round.state.complete||officialBusy?'':usingTexasWedge&&!nearGreen?
-        'Green is beyond '+texasWedgeRange+' yd':(lie.teed&&course.teeAimNote)||caddieMessage(course,{
+        'Green is beyond '+texasWedgeRange+' yd':(lie.teed&&course.teeAimNote)||
+        (playingOut&&eventPlay.playOutHint(course,ball,pin))||caddieMessage(course,{
         ball,pin,club:$('club').value,shortShot:shotTypeForLie(lie),texasWedge:usingTexasWedge,
         firmness:round.settings.firmness,nearGreen,lastShot:round.state.history.at(-1)?.metrics
     })||lieDetail;
@@ -644,10 +645,10 @@ function cameraForBall(){
     const bearing=drag?.heading??heading;
     if(course.teeCamera&&!near&&!active()&&round.getLie().teed){
         // Some elevated tees need extra headroom to show the carry and the ball.
-        const {back,height,look,targetRise}=course.teeCamera,dx=Math.cos(bearing),dz=Math.sin(bearing);
+        const {back,height,look,targetRise,lens}=course.teeCamera,dx=Math.cos(bearing),dz=Math.sin(bearing);
         const y=ground(ball.x,ball.z);
         return {eye:[ball.x-back*dx,y+height,ball.z-back*dz],
-            target:[ball.x+look*dx,y+targetRise,ball.z+look*dz]};
+            target:[ball.x+look*dx,y+targetRise,ball.z+look*dz],lens};
     }
     return shotCamera(visible,ground,bearing,near,active()&&ball.time>.3&&ball.mode!=='drop');
 }
@@ -822,7 +823,7 @@ function frame(now){
     const ball=round.state.ball,near=$('club').value==='Putter',ready=editable();
     const greenTarget=openTarget??holeTarget;
     const aimLength=drag?Math.max(1,(near?5:32)*charge**.82):near?Math.min(8,distance(ball,round.settings.pin)):28;
-    renderer.frame({eye,target,ball,pin:round.settings.pin,heading,trail,orangeTrail,time:now,
+    renderer.frame({eye,target,lens:desired.lens,ball,pin:round.settings.pin,heading,trail,orangeTrail,time:now,
         aim:ready&&!drag?{x:ball.x+Math.cos(heading)*aimLength,z:ball.z+Math.sin(heading)*aimLength,
             y:course.ground(ball.x+Math.cos(heading)*aimLength,ball.z+Math.sin(heading)*aimLength),near}:null,
         readOpacity:view?.readOpacity??null,
