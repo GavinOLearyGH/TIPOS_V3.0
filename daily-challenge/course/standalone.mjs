@@ -1,5 +1,5 @@
 import {createCourse} from '../core/course.mjs';
-import {sawgrass17} from './holes/sawgrass-17.mjs?v=13-tipmas';
+import {sawgrass17} from './holes/sawgrass-17.mjs?v=2';
 import {cypressPoint16} from './holes/cypress-point-16.mjs?v=3';
 
 import {royalPortrush16} from './holes/royal-portrush-16.mjs?v=2';
@@ -31,6 +31,6 @@ export function standaloneCourse(id){
 }
 export function standaloneView(course){
     const {bounds,ground,scenery}=course,layers=[{course,foreground:true,transform:{a:1,b:0,x:0,z:0}}];
-    return {bounds,ground:course.renderGround??ground,layers,scenery,flags:[],wall:[],visibleShore:course.wallSegments,waterLayers:layers,
+    return {bounds,detailBounds:course.renderDetailBounds,ground:course.renderGround??ground,layers,scenery,flags:[],wall:[],visibleShore:course.wallSegments,waterLayers:layers,
         overview:{bounds,landmarks:[]}};
 }

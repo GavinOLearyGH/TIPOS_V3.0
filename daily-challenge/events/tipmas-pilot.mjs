@@ -1,5 +1,5 @@
-import {standaloneCourse,standaloneHole} from '../course/standalone.mjs?v=43-cypress-cove';
-import {tipmasWeatherSetup} from './tipmas-weather.mjs?v=43-cypress-cove';
+import {standaloneCourse,standaloneHole} from '../course/standalone.mjs?v=44-sawgrass-r4';
+import {tipmasWeatherSetup} from './tipmas-weather.mjs?v=44-sawgrass-r4';
 
 export const tipmasSeriesId='ser-'+'1712'.padStart(36,'0');
 export const tipmasWeatherSeriesId='ser-'+'2612'.padStart(36,'0');
@@ -32,7 +32,7 @@ const setup=(tee,pin,windSeed,temperature)=>Object.freeze({
     tee,pin,mph:'0',windAngle:'0',windModel:'fixed',windSeed,speed:'1',
     weather:Object.freeze({sky:'clear',temperature,mph:0,from:0,gust:null,recentPrecipMm:0,eventTurf:'neutral'})
 });
-export const sawgrassSetup=setup('players','sunday-right','tipmas-sawgrass-17-v1',72);
+export const sawgrassSetup=setup('players','sunday-r4','tipmas-sawgrass-17-v1',72);
 export const cypressSetup=Object.freeze({...setup('walker-cup','center','tipmas-cypress-point-16-v1',62),terrainRevision:'pacific-v3'});
 export const portrushSetup=Object.freeze({...setup('open','center','tipmas-royal-portrush-16-v1',59),terrainRevision:'calamity-v2'});
 export const redanSetup=Object.freeze({...setup('medal','back-left','tipmas-north-berwick-15-v1',55),terrainRevision:'redan-v2'});
@@ -88,7 +88,8 @@ function makePreview(build,weather){
         return {id,seriesId,dayNumber,activityName,name:title,publicTitle:title,brand:'The Irish Par',
             day:previewDay(dayNumber),zone,opens,closes,published:true,imported:true,pilot:true,...flags,closed:false,maxAttempts:null,build,
             challenges:[{id:placement.windSeed,hole,holeId,label:activityName,setup:placement,
-                ...(holeId===goldenBellHoleId?{archivedPin:'center',pinLabel:'Sunday · Back right'}:{})}]};
+                ...(holeId===goldenBellHoleId?{archivedPin:'center',pinLabel:'Sunday · Back right'}:
+                    holeId===sawgrassHoleId?{archivedPin:'sunday-right',archivedPinLabel:'Original Sunday pin',pinLabel:'Sunday R4'}:{})}]};
     });
     return {series,events};
 }

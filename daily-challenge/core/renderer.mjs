@@ -427,20 +427,27 @@ export function createRenderer(canvas,course,atlas,view,weather){
     );
     let water,wallBank,wallShore;
     if(view?.waterLayers?.length){
-        const surface=[];
+        const surface=[],shore=[];
         for(const {course:pond,transform:{a,b,x,z}} of view.waterLayers){
             const box=pond.waterBounds??pond.bounds;
-            const point=(u,v)=>[a*u-b*v+x,pond.waterHeight,b*u+a*v+z];
-            quad(surface,point(box.minX,box.minZ),point(box.maxX,box.minZ),
-                point(box.maxX,box.maxZ),point(box.minX,box.maxZ),[1,1,1]);
+            const plane=(mesh,y)=>{
+                const point=(u,v)=>[a*u-b*v+x,y,b*u+a*v+z];
+                quad(mesh,point(box.minX,box.minZ),point(box.maxX,box.minZ),
+                    point(box.maxX,box.maxZ),point(box.minX,box.maxZ),[1,1,1]);
+            };
+            plane(surface,pond.waterHeight);
+            // A fully raised shoreline can back the masked water with a
+            // second plane. No sky slivers through its coarse terrain tiles.
+            if(pond.waterBacking)plane(shore,pond.waterHeight-.035);
         }
         water=upload(surface);
         if(wallSeam){
-            const bank=[],shore=[];
+            const bank=[];
             for(const corners of wallSeam.bank)quad(bank,...corners,[.97,.97,.97]);
             for(const corners of wallSeam.shore)quad(shore,...corners,[1,1,1]);
-            wallBank=upload(bank);wallShore=upload(shore);
+            wallBank=upload(bank);
         }
+        if(shore.length)wallShore=upload(shore);
         const visibleShore=view.visibleShore??view.wall;
         for(let i=1;i<visibleShore.length;i++){
             const p=visibleShore[i-1],q=visibleShore[i];

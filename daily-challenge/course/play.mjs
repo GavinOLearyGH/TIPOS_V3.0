@@ -27,12 +27,12 @@ import {createRound,fullBag,canPlayShortShot,estimateShortCarry,texasWedgeLabel,
 import {chipProfile,chipTiming,chipTypes,chipUnavailable,isPerfectChip} from '../core/short-game.mjs';
 import {precipitationOverlay} from './precipitation.mjs';
 import {turfLabel,greenSurfaceLabel} from '../core/daily-weather.mjs';
-import {createRenderer,makeAtlas} from '../core/renderer.mjs?v=40-redan-view';
+import {createRenderer,makeAtlas} from '../core/renderer.mjs?v=44-sawgrass-r4';
 import {clubs,ballRadius,stepTime,clamp,mix,ease,newBall,estimatePutt,estimateTexasWedge,greenSpeedLabel} from '../core/physics.mjs';
 
 const requested=new URLSearchParams(location.search);
 const eventMode=requested.has('event')&&/\/events\/play\.html$/.test(location.pathname);
-const eventPlay=eventMode?(await import('../events/play-adapter.mjs?v=43-cypress-cove')).eventGame(requested):null;
+const eventPlay=eventMode?(await import('../events/play-adapter.mjs?v=44-sawgrass-r4')).eventGame(requested):null;
 let eventData=null,playingOut=false,playOutFinished=false;
 const previewSite=location.hostname.endsWith('.github.io')||['localhost','127.0.0.1'].includes(location.hostname);
 const theme=eventPlay?.tipmas?'tipmas':applyClubTheme(requested.get('overview')==='1'?'springhaven':undefined);
@@ -77,7 +77,7 @@ const practiceAceDay=!officialSession&&!isCrossCountry&&/^\d{4}-\d{2}-\d{2}$/.te
     Number.isFinite(Date.parse(requestedPracticeAceDay))&&
     (requestedPracticeAceDay!==dayKey()||savedAcePractice?.status==='completed'||legacyAcePractice)?requestedPracticeAceDay:null;
 const practiceAceHole=practiceAceDay?(savedAcePractice?.hole??(legacyAcePractice?6:dailyAceHole(practiceAceDay))):null;
-const standalone=eventMode&&officialSession?.holeId?await import('./standalone.mjs?v=43-cypress-cove'):null;
+const standalone=eventMode&&officialSession?.holeId?await import('./standalone.mjs?v=44-sawgrass-r4'):null;
 const definition=standalone?standalone.standaloneHole(officialSession.holeId):holeByNumber(openPlay?1:crossCountry?.to??officialSession?.hole??practiceAceHole??requested.get('hole')??1);
 if(!definition)throw Error('This hole is not available yet.');
 const crossGame=crossCountry?createCrossCountryGame(crossCountry):null;
@@ -141,7 +141,9 @@ function options(id,items){for(const [value,label] of items)$(id).add(new Option
 options('hole',(standalone?[definition]:playableHoles).map(hole=>[hole.number,'Hole '+hole.number+' · Par '+hole.par]));
 $('hole').value=String(course.number);
 options('tee',course.tees.map(tee=>[tee.id,tee.name+' · '+tee.yards+' yd']));
-options('pin',course.pins.map(pin=>[pin.id,pin.id.replace(/([A-Z])/g,' $1')]));
+const lockedEventPin=eventData?.event?.challenges?.[0]?.archivedPin&&officialSession?.setup.pin;
+const pinChoices=lockedEventPin&&course.id==='tpc-sawgrass-17'?course.pins.filter(pin=>pin.id===lockedEventPin):course.pins;
+options('pin',pinChoices.map(pin=>[pin.id,(course.id==='tpc-sawgrass-17'&&pin.name)||pin.id.replace(/([A-Z])/g,' $1')]));
 options('club',fullBag.map(name=>[name,name+(clubs[name].carry?' · '+clubs[name].carry+' yd':'')]));
 const putterOption=$('club').options[fullBag.indexOf('Putter')];
 let usingTexasWedge=false;

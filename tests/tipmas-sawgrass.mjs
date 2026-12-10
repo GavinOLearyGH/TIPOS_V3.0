@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import {openRehearsal,sampleNo6Id,stateKey} from '../daily-challenge/events/rehearsal.mjs';
-import {sawgrassActivityId,tipmasSeriesId,tipmasPlayerScope,sawgrassSetup,courseForActivity} from '../daily-challenge/events/tipmas-pilot.mjs';
+import {sawgrassActivityId,tipmasSeriesId,tipmasPlayerScope,sawgrassSetup,courseForActivity,makeTipmasWeatherPilot} from '../daily-challenge/events/tipmas-pilot.mjs';
 import {streak} from '../daily-challenge/core/daily-client.mjs';
 import {createConnectedCourse} from '../daily-challenge/course/connected-view.mjs';
-import {greenStimp} from '../daily-challenge/core/physics.mjs';
+import {newEventAceCompetition,applyCompetitionShot} from '../daily-challenge/core/competition.mjs';
+import {tipmasPlayOut,tipmasPlayOutHint} from '../daily-challenge/events/tipmas-play-out.mjs';
+import {greenStimp,groundGradient} from '../daily-challenge/core/physics.mjs';
 
 const values=new Map();
 const storage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)};
@@ -26,7 +28,7 @@ const [challenge]=board().challenges,c=courseForActivity(challenge);
 const t=c.tees[0],pin=c.pins[0],greenWidth=c.greenBounds.maxZ-c.greenBounds.minZ;
 assert.equal(c.id,'tpc-sawgrass-17');
 assert.equal(createConnectedCourse(17).id,'springhaven-17');
-assert.equal(c.tees.length,1);assert.equal(c.pins.length,1);
+assert.equal(c.tees.length,1);assert.deepEqual(c.pins.map(p=>p.id),['sunday-r4','sunday-right']);
 assert.ok(Math.abs(Math.hypot(pin.x-t.x,pin.z-t.z)/.9144-141)<.001);
 assert.ok(greenWidth>22&&greenWidth<26);
 assert.equal(c.surface(t.x,t.z),'tee');assert.equal(c.surface(pin.x,pin.z),'green');
@@ -42,7 +44,8 @@ const attempt='d'.repeat(36);
 const started=act('start',{attempt}).session;
 assert.equal(started.holeId,c.id);assert.deepEqual(started.setup,sawgrassSetup);
 assert.deepEqual(progress(player),{completed:0,total:12,days:[]});
-const shot={hole:17,club:'8 Iron',power:.975,heading:0,position:0,releaseTick:0};
+const heading=Math.atan2(pin.z,pin.x);
+const shot={hole:17,club:'8 Iron',power:.975,heading,position:0,releaseTick:0};
 assert.throws(()=>act('shot',{attempt,shot:{...shot,hole:6}}));
 const result=act('shot',{attempt,shot}).result;
 assert.equal(result.outcome,'in-play');assert.ok(result.mm<4000);
@@ -62,4 +65,100 @@ const otherStorage={getItem:()=>null,setItem:()=>{}};
 assert.equal(openRehearsal({storage:otherStorage,clock}).player(sawgrassActivityId,'board',{}).attempts,0);
 assert.equal(rehearsal.player(sampleNo6Id,'board',{}).attempts,0);
 assert.ok(values.has(stateKey));checkDaily();
-console.log('Sawgrass Day 12 fixed setup, ranked shot, water, retry idempotency, 1/12 after replay, and unchanged 2-day Springhaven streak verified.');
+
+const weather=makeTipmasWeatherPilot('test'),event=weather.events[11],challenge12=event.challenges[0];
+const wind=challenge12.setup;
+const windAct=(action,args={})=>rehearsal.player(event.id,action,{player,...args});
+const progress12=()=>rehearsal.organizer({action:'series-progress',id:weather.series.id,player});
+const standings=()=>rehearsal.organizer({action:'series-tournament',id:weather.series.id,player});
+const distance=b=>Math.hypot(pin.x-b.x,pin.z-b.z),surface=c.surface;
+const yd=m=>m/.9144;
+const ray=(yard,angle=heading)=>surface(yard*.9144*Math.cos(angle),yard*.9144*Math.sin(angle));
+assert.deepEqual([wind.pin,wind.mph,wind.windAngle,wind.windModel,wind.speed],['sunday-r4','6','90','fixed','1']);
+assert.equal(c.aimTarget(t,pin),pin);
+assert.equal(c.aimTarget(t,c.pins[1]),c.pins[1]);
+assert.deepEqual([ray(15),ray(18),ray(127),ray(134),ray(138.5)],['rough','water','water','sand','green']);
+assert.equal(ray(129,-.065),'green');
+assert.equal(c.surface(pin.x,pin.z+2),'green');
+assert.notEqual(c.surface(pin.x,pin.z+3.1),'green');
+for(let x=pin.x-1.7;x<pin.x+1.7;x+=.3)for(let z=pin.z-1.7;z<pin.z+1.7;z+=.3){
+ if(distance({x,z})>1.8||surface(x,z)!=='green')continue;
+ const g=groundGradient(c.ground,x,z);
+ assert.ok(Math.hypot(g.x,g.z)<.04,'usable slope immediately around the R4 cup');
+}
+const dz=c.dropZone;
+assert.ok(yd(distance(dz))>87&&yd(distance(dz))<90);
+assert.equal(surface(dz.x,dz.z),'fairway');
+assert.equal(surface(dz.x+dz.radius,dz.z),'fairway');
+assert.equal(surface(dz.x,dz.z+dz.radius),'fairway');
+
+// The original Sunday preview remains archived, keeps its exact score and
+// counts once for completion, but does not rank against the different cup.
+windAct('join',{name:'Sawgrass Rehearsal'});
+const old=JSON.parse(storage.getItem(stateKey)),rec=old.events[event.id],oldSetup={...wind,pin:'sunday-right'};
+rec.event.challenges[0]={...challenge12,setup:oldSetup};delete rec.event.challenges[0].archivedPin;
+const archived='0'.repeat(36);
+const legacy=newEventAceCompetition({day:event.day,build:'test',id:archived,hole:17,eventCourse:c,setup:oldSetup});
+const saved=applyCompetitionShot(legacy,{...shot,heading:-.049},c);
+assert.equal(saved.outcome,'in-play');
+const earlier={attempt:archived,session:saved,mm:saved.mm,ace:saved.ace,outcome:saved.outcome};
+rec.shots[player]={[archived]:earlier};
+storage.setItem(stateKey,JSON.stringify(old));
+assert.equal(windAct('start',{attempt:'9'.repeat(36)}).session.setup.pin,'sunday-r4');
+assert.equal(windAct('start',{attempt:archived}).session.setup.pin,'sunday-right');
+assert.equal(tipmasPlayOut(c,saved),null);
+assert.equal(windAct('board').attempts,0);
+assert.equal(windAct('board',{archive:true}).leaders[0].mm,saved.mm);
+assert.deepEqual(progress12().days,[12]);
+
+const windy=(attempt,club,power,heading)=>windAct('shot',{attempt:attempt.repeat(36),shot:{...shot,club,power,heading}}).result;
+const direct=windy('1','8 Iron',.975,heading),left=windy('2','8 Iron',1,-.105);
+const green=windy('3','7 Iron',.969,-.046),sand=windy('4','8 Iron',.99,-.038),wet=windy('5','9 Iron',1,heading);
+const long=windy('6','6 Iron',1,-.053);
+assert.deepEqual([direct.outcome,wet.outcome,long.outcome],['water','water','water']);
+assert.equal(wet.mm,null);
+assert.equal(left.session.state.ball.firstLie,'green');
+assert.equal(green.session.state.ball.firstLie,'green');
+assert.ok(yd(green.session.state.history[0].metrics.carry)>138,'the R4 line should carry the bunker');
+assert.ok(green.mm>800&&green.mm<3500);
+assert.equal(windAct('board').leaders[0].mm,green.mm);
+assert.equal(windAct('board').attempts,6);
+const snapshot=storage.getItem(stateKey),before=standings();
+function playOut(result,lie){
+ const round=tipmasPlayOut(c,result.session);
+ assert.ok(round);
+ assert.equal(round.getLie().surface,lie);
+ assert.deepEqual(round.state.ball,result.session.state.ball);
+ assert.notEqual(round.state.ball,result.session.state.ball);
+ return round;
+}
+function stroke(round,club,power,offset=0){
+ const b=round.state.ball,aim=Math.atan2(pin.z-b.z,pin.x-b.x)+offset;
+ assert.ok(round.hit(club,power,aim,0));
+ let ticks=0;
+ while(['air','roll','drop'].includes(round.state.ball.mode)&&ticks++<7000)round.step();
+ assert.ok(ticks<7000);
+ return distance(round.state.ball);
+}
+const birdie=playOut(result,'green');
+assert.equal(stroke(birdie,'Putter',.3),0);
+assert.deepEqual([birdie.state.strokes,birdie.state.complete],[2,true]);
+const lag=playOut(left,'green');
+assert.ok(stroke(lag,'Putter',.72)<3,'a sensible lag holds the island');
+assert.equal(lag.getLie().surface,'green');
+const bunker=playOut(sand,'sand');
+assert.match(tipmasPlayOutHint(c,bunker.state.ball,pin),/Front bunker/);
+assert.ok(stroke(bunker,'LW',.32,-.02)<2);
+assert.equal(bunker.getLie().surface,'green');
+const recovery=playOut(wet,'fairway');
+assert.deepEqual([recovery.state.ball.x,recovery.state.ball.z,recovery.state.teed,recovery.state.strokes,recovery.state.penalties],[dz.x,dz.z,false,2,1]);
+assert.match(tipmasPlayOutHint(c,recovery.state.ball,pin),/Drop zone/);
+assert.ok(stroke(recovery,'GW',.94,-.045)<3);
+assert.equal(recovery.getLie().surface,'green');
+assert.equal(recovery.state.strokes,3);
+assert.equal(storage.getItem(stateKey),snapshot);
+assert.deepEqual(standings(),before);
+assert.deepEqual(progress12().days,[12]);
+assert.deepEqual(JSON.parse(snapshot).events[event.id].shots[player][archived],earlier);
+checkDaily();
+console.log('Sawgrass R4, left route, water short and long, green putt, bunker and drop-zone recovery, archive and tee-shot-only scoring verified.');

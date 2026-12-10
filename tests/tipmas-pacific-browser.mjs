@@ -25,7 +25,7 @@ const redraw=()=>page.evaluate(()=>new Promise(resolve=>{
 const map=()=>page.locator('#map').evaluate(canvas=>canvas.toDataURL());
 async function recordedShot(key,club,power,heading=0,releaseTick=0){
  const link=await page.evaluate(async ({id,key,club,power,heading,releaseTick})=>{
-  const {playAction,shotURL}=await import('./client.mjs?v=43-cypress-cove');
+  const {playAction,shotURL}=await import('./client.mjs?v=44-sawgrass-r4');
   await playAction(id,'shot',{attempt:key,shot:{hole:16,club,power,heading,position:0,releaseTick}});
   sessionStorage.setItem('tip-event-attempt:'+id,key);
   return shotURL(id).href;
@@ -34,7 +34,7 @@ async function recordedShot(key,club,power,heading=0,releaseTick=0){
  await page.getByRole('heading',{name:'Your tee shot',exact:true}).waitFor();
 }
 try{
- await page.goto(base+'?event='+id+'&series='+tipmasWeatherSeriesId+(server?'&rehearsal=1':'&v=43'));
+ await page.goto(base+'?event='+id+'&series='+tipmasWeatherSeriesId+(server?'&rehearsal=1':'&v=44'));
  await page.getByRole('heading',{name:'Day 11 · Cypress Point No. 16',exact:true}).waitFor();
  const art=page.locator('#event-art img');
  assert.match(await art.getAttribute('src'),/cypress-point-16\.webp\?v=3$/);
@@ -44,7 +44,7 @@ try{
  await page.getByText('Ready. Pull back',{exact:false}).waitFor({timeout:20000});
  const scripts=await page.evaluate(()=>performance.getEntriesByType('resource').map(r=>r.name));
  assert.ok(scripts.some(url=>url.includes('/cypress-point-16.mjs?v=3')));
- assert.ok(scripts.some(url=>url.includes('/renderer.mjs?v=40-redan-view')));
+ assert.ok(scripts.some(url=>url.includes('/renderer.mjs?v=44-sawgrass-r4')));
  await page.getByText(/Walker Cup tee · 233 yd · center pin/).waitFor();
  await page.getByText('Carry the cove · Bailout left',{exact:true}).waitFor();
  const [ball,view]=await Promise.all([page.locator('#ball-ring').boundingBox(),scene.boundingBox()]);
