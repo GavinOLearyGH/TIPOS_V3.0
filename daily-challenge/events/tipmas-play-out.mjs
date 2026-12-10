@@ -1,7 +1,7 @@
 import {createRound} from '../core/round.mjs';
 import {ballRadius} from '../core/physics.mjs';
 
-const refinedHoles=new Set(['pebble-beach-7','riviera-6','merion-east-13']);
+const refinedHoles=new Set(['pebble-beach-7','riviera-6','merion-east-13','royal-melbourne-west-5']);
 
 // Copy the saved tee shot to a personal round. The original session
 // remains complete, and only that tee shot belongs on the leaderboard.

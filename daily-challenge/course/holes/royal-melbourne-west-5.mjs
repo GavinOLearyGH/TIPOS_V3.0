@@ -10,7 +10,7 @@ const tee={id:'back',name:'Back tee',yards,x:0,z:0};
 const pin={id:'center',name:'Center',x:center,z:0};
 const teeShape='M-6 -4 Q-1 -6 7 -6 Q12 -5 12 0 Q11 5 5 7 L-5 6 Q-9 2 -6 -4 Z';
 const green='M145 0 Q145 -6 151 -7 Q157 -9 162 -7 Q167 -8 173 -11 Q177 -10 178 -5 Q181 1 177 6 Q173 11 166 11 Q159 11 154 10 Q148 8 145 5 Q144 2 145 0 Z';
-const apron='M134 -2 Q137 -6 148 -8 Q153 -12 160 -10 Q166 -11 171 -14 Q179 -17 182 -6 Q186 3 180 9 Q174 14 167 13 Q165 16 160 13 Q154 15 149 11 Q144 11 137 12 Q132 7 134 -2 Z';
+const apron='M140 -2 Q140 -6 148 -8 Q153 -12 160 -10 Q166 -11 171 -14 Q179 -17 182 -6 Q186 3 180 9 Q174 14 167 13 Q165 16 160 13 Q154 15 149 11 Q144 11 140 12 Q137 7 140 -2 Z';
 const fairway='M108 2 Q115 -6 127 -9 Q135 -9 141 -7 Q150 -8 151 0 Q149 8 145 11 Q139 14 132 13 Q123 12 116 15 Q111 14 108 10 Q106 6 108 2 Z';
 const sand=[
     'M125 -15 Q126 -21 130 -19 Q135 -15 141 -18 Q144 -19 146 -23 Q151 -26 154 -21 Q157 -16 151 -13 Q146 -12 143 -8 Q140 -7 138 -11 Q136 -13 134 -9 Q130 -9 127 -13 Z',
@@ -27,11 +27,13 @@ const playBounds={minX:-15,maxX:208,minZ:-47,maxZ:48};
 const g=(x,z,a,b,w,d)=>Math.exp(-(((x-a)/w)**2+((z-b)/d)**2));
 // Centreline grades relative to the tee (32 m AMSL), simplified from
 // the DEM. The valley bottoms out ~105 m out; the bank then steepens
-// into the front of the green and the putting surface rises to the back.
+// into the front of the green. Keep the steep bank below the closely
+// mown surface. The playable contours are an interpretation, not a survey.
 const grades=[
     [-62,.46],[-12,.03],[0,0],[12,.06],[27,-.62],[44,-1.99],[68,-3.03],
-    [88,-3.99],[105,-4.18],[119,-3.77],[132,-3.16],[142,-2.34],[148,-1.19],
-    [155,-.18],[162,.05],[171,.31],[175,.48],[180,1.30],[187,1.90],[204,3.12],[244,2.40]
+    [88,-3.99],[105,-4.18],[119,-3.77],[125,-3.49],[132,-2.50],[138,-1.44],[142,-.83],
+    [144,-.63],[147,-.49],[155,-.17],[161,.00],[166,.15],
+    [173,.45],[179,.69],[183,1.22],[187,1.90],[204,3.12],[244,2.40]
 ].map(([x,y])=>({x,y}));
 const tangents=grades.map(({x,y},i)=>{
     if(i===0||i===grades.length-1)return 0;
@@ -51,7 +53,7 @@ function altitude(x,z){
     const shoulders=1.8*g(x,z,143,-25,26,12)+1.55*g(x,z,167,29,30,16)
         +2.1*g(x,z,61,38,29,22)+1.13*g(x,z,73,-39,30,21);
     const greenWeight=1-ease((Math.hypot((x-161)/20,(z+1)/14)-.94)/.47);
-    const tilt=-.014*z+.17*g(x,z,174,-4,8,9)-.12*g(x,z,152,6,7,5);
+    const tilt=-.015*z+.085*g(x,z,173,-5,7,8)-.065*g(x,z,151,6,7,5);
     const y=gradeAt(x)+mix(side*(ridge+shoulders),tilt,greenWeight);
     return mix(0,y,ease((Math.hypot(x,z*.82)-6.2)/8));
 }
@@ -62,12 +64,14 @@ const treePlan=[
     [74,29,12],[78,34,13],[86,28,11],[92,38,13],[100,35,13],
     [134,31,9],[141,42,14],[147,34,15],[155,32,13],[161,37,17],[169,31,13],[179,33,15],
     [190,27,14],[197,32,13],[205,28,12],[214,39,13],[221,21,12],
-    [182,-19,10],[190,-17,11],[199,-12,13],[204,-19,13],[218,-22,11],
+    [182,-19,10],[190,-17,12],[199,-12,16],[204,-19,14],[218,-22,11],
     [197,-4,12],[202,4,9],[209,-2,14],[215,6,11],[219,-10,12],[228,16,13],
     [175,-34,12],[190,-39,11],[201,-45,15],[218,-44,14],
-    [-6,-10,9],[-10,14,10],[-15,27,13],[12,-27,8]
+    [-6,-10,9],[-10,14,10],[-15,27,13],[12,-27,8],
+    [31,18,4],[47,21,5],[56,17,3],[66,-12,3],
+    [183,-15,4],[187,-11,3],[189,-5,4],[193,2,5],[190,10,3],[186,17,4],[192,21,5]
 ];
-const trees=treePlan.map(([x,z,height],i)=>({x,z,height,profile:i%5===0?'cypress':i%3===0?'maple':'oak',tint:.91+(i%6)*.041}));
+const trees=treePlan.map(([x,z,height],i)=>({x,z,height,profile:height<=5?'dogwood':(x===199||x===204||i%5===0)?'cypress':i%3===0?'maple':'oak',tint:.91+(i%6)*.041}));
 const shortGrass=geometryPath([teeShape,green,apron,fairway,sand,neighbors].join(' '));
 const scrub=geometryPath(heath),fescue=[];
 for(let i=0;i<935;i++){
@@ -83,8 +87,11 @@ export const royalMelbourneWest5={
     playTitle:'West Course No. 5 · Par\u00a03',cardLabel:'Royal Melbourne',
     id:'royal-melbourne-west-5',number:5,par:3,title:'West Course No. 5',
     plan:{metresPerUnit:1},bounds,playBounds,atlasBounds:bounds,renderStep:.78,airClearance:21,
-    teeCamera:{back:6.1,height:2.55,look:25,targetRise:-.31},
+    teeCamera:{back:6.4,height:2.62,look:25,targetRise:-.28,lens:1.22},
     teeAimNote:'Carry the front bank',
+    // Use the same firm apron response as Springhaven's raised greens,
+    // but only on the ramp. The putting surface keeps normal braking.
+    firmApronRoll:(x,z)=>ease((x-128)/4)*(1-ease((x-142)/2.5))*(1-ease((Math.abs(z)-7)/4)),
     palette:{rough:'#767a49',fairway:'#839954',surround:'#87a658',green:'#98b563',sand:'#f2ddba',coastalScrub:'#7c7048'},
     shapes:{tee:teeShape,green,surround:apron,fairway,sand,teeArea:neighbors,coastalScrub:heath},
     scenery:{trees,buildings:[],fescue},

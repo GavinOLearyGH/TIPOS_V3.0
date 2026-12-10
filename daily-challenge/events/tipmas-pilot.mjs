@@ -1,5 +1,5 @@
-import {standaloneCourse,standaloneHole} from '../course/standalone.mjs?v=32-merion';
-import {tipmasWeatherSetup} from './tipmas-weather.mjs?v=32-merion';
+import {standaloneCourse,standaloneHole} from '../course/standalone.mjs?v=33-melbourne';
+import {tipmasWeatherSetup} from './tipmas-weather.mjs?v=33-melbourne';
 
 export const tipmasSeriesId='ser-'+'1712'.padStart(36,'0');
 export const tipmasWeatherSeriesId='ser-'+'2612'.padStart(36,'0');
@@ -40,7 +40,7 @@ export const dellSetup=setup('blue','center','tipmas-lahinch-5-v1',58);
 export const goldenBellSetup=setup('masters','center','tipmas-augusta-national-12-v1',67);
 export const coliseumSetup=setup('tournament','center','tipmas-tpc-scottsdale-16-v1',74);
 export const postageStampSetup=setup('open','center','tipmas-royal-troon-8-v1',57);
-export const sandbeltSetup=setup('back','center','tipmas-royal-melbourne-west-5-v1',73);
+export const sandbeltSetup=setup('back','center','tipmas-royal-melbourne-west-5-v2',73);
 export const merionSetup=setup('us-open','center','tipmas-merion-east-13-v2',54);
 export const rivieraSetup=setup('championship','back-left','tipmas-riviera-6-v3',64);
 export const pebbleSetup=setup('championship','center','tipmas-pebble-beach-7-v2',60);

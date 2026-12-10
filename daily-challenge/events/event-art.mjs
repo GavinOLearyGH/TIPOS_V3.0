@@ -5,7 +5,7 @@ const holeArt=Object.freeze({
  'pebble-beach-7':{file:'pebble-beach-7.webp?v=2',alt:'In-game recreation of Pebble Beach No. 7 with its steep downhill tee shot and bunker-ringed headland above Carmel Bay'},
  'riviera-6':{file:'riviera-6.webp?v=3',alt:'In-game recreation of Riviera No. 6 with a pot bunker in the middle of its two-tier green'},
  'merion-east-13':{file:'merion-east-13.webp?v=2',alt:'In-game recreation of Merion East No. 13 with its broad front bunker and orange wicker basket'},
- 'royal-melbourne-west-5':{file:'royal-melbourne-west-5.webp',alt:'In-game recreation of Royal Melbourne West No. 5 with a raised green and Sandbelt bunkers on both sides'},
+ 'royal-melbourne-west-5':{file:'royal-melbourne-west-5.webp?v=2',alt:'In-game recreation of Royal Melbourne West No. 5 with a raised green and Sandbelt bunkers on both sides'},
  'royal-troon-8':{file:'royal-troon-8.webp',alt:'The narrow Postage Stamp green at Royal Troon, guarded by five bunkers including the deep Coffin bunker'},
  'tpc-scottsdale-16':{file:'tpc-scottsdale-16.webp',alt:'The virtual Coliseum at TPC Scottsdale, with tournament grandstands enclosing the 16th green'},
  'augusta-national-12':{file:'augusta-national-12.webp',alt:'The virtual Golden Bell green with three bunkers, Rae’s Creek and the stone Hogan Bridge at Augusta National'},

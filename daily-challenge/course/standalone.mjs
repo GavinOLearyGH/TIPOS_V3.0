@@ -14,7 +14,7 @@ import {tpcScottsdale16} from './holes/tpc-scottsdale-16.mjs';
 
 import {royalTroon8} from './holes/royal-troon-8.mjs';
 
-import {royalMelbourneWest5} from './holes/royal-melbourne-west-5.mjs';
+import {royalMelbourneWest5} from './holes/royal-melbourne-west-5.mjs?v=2';
 
 import {merionEast13} from './holes/merion-east-13.mjs?v=2';
 

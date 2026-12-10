@@ -21,7 +21,7 @@ const presets=Object.freeze({
 });
 const windLabels={0:'tailwind',45:'helping from the left',90:'left to right',180:'headwind',
     225:'quartering headwind from the right',270:'right to left'};
-const courseVersion={'pebble-beach-7':'v2','riviera-6':'v3','merion-east-13':'v2'};
+const courseVersion={'pebble-beach-7':'v2','riviera-6':'v3','merion-east-13':'v2','royal-melbourne-west-5':'v2'};
 
 export function tipmasWeatherSetup(holeId,calm,day,bearing=0){
     const {sky,temperature,mph,angle,turf,speed,gust}=presets[holeId];

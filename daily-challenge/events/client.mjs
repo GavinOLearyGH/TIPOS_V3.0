@@ -1,5 +1,5 @@
 import {scoringOrigin} from './config.mjs';
-import {tipmasPlayerScope} from './tipmas-pilot.mjs?v=32-merion';
+import {tipmasPlayerScope} from './tipmas-pilot.mjs?v=33-melbourne';
 import {gameRoot} from '../core/navigation.mjs';
 export const eventRoot=()=>new URL('events/',gameRoot(location.href));
 export const page=(id='',params={})=>{const url=eventRoot();if(id)url.searchParams.set('event',id);if(local()&&isRehearsal)url.searchParams.set('rehearsal','1');for(const [k,v] of Object.entries(params))url.searchParams.set(k,v);return url;};
@@ -8,7 +8,7 @@ const switchMode=new URLSearchParams(location.search).get('rehearsal');
 if(local()&&switchMode!==null)sessionStorage.setItem('tip-event-mode',switchMode);
 export const isRehearsal=!scoringOrigin&&(location.hostname.endsWith('.github.io')||(local()&&sessionStorage.getItem('tip-event-mode')==='1'));
 let adapter;
-async function rehearsal(){return (adapter??=import('./rehearsal.mjs?v=32-merion').then(m=>({...m.openRehearsal(),snapshot:m.snapshot})));}
+async function rehearsal(){return (adapter??=import('./rehearsal.mjs?v=33-melbourne').then(m=>({...m.openRehearsal(),snapshot:m.snapshot})));}
 export async function importEventLink(id){if(isRehearsal)(await rehearsal()).importSnapshot(id,location.hash);}
 export async function sharePage(event,params={}){const url=page(event.id,params);if(isRehearsal&&!event.seriesId)url.hash=(await rehearsal()).snapshot(event);return url;}
 export const configured=()=>Boolean(scoringOrigin||local()||isRehearsal);
