@@ -9,7 +9,7 @@ const holeArt=Object.freeze({
  'royal-troon-8':{file:'royal-troon-8.webp?v=2',alt:'The narrow Postage Stamp green at Royal Troon, guarded by five bunkers including the deep Coffin bunker'},
  'tpc-scottsdale-16':{file:'tpc-scottsdale-16.webp?v=2',alt:'The virtual Coliseum at TPC Scottsdale, with tournament grandstands enclosing the 16th green'},
  'augusta-national-12':{file:'augusta-national-12.webp?v=2',alt:'The virtual Golden Bell green with three bunkers, Rae’s Creek and the stone Hogan Bridge at Augusta National'},
- 'lahinch-5':{file:'lahinch-5.webp',alt:'The in-game Dell green tucked between the dunes at Lahinch, with the white aiming stone on the near ridge'},
+ 'lahinch-5':{file:'lahinch-5.webp?v=2',alt:'The in-game Dell green tucked between the dunes at Lahinch, with the white aiming stone on the near ridge'},
  'north-berwick-15':{file:'north-berwick-15.webp',alt:'The in-game North Berwick Redan green with a high right shoulder and deep front-left bunker'},
  'royal-portrush-16':{file:'royal-portrush-16.webp',alt:'In-game recreation of Calamity Corner at Royal Portrush, with a grassed ravine right of the green'},
  'cypress-point-16':{file:'cypress-point-16.webp',alt:'In-game recreation of Cypress Point No. 16 above the Pacific carry, with a bunkered clifftop green'},

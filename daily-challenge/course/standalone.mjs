@@ -6,7 +6,7 @@ import {royalPortrush16} from './holes/royal-portrush-16.mjs';
 
 import {northBerwick15} from './holes/north-berwick-15.mjs';
 
-import {lahinch5} from './holes/lahinch-5.mjs';
+import {lahinch5} from './holes/lahinch-5.mjs?v=2';
 
 import {augustaNational12} from './holes/augusta-national-12.mjs?v=3';
 

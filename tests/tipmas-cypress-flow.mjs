@@ -189,7 +189,7 @@ assert.ok(Math.abs(marker.z-pin5.z)<.01);
 assert.ok(marker.x>0&&marker.x<pin5.x);
 assert.equal(course5.surface(pin5.x,pin5.z),'green');
 assert.ok(course5.ground(marker.x,marker.z)>course5.ground(pin5.x,pin5.z)+8,'the dune must hide the flag');
-const cleared=act(dellActivityId,'shot',{attempt:cap,shot:shot(5,'7 Iron',1)}).result;
+const cleared=act(dellActivityId,'shot',{attempt:cap,shot:{...shot(5,'6 Iron',1),position:0}}).result;
 assert.equal(cleared.outcome,'in-play');
 assert.ok(cleared.session.state.ball.firstContact.x>marker.x+15);
 assert.ok(cleared.mm<7000);
