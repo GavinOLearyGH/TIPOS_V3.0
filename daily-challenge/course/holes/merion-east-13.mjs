@@ -32,12 +32,18 @@ function altitude(x,z){
     const upperLeft=1.48*g(x,z,101,-23,39,14)+1.68*g(x,z,5,-33,46,27);
     const shoulder=.51*g(x,z,91,-11,18,7)+.41*g(x,z,122,-4,12,10);
     const ripples=.20*Math.sin(x/12+z/11)+.15*Math.cos(x/10-z/14);
-    const greenY=-.40-.026*z+.0016*(x-center)**2+.095*g(x,z,112,-7,10,8)
-        +.14*g(x,z,99,-6,5,8);
+    const greenY=-.40-.026*z+.00135*(x-center)**2+.085*g(x,z,112,-7,10,9)
+        +.115*g(x,z,99,-6,6,8);
     // The left shoulder is higher, front and back rise slightly. Blend the
     // platform tightly to leave a distinct face above the big carry bunker.
     const edge=Math.hypot((x-107)/13,(z-.7)/15);
-    const y=mix(greenY,dip+cross+teeBank+lowSide+upperLeft+shoulder+ripples,ease((edge-.87)/.62));
+    const ground=dip+cross+teeBank+lowSide+upperLeft+shoulder+ripples;
+    // Broaden the collection floor in the carry bunker without lowering
+    // the green-facing lip or changing the bunker footprint.
+    const floor=-1.69+.010*(x-85)-.023*(z-2);
+    const bowl=mix(ground,floor,.69*g(x,z,84,3,9,7));
+    const brow=.095*g(x,z,96.4,0,1.9,8.5);
+    const y=mix(greenY,bowl,ease((edge-.87)/.62))+brow;
     const pad=(x>-11&&x<15?1:ease((x+23)/12)*ease((30-x)/15))*(1-ease((Math.abs(z)-4.5)/6));
     return mix(y,0,pad);
 }
@@ -82,10 +88,10 @@ export const merionEast13={
     playTitle:'East Course No. 13 · Par\u00a03',cardLabel:'Merion',
     id:'merion-east-13',number:13,par:3,title:'East Course No. 13',
     plan:{metresPerUnit:1},bounds,playBounds,atlasBounds:bounds,renderStep:.65,airClearance:19,
-    teeCamera:{back:6.1,height:2.52,look:25,targetRise:-.44},
+    teeCamera:{back:6.9,height:2.64,look:25,targetRise:-.75,lens:1.18},
     teeAimNote:'Carry the front bunker',
     palette:{rough:'#567642',fairway:'#779d53',tee:'#83a858',surround:'#78a357',green:'#94b861',
-        sand:'#f0e2c3',coastalScrub:'#7d8152',road:'#8a887a'},
+        sand:'#f2e6cb',coastalScrub:'#7d8152',road:'#8a887a'},
     shapes:{tee:teeShape,green,surround:apron,fairway,sand,teeArea,coastalScrub:teeRidge,road},
     scenery:{trees,buildings:[],fescue:[]},
     tees:[tee],pins:[pin],aimPoints:[],flyoverPoints:[],

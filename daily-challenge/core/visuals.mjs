@@ -118,14 +118,16 @@ export function createVisuals({gl,uniform,draw,buffer,mobile,ground,surface,gree
             disk(moving,pin.x,base+.013,pin.z,visibleCup,[.025,.035,.023]);
             if(pin.marker==='wicker'){
                 post(moving,pin.x,pin.z,base,1.85,reading?.029:.022,[.95,.94,.87]);
-                ellipsoid(moving,pin.x,base+1.91,pin.z,.136,.187,.136,[1,.40,.08],10,5);
-                // Fine orange-brown bands read as wicker in the flyover.
+                ellipsoid(moving,pin.x,base+1.91,pin.z,.136,.187,.136,[1,.47,.095],12,6);
+                // The shallow lower rim and alternating weave stay legible
+                // close up without changing the size of the distant target.
                 for(const h of [-.090,0,.090]){
                     const r=.137*Math.sqrt(1-(h/.187)**2)+.004;
-                    for(let i=0;i<10;i++){
-                        const a=i*Math.PI/5,b=(i+1)*Math.PI/5,y=base+1.91+h;
+                    for(let i=0;i<12;i++){
+                        const a=i*Math.PI/6,b=(i+1)*Math.PI/6,y=base+1.91+h;
                         const pt=(ang,d)=>[pin.x+r*Math.cos(ang),y+d,pin.z+r*Math.sin(ang)];
-                        quad(moving,pt(a,-.006),pt(b,-.006),pt(b,.006),pt(a,.006),[.77,.23,.06]);
+                        const width=h<0?.011:.007,height=i%2?.003:0;
+                        quad(moving,pt(a,-width+height),pt(b,-width),pt(b,width),pt(a,width+height),[.77,.23,.06]);
                     }
                 }
             }else{
