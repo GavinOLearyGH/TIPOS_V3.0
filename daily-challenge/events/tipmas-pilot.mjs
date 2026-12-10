@@ -1,5 +1,5 @@
-import {standaloneCourse,standaloneHole} from '../course/standalone.mjs?v=38-dell';
-import {tipmasWeatherSetup} from './tipmas-weather.mjs?v=38-dell';
+import {standaloneCourse,standaloneHole} from '../course/standalone.mjs?v=39-redan';
+import {tipmasWeatherSetup} from './tipmas-weather.mjs?v=39-redan';
 
 export const tipmasSeriesId='ser-'+'1712'.padStart(36,'0');
 export const tipmasWeatherSeriesId='ser-'+'2612'.padStart(36,'0');
@@ -35,7 +35,7 @@ const setup=(tee,pin,windSeed,temperature)=>Object.freeze({
 export const sawgrassSetup=setup('players','sunday-right','tipmas-sawgrass-17-v1',72);
 export const cypressSetup=setup('walker-cup','center','tipmas-cypress-point-16-v1',62);
 export const portrushSetup=setup('open','center','tipmas-royal-portrush-16-v1',59);
-export const redanSetup=setup('medal','back-left','tipmas-north-berwick-15-v1',55);
+export const redanSetup=Object.freeze({...setup('medal','back-left','tipmas-north-berwick-15-v1',55),terrainRevision:'redan-v2'});
 export const dellSetup=Object.freeze({...setup('blue','center','tipmas-lahinch-5-v1',58),terrainRevision:'dell-v2'});
 export const goldenBellSetup=setup('masters','sunday-right','tipmas-augusta-national-12-v1',67);
 export const coliseumSetup=Object.freeze({...setup('tournament','center','tipmas-tpc-scottsdale-16-v1',74),terrainRevision:'coliseum-v2'});

@@ -1,7 +1,7 @@
 import {createRound} from '../core/round.mjs';
 import {ballRadius} from '../core/physics.mjs';
 
-const refinedHoles=new Set(['pebble-beach-7','riviera-6','merion-east-13','royal-melbourne-west-5','royal-troon-8','tpc-scottsdale-16','augusta-national-12','lahinch-5']);
+const refinedHoles=new Set(['pebble-beach-7','riviera-6','merion-east-13','royal-melbourne-west-5','royal-troon-8','tpc-scottsdale-16','augusta-national-12','lahinch-5','north-berwick-15']);
 
 // Copy the saved tee shot to a personal round. The original session
 // remains complete, and only that tee shot belongs on the leaderboard.
@@ -16,8 +16,10 @@ export function tipmasPlayOut(course,session){
   ['tipmas-augusta-national-12-v1','tipmas-augusta-national-12-weather-v1'].includes(seed);
  const currentDell=id==='lahinch-5'&&setup?.terrainRevision==='dell-v2'&&
   ['tipmas-lahinch-5-v1','tipmas-lahinch-5-weather-v1'].includes(seed);
+ const currentRedan=id==='north-berwick-15'&&setup?.terrainRevision==='redan-v2'&&
+  ['tipmas-north-berwick-15-v1','tipmas-north-berwick-15-weather-v1'].includes(seed);
  if(!refinedHoles.has(id)||session?.holeId!==id||session.status!=='completed'||session.ace||
-   (!currentDell&&!currentGoldenBell&&!currentColiseum&&!currentTroon&&!currentRiviera&&seed!=='tipmas-'+id+'-v2'&&seed!=='tipmas-'+id+'-weather-v2')||
+   (!currentRedan&&!currentDell&&!currentGoldenBell&&!currentColiseum&&!currentTroon&&!currentRiviera&&seed!=='tipmas-'+id+'-v2'&&seed!=='tipmas-'+id+'-weather-v2')||
    !state?.complete||state.ball.mode!=='rest'||state.history.length!==1)return null;
  const round=createRound(course,{tee:setup.tee,pin:setup.pin,windProfile:setup,greenSpeed:Number(setup.speed),
   dailyWeather:setup.weather,windTick:state.windTick,allowChipShots:true});
@@ -42,6 +44,8 @@ export function rivieraPlayOutHint(course,ball,pin){
 }
 
 export function tipmasPlayOutHint(course,ball,pin){
+ if(course.id==='north-berwick-15'&&course.surface(ball.x,ball.z)==='sand'&&ball.x>132&&ball.z<1)
+  return 'Redan bunker · Use loft or take the lower exit';
  if(course.id==='royal-troon-8'&&course.surface(ball.x,ball.z)==='sand'){
   if(ball.x>109&&ball.z<0)return 'Coffin bunker · If the lip blocks you, play sideways';
   return 'Pot bunker · Use loft or play away from the lip';

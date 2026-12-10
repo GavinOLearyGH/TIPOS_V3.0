@@ -3,8 +3,8 @@ import {guestTitle,multiTitle,exampleSeriesTitle} from './guest-copy.mjs?v=10-co
 import {sampleSeriesId,seriesKey,seriesDraft,exampleSeries} from './series-model.mjs?v=10-cover';
 import {eventBuild,holes,eventDraft,clean,bad,key} from './definition.mjs?v=10-cover';
 import {localTime} from './time.mjs';
-import {makeTipmasPilot,makeTipmasWeatherPilot,courseForActivity} from './tipmas-pilot.mjs?v=38-dell';
-import {rankingShots,tipmasStandings} from './tipmas-standings.mjs?v=38-dell';
+import {makeTipmasPilot,makeTipmasWeatherPilot,courseForActivity} from './tipmas-pilot.mjs?v=39-redan';
+import {rankingShots,tipmasStandings} from './tipmas-standings.mjs?v=39-redan';
 import {newEventAceCompetition,applyCompetitionShot} from '../core/competition.mjs?v=12-tipmas';
 
 export const sampleNo6Id='evt-'+'6'.padStart(36,'0');
@@ -61,7 +61,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
     for(const event of events)data.events[event.id]??=newRec(event);
     added=true;
    }
-   for(const event of events.slice(0,8)){
+   for(const event of events.slice(0,9)){
     const old=data.events[event.id]?.event,seed=event.challenges[0].setup.windSeed;
     const versions=seed.endsWith('-v3')?['v1','v2']:seed.endsWith('-v2')?['v1']:[];
     const oldSetup=old?.challenges[0]?.setup,revision=event.challenges[0].setup.terrainRevision;
