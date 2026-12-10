@@ -37,18 +37,18 @@ function altitude(worldX,z){
     const side=-.88*Math.tanh(z/15)-.42*g(x,z,79,19,41,13)
         +1.25*g(x,z,69,-20,30,14)+.92*g(x,z,151,-19,22,10);
     const ripples=.21*Math.sin(x/12+z/19)+.17*Math.cos(x/11-z/10);
-    // A broad low right section feeds into an angled climb to the
-    // back-left shelf. Give the cup and the low side room to hold a ball.
-    const rampAt=151.8+.32*z,upper=ease((x-rampAt)/11.25);
-    const shelf=g(x,z,159,-8,7.2,7);
-    const tiers=.40+.023*(x-151)-.022*z+.68*upper
-        -(.010*(x-159)-.011*(z+8))*shelf
-        +.12*g(x,z,163,-10,7,5.5)-.17*g(x,z,145,10,11,9)
-        +.06*g(x,z,151,-4,4.4,3.2);
-    // Keep a continuous, puttable grade around the right of the pot.
-    // It climbs onto the back tier without simply rolling the ball back.
-    const bypass=.22+.048*(x-151)-.010*(z-6);
-    const rightSide=.87*ease((z+1.2)/7.8)*(1-ease((z-11)/7))*ease((x-140)/9)*(1-ease((x-166)/6));
+    // Spread the diagonal rise across the green. Leave the back-left
+    // pin on a holding shelf rather than at the top of one steep ramp.
+    const rampAt=144.5+.31*z,upper=ease((x-rampAt)/22);
+    const shelf=g(x,z,159,-8,7.8,6.5);
+    const tiers=.83+.032*(x-153)-.017*z+.235*upper
+        -(.020*(x-159)-.007*(z+8))*shelf
+        +.055*g(x,z,163,-10,7,5.5)-.065*g(x,z,145,10,11,9)
+        +.03*g(x,z,151,-4,4.4,3.2);
+    // A gentle outside line lets a putt finish around the pot. The
+    // bunker itself still gets its recessed floor and steep sand faces.
+    const bypass=.69+.030*(x-151)-.009*(z-6);
+    const rightSide=.62*ease((z+1.2)/7.8)*(1-ease((z-11)/7))*ease((x-140)/9)*(1-ease((x-166)/6));
     const greenY=mix(tiers,bypass,rightSide);
     const edge=Math.hypot((x-153)/20,(z-1)/20);
     const y=mix(greenY,dip+hill+rearBank+startingBank+side+ripples,ease((edge-.88)/.79));
@@ -73,7 +73,7 @@ export const riviera6={
     playTitle:'Riviera No. 6 · Par\u00a03',cardLabel:'Riviera',
     id:'riviera-6',number:6,par:3,title:'No. 6',
     plan:{metresPerUnit:1},bounds,playBounds,atlasBounds:bounds,renderStep:.76,airClearance:25,
-    teeCamera:{back:18,height:11.6,look:34,targetRise:-4.3,lens:1.28},
+    teeCamera:{back:9.1,height:3.05,look:27,targetRise:-.55,lens:1.28},
     teeAimNote:'Aim left of the center bunker',
     palette:{rough:'#5b7943',fairway:'#769d53',tee:'#85a65b',surround:'#83a35c',green:'#96b760',
         sand:'#efe0b8',coastalScrub:'#637344'},

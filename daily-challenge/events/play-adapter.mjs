@@ -1,9 +1,9 @@
 import {buildId} from '../core/build-info.mjs';
 import {newEventAceCompetition,applyCompetitionShot,dayKey} from '../core/competition.mjs?v=12-tipmas';
-import {organizer,playAction,page,shotURL,randomKey,resultLabel,isRehearsal,seriesPage} from './client.mjs?v=30-riviera';
-import {nextTipmasActivity,tipmasActivity} from './tipmas-pilot.mjs?v=30-riviera';
+import {organizer,playAction,page,shotURL,randomKey,resultLabel,isRehearsal,seriesPage} from './client.mjs?v=31-riviera';
+import {nextTipmasActivity,tipmasActivity} from './tipmas-pilot.mjs?v=31-riviera';
 import {guestTitle} from './guest-copy.mjs?v=9-art';
-import {rivieraPlayOutHint,tipmasPlayOut} from './tipmas-play-out.mjs?v=1';
+import {rivieraPlayOutHint,tipmasPlayOut} from './tipmas-play-out.mjs?v=2';
 export const eventBuild=buildId+'-event-v1';
 export function eventGame(query){
  const id=query.get('event'),demo=query.get('demo')==='1'&&id==='no6-preview',preview=demo||query.get('preview')==='1';

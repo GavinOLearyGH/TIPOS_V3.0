@@ -18,7 +18,7 @@ const snap=()=>page.evaluate(()=>localStorage.getItem('tip-events-pages-rehearsa
 const finish=page.getByRole('button',{name:'Play out the hole'});
 async function shot(key,power,heading){
  const link=await page.evaluate(async ({id,key,power,heading})=>{
-  const {playAction,shotURL}=await import('./client.mjs?v=30-riviera');
+  const {playAction,shotURL}=await import('./client.mjs?v=31-riviera');
   await playAction(id,'join',{name:'Riviera Preview'});
   await playAction(id,'shot',{attempt:key,shot:{hole:6,club:'3 Wood',power,heading,position:.12,releaseTick:0}});
   sessionStorage.setItem('tip-event-attempt:'+id,key);
@@ -28,11 +28,11 @@ async function shot(key,power,heading){
  await page.getByRole('heading',{name:'Your tee shot',exact:true}).waitFor();
 }
 try{
- const eventURL=base+'?event='+id+'&series='+tipmasWeatherSeriesId+(server?'&rehearsal=1':'&v=30');
+ const eventURL=base+'?event='+id+'&series='+tipmasWeatherSeriesId+(server?'&rehearsal=1':'&v=31');
  await page.goto(eventURL);
  await page.getByRole('heading',{name:'Day 2 · Riviera No. 6'}).waitFor();
  const image=page.locator('#event-art img');
- assert.match(await image.getAttribute('src'),/riviera-6\.webp\?v=2$/);
+ assert.match(await image.getAttribute('src'),/riviera-6\.webp\?v=3$/);
  assert.equal(await image.evaluate(async img=>{await img.decode();return img.naturalWidth;}),960);
  await page.getByLabel('Leaderboard name').fill('Riviera Preview');
  await page.getByRole('button',{name:'Play Riviera No. 6'}).click();
@@ -55,28 +55,27 @@ try{
  await finish.click();
  assert.equal(await page.locator('#lie').innerText(),'Bunker');
  assert.equal(await page.locator('#club').inputValue(),'SW');
- await shot('3',.95,-.09);
- assert.equal(await page.locator('#complete-detail').innerText(),'4.4 ft');
+ await shot('3',.94,-.09);
+ assert.equal(await page.locator('#complete-detail').innerText(),'0.6 ft');
  const beforePutt=await snap();
  await finish.click();
  await page.getByText(/Play-out · Only your tee shot counts/).waitFor();
  await page.clock.install({time:new Date()});
  await page.clock.pauseAt(new Date(Date.now()+300));
  await page.locator('#scene').focus();
- for(let i=0;i<23;i++)await page.keyboard.press('ArrowRight');
  await page.keyboard.down('Space');
- await page.clock.runFor(266);
+ await page.clock.runFor(154);
  await page.keyboard.up('Space');
  await page.clock.resume();
  await page.getByRole('heading',{name:'Birdie',exact:true}).waitFor({timeout:14000});
  await page.getByText('2 strokes · Not ranked',{exact:true}).waitFor();
- await page.getByText('TIPmas tee shot: 4.4 ft · Unchanged',{exact:true}).waitFor();
+ await page.getByText('TIPmas tee shot: 0.6 ft · Unchanged',{exact:true}).waitFor();
  assert.equal(await snap(),beforePutt);
  const board=await page.getByRole('link',{name:'View leaderboard'}).getAttribute('href');
  await page.getByRole('link',{name:'Continue to Day 3'}).click();
  await page.getByRole('heading',{name:'Day 3 · Merion East No. 13',exact:true}).waitFor();
  await page.goto(board);
- await page.getByRole('cell',{name:'4.4 ft',exact:true}).waitFor();
+ await page.getByRole('cell',{name:'0.6 ft',exact:true}).waitFor();
  await page.getByText(/3 attempts/).waitFor();
  assert.deepEqual(errors,[]);
  console.log('Riviera mobile tee and art, both green routes, playable sand lie, a real browser birdie, unchanged ranked tee score and Day 3 navigation verified.');

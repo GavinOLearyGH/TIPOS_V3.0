@@ -18,7 +18,7 @@ import {royalMelbourneWest5} from './holes/royal-melbourne-west-5.mjs';
 
 import {merionEast13} from './holes/merion-east-13.mjs';
 
-import {riviera6} from './holes/riviera-6.mjs?v=2';
+import {riviera6} from './holes/riviera-6.mjs?v=3';
 
 import {pebbleBeach7} from './holes/pebble-beach-7.mjs?v=30-riviera';
 

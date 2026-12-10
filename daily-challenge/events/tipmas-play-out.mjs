@@ -1,4 +1,5 @@
 import {createRound} from '../core/round.mjs';
+import {ballRadius} from '../core/physics.mjs';
 
 const refinedHoles=new Set(['pebble-beach-7','riviera-6']);
 
@@ -6,12 +7,19 @@ const refinedHoles=new Set(['pebble-beach-7','riviera-6']);
 // remains complete, and only that tee shot belongs on the leaderboard.
 export function tipmasPlayOut(course,session){
  const {state,setup}=session??{},id=course.id,seed=setup?.windSeed;
+ const currentRiviera=id==='riviera-6'&&['tipmas-riviera-6-v3','tipmas-riviera-6-weather-v3'].includes(seed);
  if(!refinedHoles.has(id)||session?.holeId!==id||session.status!=='completed'||session.ace||
-   (seed!=='tipmas-'+id+'-v2'&&seed!=='tipmas-'+id+'-weather-v2')||
+   (!currentRiviera&&seed!=='tipmas-'+id+'-v2'&&seed!=='tipmas-'+id+'-weather-v2')||
    !state?.complete||state.ball.mode!=='rest'||state.history.length!==1)return null;
  const round=createRound(course,{tee:setup.tee,pin:setup.pin,windProfile:setup,greenSpeed:Number(setup.speed),
   dailyWeather:setup.weather,windTick:state.windTick,allowChipShots:true});
  Object.assign(round.state,structuredClone(state),{complete:false});
+ if(id==='riviera-6'&&!currentRiviera){
+  // Keep the saved horizontal lie and score; only seat the bonus ball
+  // on the new turf height when an older v2 result is replayed.
+  const ball=round.state.ball;
+  ball.y=course.ground(ball.x,ball.z)+ballRadius;
+ }
  return round;
 }
 
