@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#152746">
-<title>Multi-Hole Challenge · The Irish Par</title><link rel="stylesheet" href="../admin/style.css?v=8-recap"><link rel="stylesheet" href="style.css?v=47-tipmas-play"><link rel="stylesheet" href="../ui/leaderboard.css?v=16-board"><link rel="stylesheet" href="series.css?v=52-tipmas-board"></head>
+<title>Multi-Hole Challenge · The Irish Par</title><link rel="stylesheet" href="../admin/style.css?v=8-recap"><link rel="stylesheet" href="style.css?v=47-tipmas-play"><link rel="stylesheet" href="../ui/leaderboard.css?v=16-board"><link rel="stylesheet" href="series.css?v=53-tipmas-navigation"></head>
 <body class="event-player">
 <header class="top player-top"><div class="shell header-inner player-shell"><div><p class="brand">THE IRISH PAR <span>/</span> DAILY CHALLENGE</p><h1 id="masthead">Special Events</h1></div><span class="preview-badge"><span aria-hidden="true"></span> Preview</span></div></header>
 <main class="shell player-shell">
@@ -40,7 +40,7 @@
 </details>
 <nav id="series-board-nav" class="board-tabs" aria-label="TIPmas leaderboard views">
 <a id="leaderboard-overall" class="button secondary action" aria-controls="tournament-view">Overall</a>
-<a id="leaderboard-by-day" class="button secondary action" aria-controls="activities">By Day</a>
+<a id="leaderboard-by-day" class="button secondary action" aria-controls="daily-standings">By Day</a>
 </nav>
 </section>
 <section id="tournament-view" aria-label="Overall standings" hidden>
@@ -55,8 +55,21 @@
 <div class="leaderboard-panel tournament-panel"><table class="leaderboard-table"><thead></thead><tbody></tbody></table></div>
 </section>
 </section>
+<div id="daily-standings">
+<section id="day-board" aria-labelledby="board-title" hidden>
+<nav class="board-tabs" id="event-board-days" aria-label="Choose TIPmas day"></nav>
+<div class="day-board-heading"><h3 id="board-title" tabindex="-1"></h3>
+<a id="all-days" class="subtle" data-board-link>All days</a></div>
+<p id="stats" class="subtle" hidden></p>
+<p id="pin-board-nav" class="subtle" hidden><a id="pin-board-link" data-board-link></a></p>
+<div id="day-board-panel" class="leaderboard-panel" hidden>
+<table class="leaderboard-table" aria-labelledby="board-title"><thead></thead><tbody id="leaders"></tbody></table>
+</div>
+<p id="day-board-message" class="subtle" role="status" hidden></p>
+</section>
 <a id="jump-to-today" class="subtle" hidden>Jump to today</a>
 <section class="series-activities" id="activities" aria-label="Event activities"></section>
+</div>
 <p id="tournament-preview-note" class="subtle" hidden>Pages preview. Results are saved in this browser.</p>
 <footer class="event-footer"><a href="../">Daily Challenge</a></footer>
-</main><script type="module" src="series.mjs?v=52-tipmas-board"></script></body></html>
+</main><script type="module" src="series.mjs?v=53-tipmas-navigation"></script></body></html>

@@ -74,3 +74,14 @@
  .just-unwrapped{animation:unwrap-tipmas .38s ease-out}
  @keyframes unwrap-tipmas{from{opacity:.65;transform:translateY(4px)}}
 }
+
+#event-board-days{position:relative;flex-wrap:nowrap;overflow-x:auto;margin:0;padding:3px 2px 7px}
+#event-board-days[hidden]{display:none}
+#day-board .day-board-heading{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#all-days{display:inline-flex;align-items:center;min-height:44px;color:var(--ink);white-space:nowrap}
+#day-board #board-title{font-size:clamp(1.25rem,4.8vw,1.85rem);margin:0 0 4px}
+#day-board #pin-board-nav,#day-board-message{margin-top:8px}
+@media(max-width:380px){
+ #event-board-days>a{padding-inline:.55rem}
+ #day-board-panel{padding-block:12px}
+}

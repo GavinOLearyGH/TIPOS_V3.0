@@ -1,24 +1,19 @@
-import {isRehearsal,organizer,page,distance,resultLabel,personalBestLabel,importSeriesLink,playerFor,activityPlayer,activityPlayState,shotURL,seriesPage,resetUnlockRehearsal} from './client.mjs?v=49-tipmas-unlock';
+import {isRehearsal,organizer,page,publicEvent,distance,resultLabel,personalBestLabel,importSeriesLink,playerFor,activityPlayer,activityPlayState,shotURL,seriesPage,resetUnlockRehearsal} from './client.mjs?v=49-tipmas-unlock';
 import {tipmasSeriesId,tipmasWeatherSeriesId,tipmasUnlockSeriesId,unlockStorageKey} from './tipmas-pilot.mjs?v=49-tipmas-unlock';
 import {tipmasWeatherReadout} from './tipmas-weather.mjs?v=46-tipmas-green';
-import {renderLeaderboard} from '../ui/leaderboard.mjs?v=16-board';
+import {tipmasDayId as dayId,tipmasEventURL,tipmasBoardURL} from './tipmas-board-route.mjs?v=53-tipmas-navigation';
+import {closestResult,renderLeaderboard} from '../ui/leaderboard.mjs?v=16-board';
 import {landingPreview} from './landing-preview.mjs?v=10-cover';
 import {coverArt,catalogArt,showArt} from './event-art.mjs?v=46-tipmas-green';
 import {sampleSeriesId} from './series-model.mjs?v=10-cover';
 import {attemptsCopy,eventTime} from './guest-copy.mjs?v=10-cover';
 const el=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search),id=params.get('series')??sampleSeriesId;
-let renderVersion=0;
+let renderVersion=0,dayNavKey="",shownDayKey="";
 const design=landingPreview('series');
 const statusLabels={upcoming:'Locked',ready:'Ready to unlock',live:'Open',closed:'Final'};
 const text=(tag,value,cls)=>{const node=document.createElement(tag);node.textContent=value;if(cls)node.className=cls;return node;};
 function link(label,url,classes){const a=text('a',label,classes);a.href=url;return a;}
-const dayId=day=>'tipmas-day-'+day;
-function dayLink(day,id){
- const url=seriesPage(id);
- url.hash=dayId(day);
- return url;
-}
 async function rehearsalAction(work,button,disabled=()=>false){
  button.disabled=true;
  const status=el('unlock-message');
@@ -40,22 +35,77 @@ function openDay(day,button,{featured=false}={}){
   }
  },button);
 }
-function viewURL(view,id){
- const url=seriesPage(id);
- url.searchParams.set('view',view);
- return url;
-}
-function showBoardNavigation(series,overall){
- el('tournament-back').href=seriesPage(series.id);
+function showBoardNavigation(series,overall,returnDay){
+ el('tournament-back').href=tipmasEventURL(series.id,returnDay);
  for(const [target,view,current] of [['leaderboard-overall','tournament',overall],['leaderboard-by-day','board',!overall]]){
   const a=el(target);
-  a.href=viewURL(view,series.id);
+  a.href=tipmasBoardURL(series.id,{view,returnDay});
   if(current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
  }
  el('masthead').textContent='TIPmas Leaderboard';
  document.title='TIPmas Leaderboard · The Irish Par';
 }
-async function renderTournament(series,showOverall,version){
+async function renderDayBoard(series,day,archive,returnDay,version){
+ const released=series.activities.filter(a=>a.id&&['live','closed'].includes(a.status)).sort((a,b)=>a.dayNumber-b.dayNumber);
+ const selected=released.find(a=>a.dayNumber===day),nav=el('event-board-days');
+ const navKey=JSON.stringify([day,returnDay,released.map(a=>[a.dayNumber,a.activityName])]);
+ el('all-days').href=tipmasBoardURL(series.id,{returnDay});
+ if(navKey!==dayNavKey){
+  const tabs=released.map(a=>{
+   const tab=link('Day '+a.dayNumber,tipmasBoardURL(series.id,{day:a.dayNumber,returnDay}));
+   tab.setAttribute('aria-label',tab.textContent+' · '+a.activityName);
+   tab.dataset.boardLink='';
+   if(a===selected)tab.setAttribute('aria-current','page');
+   return tab;
+  });
+  nav.replaceChildren(...tabs);
+  nav.hidden=!tabs.length;
+  const current=nav.querySelector('[aria-current="page"]');
+  if(current)nav.scrollLeft=current.offsetLeft-(nav.clientWidth-current.clientWidth)/2;
+  dayNavKey=navKey;
+ }
+ const heading=el('board-title'),stats=el('stats'),pinNav=el('pin-board-nav'),panel=el('day-board-panel'),message=el('day-board-message');
+ const key=JSON.stringify([selected?.id,day,archive]);
+ if(key!==shownDayKey){
+  heading.textContent='Day '+day;
+  stats.hidden=true;pinNav.hidden=true;panel.hidden=true;message.hidden=true;
+  shownDayKey=key;
+ }
+ if(!selected){
+  message.textContent=series.activities.some(a=>a.dayNumber===day)?
+   'This day is still wrapped. Go back to TIPmas to see when you can unlock it.':'This TIPmas day is not available.';
+  message.hidden=false;
+  return;
+ }
+ try{
+  const board=await publicEvent(selected.id,archive);
+  if(version!==renderVersion)return;
+  const challenge=board.challenges[0],archived=board.viewingArchivedPin;
+  const first=board.scoringFormat==='first-shot'&&!archived;
+  heading.textContent=selected.activityName;
+  stats.textContent=[...(challenge.pinLabel?[archived?'Archived · '+(challenge.archivedPinLabel??'Center pin'):challenge.pinLabel]:[]),
+   first?'First tee shot per player':'Best shot per player',board.attempts+(board.attempts===1?' attempt':' attempts'),
+   'Saved in this browser',...(board.weatherPreview?['Weather rehearsal']:[])].join(' · ');
+  stats.hidden=false;
+  pinNav.hidden=!(board.archivedAttempts||archived);
+  const pinLink=el('pin-board-link');
+  pinLink.href=tipmasBoardURL(series.id,{day,returnDay,pin:archived?null:'archived'});
+  pinLink.textContent=archived?'Back to the Sunday pin standings':challenge.archivedPinLabel?'View archived scores':'View archived center-pin scores';
+  panel.classList.toggle('tipmas-first-board',first);
+  renderLeaderboard(panel.querySelector('thead'),panel.querySelector('tbody'),
+   ['Rank','Player',...(first?['Tournament Shot','Personal Best']:['Result'])],
+   board.leaders.map(row=>({...row,results:[row.penalty?resultLabel(row):closestResult(row),...(first?[personalBestLabel(row)]:[])]})));
+  panel.hidden=false;
+  message.textContent='No ranked shots yet.';
+  message.hidden=board.leaders.length>0;
+ }catch(err){
+  if(version!==renderVersion)return;
+  heading.textContent='Day '+day;
+  stats.hidden=true;pinNav.hidden=true;panel.hidden=true;
+  message.textContent=err.message;message.hidden=false;
+ }
+}
+async function renderTournament(series,showOverall,showCatchUp,version){
  const {overall,inProgress,mine,total,required,final,holesWithoutDistance}=await organizer('series-tournament',{id:series.id,player:playerFor(series.id)});
  if(version!==renderVersion)return;
  el('tournament-ranked-title').textContent=final?'Final standings':'Provisional standings';
@@ -77,11 +127,11 @@ async function renderTournament(series,showOverall,version){
    (averageMm===null?'':' · '+distance(averageMm)+' average');
  }
  el('tournament-progress').textContent='My TIPmas progress · '+mine.played+' of '+total+' played · '+mine.scored+' of '+total+' scored';
- const next=series.status==='live'&&series.activities.find(a=>['live','ready'].includes(a.status)&&mine.stillToScore.includes(a.dayNumber));
+ const next=showCatchUp&&series.status==='live'&&series.activities.find(a=>['live','ready'].includes(a.status)&&mine.stillToScore.includes(a.dayNumber));
  const nextLink=el('tournament-next');
  nextLink.hidden=!next;
  if(next){
-  nextLink.href=next.status==='ready'?dayLink(next.dayNumber,series.id):page(next.id,{series:series.id});
+  nextLink.href=next.status==='ready'?tipmasEventURL(series.id,next.dayNumber):page(next.id,{series:series.id});
   nextLink.textContent=next.status==='ready'?'Go to Day '+next.dayNumber+' to unlock it':'Play Day '+next.dayNumber+' · '+next.activityName;
  }
  const empty=el('tournament-empty');
@@ -102,32 +152,37 @@ async function renderTournament(series,showOverall,version){
  }
 }
 async function render(){
- const version=++renderVersion,view=new URLSearchParams(location.search).get('view'),boardOnly=view==='board';
+ const version=++renderVersion,query=new URLSearchParams(location.search),view=query.get('view'),boardOnly=view==='board';
+ const day=Number(query.get('day')),archive=['center','archived'].includes(query.get('pin'));
  try{
   const series=design??await organizer('series-view',{id,...(boardOnly?{player:playerFor(id)}:{})});
   if(version!==renderVersion)return;
   const overall=Boolean(series.pilot&&view==='tournament'),unlock=Boolean(series.unlockPreview);
   const standings=Boolean(series.pilot&&(overall||boardOnly));
   const onlyActivities=boardOnly&&!standings;
+  const dayDetails=standings&&boardOnly&&Number.isSafeInteger(day)&&day>0;
+  const returnNumber=Number(query.get('returnDay'));
+  const returnDay=series.activities.find(a=>a.dayNumber===returnNumber)?.dayNumber;
   el('unlock-controls').hidden=!unlock;
   if(unlock){
    el('unlock-clock').textContent='Simulated Day '+series.rehearsalDay+' of '+series.totalActivities+' · Advances only this rehearsal.';
    el('unlock-advance').dataset.lastDay=String(series.rehearsalDay>=series.totalActivities);
    el('unlock-advance').disabled=el('unlock-advance').dataset.lastDay==='true';
   }
-  el('jump-to-today').hidden=!(unlock&&boardOnly&&series.rehearsalDay>2);
+  el('jump-to-today').hidden=!(unlock&&boardOnly&&!dayDetails&&series.rehearsalDay>2);
   if(!el('jump-to-today').hidden)el('jump-to-today').href='#'+dayId(series.rehearsalDay);
   document.body.classList.toggle('tipmas-series',Boolean(series.pilot));
   el('series-hero').hidden=standings;
   el('tournament-card').hidden=!standings;
   el('tournament-view').hidden=!overall;
-  el('activities').hidden=overall;
+  el('activities').hidden=overall||dayDetails;
+  el('day-board').hidden=!dayDetails;
   el('tournament-preview-note').hidden=!standings;
   document.querySelector('.event-footer').hidden=onlyActivities;
   if(standings){
-   showBoardNavigation(series,overall);
+   showBoardNavigation(series,overall,returnDay);
    el('tournament-preview-note').textContent=(unlock?'Unlock Rehearsal':series.weatherPreview?'Weather rehearsal':'Calm rehearsal')+' · Results are saved in this browser.';
-   try{await renderTournament(series,overall,version);}
+   try{await renderTournament(series,overall,!dayDetails,version);}
    catch(err){
     if(version!==renderVersion)return;
     const status=el(overall?'tournament-empty':'tournament-progress');
@@ -135,6 +190,7 @@ async function render(){
     status.hidden=false;
    }
    if(version!==renderVersion||overall)return;
+   if(dayDetails){await renderDayBoard(series,day,archive,returnDay,version);return;}
   }else if(onlyActivities)el('masthead').textContent='Clubhouse Leaderboard';
   el('series-title').textContent=series.pilot?'12 Days of TIPmas':series.publicTitle??series.name;
   el('series-state').textContent={upcoming:'COMING SOON',live:'OPEN FOR PLAY',closed:'FINAL RESULTS'}[series.status];
@@ -183,7 +239,7 @@ async function render(){
   const latest=today?.dayNumber??suggested?.dayNumber;
   const featured=el('featured-action'),featuredUnlock=el('featured-unlock'),note=el('featured-note'),tournament=el('tournament-action');
   tournament.hidden=!series.pilot||boardOnly||Boolean(design);
-  if(!tournament.hidden)tournament.href=viewURL('tournament',series.id);
+  if(!tournament.hidden)tournament.href=tipmasBoardURL(series.id,{view:'tournament'});
   if(series.pilot){
    const modeNote=unlock?'This rehearsal has its own scores. Reset wraps the holes again and clears only these scores.':
     series.weatherPreview?'Weather scores stay in this browser, separate from calm and Springhaven scores.':'Pages rehearsal · No scores go to Springhaven.';
@@ -272,7 +328,9 @@ async function render(){
    }
    if(!design){
     const final=a.status==='closed',button=link(final?'Results':'Leaderboard',
-     page(a.id,{view:'board',series:id,...(boardOnly?{from:'clubhouse'}:{})}),'button secondary action');
+     series.pilot?tipmasBoardURL(series.id,{day:a.dayNumber,returnDay:boardOnly?returnDay:a.dayNumber}):
+      page(a.id,{view:'board',series:id,...(boardOnly?{from:'clubhouse'}:{})}),'button secondary action');
+    if(boardOnly&&series.pilot)button.dataset.boardLink='';
     button.setAttribute('aria-label','Day '+a.dayNumber+(final?' results':' leaderboard'));
     actions.append(button);
    }
@@ -287,14 +345,21 @@ async function render(){
   el('series-note').textContent=err.message;el('featured-action').hidden=true;el('featured-unlock').hidden=true;el('tournament-action').hidden=true;el('featured-note').hidden=true;
  }
 }
-el('series-board-nav').addEventListener('click',e=>{
- const tab=e.target.closest('a[href]');
+document.querySelector('main').addEventListener('click',async e=>{
+ const tab=e.target.closest('#series-board-nav a[href],a[data-board-link][href]');
  if(!tab||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
  e.preventDefault();
  if(tab.href===location.href)return;
  history.pushState(null,'',tab.href);
- // Keep the summary, disclosure and link focus in place between views.
- render();
+ const fromList=Boolean(tab.closest('#activities'));
+ const fromDay=Boolean(tab.closest('#day-board'));
+ await render();
+ if(fromList){
+  el('board-title').focus({preventScroll:true});
+  el('tournament-card').scrollIntoView({block:'start'});
+ }else if(fromDay&&!tab.isConnected){
+  el('event-board-days').querySelector('[aria-current="page"]')?.focus({preventScroll:true});
+ }else if(fromDay&&el('day-board').hidden)el('leaderboard-by-day').focus({preventScroll:true});
 });
 window.addEventListener('popstate',()=>{if(isRehearsal&&!design)render();});
 if(design){

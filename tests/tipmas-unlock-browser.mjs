@@ -11,7 +11,7 @@ if(server){server.listen(0,'127.0.0.1');await once(server,'listening');}
 const base=process.env.TIP_PAGES_BASE??'http://127.0.0.1:'+server.address().port+'/daily-challenge/events/';
 const proxy=!server&&process.env.TIP_TEST_PROXY?{server:process.env.TIP_TEST_PROXY}:undefined;
 const browser=await chromium.launch({headless:true,proxy,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
-const errors=[],qs=server?'rehearsal=1':'v=52';
+const errors=[],qs=server?'rehearsal=1':'v=53';
 const weatherURL=base+'series.html?series='+tipmasWeatherSeriesId+'&'+qs;
 const direct=base+'?event='+unlockActivityIds[2]+'&view=board&'+qs;
 try{
@@ -40,6 +40,7 @@ try{
  await anonymous(4);
  await board.goto(direct);
  await board.getByText(/This day is still wrapped/).waitFor();
+ assert.equal(await board.getByRole('link',{name:/^Day 3 ·/}).count(),0);
  assert.doesNotMatch(await board.locator('main').innerText(),/Merion/);
 
  await page.evaluate(async ids=>{
@@ -60,6 +61,7 @@ try{
  assert.doesNotMatch(await page.locator('#series-hero').innerText(),/Merion|Next up/);
  await board.reload();
  await board.getByText(/This day is still wrapped/).waitFor();
+ assert.equal(await board.getByRole('link',{name:/^Day 3 ·/}).count(),0);
 
  await page.getByRole('link',{name:'Tournament Leaderboard'}).click();
  const catchup=page.getByRole('link',{name:'Go to Day 3 to unlock it'});
@@ -117,6 +119,7 @@ try{
  await card(3).getByText('Locked',{exact:true}).waitFor();
  await anonymous(3);
  await board.getByText(/This day is still wrapped/).waitFor();
+ assert.equal(await board.getByRole('link',{name:/^Day 3 ·/}).count(),0);
  assert.doesNotMatch(await board.locator('main').innerText(),/Merion/);
  assert.equal(await page.evaluate(()=>localStorage.getItem('tip-events-pages-rehearsal:v1')),original);
  assert.deepEqual(errors,[]);

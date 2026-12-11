@@ -12,7 +12,7 @@ const base=process.env.TIP_PAGES_BASE??'http://127.0.0.1:'+server.address().port
 const proxy=!server&&process.env.TIP_TEST_PROXY?{server:process.env.TIP_TEST_PROXY}:undefined;
 const browser=await chromium.launch({headless:true,proxy,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),
  args:['--no-sandbox','--enable-unsafe-swiftshader']});
-const url=id=>base+'series.html?series='+id+(server?'&rehearsal=1':'&v=27');
+const url=id=>base+'series.html?series='+id+(server?'&rehearsal=1':'&v=53');
 const errors=[];
 const weather=makeTipmasWeatherPilot('browser');
 try{
@@ -56,7 +56,7 @@ try{
  await page.getByLabel('Leaderboard name').fill('Weather Browser Golfer');
  await page.getByRole('button',{name:'Play Pebble Beach No. 7'}).click();
  await page.getByText('Ready. Pull back',{exact:false}).waitFor({timeout:30000});
- await page.locator('#series-status').getByText(/Weather rehearsal/).waitFor();
+ await page.locator('#series-status').getByText(/Tournament shot/).waitFor();
  await page.locator('#wind-text').getByText(/6 mph/).waitFor();
  assert.equal(await page.locator('html').getAttribute('data-event-theme'),'tipmas');
  await page.clock.install({time:new Date()});
@@ -75,14 +75,17 @@ try{
  await page.getByText('Playing as Weather Browser Golfer',{exact:true}).waitFor();
  assert.equal(new URL(page.url()).searchParams.get('event'),weather.events[1].id);
  await page.goto(boardURL);
+ assert.equal(new URL(page.url()).searchParams.get('day'),'1');
+ assert.equal(new URL(page.url()).searchParams.get('view'),'board');
+ await page.getByRole('heading',{name:'Tournament Standings',exact:true}).waitFor();
  await page.getByRole('heading',{name:'TIPmas Leaderboard',exact:true}).waitFor();
  await page.getByRole('cell',{name:'Weather Browser Golfer',exact:true}).waitFor();
  assert.equal(await page.getByRole('cell',{name:'Calm Browser Golfer',exact:true}).count(),0);
- assert.deepEqual(await page.getByRole('columnheader').allTextContents(),['Rank','Player','Result']);
+ assert.deepEqual(await page.getByRole('columnheader').allTextContents(),['Rank','Player','Tournament Shot','Personal Best']);
  const nav=page.getByRole('navigation',{name:'Choose TIPmas day'});
  assert.equal(await nav.getByRole('link').count(),12);
  assert.equal(await nav.locator('[aria-current=page]').textContent(),'Day 1');
- await page.getByRole('link',{name:'Back to event activities',exact:true}).click();
+ await page.getByRole('link',{name:'Back to TIPmas',exact:true}).click();
  await page.getByText('My TIPmas progress · 1 of 12',{exact:true}).waitFor();
  // Direct link to the Day 5 pre-play screen, even with a remembered name.
  const gustURL=new URL(base);

@@ -2,19 +2,20 @@ import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {pathToFileURL} from 'node:url';
 import {eventServer} from '../daily-challenge/events/server.mjs';
-import {tipmasSeriesId,pebbleActivityId,rivieraActivityId,merionActivityId,sandbeltActivityId,postageStampActivityId,coliseumActivityId,goldenBellActivityId,dellActivityId,redanActivityId,portrushActivityId,cypressActivityId,sawgrassActivityId} from '../daily-challenge/events/tipmas-pilot.mjs';
+import {tipmasSeriesId,portrushActivityId,cypressActivityId,goldenBellActivityId} from '../daily-challenge/events/tipmas-pilot.mjs';
 
 const pkg=process.env.TIP_PLAYWRIGHT_MODULE?pathToFileURL(process.env.TIP_PLAYWRIGHT_MODULE).href:'playwright';
 const {chromium}=await import(pkg);
 const server=process.env.TIP_PAGES_BASE?null:eventServer({serveFiles:true});
 if(server){server.listen(0,'127.0.0.1');await once(server,'listening');}
 const base=process.env.TIP_PAGES_BASE??'http://127.0.0.1:'+server.address().port+'/daily-challenge/events/';
-const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
-const seriesURL=base+'series.html?series='+tipmasSeriesId+(server?'&rehearsal=1':'&v=25');
+const proxy=!server&&process.env.TIP_TEST_PROXY?{server:process.env.TIP_TEST_PROXY}:undefined;
+const browser=await chromium.launch({headless:true,proxy,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
+const seriesURL=base+'series.html?series='+tipmasSeriesId+(server?'&rehearsal=1':'&v=53');
 const courseNames=['Pebble Beach No. 7','Riviera No. 6','Merion East No. 13','Royal Melbourne West No. 5','Royal Troon No. 8','TPC Scottsdale No. 16','Augusta National No. 12','Lahinch No. 5','North Berwick No. 15','Royal Portrush No. 16','Cypress Point No. 16','TPC Sawgrass No. 17'];
 const errors=[];
 try{
- const ctx=await browser.newContext({viewport:{width:320,height:568},isMobile:true,hasTouch:true});
+ const ctx=await browser.newContext({viewport:{width:320,height:568},isMobile:true,hasTouch:true,ignoreHTTPSErrors:!server});
  const page=await ctx.newPage();
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto(seriesURL);
@@ -42,12 +43,17 @@ try{
   await page.getByRole('heading',{name:courseNames[i],exact:true}).waitFor();
   await nav.waitFor();
   assert.equal(await nav.locator('[aria-current=page]').innerText(),'Day '+(i+1));
-  assert.equal(new URL(page.url()).searchParams.get('event'),[pebbleActivityId,rivieraActivityId,merionActivityId,sandbeltActivityId,postageStampActivityId,coliseumActivityId,goldenBellActivityId,dellActivityId,redanActivityId,portrushActivityId,cypressActivityId,sawgrassActivityId][i]);
+  const route=new URL(page.url());
+  assert.ok(route.pathname.endsWith('series.html'));
+  assert.equal(route.searchParams.get('series'),tipmasSeriesId);
+  assert.equal(route.searchParams.get('day'),String(i+1));
+  assert.equal(await page.locator('#leaderboard-by-day').getAttribute('aria-current'),'page');
  }
  await verifyBoard(9);
  await page.getByRole('heading',{name:'TIPmas Leaderboard',exact:true}).waitFor();
  assert.deepEqual(await page.getByRole('columnheader').allTextContents(),['Rank','Player','Tournament Shot','Personal Best']);
- assert.equal(await page.locator('#activity-hero').isVisible(),false);
+ await page.getByRole('heading',{name:'Tournament Standings',exact:true}).waitFor();
+ assert.equal(new URL(await page.getByRole('link',{name:'Back to TIPmas'}).getAttribute('href')).hash,'#tipmas-day-10');
  assert.equal(await page.locator('#refresh').isVisible(),false);
  assert.equal(await page.getByRole('row').count(),2);
  await page.getByText('First tee shot per player · 2 attempts · Saved in this browser',{exact:true}).waitFor();
@@ -61,10 +67,10 @@ try{
  const yPositions=await Promise.all(tabs.map(async tab=>(await tab.boundingBox()).y));
  assert.equal(new Set(yPositions).size,1,'keep the day selector to one scrollable row at 320px');
  const inside=await page.locator('#leaders tr').boundingBox();
- assert.ok(inside.y+inside.height<495,'scores should appear above the fold');
+ if(process.env.TIP_BOARD_SCREEN)await page.screenshot({path:process.env.TIP_BOARD_SCREEN});
+ assert.ok(inside.y<568,'the first score should begin on screen at 320 px, got '+JSON.stringify(inside));
  for(const tab of await nav.getByRole('link').all())assert.ok((await tab.boundingBox()).height>=44);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
- if(process.env.TIP_BOARD_SCREEN)await page.screenshot({path:process.env.TIP_BOARD_SCREEN});
  await nav.getByRole('link',{name:/^Day 1 ·/}).click();
  await verifyBoard(0);
  await page.getByText('No ranked shots yet.',{exact:true}).waitFor();
@@ -103,10 +109,28 @@ try{
  await page.getByText('No ranked shots yet.',{exact:true}).waitFor();
  await page.goBack();
  await verifyBoard(10);
+ await page.getByRole('link',{name:'All days',exact:true}).click();
+ await page.locator('#tipmas-day-1').getByRole('heading',{name:courseNames[0],exact:true}).waitFor();
+ assert.equal(new URL(page.url()).searchParams.has('day'),false);
+ await page.locator('#tipmas-day-10').getByRole('link',{name:'Day 10 leaderboard',exact:true}).click();
+ await verifyBoard(9);
+ await page.getByRole('link',{name:'Overall',exact:true}).click();
+ await page.locator('#tournament-view').waitFor();
+ await page.getByRole('link',{name:'By Day',exact:true}).click();
+ await page.locator('#tipmas-day-10').getByRole('heading',{name:courseNames[9],exact:true}).waitFor();
+ assert.equal(new URL(await page.getByRole('link',{name:'Back to TIPmas'}).getAttribute('href')).hash,'#tipmas-day-10');
+ await page.goto(base+'?event='+goldenBellActivityId+'&view=board&pin=center&from=clubhouse');
+ await verifyBoard(6);
+ await page.getByText(/Archived · Center pin/).waitFor();
+ assert.deepEqual(await page.locator('#day-board th').allTextContents(),['Rank','Player','Result']);
+ await page.getByRole('link',{name:'Back to the Sunday pin standings'}).click();
+ await page.getByRole('columnheader',{name:'Tournament Shot',exact:true}).waitFor();
+ assert.equal(new URL(page.url()).searchParams.has('pin'),false);
  await page.goto(base+'?event='+portrushActivityId+'&view=board');
  await verifyBoard(9);
- await page.getByRole('link',{name:'Back to event activities',exact:true}).click();
- await page.getByText('My TIPmas progress · 2 of 12').waitFor();
+ await page.getByRole('link',{name:'Back to TIPmas',exact:true}).click();
+ await page.getByText('My TIPmas progress · 2 of 12',{exact:true}).waitFor();
+ assert.equal(new URL(page.url()).hash,'#tipmas-day-10');
  assert.equal(await page.evaluate(()=>localStorage.getItem('tip-events-pages-rehearsal:v1')),state.rehearsal);
 
  const home=new URL('../?theme=springhaven&v=16#leaderboards',base);

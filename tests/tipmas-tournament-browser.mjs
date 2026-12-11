@@ -11,7 +11,7 @@ if(server){server.listen(0,'127.0.0.1');await once(server,'listening');}
 const base=process.env.TIP_PAGES_BASE??'http://127.0.0.1:'+server.address().port+'/daily-challenge/events/';
 const proxy=!server&&process.env.TIP_TEST_PROXY?{server:process.env.TIP_TEST_PROXY}:undefined;
 const browser=await chromium.launch({headless:true,proxy,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
-const url=base+'series.html?series='+tipmasWeatherSeriesId+(server?'&rehearsal=1':'&v=52');
+const url=base+'series.html?series='+tipmasWeatherSeriesId+(server?'&rehearsal=1':'&v=53');
 const {events}=makeTipmasWeatherPilot('tournament-browser');
 const errors=[];
 try{
@@ -93,7 +93,7 @@ try{
  await page.getByRole('link',{name:'Day 1 leaderboard',exact:true}).click();
  await page.getByRole('heading',{name:'Pebble Beach No. 7',exact:true}).waitFor();
  assert.deepEqual(await page.getByRole('columnheader').allTextContents(),['Rank','Player','Tournament Shot','Personal Best']);
- await page.getByRole('link',{name:'Overall standings',exact:true}).click();
+ await page.getByRole('link',{name:'Overall',exact:true}).click();
  await page.getByRole('link',{name:'Back to TIPmas',exact:true}).click();
  await page.getByText('My TIPmas progress · 0 of 12',{exact:true}).waitFor();
 

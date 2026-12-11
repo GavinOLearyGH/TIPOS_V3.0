@@ -1,12 +1,13 @@
-import {configured,isRehearsal,distance,resultLabel,personalBestLabel,organizer,page,publicEvent,playAction,activityPlayState,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=49-tipmas-unlock';
+import {configured,isRehearsal,distance,resultLabel,personalBestLabel,page,publicEvent,playAction,activityPlayState,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=49-tipmas-unlock';
 import {pilotEvent} from './config.mjs';
+import {tipmasBoardURL} from './tipmas-board-route.mjs?v=53-tipmas-navigation';
 import {courseForActivity,tipmasActivity,tipmasPlayerScope,isUnlockRehearsal,unlockStorageKey} from './tipmas-pilot.mjs?v=49-tipmas-unlock';
 import {tipmasWeatherReadout} from './tipmas-weather.mjs?v=46-tipmas-green';
 import {createConnectedCourse} from '../course/connected-view.mjs';
 import {holeByNumber} from '../course/catalog.mjs';
 import {landingPreview} from './landing-preview.mjs?v=10-cover';
 import {coverArt,catalogArt,showArt} from './event-art.mjs?v=46-tipmas-green';
-import {closestResult,renderLeaderboard} from '../ui/leaderboard.mjs?v=16-board';
+import {renderLeaderboard} from '../ui/leaderboard.mjs?v=16-board';
 import {greenStimp} from '../core/physics.mjs';
 import {attemptsCopy,eventTime,guestTitle,virtualIntro} from './guest-copy.mjs?v=10-cover';
 const el=id=>document.getElementById(id);
@@ -17,11 +18,14 @@ const id=qs.get('event')||pilotEvent||(isRehearsal?(await import('./rehearsal.mj
 const design=landingPreview('single');
 const tipmas=tipmasActivity(id);
 document.body.classList.toggle('tipmas-activity',Boolean(tipmas));
-const compact=Boolean(screen&&isRehearsal&&tipmas&&!design);
-let event=null,player=null,conditionKey=null,renderedDays='';
+const legacyTipmasBoard=Boolean(screen&&isRehearsal&&tipmas&&!design);
+const tipmasBoard=(archived=false)=>tipmasBoardURL(tipmasPlayerScope(id),{
+ day:tipmas.dayNumber,pin:archived?'archived':null,returnDay:qs.get('from')==='clubhouse'?null:tipmas.dayNumber
+});
+if(legacyTipmasBoard)location.replace(tipmasBoard(archive));
+let event=null,player=null,conditionKey=null;
 const set=(id,value)=>el(id).textContent=value;
 const firstShotBoard=()=>event.scoringFormat==='first-shot'&&!event.viewingArchivedPin;
-const boardResult=row=>row.penalty?resultLabel(row):closestResult(row);
 function renderConditions(challenge){
  const key=JSON.stringify(challenge);
  if(key===conditionKey)return;
@@ -52,40 +56,9 @@ function renderPinBoardLink(){
  const params={view:'board',series:event.seriesId};
  if(qs.get('from')==='clubhouse')params.from='clubhouse';
  if(!event.viewingArchivedPin)params.pin=event.challenges[0].archivedPin==='center'?'center':'archived';
- link.href=page(event.id,params);
+ link.href=tipmas&&isRehearsal?tipmasBoard(!event.viewingArchivedPin):page(event.id,params);
  link.textContent=event.viewingArchivedPin?'Back to the Sunday pin standings':event.challenges[0].archivedPinLabel?'View archived scores':'View archived center-pin scores';
 }
-async function renderCompact(){
- const back=seriesPage(event.seriesId),nav=el('event-board-days');
- if(qs.get('from')==='clubhouse')back.searchParams.set('view','board');
- el('board-back').href=back;
- set('board-title',event.activityName??event.challenges[0].label);
- set('stats',[...(event.challenges[0].pinLabel?[event.viewingArchivedPin?'Archived · '+(event.challenges[0].archivedPinLabel??'Center pin'):event.challenges[0].pinLabel]:[]),(firstShotBoard()?'First tee shot per player':'Best shot per player'),event.attempts+(event.attempts===1?' attempt':' attempts'),'Saved in this browser',...(event.weatherPreview?['Weather rehearsal']:[])].join(' · '));
- renderRows(['Rank','Player',...(firstShotBoard()?['Tournament Shot','Personal Best']:['Result'])],boardResult);
- renderPinBoardLink();
- const series=await organizer('series-view',{id:event.seriesId});
- const selectable=series.activities.filter(a=>a.id&&a.status!=='upcoming');
- const key=selectable.map(a=>a.id).join(',');
- if(renderedDays===key)return;
- const options=selectable.map(a=>{
-  const link=document.createElement('a');
-  const label='Day '+a.dayNumber;
-  link.textContent=label;
-  link.setAttribute('aria-label',label+' · '+a.activityName);
-  link.href=page(a.id,{view:'board',series:series.id,...(qs.get('from')==='clubhouse'?{from:'clubhouse'}:{})});
-  if(a.id===id)link.setAttribute('aria-current','page');
-  return link;
- });
- nav.replaceChildren(...options);
- nav.hidden=!options.length;
- nav.classList.toggle('board-tabs-scroll',options.length>4);
- const selected=options.find(a=>a.hasAttribute('aria-current'));
- if(selected&&options.length>4){
-  nav.scrollLeft=selected.offsetLeft-nav.clientWidth/2+selected.offsetWidth/2;
- }
- renderedDays=key;
-}
-
 async function render(){
  const challenge=event.challenges[0];
  if(event.seriesId){
@@ -134,7 +107,7 @@ async function render(){
  el('join').querySelector('button').disabled=Boolean(design);
  el('play').textContent=action?.kind==='resume'?'Resume shot':action?.kind==='again'?'Play again':startLabel;
  if(!screen&&!design){
-  el('leaderboard-link').href=await sharePage(event,{view:'board'});
+  el('leaderboard-link').href=tipmas&&isRehearsal?tipmasBoard():await sharePage(event,{view:'board'});
   el('leaderboard-link').hidden=false;
  }
  set('board-title',event.pilot?'Day '+event.dayNumber+' leaderboard':event.status==='closed'?'Final standings':screen?'Clubhouse leaderboard':'Leaderboard');
@@ -147,53 +120,30 @@ async function refresh(){
  try{
   event=await publicEvent(id,archive);
   if(!screen&&event.status==='live')player=await playAction(id,'player');
-  if(compact)await renderCompact();
-  else await render();
+  await render();
  }catch(err){
   if(isUnlockRehearsal(id)){
    // Reset in another tab can wrap an already viewed board again.
    document.title='TIPmas · The Irish Par';
    set('board-title','TIPmas Day');
    set('title','Event activity');set('stats','');set('window','');set('state','LOCKED');set('meta','');set('welcome','');
-   for(const node of ['leaders','event-board-head','event-board-days','conditions','tipmas-shot-summary'])el(node).replaceChildren();
-   for(const node of ['join','play','leaderboard-link','conditions-details','event-art','event-hole-art','pin-board-nav','event-board-days','tipmas-shot-summary'])el(node).hidden=true;
-   renderedDays='';conditionKey=null;
+   for(const node of ['leaders','event-board-head','conditions','tipmas-shot-summary'])el(node).replaceChildren();
+   for(const node of ['join','play','leaderboard-link','conditions-details','event-art','event-hole-art','pin-board-nav','tipmas-shot-summary'])el(node).hidden=true;
+   conditionKey=null;
   }
-  if(compact){
-   set('empty',err.message);
-   el('empty').hidden=false;
-  }else set('message',err.message);
+  set('message',err.message);
  }
 }
 const backSeriesId=isUnlockRehearsal(id)?tipmasPlayerScope(id):parentId;
 if(backSeriesId){set('title','Event activity');el('series-back').href=seriesPage(backSeriesId);el('series-back').hidden=false;}
-if(compact){
- document.body.classList.add('compact-event-board');
- el('activity-hero').hidden=true;
- el('compact-board-nav').hidden=false;
- el('board-eyebrow').hidden=true;
- el('standings').classList.remove('card');
- el('standings').querySelector('.table-wrap').classList.add('leaderboard-panel');
- el('standings').querySelector('table').classList.add('leaderboard-table');
- const back=seriesPage(tipmasPlayerScope(id));
- if(qs.get('from')==='clubhouse'){
-  back.searchParams.set('view','board');
-  set('board-back','Back to clubhouse leaderboard');
- }
- el('board-back').href=back;
- const tournament=seriesPage(tipmasPlayerScope(id));
- tournament.searchParams.set('view','tournament');
- el('board-overall').href=tournament;
- const heading='TIPmas Leaderboard';
- set('masthead',heading);
- document.title=heading+' · The Irish Par';
- set('empty','Loading standings…');
-}else if(screen){
+if(screen&&!legacyTipmasBoard){
  document.querySelector('main').classList.add('screen');
  document.querySelector('footer').hidden=true;
  set('masthead','Clubhouse Leaderboard');
 }
-if(design){
+if(legacyTipmasBoard){
+ // The replacement route checks release and reveal state before loading scores.
+}else if(design){
  event=design;el('guest-name').disabled=true;
  set('preview-note','Design preview only. No play or scores.');el('preview-note').hidden=false;
  await render();
@@ -206,7 +156,7 @@ if(design){
  if(id&&isRehearsal)try{renderConditions((await publicEvent(id)).challenges[0]);}catch{/* The unranked shot remains available. */}
 }else if(id){
  await importEventLink(id);
- el('refresh').hidden=compact;el('refresh').onclick=refresh;
+ el('refresh').hidden=false;el('refresh').onclick=refresh;
  if(isRehearsal){
   set('preview-note','Rehearsal only. Scores stay in this browser and do not sync to other phones.');
   el('preview-note').hidden=false;
