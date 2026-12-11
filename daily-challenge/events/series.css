@@ -33,12 +33,18 @@
 .tipmas-series #series-actions:has(#featured-action[hidden] + #featured-unlock[hidden]),.tipmas-series #series-actions:has(#tournament-action[hidden]){grid-template-columns:1fr}
 .tipmas-series #tipmas-progress{font-weight:700;margin:10px 0 0}
 .tipmas-series #series-hero:not([hidden]) .guest-intro{margin-bottom:6px}
-#series-board-nav .board-tabs{margin:2px 0 12px}
+.tournament-topline{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #tournament-back,.tournament-inline-link{display:inline-flex;align-items:center;min-height:44px;color:var(--ink)}
-#tournament-view h2{margin-bottom:7px}
-#tournament-view h3{margin:14px 0 7px}
-#tournament-view p+p,#tournament-preview-note{margin-top:8px}
+#tournament-back{white-space:nowrap;margin-block:-12px}
+.tournament-inline-link{font-size:.88rem;line-height:1.35}
+#tournament-card p+p,#tournament-rules p,#tournament-preview-note{margin-top:8px}
 #tournament-leader{font-weight:750}
+#tournament-rules{font-size:.85rem;margin:6px 0 8px}
+#tournament-rules summary{width:fit-content;padding-block:5px;cursor:pointer;color:var(--ink)}
+#series-board-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+#series-board-nav .button{width:100%;text-align:center;line-height:1.22}
+#series-board-nav .button[aria-current="page"]{background:var(--board-selected);color:var(--board-selected-ink);border-color:var(--board-selected)}
+#tournament-view h3{margin:14px 0 7px}
 .tournament-panel{padding:4px 10px;margin-top:8px}
 .tournament-panel table :is(th,td){padding-inline:5px}
 .tournament-panel table :is(th,td):nth-child(n+3){text-align:right}

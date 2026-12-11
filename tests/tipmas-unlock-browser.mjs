@@ -11,7 +11,7 @@ if(server){server.listen(0,'127.0.0.1');await once(server,'listening');}
 const base=process.env.TIP_PAGES_BASE??'http://127.0.0.1:'+server.address().port+'/daily-challenge/events/';
 const proxy=!server&&process.env.TIP_TEST_PROXY?{server:process.env.TIP_TEST_PROXY}:undefined;
 const browser=await chromium.launch({headless:true,proxy,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
-const errors=[],qs=server?'rehearsal=1':'v=50';
+const errors=[],qs=server?'rehearsal=1':'v=52';
 const weatherURL=base+'series.html?series='+tipmasWeatherSeriesId+'&'+qs;
 const direct=base+'?event='+unlockActivityIds[2]+'&view=board&'+qs;
 try{
@@ -64,7 +64,7 @@ try{
  await page.getByRole('link',{name:'Tournament Leaderboard'}).click();
  const catchup=page.getByRole('link',{name:'Go to Day 3 to unlock it'});
  await catchup.waitFor();
- assert.doesNotMatch(await page.locator('#tournament-view').innerText(),/Merion/);
+ assert.doesNotMatch(await page.locator('#tournament-card').innerText(),/Merion/);
  await page.getByRole('link',{name:'By Day',exact:true}).click();
  await card(3).getByRole('button',{name:'Unlock Day 3'}).waitFor();
  assert.deepEqual(await cards.evaluateAll(elements=>elements.map(e=>e.id)),order);

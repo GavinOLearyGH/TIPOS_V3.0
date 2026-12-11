@@ -11,7 +11,7 @@ if(server){server.listen(0,'127.0.0.1');await once(server,'listening');}
 const base=process.env.TIP_PAGES_BASE??'http://127.0.0.1:'+server.address().port+'/daily-challenge/events/';
 const proxy=!server&&process.env.TIP_TEST_PROXY?{server:process.env.TIP_TEST_PROXY}:undefined;
 const browser=await chromium.launch({headless:true,proxy,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
-const url=base+'series.html?series='+tipmasWeatherSeriesId+(server?'&rehearsal=1':'&v=48');
+const url=base+'series.html?series='+tipmasWeatherSeriesId+(server?'&rehearsal=1':'&v=52');
 const {events}=makeTipmasWeatherPilot('tournament-browser');
 const errors=[];
 try{
@@ -22,6 +22,9 @@ try{
  await page.getByRole('heading',{name:'12 Days of TIPmas',exact:true}).waitFor();
  await page.getByText('My TIPmas progress · 0 of 12',{exact:true}).waitFor();
  await page.getByText('Weather rehearsal · 12 holes open',{exact:true}).waitFor();
+ await page.getByText('12 World Famous Par 3s. Chase the Ace.',{exact:true}).waitFor();
+ await page.getByText('Your first tee shot on each hole counts for the tournament. Take unlimited tries for a personal best.',{exact:true}).waitFor();
+ assert.equal(await page.getByText('Twelve par 3s. Chase an ace.',{exact:false}).count(),0);
  assert.equal(await page.locator('#series-cover img').count(),0);
  assert.equal(await page.locator('#tipmas-crest').isVisible(),false);
  assert.equal(await page.locator('#activities .activity-card img').count(),12);
@@ -47,12 +50,45 @@ try{
  }
  await page.setViewportSize({width:320,height:568});
  await tournament.click();
- await page.getByRole('heading',{name:'Tournament standings',exact:true}).waitFor();
+ await page.getByRole('heading',{name:'Tournament Standings',exact:true}).waitFor();
  await page.getByText('No provisional ranks yet. Post your first tee shot on every unlocked hole to qualify.',{exact:true}).waitFor();
- const views=page.getByRole('navigation',{name:'TIPmas leaderboard views'});
- assert.equal(await views.getByRole('link',{name:'Overall',exact:true}).getAttribute('aria-current'),'page');
- await views.getByRole('link',{name:'By Day',exact:true}).click();
+ const summary=page.locator('#tournament-card');
+ const views=summary.getByRole('navigation',{name:'TIPmas leaderboard views'});
+ const overallTab=views.getByRole('link',{name:'Overall',exact:true});
+ const byDayTab=views.getByRole('link',{name:'By Day',exact:true});
+ const back=summary.getByRole('link',{name:'Back to TIPmas'});
+ const rules=summary.locator('#tournament-rules');
+ const firstRule=summary.getByText(/Only your first tee shot on each hole counts/);
+ assert.equal(await overallTab.getAttribute('aria-current'),'page');
+ assert.equal(await firstRule.isVisible(),false);
+ assert.equal(await summary.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
+ for(const width of [320,375,1280]){
+  await page.setViewportSize({width,height:668});
+  const [card,goBack,title,overall,byDay]=await Promise.all([
+   summary.boundingBox(),back.boundingBox(),summary.getByRole('heading').boundingBox(),overallTab.boundingBox(),byDayTab.boundingBox()]);
+  assert.ok(goBack.x>card.x+card.width/2&&goBack.y<title.y);
+  assert.equal(overall.y,byDay.y);
+  assert.ok(overall.height>=44&&byDay.height>=44&&Math.abs(overall.width-byDay.width)<1);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+ }
+ await page.setViewportSize({width:320,height:568});
+ await rules.getByText('How scoring works',{exact:true}).click();
+ await firstRule.waitFor();
+ const persistent=await summary.elementHandle();
+ await byDayTab.click();
+ await page.locator('#activities .activity-card').first().getByRole('heading',{name:'Pebble Beach No. 7'}).waitFor();
+ assert.equal(await byDayTab.getAttribute('aria-current'),'page');
+ assert.equal(await summary.evaluate((element,original)=>element===original,persistent),true);
+ assert.equal(await firstRule.isVisible(),true,'The shared scoring disclosure stays in place');
+ await page.goBack();
+ await page.getByText('No provisional ranks yet. Post your first tee shot on every unlocked hole to qualify.',{exact:true}).waitFor();
+ assert.equal(await overallTab.getAttribute('aria-current'),'page');
+ await page.goForward();
+ await page.locator('#activities .activity-card').first().getByRole('heading',{name:'Pebble Beach No. 7'}).waitFor();
+ await rules.getByText('How scoring works',{exact:true}).click();
+ if(process.env.TIP_TOURNAMENT_SCREEN)await page.screenshot({path:process.env.TIP_TOURNAMENT_SCREEN});
  assert.equal(await page.locator('#tipmas-crest img').getAttribute('src'),null);
+ assert.equal(await page.locator('#series-rules').isVisible(),false);
  await page.locator('#activities .activity-card').first().getByRole('heading',{name:'Pebble Beach No. 7'}).waitFor();
  await page.getByRole('link',{name:'Day 1 leaderboard',exact:true}).click();
  await page.getByRole('heading',{name:'Pebble Beach No. 7',exact:true}).waitFor();

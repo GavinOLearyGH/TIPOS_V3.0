@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#152746">
-<title>Multi-Hole Challenge · The Irish Par</title><link rel="stylesheet" href="../admin/style.css?v=8-recap"><link rel="stylesheet" href="style.css?v=47-tipmas-play"><link rel="stylesheet" href="../ui/leaderboard.css?v=16-board"><link rel="stylesheet" href="series.css?v=50-tipmas-wrap"></head>
+<title>Multi-Hole Challenge · The Irish Par</title><link rel="stylesheet" href="../admin/style.css?v=8-recap"><link rel="stylesheet" href="style.css?v=47-tipmas-play"><link rel="stylesheet" href="../ui/leaderboard.css?v=16-board"><link rel="stylesheet" href="series.css?v=52-tipmas-board"></head>
 <body class="event-player">
 <header class="top player-top"><div class="shell header-inner player-shell"><div><p class="brand">THE IRISH PAR <span>/</span> DAILY CHALLENGE</p><h1 id="masthead">Special Events</h1></div><span class="preview-badge"><span aria-hidden="true"></span> Preview</span></div></header>
 <main class="shell player-shell">
@@ -11,33 +11,40 @@
 <button id="unlock-reset" class="button secondary action" type="button">Reset</button></div>
 <p id="unlock-message" class="subtle" role="status" hidden></p>
 </section>
-<div id="series-board-nav" hidden>
-<a id="tournament-back" class="subtle">Back to TIPmas</a>
-<nav class="board-tabs" aria-label="TIPmas leaderboard views">
-<a id="leaderboard-overall">Overall</a><a id="leaderboard-by-day">By Day</a>
-</nav></div>
 <section class="card player-hero" id="series-hero">
 <span id="tipmas-crest" hidden><img alt="" width="400" height="436"></span>
 <p class="eyebrow" id="series-state">MULTI-ACTIVITY EVENT</p><h2 id="series-title">Multi-Hole Challenge</h2>
 <figure id="series-cover" class="event-art" hidden></figure>
 <p id="series-welcome" class="guest-welcome" hidden></p>
 <p id="series-intro" class="guest-intro"></p>
+<p id="series-rules" class="guest-intro" hidden>Your first tee shot on each hole counts for the tournament. Take unlimited tries for a personal best.</p>
 <p id="window" class="subtle"></p><p id="tipmas-progress" aria-live="polite" hidden></p>
 <p id="featured-note" class="subtle" role="status" hidden></p><div class="actions guest-actions" id="series-actions"><a id="featured-action" class="button primary action" hidden></a>
 <button id="featured-unlock" class="button primary action" type="button" hidden></button>
 <a id="tournament-action" class="button secondary action" hidden>Tournament Leaderboard</a></div>
 <p class="subtle guest-credit" id="series-credit">Runs in your browser. No app to download. <a href="../">Powered by The Irish Par Daily Challenge</a>.</p>
 <p id="series-note" class="subtle">Rehearsal only. Scores stay in this browser.</p></section>
-<section id="tournament-view" aria-labelledby="tournament-title" hidden>
-<section class="card tournament-summary">
-<h2 id="tournament-title">Tournament standings</h2>
-<p class="subtle">Only your first tee shot on each hole counts. Most aces wins, then lowest Tournament Avg., then fewest misses. Any remaining ties share a place. A miss still counts as played and takes the farthest valid official distance on that hole for the average.</p>
-<p id="tournament-unmeasured" class="subtle" hidden></p>
+<section class="card player-hero tournament-summary" id="tournament-card" aria-labelledby="tournament-title" hidden>
+<div class="tournament-topline">
+<p class="eyebrow">12 Days of TIPmas</p>
+<a id="tournament-back" class="subtle">Back to TIPmas</a>
+</div>
+<h2 id="tournament-title">Tournament Standings</h2>
 <p id="tournament-leader" hidden></p>
 <p id="tournament-progress" class="subtle"></p>
 <a id="tournament-next" class="tournament-inline-link" hidden></a>
-<p id="tournament-empty" class="subtle" role="status"></p>
+<details id="tournament-rules">
+<summary>How scoring works</summary>
+<p class="subtle">Only your first tee shot on each hole counts. Most aces wins, then lowest Tournament Avg., then fewest misses. Any remaining ties share a place. A miss still counts as played and takes the farthest valid official distance on that hole for the average. Personal Best includes retries and does not affect rank.</p>
+<p id="tournament-unmeasured" class="subtle" hidden></p>
+</details>
+<nav id="series-board-nav" class="board-tabs" aria-label="TIPmas leaderboard views">
+<a id="leaderboard-overall" class="button secondary action" aria-controls="tournament-view">Overall</a>
+<a id="leaderboard-by-day" class="button secondary action" aria-controls="activities">By Day</a>
+</nav>
 </section>
+<section id="tournament-view" aria-label="Overall standings" hidden>
+<p id="tournament-empty" class="subtle" role="status"></p>
 <section id="tournament-ranked" aria-labelledby="tournament-ranked-title" hidden>
 <h3 id="tournament-ranked-title">Provisional standings</h3>
 <div class="leaderboard-panel tournament-panel"><table class="leaderboard-table"><thead></thead><tbody></tbody></table></div>
@@ -47,9 +54,9 @@
 <p id="tournament-progress-note" class="subtle"></p>
 <div class="leaderboard-panel tournament-panel"><table class="leaderboard-table"><thead></thead><tbody></tbody></table></div>
 </section>
-<p id="tournament-preview-note" class="subtle">Pages preview. Results are saved in this browser.</p>
 </section>
 <a id="jump-to-today" class="subtle" hidden>Jump to today</a>
 <section class="series-activities" id="activities" aria-label="Event activities"></section>
+<p id="tournament-preview-note" class="subtle" hidden>Pages preview. Results are saved in this browser.</p>
 <footer class="event-footer"><a href="../">Daily Challenge</a></footer>
-</main><script type="module" src="series.mjs?v=50-tipmas-wrap"></script></body></html>
+</main><script type="module" src="series.mjs?v=52-tipmas-board"></script></body></html>
