@@ -11,7 +11,7 @@ if(server){server.listen(0,'127.0.0.1');await once(server,'listening');}
 const base=process.env.TIP_PAGES_BASE??'http://127.0.0.1:'+server.address().port+'/daily-challenge/events/';
 const proxy=!server&&process.env.TIP_TEST_PROXY?{server:process.env.TIP_TEST_PROXY}:undefined;
 const browser=await chromium.launch({headless:true,proxy,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
-const url=base+'series.html?series='+tipmasWeatherSeriesId+(server?'&rehearsal=1':'&v=53');
+const url=base+'series.html?series='+tipmasWeatherSeriesId+(server?'&rehearsal=1':'&v=54');
 const {events}=makeTipmasWeatherPilot('tournament-browser');
 const errors=[];
 try{
@@ -49,6 +49,8 @@ try{
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
  }
  await page.setViewportSize({width:320,height:568});
+ const pillColors=el=>{const style=getComputedStyle(el);return [style.backgroundColor,style.color,style.borderRadius];};
+ const openPill=await page.locator('#activities .tag.visible-tag').first().evaluate(pillColors);
  await tournament.click();
  await page.getByRole('heading',{name:'Tournament Standings',exact:true}).waitFor();
  await page.getByText('No provisional ranks yet. Post your first tee shot on every unlocked hole to qualify.',{exact:true}).waitFor();
@@ -56,7 +58,10 @@ try{
  const views=summary.getByRole('navigation',{name:'TIPmas leaderboard views'});
  const overallTab=views.getByRole('link',{name:'Overall',exact:true});
  const byDayTab=views.getByRole('link',{name:'By Day',exact:true});
- const back=summary.getByRole('link',{name:'Back to TIPmas'});
+ const back=summary.getByRole('link',{name:'Back to TIPmas',exact:true});
+ const backPill=back.locator('.tournament-back-pill');
+ assert.deepEqual(await backPill.evaluate(pillColors),openPill);
+
  const rules=summary.locator('#tournament-rules');
  const firstRule=summary.getByText(/Only your first tee shot on each hole counts/);
  assert.equal(await overallTab.getAttribute('aria-current'),'page');
@@ -66,7 +71,7 @@ try{
   await page.setViewportSize({width,height:668});
   const [card,goBack,title,overall,byDay]=await Promise.all([
    summary.boundingBox(),back.boundingBox(),summary.getByRole('heading').boundingBox(),overallTab.boundingBox(),byDayTab.boundingBox()]);
-  assert.ok(goBack.x>card.x+card.width/2&&goBack.y<title.y);
+  assert.ok(goBack.x>card.x+card.width/2&&goBack.y<title.y&&goBack.height>=44);
   assert.equal(overall.y,byDay.y);
   assert.ok(overall.height>=44&&byDay.height>=44&&Math.abs(overall.width-byDay.width)<1);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
