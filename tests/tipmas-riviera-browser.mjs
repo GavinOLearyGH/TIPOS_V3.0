@@ -18,7 +18,7 @@ const snap=()=>page.evaluate(()=>localStorage.getItem('tip-events-pages-rehearsa
 const finish=page.getByRole('button',{name:'Play out the hole'});
 async function shot(key,power,heading){
  const link=await page.evaluate(async ({id,key,power,heading})=>{
-  const {playAction,shotURL}=await import('./client.mjs?v=31-riviera');
+  const {playAction,shotURL}=await import('./client.mjs?v=45-tipmas-first');
   await playAction(id,'join',{name:'Riviera Preview'});
   await playAction(id,'shot',{attempt:key,shot:{hole:6,club:'3 Wood',power,heading,position:.12,releaseTick:0}});
   sessionStorage.setItem('tip-event-attempt:'+id,key);
@@ -44,6 +44,7 @@ try{
  assert.ok(ball.x>=scene.x&&ball.y>=scene.y&&ball.x+ball.width<=scene.x+scene.width&&ball.y+ball.height<=scene.y+scene.height);
  if(process.env.TIP_RIVIERA_SCREEN)await page.screenshot({path:process.env.TIP_RIVIERA_SCREEN});
  await shot('1',.90,-.03);
+ const firstRanked=(await page.locator("#series-card").getByText(/^Tournament shot: .* · Recorded$/).innerText()).replace(/^Tournament shot: | · Recorded$/g,"");
  const beforeRight=await snap();
  await finish.click();
  await page.getByText('Bunker in your line · Putt around or carry it with a wedge',{exact:true}).waitFor();
@@ -69,13 +70,14 @@ try{
  await page.clock.resume();
  await page.getByRole('heading',{name:'Birdie',exact:true}).waitFor({timeout:14000});
  await page.getByText('2 strokes · Not ranked',{exact:true}).waitFor();
- await page.getByText('TIPmas tee shot: 0.6 ft · Unchanged',{exact:true}).waitFor();
+ await page.getByText('Tournament shot: '+firstRanked+' · Unchanged',{exact:true}).waitFor();
+ await page.getByText('Personal best: 0.6 ft',{exact:true}).waitFor();
  assert.equal(await snap(),beforePutt);
  const board=await page.getByRole('link',{name:'View leaderboard'}).getAttribute('href');
  await page.getByRole('link',{name:'Continue to Day 3'}).click();
  await page.getByRole('heading',{name:'Day 3 · Merion East No. 13',exact:true}).waitFor();
  await page.goto(board);
- await page.getByRole('cell',{name:'0.6 ft',exact:true}).waitFor();
+ await page.getByRole('cell',{name:firstRanked,exact:true}).waitFor();
  await page.getByText(/3 attempts/).waitFor();
  assert.deepEqual(errors,[]);
  console.log('Riviera mobile tee and art, both green routes, playable sand lie, a real browser birdie, unchanged ranked tee score and Day 3 navigation verified.');

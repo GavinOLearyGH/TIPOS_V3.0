@@ -90,7 +90,9 @@ assert.equal(short.session.state.ball.firstLie,'rough');
 assert.ok(short.session.state.ball.x<greenBounds.minX,'a shot into the catch area should stay short');
 assert.equal(wet.outcome,'water');
 assert.equal(wet.mm,null);
-assert.equal(call('board').leaders[0].mm,clean.mm);
+const firstSaved=call('start',{attempt:'0'.repeat(36)}).result;
+assert.equal(call('board').leaders[0].mm,firstSaved.mm);
+assert.equal(call('player').best.mm,clean.mm);
 assert.equal(call('board').attempts,6);
 const snapshot=storage.getItem(stateKey),standings=rank();
 

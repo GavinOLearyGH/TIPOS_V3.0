@@ -92,3 +92,17 @@
 .series-activities table :is(th,td){white-space:normal;overflow-wrap:anywhere}
 .series-activities table th:first-child{width:18%}
 .series-activities table th:last-child{width:29%}
+
+/* The TIPmas player pages keep the club masthead and use a warmer scorecard. */
+body:is(.tipmas-series,.tipmas-activity){background:#f5f2e8}
+:is(.tipmas-series,.tipmas-activity) .player-hero{
+ border-top-color:#a88242;background:linear-gradient(116deg,#fffdf6 0%,#fffdf6 62%,#f1f0e3 100%)
+}
+:is(.tipmas-series,.tipmas-activity) .player-top{border-bottom-color:#aa8749}
+:is(.tipmas-series,.tipmas-activity) .player-hero .button.primary,
+.tipmas-series .activity-card .button.primary{background:#214a39;color:#fffdf6;border-color:#214a39}
+:is(.tipmas-series,.tipmas-activity) .eyebrow{color:#315644}
+.tipmas-series .eyebrow.reveal-label{color:#842c40}
+.tipmas-series .activity-latest{border-top-color:#315644}
+.tipmas-shot-summary{display:grid;gap:3px;margin-block:9px 4px;color:#264a39;font-size:.85rem;font-weight:650}
+.tipmas-shot-summary[hidden]{display:none}

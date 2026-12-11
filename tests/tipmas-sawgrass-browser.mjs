@@ -71,7 +71,7 @@ try{
     await page.getByRole('link',{name:'View leaderboard',exact:true}).click();
     await page.getByRole('heading',{name:'TPC Sawgrass No. 17',exact:true}).waitFor();
     await page.getByRole('cell',{name:'TIPmas Sawgrass Tester',exact:true}).waitFor();
-    await page.getByText('Sunday R4 · Best shot per player · 1 attempt · Saved in this browser',{exact:true}).waitFor();
+    await page.getByText('Sunday R4 · First tee shot per player · 1 attempt · Saved in this browser',{exact:true}).waitFor();
     await page.goto(url);
     await page.getByText('My TIPmas progress · 1 of 12').waitFor();
     await page.reload();
@@ -81,7 +81,7 @@ try{
     await page.goto(url);
     await page.getByText('My TIPmas progress · 1 of 12').waitFor();
     await page.getByRole('link',{name:'Day 12 leaderboard',exact:true}).click();
-    await page.getByText('Sunday R4 · Best shot per player · 2 attempts · Saved in this browser',{exact:true}).waitFor();
+    await page.getByText('Sunday R4 · First tee shot per player · 2 attempts · Saved in this browser',{exact:true}).waitFor();
     const dailyAfter=await page.evaluate(async({today,key})=>{
         const {streak}=await import('../core/daily-client.mjs');
         return {streak:streak(today),record:localStorage.getItem(key),officialKeys:Object.keys(localStorage).filter(k=>/^irish-par-(ace|three|nine|eighteen|official):/.test(k))};
@@ -91,7 +91,7 @@ try{
     const other=await fresh.newPage();await other.goto(url);
     await other.getByText('My TIPmas progress · 0 of 12').waitFor();
     await other.getByRole('link',{name:'Day 12 leaderboard',exact:true}).click();
-    await other.getByText('Sunday R4 · Best shot per player · 0 attempts · Saved in this browser',{exact:true}).waitFor();
+    await other.getByText('Sunday R4 · First tee shot per player · 0 attempts · Saved in this browser',{exact:true}).waitFor();
     const weather=makeTipmasWeatherPilot('test'),last=weather.events[11],id=last.id;
     await page.goto(root+'?event='+id+'&series='+weather.series.id+(server?'&rehearsal=1':'&v=44'));
     const art=page.locator('#event-art img');
@@ -116,7 +116,7 @@ try{
 
     async function record(key,club,power,heading){
         const url=await page.evaluate(async ({id,key,club,power,heading})=>{
-            const {playAction,shotURL}=await import('./client.mjs?v=44-sawgrass-r4');
+            const {playAction,shotURL}=await import('./client.mjs?v=45-tipmas-first');
             await playAction(id,'shot',{attempt:key,shot:{hole:17,club,power,heading,position:0,releaseTick:0}});
             sessionStorage.setItem('tip-event-attempt:'+id,key);
             return shotURL(id).href;
@@ -136,7 +136,7 @@ try{
     assert.equal(await page.locator('#lie').innerText(),'Bunker');
     await page.getByText('Front bunker · Use loft to clear the lip',{exact:true}).waitFor();
     await record('3','7 Iron',.969,-.046);
-    const ranked=await page.locator('#complete-detail').innerText();
+    await page.getByText(/Personal best: [\d.]+ ft/, {exact:false}).waitFor();
     const board=await page.getByRole('link',{name:'View leaderboard',exact:true}).getAttribute('href');
     const saved=()=>page.evaluate(()=>localStorage.getItem('tip-events-pages-rehearsal:v1'));
     const before=await saved();
@@ -144,7 +144,7 @@ try{
     assert.equal(await page.locator('#club').inputValue(),'Putter');
     assert.equal(await saved(),before);
     await page.goto(board);
-    await page.getByRole('cell',{name:ranked,exact:true}).waitFor();
+    await page.getByRole('cell',{name:'Water · 1,500 ft penalty',exact:true}).waitFor();
     await page.getByText(/3 attempts · Saved in this browser · Weather rehearsal/).waitFor();
     assert.deepEqual(errors,[]);
     console.log('Mobile Sawgrass R4, aim, actual tee shot and leaderboard, green, sand and drop-zone continuations, and isolated progress verified.');

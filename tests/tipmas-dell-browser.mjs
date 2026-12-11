@@ -25,7 +25,7 @@ const redraw=()=>page.evaluate(()=>new Promise(resolve=>{
 const map=()=>page.locator('#map').evaluate(canvas=>canvas.toDataURL());
 async function recordedShot(key,club,power,heading=0){
  const link=await page.evaluate(async ({id,key,club,power,heading})=>{
-  const {playAction,shotURL}=await import('./client.mjs?v=38-dell');
+  const {playAction,shotURL}=await import('./client.mjs?v=45-tipmas-first');
   await playAction(id,'shot',{attempt:key,shot:{hole:5,club,power,heading,position:0,releaseTick:0}});
   sessionStorage.setItem('tip-event-attempt:'+id,key);
   return shotURL(id).href;
@@ -65,6 +65,7 @@ try{
  assert.equal(await map(),opening);
 
  await recordedShot('1','9 Iron',1);
+ const firstRanked=(await page.locator("#series-card").getByText(/^Tournament shot: .* · Recorded$/).innerText()).replace(/^Tournament shot: | · Recorded$/g,"");
  await finish.click();
  assert.equal(await page.locator('#lie').innerText(),'Rough');
  await page.getByRole('button',{name:'Face pin',exact:true}).waitFor();
@@ -82,13 +83,14 @@ try{
  await page.clock.resume();
  await page.getByRole('heading',{name:'Birdie',exact:true}).waitFor({timeout:14000});
  await page.getByText('2 strokes · Not ranked',{exact:true}).waitFor();
- await page.getByText('TIPmas tee shot: 4.8 ft · Unchanged',{exact:true}).waitFor();
+ await page.getByText('Tournament shot: '+firstRanked+' · Unchanged',{exact:true}).waitFor();
+ await page.getByText('Personal best: 4.8 ft',{exact:true}).waitFor();
  assert.equal(await snap(),before);
  const board=await page.getByRole('link',{name:'View leaderboard'}).getAttribute('href');
  await page.getByRole('link',{name:'Continue to Day 9'}).click();
  await page.getByRole('heading',{name:'Day 9 · North Berwick No. 15',exact:true}).waitFor();
  await page.goto(board);
- await page.getByRole('cell',{name:'4.8 ft',exact:true}).waitFor();
+ await page.getByRole('cell',{name:firstRanked,exact:true}).waitFor();
  await page.getByText(/2 attempts/).waitFor();
  assert.deepEqual(errors,[]);
  console.log('The Dell phone start, white stone aim, short lie, personal birdie, original ranking, next day and updated art verified.');

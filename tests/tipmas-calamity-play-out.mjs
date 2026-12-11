@@ -58,7 +58,9 @@ assert.equal(clean.session.state.ball.firstLie,'green');
 assert.equal(right.outcome,'in-play');
 assert.equal(right.session.state.penalties,0);
 assert.ok(ground(pin.x,0)-right.session.state.ball.y>16.5);
-assert.equal(call('board').leaders[0].mm,clean.mm);
+const firstSaved=call('start',{attempt:'0'.repeat(36)}).result;
+assert.equal(call('board').leaders[0].mm,firstSaved.mm);
+assert.equal(call('player').best.mm,clean.mm);
 assert.equal(call('board').attempts,5);
 const snapshot=storage.getItem(stateKey),standings=rank();
 

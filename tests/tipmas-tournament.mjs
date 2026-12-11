@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {openRehearsal,stateKey} from '../daily-challenge/events/rehearsal.mjs';
-import {tipmasSeriesId,tipmasWeatherSeriesId} from '../daily-challenge/events/tipmas-pilot.mjs';
+import {tipmasMissMm} from '../daily-challenge/events/tipmas-standings.mjs';
+import {tipmasSeriesId,tipmasWeatherSeriesId,makeTipmasWeatherPilot,courseForActivity} from '../daily-challenge/events/tipmas-pilot.mjs';
 
 const now=Date.UTC(2026,11,26,17),values=new Map();
 const storage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)};
@@ -15,7 +16,7 @@ function record(event,id,name,mm,{ace=false,hidden=false,pending=false,attempt='
  const rec=state.events[event];
  rec.players[id]={name,hidden};
  rec.shots[id]??={};
- rec.shots[id][attempt]={ace,mm,outcome:mm===null?'water':'in-play',session:{status:pending?'in-progress':'completed',setup:{pin:rec.event.challenges[0].setup.pin}}};
+ rec.shots[id][attempt]={attempt,ace,mm,outcome:mm===null?'water':'in-play',session:{status:pending?'in-progress':'completed',setup:{pin:rec.event.challenges[0].setup.pin}}};
 }
 for(const [i,event] of weather.entries()){
  for(const [id,name] of [[a,'Avery'],[b,'Blake']]){
@@ -28,6 +29,11 @@ for(const [i,event] of weather.entries()){
  record(event,g,'Gated',100,{hidden:i===11});
 }
 record(weather[0],a,'Avery',0,{ace:true,attempt:'03'});
+record(weather[11],e,'Elliot',0,{ace:true,attempt:'04'});
+for(const event of makeTipmasWeatherPilot('test').events){
+ const c=courseForActivity(event.challenges[0]),p=c.pins.find(p=>p.id===event.challenges[0].setup.pin),b=c.bounds;
+ for(const x of [b.minX,b.maxX])for(const z of [b.minZ,b.maxZ])assert.ok(Math.hypot(x-p.x,z-p.z)*1000<tipmasMissMm);
+}
 record(weather[0],f,'Elliot',150);
 record(weather[1],f,'Elliot',200,{pending:true});
 for(const event of calm)record(event,a,'Calm Avery',4500);
@@ -36,10 +42,14 @@ const stored=storage.getItem(stateKey);
 const weatherBoard=board(tipmasWeatherSeriesId,e);
 assert.equal(weatherBoard.total,12);
 assert.deepEqual(weatherBoard.overall.map(r=>[r.name,r.rank,r.aces,r.played,r.scored,r.averageMm,r.bestMm]),
- [['Avery',1,1,12,12,2750,0],['Blake',1,1,12,12,2750,0],['Casey',3,0,12,12,2750,2750],['Drew',4,0,12,12,2751,2751]]);
+ [['Avery',1,1,12,12,2750,0],['Blake',1,1,12,12,2750,0],['Casey',3,0,12,12,2750,2750],['Drew',4,0,12,12,2751,2751],['Elliot',5,0,12,12,(tipmasMissMm+110)/12,10]]);
 assert.deepEqual(weatherBoard.inProgress.map(r=>[r.name,r.played,r.scored,r.rank]),
- [['Elliot',12,11,undefined],['Gated',11,11,undefined],['Elliot',1,1,undefined]]);
-assert.deepEqual(weatherBoard.mine,{played:12,scored:11,stillToScore:[12]});
+ [['Gated',11,11,undefined],['Elliot',1,1,undefined]]);
+assert.deepEqual(weatherBoard.mine,{played:12,scored:12,stillToScore:[]});
+assert.equal(weatherBoard.overall.at(-1).misses,1);
+const personal=api.player(weather[11],'player',{player:e});
+assert.deepEqual(personal.tournamentShot,{ace:false,mm:tipmasMissMm,outcome:'water',penalty:true});
+assert.equal(personal.best.ace,true);
 assert.deepEqual(board(tipmasWeatherSeriesId,g).mine,{played:11,scored:11,stillToScore:[12]});
 assert.deepEqual(board(tipmasSeriesId,a).overall.map(r=>[r.name,r.rank,r.averageMm]),[['Calm Avery',1,4500]]);
 assert.deepEqual(api.organizer({action:'series-progress',id:tipmasWeatherSeriesId,player:e}),
@@ -48,4 +58,4 @@ const daily=api.player(weather[0],'board',{});
 assert.equal(daily.leaders.find(r=>r.name==='Avery').ace,true);
 assert.equal(daily.leaders.find(r=>r.name==='Avery').attempts,3);
 assert.equal(storage.getItem(stateKey),stored,'standings never rewrite existing scores');
-console.log('Overall ranking uses one ranked shot per hole, exact averages, distinct aces, shared titles and eligible scores on all 12. Calm, weather and daily scores stay separate.');
+console.log('Overall ranking uses first shots, fixed miss penalties, exact averages, distinct aces, and shared titles. Retry aces stay personal. Calm, weather and daily scores stay separate.');

@@ -25,7 +25,7 @@ const redraw=()=>page.evaluate(()=>new Promise(resolve=>{
 const map=()=>page.locator('#map').evaluate(canvas=>canvas.toDataURL());
 async function recordedShot(key,club,power,heading=0){
  const link=await page.evaluate(async ({id,key,club,power,heading})=>{
-  const {playAction,shotURL}=await import('./client.mjs?v=40-redan-view');
+  const {playAction,shotURL}=await import('./client.mjs?v=45-tipmas-first');
   await playAction(id,'shot',{attempt:key,shot:{hole:15,club,power,heading,position:0,releaseTick:0}});
   sessionStorage.setItem('tip-event-attempt:'+id,key);
   return shotURL(id).href;
@@ -44,7 +44,7 @@ try{
  await page.getByText('Ready. Pull back',{exact:false}).waitFor({timeout:20000});
  const scripts=await page.evaluate(()=>performance.getEntriesByType('resource').map(r=>r.name));
  assert.ok(scripts.some(url=>url.includes('/north-berwick-15.mjs?v=3')));
- assert.ok(scripts.some(url=>url.includes('/renderer.mjs?v=40-redan-view')));
+ assert.ok(scripts.some(url=>url.includes('/renderer.mjs?v=44-sawgrass-r4')));
  await page.getByText(/Medal tee · 189 yd · back left pin/).waitFor();
  await page.getByText('Carry the rise · Land right, feed left',{exact:true}).waitFor();
  const [ball,view]=await Promise.all([page.locator('#ball-ring').boundingBox(),scene.boundingBox()]);
@@ -63,6 +63,7 @@ try{
  await redraw();
  assert.equal(await map(),opening);
  await recordedShot('1','5 Iron',1,-.065);
+ const firstRanked=(await page.locator("#series-card").getByText(/^Tournament shot: .* · Recorded$/).innerText()).replace(/^Tournament shot: | · Recorded$/g,"");
  await finish.click();
  assert.equal(await page.locator('#lie').innerText(),'Bunker');
  assert.equal(await page.locator('#club').inputValue(),'SW');
@@ -81,13 +82,14 @@ try{
  await page.clock.resume();
  await page.getByRole('heading',{name:'Birdie',exact:true}).waitFor({timeout:14000});
  await page.getByText('2 strokes · Not ranked',{exact:true}).waitFor();
- await page.getByText('TIPmas tee shot: 5.2 ft · Unchanged',{exact:true}).waitFor();
+ await page.getByText('Tournament shot: '+firstRanked+' · Unchanged',{exact:true}).waitFor();
+ await page.getByText('Personal best: 5.2 ft',{exact:true}).waitFor();
  assert.equal(await snap(),before);
  const board=await page.getByRole('link',{name:'View leaderboard'}).getAttribute('href');
  await page.getByRole('link',{name:'Continue to Day 10'}).click();
  await page.getByRole('heading',{name:'Day 10 · Royal Portrush No. 16',exact:true}).waitFor();
  await page.goto(board);
- await page.getByRole('cell',{name:'5.2 ft',exact:true}).waitFor();
+ await page.getByRole('cell',{name:firstRanked,exact:true}).waitFor();
  await page.getByText(/2 attempts/).waitFor();
  assert.deepEqual(errors,[]);
  console.log('Redan phone start, carry tip, deep bunker, personal birdie, original ranking, Day 10 and updated art verified.');

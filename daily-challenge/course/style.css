@@ -422,3 +422,7 @@ body:has(.stage:is(.is-expanded,.course-overview)) {overflow:hidden}
 .ace-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @keyframes ace-arrive{from{opacity:0;transform:scale(.94)} to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#ace-card[open]{animation:none}}
+
+/* Par-3 tee tools share the minimap rail without covering the pull area. */
+#tee-green-view{grid-column:3;grid-row:2;margin-top:4px;font-weight:700}
+#tee-green-view[hidden]{display:none}

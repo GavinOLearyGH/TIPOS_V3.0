@@ -1,7 +1,7 @@
 import {buildId} from '../core/build-info.mjs';
 import {newEventAceCompetition,applyCompetitionShot,dayKey} from '../core/competition.mjs?v=12-tipmas';
-import {organizer,playAction,page,shotURL,randomKey,resultLabel,isRehearsal,seriesPage} from './client.mjs?v=44-sawgrass-r4';
-import {nextTipmasActivity,tipmasActivity} from './tipmas-pilot.mjs?v=44-sawgrass-r4';
+import {organizer,playAction,page,shotURL,randomKey,resultLabel,isRehearsal,seriesPage} from './client.mjs?v=45-tipmas-first';
+import {nextTipmasActivity,tipmasActivity} from './tipmas-pilot.mjs?v=45-tipmas-first';
 import {guestTitle} from './guest-copy.mjs?v=9-art';
 import {tipmasPlayOutHint,tipmasPlayOut} from './tipmas-play-out.mjs?v=13';
 export const eventBuild=buildId+'-event-v1';

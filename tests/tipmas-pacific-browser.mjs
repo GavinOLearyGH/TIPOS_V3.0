@@ -25,7 +25,7 @@ const redraw=()=>page.evaluate(()=>new Promise(resolve=>{
 const map=()=>page.locator('#map').evaluate(canvas=>canvas.toDataURL());
 async function recordedShot(key,club,power,heading=0,releaseTick=0){
  const link=await page.evaluate(async ({id,key,club,power,heading,releaseTick})=>{
-  const {playAction,shotURL}=await import('./client.mjs?v=44-sawgrass-r4');
+  const {playAction,shotURL}=await import('./client.mjs?v=45-tipmas-first');
   await playAction(id,'shot',{attempt:key,shot:{hole:16,club,power,heading,position:0,releaseTick}});
   sessionStorage.setItem('tip-event-attempt:'+id,key);
   return shotURL(id).href;
@@ -63,6 +63,7 @@ try{
  await redraw();
  assert.equal(await map(),opening);
  await recordedShot('1','Driver',.81);
+ const firstRanked=(await page.locator("#series-card").getByText(/^Tournament shot: .* · Recorded$/).innerText()).replace(/^Tournament shot: | · Recorded$/g,"");
  assert.match(await page.locator('#complete-detail').innerText(),/water/i);
  await finish.click();
  assert.equal(await page.locator('#lie').innerText(),'Tee box');
@@ -89,13 +90,14 @@ try{
  await page.clock.resume();
  await page.getByRole('heading',{name:'Birdie',exact:true}).waitFor({timeout:14000});
  await page.getByText('2 strokes · Not ranked',{exact:true}).waitFor();
- await page.getByText('TIPmas tee shot: 3.4 ft · Unchanged',{exact:true}).waitFor();
+ await page.getByText('Tournament shot: '+firstRanked+' · Unchanged',{exact:true}).waitFor();
+ await page.getByText('Personal best: 3.4 ft',{exact:true}).waitFor();
  assert.equal(await snap(),before);
  const board=await page.getByRole('link',{name:'View leaderboard'}).getAttribute('href');
  await page.getByRole('link',{name:'Continue to Day 12'}).click();
  await page.getByRole('heading',{name:'Day 12 · TPC Sawgrass No. 17',exact:true}).waitFor();
  await page.goto(board);
- await page.getByRole('cell',{name:'3.4 ft',exact:true}).waitFor();
+ await page.getByRole('cell',{name:firstRanked,exact:true}).waitFor();
  await page.getByText(/4 attempts/).waitFor();
  assert.deepEqual(errors,[]);
  console.log('Pacific Carry phone view, water re-tee, left bailout, back sand, personal birdie, unchanged ranking, and Day 12 verified.');

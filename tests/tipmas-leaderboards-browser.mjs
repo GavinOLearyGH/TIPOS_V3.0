@@ -20,13 +20,13 @@ try{
  await page.goto(seriesURL);
  await page.getByText('My TIPmas progress · 0 of 12').waitFor();
  const state=await page.evaluate(async ({portrush,cypress})=>{
-  const {playAction}=await import('./client.mjs');
+  const {playAction}=await import('./client.mjs?v=45-tipmas-first');
   const {aceKey,dayKey}=await import('../core/daily-client.mjs');
   const submit=async (event,attempt,hole,club,power)=>playAction(event,'shot',{
    attempt:attempt.repeat(36),shot:{hole,club,power,heading:0,position:0,releaseTick:0}
   });
   await playAction(portrush,'join',{name:'Gav'});
-  const best=(await submit(portrush,'a',16,'Driver',1)).result.mm;
+  const first=(await submit(portrush,'a',16,'Driver',1)).result.mm;
   await submit(portrush,'b',16,'Driver',.88);
   await playAction(cypress,'join',{name:'Cypress Tester'});
   await submit(cypress,'c',16,'3 Wood',1);
@@ -34,7 +34,7 @@ try{
    status:'completed',outcome:'in-play',name:'Springhaven Tester',mm:883.92,ace:false,device:'mobile',hole:6
   });
   localStorage.setItem(dailyKey,dailyValue);
-  return {best,dailyKey,dailyValue,rehearsal:localStorage.getItem('tip-events-pages-rehearsal:v1')};
+  return {first,dailyKey,dailyValue,rehearsal:localStorage.getItem('tip-events-pages-rehearsal:v1')};
  },{portrush:portrushActivityId,cypress:cypressActivityId});
  await page.getByRole('link',{name:'Day 10 leaderboard',exact:true}).click();
  const nav=page.getByRole('navigation',{name:'Choose TIPmas day'});
@@ -46,12 +46,12 @@ try{
  }
  await verifyBoard(9);
  await page.getByRole('heading',{name:'TIPmas Leaderboard',exact:true}).waitFor();
- assert.deepEqual(await page.getByRole('columnheader').allTextContents(),['Rank','Player','Result']);
+ assert.deepEqual(await page.getByRole('columnheader').allTextContents(),['Rank','Player','Tournament shot']);
  assert.equal(await page.locator('#activity-hero').isVisible(),false);
  assert.equal(await page.locator('#refresh').isVisible(),false);
  assert.equal(await page.getByRole('row').count(),2);
- await page.getByText('Best shot per player · 2 attempts · Saved in this browser',{exact:true}).waitFor();
- assert.equal(await page.locator('#leaders td:last-child').innerText(),(state.best/304.8).toFixed(1)+' ft');
+ await page.getByText('First tee shot per player · 2 attempts · Saved in this browser',{exact:true}).waitFor();
+ assert.equal(await page.locator('#leaders td:last-child').innerText(),(state.first/304.8).toFixed(1)+' ft');
  assert.equal(await page.locator('.device-badge').count(),0,'do not infer a TIPmas device');
  assert.equal(await page.locator('#leaders td:last-child').evaluate(e=>getComputedStyle(e).textAlign),'right');
  const metrics=async locator=>locator.evaluate(el=>{const s=getComputedStyle(el);return [s.fontSize,s.padding,s.borderBottomStyle]});
@@ -119,5 +119,5 @@ try{
  assert.deepEqual((await page.locator('#leaderboards [scope=col]').allTextContents()).slice(0,3),['Rank','Player','Strokes']);
  assert.equal(await page.evaluate(key=>localStorage.getItem(key),state.dailyKey),state.dailyValue);
  assert.deepEqual(errors,[]);
- console.log('320 px shared leaderboard styles, legacy links, day selection and browser Back, separate best scores and existing Springhaven data verified.');
+ console.log('320 px shared leaderboard styles, legacy links, day selection and browser Back, separate first-shot scores and existing Springhaven data verified.');
 }finally{await browser.close();if(server)await new Promise(resolve=>server.close(resolve));}

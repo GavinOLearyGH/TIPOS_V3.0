@@ -1,9 +1,9 @@
-import {isRehearsal,organizer,page,distance,importSeriesLink,playerFor,activityPlayer,activityPlayState,shotURL,seriesPage} from './client.mjs?v=44-sawgrass-r4';
-import {tipmasSeriesId,tipmasWeatherSeriesId} from './tipmas-pilot.mjs?v=44-sawgrass-r4';
-import {tipmasWeatherReadout} from './tipmas-weather.mjs?v=44-sawgrass-r4';
+import {isRehearsal,organizer,page,distance,resultLabel,importSeriesLink,playerFor,activityPlayer,activityPlayState,shotURL,seriesPage} from './client.mjs?v=45-tipmas-first';
+import {tipmasSeriesId,tipmasWeatherSeriesId} from './tipmas-pilot.mjs?v=45-tipmas-first';
+import {tipmasWeatherReadout} from './tipmas-weather.mjs?v=45-tipmas-first';
 import {renderLeaderboard} from '../ui/leaderboard.mjs?v=16-board';
 import {landingPreview} from './landing-preview.mjs?v=10-cover';
-import {coverArt,catalogArt,showArt} from './event-art.mjs?v=44-sawgrass-r4';
+import {coverArt,catalogArt,showArt} from './event-art.mjs?v=45-tipmas-first';
 import {sampleSeriesId} from './series-model.mjs?v=10-cover';
 import {attemptsCopy,eventTime} from './guest-copy.mjs?v=10-cover';
 const el=id=>document.getElementById(id);
@@ -45,18 +45,19 @@ async function renderTournament(series){
  nextLink.hidden=!next;
  if(next){
   nextLink.href=page(next.id,{series:series.id});
-  nextLink.textContent='Play Day '+next.dayNumber+' to post a score · '+next.activityName;
+  nextLink.textContent='Play Day '+next.dayNumber+' to post your tournament shot · '+next.activityName;
  }
  const empty=el('tournament-empty');
- empty.textContent=overall.length?'':'No overall ranks yet. Post a ranked shot on all '+total+' holes to qualify.';
+ empty.textContent=overall.length?'':'No overall ranks yet. Record your first tee shot on all '+total+' holes to qualify.';
  empty.hidden=Boolean(overall.length);
  el('tournament-preview-note').textContent=(series.weatherPreview?'Weather rehearsal':'Calm rehearsal')+' · Results are saved in this browser.';
- const columns=['Rank','Player','Played','Aces','Best shot','Avg. to pin'];
+ const columns=['Rank','Player','Played','Aces','Best first shot','Avg. score'];
  for(const [target,rows] of [['tournament-ranked',overall],['tournament-in-progress',inProgress]]){
   const panel=el(target);
   panel.hidden=!rows.length;
   renderLeaderboard(panel.querySelector('thead'),panel.querySelector('tbody'),columns,rows.map(r=>{
    const played=text('span',r.played+'/'+total);
+   if(r.misses)played.append(text('small',r.misses+(r.misses===1?' miss':' misses'),'tournament-scored'));
    if(r.scored!==r.played)played.append(text('small',r.scored+' scored','tournament-scored'));
    return {...r,rank:r.rank??'—',results:[played,r.aces,r.aces?'Ace':distance(r.bestMm),distance(r.averageMm)]};
   }));
@@ -95,7 +96,7 @@ async function render(){
   const open=series.activities.filter(a=>a.status==='live');
   let days=[];
   if(series.pilot&&!boardOnly){
-   el('series-intro').textContent='Twelve par 3s. One best shot per hole counts toward the tournament.';
+   el('series-intro').textContent='Twelve par 3s. Chase an ace. Your first tee shot on each hole counts for the tournament. Take unlimited tries for a personal best.';
    const {completed,total,days:playedDays}=await organizer('series-progress',{id,player:playerFor(id)});
    days=playedDays;
    el('tipmas-progress').textContent='My TIPmas progress · '+completed+' of '+total;
@@ -140,7 +141,7 @@ async function render(){
   el('activities').replaceChildren(...series.activities.map(a=>{
    const card=document.createElement('article');card.className='card activity-card'+(latest===a.dayNumber?' activity-latest':'');
    const header=document.createElement('div');header.className='card-head';
-   header.append(text('p','Day '+a.dayNumber+(series.pilot?(days.includes(a.dayNumber)?' · Complete':''):(latest===a.dayNumber?' · Latest unlock':'')),'eyebrow'),text('span',statusLabels[a.status],'tag '+(a.status==='live'?'visible-tag':'neutral')));
+   header.append(text('p','Day '+a.dayNumber+(series.pilot?(days.includes(a.dayNumber)?' · Complete':!allOpenPreview&&latest===a.dayNumber?' · Today’s Reveal':''):(latest===a.dayNumber?' · Latest unlock':'')),'eyebrow'+(series.pilot&&!allOpenPreview&&latest===a.dayNumber?' reveal-label':'')),text('span',statusLabels[a.status],'tag '+(a.status==='live'?'visible-tag':'neutral')));
    card.append(header);
    if(a.status==='upcoming'){
     card.append(text('h3','Hole reveal coming soon'),text('p','Unlocks '+eventTime(a.opens,series.zone),'subtle'));
@@ -153,13 +154,20 @@ async function render(){
     const {sky,wind,turf}=tipmasWeatherReadout(a.setup);
     card.append(text('p',[sky,wind,turf].join(' · '),'subtle pilot-conditions'));
    }
+   const personal=players.get(a.id);
+   if(!boardOnly&&series.scoringFormat==='first-shot'&&personal?.tournamentShot){
+    const scores=text('div','','tipmas-shot-summary');
+    scores.append(text('p','Tournament shot · '+resultLabel(personal.tournamentShot)),
+     text('p','Personal best · '+resultLabel(personal.best)));
+    card.append(scores);
+   }
    if(boardOnly&&a.top?.length){
     const table=document.createElement('table');
     table.setAttribute('aria-label','Day '+a.dayNumber+' top standings');
-    renderLeaderboard(table.createTHead(),table.createTBody(),['Rank','Player','Best shot'],
-     a.top.map(r=>({...r,results:[r.ace?'ACE':distance(r.mm)]})));
+    renderLeaderboard(table.createTHead(),table.createTBody(),['Rank','Player',series.scoringFormat==='first-shot'?'Tournament shot':'Best shot'],
+     a.top.map(r=>({...r,results:[r.penalty?resultLabel(r):r.ace?'ACE':distance(r.mm)]})));
     card.append(table);
-   }else card.append(text('p',a.leader?'Leader · '+a.leader.name+' · '+(a.leader.ace?'ACE':distance(a.leader.mm)):a.attempts?'No qualifying shots yet.':'No shots yet.','subtle'));
+   }else card.append(text('p',a.leader?'Leader · '+a.leader.name+' · '+(a.leader.penalty?resultLabel(a.leader):a.leader.ace?'ACE':distance(a.leader.mm)):a.attempts?'No qualifying shots yet.':'No shots yet.','subtle'));
    const actions=document.createElement('div');actions.className='actions activity-actions';
    const play=playStates.get(a.id);
    if(a.status==='live'&&!boardOnly&&!design&&play){

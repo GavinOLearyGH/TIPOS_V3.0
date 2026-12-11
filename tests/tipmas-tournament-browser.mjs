@@ -48,20 +48,20 @@ try{
  await page.setViewportSize({width:320,height:568});
  await tournament.click();
  await page.getByRole('heading',{name:'Tournament standings',exact:true}).waitFor();
- await page.getByText('No overall ranks yet. Post a ranked shot on all 12 holes to qualify.',{exact:true}).waitFor();
+ await page.getByText('No overall ranks yet. Record your first tee shot on all 12 holes to qualify.',{exact:true}).waitFor();
  const views=page.getByRole('navigation',{name:'TIPmas leaderboard views'});
  assert.equal(await views.getByRole('link',{name:'Overall',exact:true}).getAttribute('aria-current'),'page');
  await views.getByRole('link',{name:'By Day',exact:true}).click();
  assert.equal(await page.locator('#tipmas-crest img').getAttribute('src'),null);
  await page.getByRole('link',{name:'Day 1 leaderboard',exact:true}).click();
  await page.getByRole('heading',{name:'Pebble Beach No. 7',exact:true}).waitFor();
- assert.deepEqual(await page.getByRole('columnheader').allTextContents(),['Rank','Player','Result']);
+ assert.deepEqual(await page.getByRole('columnheader').allTextContents(),['Rank','Player','Tournament shot']);
  await page.getByRole('link',{name:'Overall standings',exact:true}).click();
  await page.getByRole('link',{name:'Back to TIPmas',exact:true}).click();
  await page.getByText('My TIPmas progress · 0 of 12',{exact:true}).waitFor();
 
  const old=await page.evaluate(async ({first,last,calm})=>{
-  const {playAction,playerFor}=await import('./client.mjs?v=29-pebble');
+  const {playAction,playerFor}=await import('./client.mjs?v=45-tipmas-first');
   const {aceKey,dayKey}=await import('../core/daily-client.mjs');
   await playAction(calm,'join',{name:'Calm Golfer'});
   await playAction(calm,'shot',{attempt:'c'.repeat(36),shot:{hole:7,club:'GW',power:1,heading:0,position:0,releaseTick:0}});
@@ -70,7 +70,7 @@ try{
   await playAction(first,'join',{name:'Weather Golfer'});
   await playAction(first,'shot',{attempt:'1'.repeat(36),shot:{hole:7,club:'PW',power:.93,heading:.05,position:0,releaseTick:0}});
   // Seed previously recorded middle days, then use real shot validation for
-  // the finishing water miss and the retry that earns a championship rank.
+  // the finishing water miss and the personal retry.
   const key='tip-events-pages-rehearsal:v1',state=JSON.parse(localStorage.getItem(key)),p=playerFor(first);
   const season=state.series[state.events[first].event.seriesId];
   for(const event of season.activities.slice(1,-1)){
@@ -88,14 +88,12 @@ try{
  await page.getByText('My TIPmas progress · 12 of 12',{exact:true}).waitFor();
  assert.equal(await featured.innerText(),'Play Day 12 again');
  await tournament.click();
- await page.getByText('My TIPmas progress · 12 of 12 played · 11 of 12 scored',{exact:true}).waitFor();
- assert.equal(await page.locator('#tournament-ranked').isVisible(),false);
- const pending=page.locator('#tournament-in-progress tbody tr');
- assert.deepEqual((await pending.locator('td').allTextContents()).slice(0,3),['—','Weather Golfer','12/1211 scored']);
- const next=page.getByRole('link',{name:'Play Day 12 to post a score · TPC Sawgrass No. 17',exact:true});
- assert.equal(new URL(await next.getAttribute('href')).searchParams.get('event'),events[11].id);
+ await page.getByText('My TIPmas progress · 12 of 12 played · 12 of 12 scored',{exact:true}).waitFor();
+ const beforeRetry=await page.locator('#tournament-ranked tbody tr').innerText();
+ assert.match(beforeRetry,/1 miss/);
+ assert.equal(await page.locator('#tournament-next').isVisible(),false);
  const retry=await page.evaluate(async last=>{
-  const {playAction}=await import('./client.mjs?v=29-pebble');
+  const {playAction}=await import('./client.mjs?v=45-tipmas-first');
   return (await playAction(last,'shot',{attempt:'4'.repeat(36),shot:{hole:17,club:'8 Iron',power:.975,heading:-.07,position:.12,releaseTick:0}})).result.mm;
  },events[11].id);
  assert.ok(Number.isFinite(retry));
@@ -103,7 +101,8 @@ try{
  await page.getByText('My TIPmas progress · 12 of 12 played · 12 of 12 scored',{exact:true}).waitFor();
  await page.getByText(/Overall leader · Weather Golfer · .* average/).waitFor();
  const rows=page.locator('#tournament-ranked tbody tr');
- assert.deepEqual((await rows.locator('td').allTextContents()).slice(0,4),['1','Weather Golfer','12/12','0']);
+ assert.deepEqual((await rows.locator('td').allTextContents()).slice(0,4),['1','Weather Golfer','12/121 miss','0']);
+ assert.equal(await rows.innerText(),beforeRetry);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
  const unchanged=await page.evaluate(({daily,calm})=>({
   daily:localStorage.getItem(daily),
@@ -122,5 +121,5 @@ try{
  await page.getByText(/TIPmas Champion · Weather Golfer · .* average/).waitFor();
  assert.equal(await page.locator('#tournament-next').isVisible(),false);
  assert.deepEqual(errors,[]);
- console.log('Responsive TIPmas crest, above-the-fold actions, Overall and By Day navigation, 12/12 finisher with 11 scores, qualifying replay, named champion, and unchanged calm/Springhaven scores verified.');
+ console.log('Responsive TIPmas crest, above-the-fold actions, Overall and By Day navigation, 12/12 finisher with a first-shot penalty, unranked replay, named champion, and unchanged calm/Springhaven scores verified.');
 }finally{await browser.close();if(server)await new Promise(resolve=>server.close(resolve));}

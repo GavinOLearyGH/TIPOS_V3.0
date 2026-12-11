@@ -75,7 +75,9 @@ for(const r of [feeder,alternate]){
 assert.ok(direct.mm>feeder.mm*3);
 assert.ok(short.session.state.ball.x<course.greenBounds.minX);
 assert.equal(short.session.state.ball.firstLie,'rough');
-assert.equal(call('board').leaders[0].mm,Math.min(feeder.mm,alternate.mm));
+const firstSaved=call('start',{attempt:'0'.repeat(36)}).result;
+assert.equal(call('board').leaders[0].mm,firstSaved.mm);
+assert.equal(call('player').best.mm,Math.min(feeder.mm,alternate.mm));
 assert.equal(call('board').attempts,7);
 const snapshot=storage.getItem(stateKey),standings=rank();
 

@@ -3,8 +3,8 @@ import {guestTitle,multiTitle,exampleSeriesTitle} from './guest-copy.mjs?v=10-co
 import {sampleSeriesId,seriesKey,seriesDraft,exampleSeries} from './series-model.mjs?v=10-cover';
 import {eventBuild,holes,eventDraft,clean,bad,key} from './definition.mjs?v=10-cover';
 import {localTime} from './time.mjs';
-import {makeTipmasPilot,makeTipmasWeatherPilot,courseForActivity} from './tipmas-pilot.mjs?v=44-sawgrass-r4';
-import {rankingShots,tipmasStandings} from './tipmas-standings.mjs?v=44-sawgrass-r4';
+import {makeTipmasPilot,makeTipmasWeatherPilot,courseForActivity} from './tipmas-pilot.mjs?v=45-tipmas-first';
+import {rankingShots,tipmasStandings,firstShotFormat,tournamentResult} from './tipmas-standings.mjs?v=45-tipmas-first';
 import {newEventAceCompetition,applyCompetitionShot} from '../core/competition.mjs?v=12-tipmas';
 
 export const sampleNo6Id='evt-'+'6'.padStart(36,'0');
@@ -21,11 +21,14 @@ function publishRecord(event,now){
 }
 function newRec(event){return {event,players:{},shots:{}};}
 function scorecard(rec,pin){
+ const firstOnly=pin===undefined&&firstShotFormat(rec.event);
  const players=Object.entries(rec.players).map(([id,p])=>{
-  const shots=rankingShots(rec,Object.values(rec.shots[id]??{}),pin),top=best(shots);
-  return {id,name:p.name,hidden:Boolean(p.hidden),attempts:shots.length,aces:shots.filter(s=>s.ace).length,best:top?.mm??null,ace:Boolean(top?.ace)};
+  const shots=rankingShots(rec,Object.values(rec.shots[id]??{}),pin);
+  const top=firstOnly?tournamentResult(shots.find(s=>s.session?.status==='completed')):best(shots);
+  return {id,name:p.name,hidden:Boolean(p.hidden),attempts:shots.length,aces:firstOnly?Number(Boolean(top?.ace)):shots.filter(s=>s.ace).length,best:top?.mm??null,ace:Boolean(top?.ace),
+   ...(top?.penalty?{penalty:true,outcome:top.outcome}:{})};
  });
- const ranked=players.filter(p=>!p.hidden&&p.best!==null).map(p=>({name:p.name,mm:p.best,ace:p.ace,attempts:p.attempts})).sort(compare);
+ const ranked=players.filter(p=>!p.hidden&&p.best!==null).map(p=>({name:p.name,mm:p.best,ace:p.ace,attempts:p.attempts,...(p.penalty?{penalty:true,outcome:p.outcome}:{})})).sort(compare);
  let rank=0;
  const leaders=ranked.map((row,i)=>{if(!i||compare(ranked[i-1],row)!==0)rank=i+1;return {...row,rank};});
  return {leaders,entries:players,players:players.filter(p=>p.attempts).length,attempts:players.reduce((n,p)=>n+p.attempts,0),aces:players.reduce((n,p)=>n+p.aces,0)};
@@ -61,8 +64,11 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
     for(const event of events)data.events[event.id]??=newRec(event);
     added=true;
    }
+   const savedSeries=data.series[series.id];
+   if(savedSeries.scoringFormat!==series.scoringFormat){savedSeries.scoringFormat=series.scoringFormat;added=true;}
    for(const event of events){
     const old=data.events[event.id]?.event,seed=event.challenges[0].setup.windSeed;
+    if(old?.pilot&&old.scoringFormat!==event.scoringFormat){old.scoringFormat=event.scoringFormat;added=true;}
     const versions=seed.endsWith('-v3')?['v1','v2']:seed.endsWith('-v2')?['v1']:[];
     const oldSetup=old?.challenges[0]?.setup,revision=event.challenges[0].setup.terrainRevision;
     const revisedTerrain=revision&&oldSetup?.windSeed===seed&&
@@ -219,7 +225,9 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
   const summary=()=>{
    const results=Object.values(shots),attempts=results.length,remaining=event.maxAttempts===null?null:Math.max(0,event.maxAttempts-attempts);
    const publicResult=s=>s?{ace:s.ace,mm:s.mm,outcome:s.outcome}:null;
-   return {attempts,remaining,best:publicResult(best(rankingShots(rec,results))),last:publicResult(rankingShots(rec,results).at(-1)),name:rec.players[data.player]?.name??siblingName()};
+   const current=rankingShots(rec,results),first=current.find(s=>s.session?.status==='completed');
+   return {attempts,remaining,best:publicResult(best(current)),last:publicResult(current.at(-1)),name:rec.players[data.player]?.name??siblingName(),
+    ...(firstShotFormat(event)?{tournamentShot:tournamentResult(first),tournamentAttempt:Boolean(first&&first.attempt===data.attempt)}:{})};
   };
   if(action==='player')return summary();
   if(p&&key.test(data.attempt)&&shots[data.attempt]&&['shot','start'].includes(action)){

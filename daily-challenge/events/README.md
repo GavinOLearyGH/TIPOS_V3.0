@@ -103,3 +103,15 @@ images, and layouts remain image-free when art is unavailable.
 ### Event covers on Pages
 
 The single- and multi-event editors support a built-in cover, a local image upload for design rehearsal, or a public HTTPS image URL. Uploads are center-cropped and stored in the organizer’s browser. To show custom art to guests scanning the QR, host the image publicly and choose **Link a hosted image**. Links carry only the image URL, never the uploaded bytes. Preview and apply the cover before saving the event.
+
+## TIPmas first-shot format on Pages
+
+Each player's first accepted tee shot on the current pin supplies their hole
+leaderboard and overall tournament score. Water and out-of-play first shots
+receive a 1,500 ft score penalty and still count toward completing all twelve.
+Unlimited repeats can improve the player's personal best or earn an Ace Card.
+They don't replace the recorded tournament shot. Unranked play-outs leave both
+records untouched. Old pin archives and other events keep their original rules.
+
+These changes are for the browser rehearsal. They do not schedule the live
+event or connect Pages to the cPanel database.

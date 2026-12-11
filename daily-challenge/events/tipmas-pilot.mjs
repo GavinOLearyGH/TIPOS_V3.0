@@ -1,5 +1,5 @@
-import {standaloneCourse,standaloneHole} from '../course/standalone.mjs?v=44-sawgrass-r4';
-import {tipmasWeatherSetup} from './tipmas-weather.mjs?v=44-sawgrass-r4';
+import {standaloneCourse,standaloneHole} from '../course/standalone.mjs?v=45-tipmas-first';
+import {tipmasWeatherSetup} from './tipmas-weather.mjs?v=45-tipmas-first';
 
 export const tipmasSeriesId='ser-'+'1712'.padStart(36,'0');
 export const tipmasWeatherSeriesId='ser-'+'2612'.padStart(36,'0');
@@ -80,7 +80,7 @@ function makePreview(build,weather){
     const days=weather?weatherActivities:activities;
     const seriesId=weather?tipmasWeatherSeriesId:tipmasSeriesId;
     const name=weather?'12 Days of TIPmas · Weather Rehearsal':'12 Days of TIPmas';
-    const flags=weather?{weatherPreview:true}:{};
+    const flags={scoringFormat:'first-shot',...(weather?{weatherPreview:true}:{})};
     const series={id:seriesId,name,publicTitle:name,zone,opens,closes,published:true,imported:true,pilot:true,
         ...flags,totalActivities:tipmasTotal,cover:'tipmas',activities:days.map(a=>a.id)};
     const events=days.map(({id,dayNumber,activityName,hole,holeId,placement})=>{

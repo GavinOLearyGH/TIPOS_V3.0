@@ -18,7 +18,7 @@ const snap=()=>page.evaluate(()=>localStorage.getItem('tip-events-pages-rehearsa
 const finish=page.getByRole('button',{name:'Play out the hole'});
 async function recordedShot(seed,club,power){
  const link=await page.evaluate(async ({id,seed,club,power})=>{
-  const {playAction,shotURL}=await import('./client.mjs?v=32-merion');
+  const {playAction,shotURL}=await import('./client.mjs?v=45-tipmas-first');
   await playAction(id,'join',{name:'Merion Preview'});
   await playAction(id,'shot',{attempt:seed,shot:{hole:13,club,power,heading:0,position:0,releaseTick:0}});
   sessionStorage.setItem('tip-event-attempt:'+id,seed);
@@ -43,6 +43,7 @@ try{
  const [ball,scene]=await Promise.all([page.locator('#ball-ring').boundingBox(),page.locator('#scene').boundingBox()]);
  assert.ok(ball.y>=scene.y&&ball.y+ball.height<=scene.y+scene.height);
  await recordedShot('1','GW',1);
+ const firstRanked=(await page.locator("#series-card").getByText(/^Tournament shot: .* · Recorded$/).innerText()).replace(/^Tournament shot: | · Recorded$/g,"");
  await finish.click();
  assert.equal(await page.locator('#lie').innerText(),'Bunker');
  assert.equal(await page.locator('#club').inputValue(),'SW');
@@ -60,13 +61,14 @@ try{
  await page.clock.resume();
  await page.getByRole('heading',{name:'Birdie',exact:true}).waitFor({timeout:14000});
  await page.getByText('2 strokes · Not ranked',{exact:true}).waitFor();
- await page.getByText('TIPmas tee shot: 0.6 ft · Unchanged',{exact:true}).waitFor();
+ await page.getByText('Tournament shot: '+firstRanked+' · Unchanged',{exact:true}).waitFor();
+ await page.getByText('Personal best: 0.6 ft',{exact:true}).waitFor();
  assert.equal(await snap(),before);
  const board=await page.getByRole('link',{name:'View leaderboard'}).getAttribute('href');
  await page.getByRole('link',{name:'Continue to Day 4'}).click();
  await page.getByRole('heading',{name:/^Day 4 ·/}).waitFor();
  await page.goto(board);
- await page.getByRole('cell',{name:'0.6 ft',exact:true}).waitFor();
+ await page.getByRole('cell',{name:firstRanked,exact:true}).waitFor();
  await page.getByText(/2 attempts/).waitFor();
  assert.deepEqual(errors,[]);
  console.log('Merion phone tee view and new art, saved bunker lie, personal birdie, unchanged leaderboard and Day 4 handoff verified.');

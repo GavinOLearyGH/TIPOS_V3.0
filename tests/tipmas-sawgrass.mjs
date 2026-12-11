@@ -4,6 +4,7 @@ import {sawgrassActivityId,tipmasSeriesId,tipmasPlayerScope,sawgrassSetup,course
 import {streak} from '../daily-challenge/core/daily-client.mjs';
 import {createConnectedCourse} from '../daily-challenge/course/connected-view.mjs';
 import {newEventAceCompetition,applyCompetitionShot} from '../daily-challenge/core/competition.mjs';
+import {tipmasMissMm} from '../daily-challenge/events/tipmas-standings.mjs';
 import {tipmasPlayOut,tipmasPlayOutHint} from '../daily-challenge/events/tipmas-play-out.mjs';
 import {greenStimp,groundGradient} from '../daily-challenge/core/physics.mjs';
 
@@ -121,7 +122,9 @@ assert.equal(left.session.state.ball.firstLie,'green');
 assert.equal(green.session.state.ball.firstLie,'green');
 assert.ok(yd(green.session.state.history[0].metrics.carry)>138,'the R4 line should carry the bunker');
 assert.ok(green.mm>800&&green.mm<3500);
-assert.equal(windAct('board').leaders[0].mm,green.mm);
+assert.equal(windAct('board').leaders[0].mm,tipmasMissMm);
+assert.equal(windAct('board').leaders[0].penalty,true);
+assert.equal(windAct('player').best.mm,green.mm);
 assert.equal(windAct('board').attempts,6);
 const snapshot=storage.getItem(stateKey),before=standings();
 function playOut(result,lie){

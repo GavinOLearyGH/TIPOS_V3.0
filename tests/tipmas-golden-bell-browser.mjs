@@ -18,9 +18,9 @@ const snap=()=>page.evaluate(()=>localStorage.getItem('tip-events-pages-rehearsa
 const finish=page.getByRole('button',{name:'Play out the hole'});
 async function simulateOlderBuild(){
  await page.evaluate(async id=>{
-  const {playAction,playerFor}=await import('./client.mjs?v=36-golden-bell');
+  const {playAction,playerFor}=await import('./client.mjs?v=45-tipmas-first');
   const {newEventAceCompetition,applyCompetitionShot}=await import('../core/competition.mjs');
-  const {courseForActivity}=await import('./tipmas-pilot.mjs?v=36-golden-bell');
+  const {courseForActivity}=await import('./tipmas-pilot.mjs?v=45-tipmas-first');
   await playAction(id,'join',{name:'Golden Bell Preview'});
   const key='tip-events-pages-rehearsal:v1',data=JSON.parse(localStorage.getItem(key));
   const rec=data.events[id],event=rec.event,c=event.challenges[0],course=courseForActivity(c);
@@ -34,7 +34,7 @@ async function simulateOlderBuild(){
 }
 async function recordedShot(seed,club,power,heading){
  const link=await page.evaluate(async ({id,seed,club,power,heading})=>{
-  const {playAction,shotURL}=await import('./client.mjs?v=36-golden-bell');
+  const {playAction,shotURL}=await import('./client.mjs?v=45-tipmas-first');
   await playAction(id,'join',{name:'Golden Bell Preview'});
   await playAction(id,'shot',{attempt:seed,shot:{hole:12,club,power,heading,position:0,releaseTick:0}});
   sessionStorage.setItem('tip-event-attempt:'+id,seed);
@@ -82,6 +82,7 @@ try{
 
  await simulateOlderBuild();
  await recordedShot('1','4 Iron',.91,.04);
+ const firstRanked=(await page.locator("#series-card").getByText(/^Tournament shot: .* · Recorded$/).innerText()).replace(/^Tournament shot: | · Recorded$/g,"");
  await finish.click();
  assert.equal(await page.locator('#lie').innerText(),'Bunker');
  assert.equal(await page.locator('#club').inputValue(),'SW');
@@ -104,13 +105,14 @@ try{
  await page.clock.resume();
  await page.getByRole('heading',{name:'Birdie',exact:true}).waitFor({timeout:14000});
  await page.getByText('2 strokes · Not ranked',{exact:true}).waitFor();
- await page.getByText('TIPmas tee shot: 2.4 ft · Unchanged',{exact:true}).waitFor();
+ await page.getByText('Tournament shot: '+firstRanked+' · Unchanged',{exact:true}).waitFor();
+ await page.getByText('Personal best: 2.4 ft',{exact:true}).waitFor();
  assert.equal(await snap(),before);
  const board=await page.getByRole('link',{name:'View leaderboard'}).getAttribute('href');
  await page.getByRole('link',{name:'Continue to Day 8'}).click();
  await page.getByRole('heading',{name:/^Day 8 ·/}).waitFor();
  await page.goto(board);
- await page.getByRole('cell',{name:'2.4 ft',exact:true}).waitFor();
+ await page.getByRole('cell',{name:firstRanked,exact:true}).waitFor();
  await page.getByText(/3 attempts/).waitFor();
  await page.getByRole('link',{name:'View archived center-pin scores'}).click();
  await page.getByText(/Archived · Center pin/).waitFor();
