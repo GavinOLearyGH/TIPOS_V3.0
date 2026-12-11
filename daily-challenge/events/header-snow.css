@@ -1,0 +1,48 @@
+/* Decorative only: the banner and its gold border keep their original size. */
+.tipmas-snowfall{display:none}
+:is(.tipmas-series,.tipmas-activity) .player-top::after{
+ content:"";position:absolute;inset:auto 0 0;height:11px;pointer-events:none;transform-origin:bottom;
+ background:bottom center/100% 100% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 12' preserveAspectRatio='none'%3E%3Cpath fill='%23f4f7ee' fill-opacity='.9' d='M0 6Q11 5 19 7T39 8Q52 8 62 5Q76 0 89 4T111 7Q133 8 150 8T179 10Q211 12 246 11T308 11Q359 12 401 11T468 11Q516 12 562 11T635 11Q680 11 702 10T735 8Q748 7 759 8T782 7Q798 1 812 5T831 8Q842 9 854 7T875 7Q887 7 900 5V12H0Z'/%3E%3Cpath fill='%23ccdfda' fill-opacity='.65' d='M0 11Q44 11.5 73 10T119 11L325 12H0ZM586 12Q665 11.8 740 11.2T797 10Q810 9 828 10.6T864 11.1L900 10V12Z'/%3E%3C/svg%3E")
+}
+@media(prefers-reduced-motion:no-preference){
+ :is(.tipmas-series,.tipmas-activity) .player-top::after{animation:tipmas-snow-settle 25s ease-out both}
+ :is(.tipmas-series,.tipmas-activity) .tipmas-snowfall{
+  display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none;--fall:145px
+ }
+ .tipmas-snowfall i{
+  --x:5%;--size:3px;--delay:.12s;--duration:3.5s;
+  position:absolute;inset:-8px auto auto var(--x);width:var(--size);height:var(--size);
+  border-radius:50%;background:#f4f8f0;opacity:0;
+  animation:tipmas-flake-drift calc(var(--duration) + 2.4s) var(--delay) linear 4 both
+ }
+ .tipmas-snowfall i:nth-child(2){--x:14%;--delay:1.1s;--duration:3.6s;--size:2px}
+ .tipmas-snowfall i:nth-child(3){--x:19%;--delay:.05s;--duration:3.35s;--size:4px}
+ .tipmas-snowfall i:nth-child(4){--x:31%;--delay:2.1s;--duration:3.4s;--size:2px}
+ .tipmas-snowfall i:nth-child(5){--x:71%;--delay:2.7s;--duration:3.55s;--size:2px}
+ .tipmas-snowfall i:nth-child(6){--x:84%;--delay:.85s;--duration:3.7s}
+ .tipmas-snowfall i:nth-child(7){--x:95%;--delay:1.65s;--duration:3.8s;--size:2px}
+ .tipmas-snowfall i:nth-child(8){--x:2%;--delay:1.1s;--duration:3.25s;--size:2px}
+ .tipmas-snowfall i:nth-child(9){--x:9%;--delay:.86s;--duration:3.8s}
+ .tipmas-snowfall i:nth-child(10){--x:23%;--delay:.62s;--duration:3.6s}
+ .tipmas-snowfall i:nth-child(11){--x:42%;--delay:.27s;--duration:3.8s;--size:2px}
+ .tipmas-snowfall i:nth-child(12){--x:75%;--delay:.8s;--duration:3.55s}
+ .tipmas-snowfall i:nth-child(13){--x:88%;--delay:.02s;--duration:3.9s;--size:4px}
+ .tipmas-snowfall i:nth-child(14){--x:98%;--delay:.15s;--duration:3.65s}
+ @keyframes tipmas-flake-drift{
+  0%{transform:translate3d(-6px,0,0);opacity:0}
+  17%{opacity:.72}
+  41%{transform:translate3d(4px,calc(var(--fall) * .41),0)}
+  66%{transform:translate3d(5px,calc(var(--fall) * .66),0);opacity:.68}
+  90%,100%{transform:translate3d(18px,var(--fall),0);opacity:0}
+ }
+ @keyframes tipmas-snow-settle{
+  0%{transform:scaleY(.18);opacity:.4}
+  25%{transform:scaleY(.25);opacity:.68}
+  100%{transform:scaleY(1);opacity:1}
+ }
+}
+@media(max-width:560px){
+ :is(.tipmas-series,.tipmas-activity) .player-top::after{height:7px}
+ :is(.tipmas-series,.tipmas-activity) .tipmas-snowfall{--fall:102px}
+ .tipmas-snowfall i:nth-child(n+8){display:none}
+}

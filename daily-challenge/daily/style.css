@@ -134,8 +134,9 @@
     .tipmas-promo .tipmas-promo-link{justify-self:stretch}
 }
 @media(prefers-reduced-motion:no-preference){
-    .tipmas-promo.is-snowing .tipmas-promo-snow i{animation:tipmas-promo-fall 2.7s linear var(--delay) both}
-    .tipmas-promo.is-snowing .tipmas-promo-snow::after{animation:tipmas-promo-dust 3.8s ease-out both}
+    .tipmas-promo.is-snowing .tipmas-promo-snow i{animation:tipmas-promo-fall 5.8s linear var(--delay) 4 both}
+    .tipmas-promo.is-snowing .tipmas-promo-snow i:nth-child(even){animation-duration:6.1s}
+    .tipmas-promo.is-snowing .tipmas-promo-snow::after{animation:tipmas-promo-dust 25s ease-out both}
     @keyframes tipmas-promo-fall{
         from{opacity:0;transform:translate(-2px,-4px)}
         14%{opacity:.9}
