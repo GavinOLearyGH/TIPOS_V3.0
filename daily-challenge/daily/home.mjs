@@ -11,7 +11,7 @@ import {greenSpeedLabel} from '../course/releases/0.3.0-8aba67a8d8/core/physics.
 import {recordedPlayDevice} from '../course/releases/0.3.0-8aba67a8d8/core/play-device.mjs';
 import {closestResult as nameOf,playerLabel,renderLeaderboard} from '../ui/leaderboard.mjs?v=16-board';
 
-applyClubTheme();
+applyClubTheme('springhaven');
 const $=id=>document.getElementById(id),day=dayKey(),types=['ace',...Object.keys(roundModes)];
 const yesterday=new Date(Date.parse(day+'T00:00:00Z')-86400000).toISOString().slice(0,10);
 const displayDate=date=>new Date(date+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',timeZone:'America/New_York'});

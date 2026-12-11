@@ -1,15 +1,22 @@
 <!doctype html>
-<html lang="en"><head><script>(()=>{const key="irish-par-theme";function clubTheme(){
+<html lang="en" data-club-theme="springhaven"><head><script>(()=>{const key="irish-par-theme",choiceKey="irish-par-theme-choice";function clubTheme(){
     const requested=new URLSearchParams(globalThis.location?.search).get('theme');
     if(requested==='springhaven'||requested==='irish-par')return requested;
-    try{return globalThis.sessionStorage.getItem(key)==='springhaven'?'springhaven':'irish-par';}
-    catch{return 'irish-par';}
+    try{
+        const choice=globalThis.sessionStorage.getItem(choiceKey);
+        if(choice==='springhaven'||choice==='irish-par')return choice;
+    }catch{}
+    return 'springhaven';
 }
 (function applyClubTheme(){
     const theme=clubTheme();
     if(globalThis.document?.documentElement)document.documentElement.dataset.clubTheme=theme;
-    try{globalThis.sessionStorage.setItem(key,theme);}catch{}
-})();})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>The Irish Par · Daily Challenge</title><meta name="description" content="Take one tee shot on a rotating par 3, play a rotating three-hole round, or play nine or all 18 at Springhaven."><meta name="theme-color" content="#111d17"><link rel="stylesheet" href="./daily/style.css?v=58-tipmas-promo"><link rel="stylesheet" href="./ui/leaderboard.css?v=16-board"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./install-icons/icon-180.png"><meta name="apple-mobile-web-app-title" content="Irish Par Golf"></head>
+    try{
+        globalThis.sessionStorage.setItem(key,theme);
+        const requested=new URLSearchParams(globalThis.location?.search).get('theme');
+        if(requested==='springhaven'||requested==='irish-par')globalThis.sessionStorage.setItem(choiceKey,requested);
+    }catch{}
+})();})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>The Irish Par · Daily Challenge</title><meta name="description" content="Take one tee shot on a rotating par 3, play a rotating three-hole round, or play nine or all 18 at Springhaven."><meta name="theme-color" content="#1c3a69"><link rel="stylesheet" href="./daily/style.css?v=59-tipmas-spot"><link rel="stylesheet" href="./ui/leaderboard.css?v=16-board"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./install-icons/icon-180.png"><meta name="apple-mobile-web-app-title" content="Irish Par Golf"></head>
 <body><main class="daily-home">
 <header class="daily-header">
     <div><div class="brand">The Irish Par</div><h1>Daily Challenge</h1></div>
@@ -50,6 +57,15 @@
     <nav class="winners-links" aria-label="Full standings">
         <a id="jump-standings" href="#leaderboards">View full standings</a>
     </nav>
+</section>
+<section class="tipmas-promo" aria-labelledby="tipmas-promo-title">
+    <div class="tipmas-promo-copy">
+        <p class="tipmas-promo-eyebrow">Coming Soon</p>
+        <h2 id="tipmas-promo-title">12 Days of TIPmas</h2>
+        <p class="tipmas-promo-opening">Opens Christmas morning</p>
+    </div>
+    <img class="tipmas-promo-crest" src="./events/images/tipmas-crest.webp" width="400" height="436" alt="" loading="lazy">
+    <a class="button tipmas-promo-link" href="https://www.theirishpar.com/DailyChallenge/tipmas/">View TIPmas</a>
 </section>
 <div id="home-cta" class="home-cta" hidden>
     <button id="home-install" type="button" aria-haspopup="dialog" aria-controls="install-help">Add game to Home Screen</button>
@@ -121,18 +137,9 @@
         </div>
     </div>
 </div><div class="board-tabs" role="group" aria-label="Choose leaderboard"><button id="tab-ace" aria-pressed="true">Play 1</button><button id="tab-three" aria-pressed="false">Play 3</button><button id="tab-nine" aria-pressed="false">Play 9</button><button id="tab-eighteen" aria-pressed="false">Play 18</button></div><p id="board-source" class="muted"></p><div class="board-layout leaderboard-panel"><div class="table-wrap"><table class="leaderboard-table"><thead id="board-head"></thead><tbody id="board-rows"></tbody></table><p id="board-empty">No scores yet. Be the first on today’s leaderboard.</p></div><aside><h3>Score distribution</h3><p id="board-count" class="muted"></p><div id="distribution"></div></aside></div><p id="tie-rule" class="muted" hidden>Lowest total score wins. Ties are decided by the distance remaining after your first tee shot on the closing par 3. Closer wins. A penalty on that shot ranks behind an in-play shot. Matching results share a position.</p></section>
-<section class="tipmas-promo" aria-labelledby="tipmas-promo-title">
-    <div class="tipmas-promo-copy">
-        <p class="tipmas-promo-eyebrow">Coming Soon</p>
-        <h2 id="tipmas-promo-title">12 Days of TIPmas</h2>
-        <p class="tipmas-promo-opening">Opens Christmas morning</p>
-    </div>
-    <img class="tipmas-promo-crest" src="./events/images/tipmas-crest.webp" width="400" height="436" alt="" loading="lazy">
-    <a class="button tipmas-promo-link" href="https://www.theirishpar.com/DailyChallenge/tipmas/">View TIPmas</a>
-</section>
 <footer class="build-line daily-footer">
     <p>Thank you for playing The Irish Par Daily Challenge.</p>
     <p>Contact me at <a href="https://www.theirishpar.com/">Website</a> / <a href="https://www.instagram.com/theirishpar/">Instagram</a></p>
 </footer>
 <p class="build-line daily-footer" id="build-version"></p>
-</main><script type="module" src="./daily/home.mjs?v=46-tipmas-green"></script></body></html>
+</main><script type="module" src="./daily/home.mjs?v=59-springhaven-default"></script></body></html>
