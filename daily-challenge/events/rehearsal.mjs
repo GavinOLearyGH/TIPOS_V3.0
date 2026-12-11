@@ -4,7 +4,7 @@ import {sampleSeriesId,seriesKey,seriesDraft,exampleSeries} from './series-model
 import {eventBuild,holes,eventDraft,clean,bad,key} from './definition.mjs?v=10-cover';
 import {localTime} from './time.mjs';
 import {makeTipmasPilot,makeTipmasWeatherPilot,courseForActivity} from './tipmas-pilot.mjs?v=46-tipmas-green';
-import {rankingShots,tipmasStandings,firstShotFormat,tournamentResult,personalBestShot} from './tipmas-standings.mjs?v=46-tipmas-green';
+import {rankingShots,tipmasStandings,firstShotFormat,tournamentResult,personalBestShot,compareOfficialDay} from './tipmas-standings.mjs?v=48-tipmas-standings';
 import {newEventAceCompetition,applyCompetitionShot} from '../core/competition.mjs?v=12-tipmas';
 
 export const sampleNo6Id='evt-'+'6'.padStart(36,'0');
@@ -14,13 +14,15 @@ const stages=['schedule','upcoming','live','closed'];
 const token=()=>Array.from(crypto.getRandomValues(new Uint8Array(18)),b=>b.toString(16).padStart(2,'0')).join('');
 const compare=(a,b)=>Number(b.ace)-Number(a.ace)||a.mm-b.mm;
 const best=shots=>shots.reduce((pick,s)=>s.mm!==null&&(!pick||compare(s,pick)<0)?s:pick,null);
+const exportOutcome=row=>row.penalty?(row.outcome==='water'?'Water':'Out of play'):row.ace?'Ace':'In play';
+const exportDistance=row=>row.mm===null?'':(row.mm/304.8).toFixed(1);
 const asCSV=x=>{const s=String(x??'');return '"'+(/^[=+@\-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"';};
 function publishRecord(event,now){
  const status=!event.published?'draft':event.closed||now>=event.closes?'closed':now<event.opens?'upcoming':'live';
  return {...event,status,serverTime:now,rehearsal:true};
 }
 function newRec(event){return {event,players:{},shots:{}};}
-function scorecard(rec,pin){
+function scorecard(rec,pin,viewer){
  const firstOnly=pin===undefined&&firstShotFormat(rec.event);
  const players=Object.entries(rec.players).map(([id,p])=>{
   const shots=rankingShots(rec,Object.values(rec.shots[id]??{}),pin);
@@ -29,10 +31,16 @@ function scorecard(rec,pin){
   return {id,name:p.name,hidden:Boolean(p.hidden),...(firstOnly?{personalBestMm:pb?.mm??null,personalBestAce:Boolean(pb?.ace)}:{}),attempts:shots.length,aces:firstOnly?Number(Boolean(top?.ace)):shots.filter(s=>s.ace).length,best:top?.mm??null,ace:Boolean(top?.ace),
    ...(top?.penalty?{penalty:true,outcome:top.outcome}:{})};
  });
- const ranked=players.filter(p=>!p.hidden&&p.best!==null).map(p=>({name:p.name,mm:p.best,ace:p.ace,attempts:p.attempts,...(firstOnly?{personalBestMm:p.personalBestMm,personalBestAce:p.personalBestAce}:{}),...(p.penalty?{penalty:true,outcome:p.outcome}:{})})).sort(compare);
+ const order=firstOnly?compareOfficialDay:compare;
+ const ranked=players.filter(p=>!p.hidden&&(p.best!==null||p.penalty)).map(p=>({id:p.id,name:p.name,mm:p.best,ace:p.ace,attempts:p.attempts,...(firstOnly?{personalBestMm:p.personalBestMm,personalBestAce:p.personalBestAce}:{}),...(p.penalty?{penalty:true,outcome:p.outcome}:{})})).sort(order);
  let rank=0;
- const leaders=ranked.map((row,i)=>{if(!i||compare(ranked[i-1],row)!==0)rank=i+1;return {...row,rank};});
- return {leaders,entries:players,players:players.filter(p=>p.attempts).length,attempts:players.reduce((n,p)=>n+p.attempts,0),aces:players.reduce((n,p)=>n+p.aces,0)};
+ let myStanding=null;
+ const leaders=ranked.map(({id,...row},i)=>{
+  if(!i||order(ranked[i-1],row)!==0)rank=i+1;
+  if(id===viewer)myStanding={rank,shown:i<3};
+  return {...row,rank};
+ });
+ return {leaders,...(viewer?{myStanding}:{}),entries:players,players:players.filter(p=>p.attempts).length,attempts:players.reduce((n,p)=>n+p.attempts,0),aces:players.reduce((n,p)=>n+p.aces,0)};
 }
 function sessionFor(event,id){
  const c=event.challenges[0];
@@ -96,13 +104,13 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
  }
  const seriesTitle=series=>series.publicTitle||(series.id===sampleSeriesId?exampleSeriesTitle:multiTitle);
  const seriesCover=series=>series.cover??(series.id===sampleSeriesId?'tipmas':'');
- function seriesView(series,state,admin=false){
+ function seriesView(series,state,admin=false,viewer){
   const now=clock();
   const activities=series.activities.map(id=>{
    const rec=state.events[id],e=eventView(rec.event,state),base={dayNumber:e.dayNumber,opens:e.opens,status:e.status};
    if(!admin&&e.status==='upcoming')return base;
-   const {leaders,attempts}=scorecard(rec);
-   return {...base,id,activityName:e.activityName,hole:e.challenges[0].hole,holeId:e.challenges[0].holeId??holes.find(h=>h.number===e.challenges[0].hole)?.id,holeLabel:e.challenges[0].label,...(e.challenges[0].pinLabel?{pinLabel:e.challenges[0].pinLabel}:{}),...(e.weatherPreview?{setup:e.challenges[0].setup}:{}),maxAttempts:e.maxAttempts,attempts,leader:leaders[0]??null,top:leaders.slice(0,3)};
+   const {leaders,attempts,myStanding}=scorecard(rec,undefined,viewer);
+   return {...base,id,activityName:e.activityName,hole:e.challenges[0].hole,holeId:e.challenges[0].holeId??holes.find(h=>h.number===e.challenges[0].hole)?.id,holeLabel:e.challenges[0].label,...(e.challenges[0].pinLabel?{pinLabel:e.challenges[0].pinLabel}:{}),...(e.weatherPreview?{setup:e.challenges[0].setup}:{}),maxAttempts:e.maxAttempts,attempts,leader:leaders[0]??null,top:leaders.slice(0,3),...(myStanding?{myStanding}:{})};
   });
   return {...series,cover:seriesCover(series),...(!admin?{name:seriesTitle(series),publicTitle:seriesTitle(series)}:{}),activities,editable:editable(series,activities.some(a=>a.attempts),now),serverTime:now,status:!series.published?'draft':now<series.opens?'upcoming':now>=series.closes?'closed':'live'};
  }
@@ -124,11 +132,13 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
   if(!old)throw bad('Event not found in this browser.');
   if(data.action==='series-view'){
    if(!old.published)throw bad('This event has not been published.');
-   return seriesView(old,state);
+   return seriesView(old,state,false,old.pilot&&key.test(data.player)?data.player:undefined);
   }
   if(data.action==='series-tournament'&&old.pilot&&old.published){
    if(!key.test(data.player))throw bad('Invalid player.');
-   return tipmasStandings(old.activities.map(id=>state.events[id]),old.totalActivities,data.player);
+   const now=clock();
+   const released=old.activities.map(id=>state.events[id]).filter(({event})=>event.published&&event.opens<=now);
+   return tipmasStandings(released,old.totalActivities,data.player,{final:now>=old.closes});
   }
   if(data.action==='series-progress'&&old.pilot){
    if(!key.test(data.player))throw bad('Invalid player.');
@@ -154,7 +164,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
    if(data.action==='series-csv'){
     const rows=activities.flatMap(a=>[
      [a.dayNumber,a.name,a.hole,'','','','',a.attempts,'Activity total'],
-     ...a.leaders.map(r=>[a.dayNumber,a.name,a.hole,r.rank,r.name,r.ace?'Ace':'In play',(r.mm/304.8).toFixed(1),r.attempts,'Leaderboard entry'])]);
+     ...a.leaders.map(r=>[a.dayNumber,a.name,a.hole,r.rank,r.name,exportOutcome(r),exportDistance(r),r.attempts,'Leaderboard entry'])]);
     return {csv:[['Day','Activity','Hole','Rank','Player','Result','Distance (ft)','Attempts','Row type'],...rows].map(row=>row.map(asCSV).join(',')).join('\r\n')};
    }
    const totals=Object.fromEntries(['players','attempts','aces'].map(k=>[k,activities.reduce((n,a)=>n+a[k],0)]));
@@ -203,7 +213,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
     if(!key.test(data.player)||!Object.hasOwn(rec.players,data.player))throw bad('Player not found.',404);
     rec.players[data.player].hidden=data.hidden===true;save(state);return scorecard(rec);
    }
-   case 'csv':return {csv:[['Rank','Player','Result','Distance (ft)','Attempts'],...scorecard(rec).leaders.map(r=>[r.rank,r.name,r.ace?'Ace':'In play',(r.mm/304.8).toFixed(1),r.attempts])].map(row=>row.map(asCSV).join(',')).join('\r\n')};
+   case 'csv':return {csv:[['Rank','Player','Result','Distance (ft)','Attempts'],...scorecard(rec).leaders.map(r=>[r.rank,r.name,exportOutcome(r),exportDistance(r),r.attempts])].map(row=>row.map(asCSV).join(',')).join('\r\n')};
    default:throw bad('Unknown organizer action.',404);
   }
  }
@@ -227,7 +237,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
    const results=Object.values(shots),attempts=results.length,remaining=event.maxAttempts===null?null:Math.max(0,event.maxAttempts-attempts);
    const publicResult=s=>s?{ace:s.ace,mm:s.mm,outcome:s.outcome}:null;
    const current=rankingShots(rec,results),first=current.find(s=>s.session?.status==='completed');
-   return {attempts,remaining,best:publicResult(best(current)),last:publicResult(current.at(-1)),name:rec.players[data.player]?.name??siblingName(),
+   return {attempts,remaining,best:publicResult(firstShotFormat(event)?personalBestShot(current):best(current)),last:publicResult(current.at(-1)),name:rec.players[data.player]?.name??siblingName(),
     ...(firstShotFormat(event)?{tournamentShot:tournamentResult(first),tournamentAttempt:Boolean(first&&first.attempt===data.attempt)}:{})};
   };
   if(action==='player')return summary();

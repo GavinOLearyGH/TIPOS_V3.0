@@ -1,4 +1,4 @@
-import {isRehearsal,organizer,page,distance,resultLabel,personalBestLabel,importSeriesLink,playerFor,activityPlayer,activityPlayState,shotURL,seriesPage} from './client.mjs?v=46-tipmas-green';
+import {isRehearsal,organizer,page,distance,resultLabel,personalBestLabel,importSeriesLink,playerFor,activityPlayer,activityPlayState,shotURL,seriesPage} from './client.mjs?v=48-tipmas-standings';
 import {tipmasSeriesId,tipmasWeatherSeriesId} from './tipmas-pilot.mjs?v=46-tipmas-green';
 import {tipmasWeatherReadout} from './tipmas-weather.mjs?v=46-tipmas-green';
 import {renderLeaderboard} from '../ui/leaderboard.mjs?v=16-board';
@@ -30,14 +30,24 @@ function showBoardNavigation(series,overall){
  document.title='TIPmas Leaderboard · The Irish Par';
 }
 async function renderTournament(series){
- const {overall,inProgress,mine,total}=await organizer('series-tournament',{id:series.id,player:playerFor(series.id)});
+ const {overall,inProgress,mine,total,required,final,holesWithoutDistance}=await organizer('series-tournament',{id:series.id,player:playerFor(series.id)});
+ el('tournament-ranked-title').textContent=final?'Final standings':'Provisional standings';
+ el('tournament-progress-title').textContent=final?'Did not qualify':'In progress';
+ el('tournament-progress-note').textContent=final?'Final rank requires an official tee shot on all '+total+' holes.':
+  'Rank requires an official tee shot on every unlocked hole. Averages below cover only the holes each player has posted.';
+ const unmeasured=el('tournament-unmeasured');
+ unmeasured.hidden=!holesWithoutDistance;
+ unmeasured.textContent=holesWithoutDistance===1?'One hole has no valid official shots and is left out of everyone’s average.':
+  holesWithoutDistance+' holes have no valid official shots and are left out of everyone’s average.';
  const leaders=overall.filter(row=>row.rank===1);
  const lead=el('tournament-leader');
  lead.hidden=!leaders.length;
  if(leaders.length){
-  const label=series.status==='closed'?(leaders.length===1?'TIPmas Champion':'TIPmas Co-champions'):
+  const label=final?(leaders.length===1?'TIPmas Champion':'TIPmas Co-champions'):
     leaders.length===1?'Overall leader':'Tied for the lead';
-  lead.textContent=label+' · '+leaders.map(p=>p.name).join(', ')+' · '+distance(leaders[0].averageMm)+' average';
+  const {aces,averageMm}=leaders[0];
+  lead.textContent=label+' · '+leaders.map(p=>p.name).join(', ')+' · '+aces+(aces===1?' ace':' aces')+
+   (averageMm===null?'':' · '+distance(averageMm)+' average');
  }
  el('tournament-progress').textContent='My TIPmas progress · '+mine.played+' of '+total+' played · '+mine.scored+' of '+total+' scored';
  const next=series.status==='live'&&series.activities.find(a=>a.status==='live'&&mine.stillToScore.includes(a.dayNumber));
@@ -48,10 +58,11 @@ async function renderTournament(series){
   nextLink.textContent='Play Day '+next.dayNumber+' to post your tournament shot · '+next.activityName;
  }
  const empty=el('tournament-empty');
- empty.textContent=overall.length?'':'No overall ranks yet. Record your first tee shot on all '+total+' holes to qualify.';
+ empty.textContent=overall.length?'':final?'No players posted an official tee shot on all '+total+' holes.':
+  required?'No provisional ranks yet. Post your first tee shot on every unlocked hole to qualify.':'Provisional standings begin when the first hole opens.';
  empty.hidden=Boolean(overall.length);
  el('tournament-preview-note').textContent=(series.weatherPreview?'Weather rehearsal':'Calm rehearsal')+' · Results are saved in this browser.';
- const columns=['Rank','Player','Played','Aces','Personal Best','Tournament Avg.'];
+ const columns=['Rank','Player','Played','Aces','Tournament Avg.'];
  for(const [target,rows] of [['tournament-ranked',overall],['tournament-in-progress',inProgress]]){
   const panel=el(target);
   panel.hidden=!rows.length;
@@ -59,13 +70,13 @@ async function renderTournament(series){
    const played=text('span',r.played+'/'+total);
    if(r.misses)played.append(text('small',r.misses+(r.misses===1?' miss':' misses'),'tournament-scored'));
    if(r.scored!==r.played)played.append(text('small',r.scored+' scored','tournament-scored'));
-   return {...r,rank:r.rank??'—',results:[played,r.aces,personalBestLabel(r),distance(r.averageMm)]};
+   return {...r,rank:r.rank??'—',results:[played,r.aces,distance(r.averageMm)]};
   }));
  }
 }
 async function render(){
  try{
-  const series=design??await organizer('series-view',{id});
+  const series=design??await organizer('series-view',{id,...(boardOnly?{player:playerFor(id)}:{})});
   const overall=Boolean(series.pilot&&overallOnly);
   document.body.classList.toggle('tipmas-series',Boolean(series.pilot));
   el('series-hero').hidden=overall;
@@ -80,7 +91,7 @@ async function render(){
   el('series-title').textContent=series.pilot?'12 Days of TIPmas':series.publicTitle??series.name;
   el('series-state').textContent={upcoming:'COMING SOON',live:'OPEN FOR PLAY',closed:'FINAL RESULTS'}[series.status];
   const live=series.status==='live',closed=series.status==='closed';
-  el('series-intro').textContent=boardOnly?'Closest-to-the-pin standings by hole.':closed?'This event has ended. See the final results for each hole below.':
+  el('series-intro').textContent=boardOnly?'Your first tee shot sets your rank. Personal Best includes retries and does not affect rank.':closed?'This event has ended. See the final results for each hole below.':
    'Play virtual par 3s right on your phone. Enter your name, take your tee shots, and see how close you get to the pin. Holes unlock on a schedule and stay playable until the event closes.';
   el('series-welcome').textContent=series.welcome??'';
   el('series-welcome').hidden=boardOnly||closed||!series.welcome;
@@ -138,7 +149,11 @@ async function render(){
   }else if(!boardOnly&&(closed||open.length)){
    featured.href='#activities';featured.textContent=closed?'View final results':'View leaderboards';
   }
-  el('activities').replaceChildren(...series.activities.map(a=>{
+  const displayDays=boardOnly&&series.pilot?[...series.activities].sort((a,b)=>{
+   const lockedA=a.status==='upcoming',lockedB=b.status==='upcoming';
+   return Number(lockedA)-Number(lockedB)||(lockedA?a.dayNumber-b.dayNumber:b.opens-a.opens||b.dayNumber-a.dayNumber);
+  }):series.activities;
+  el('activities').replaceChildren(...displayDays.map(a=>{
    const card=document.createElement('article');card.className='card activity-card'+(latest===a.dayNumber?' activity-latest':'');
    const header=document.createElement('div');header.className='card-head';
    header.append(text('p','Day '+a.dayNumber+(series.pilot?(days.includes(a.dayNumber)?' · Complete':!allOpenPreview&&latest===a.dayNumber?' · Today’s Reveal':''):(latest===a.dayNumber?' · Latest unlock':'')),'eyebrow'+(series.pilot&&!allOpenPreview&&latest===a.dayNumber?' reveal-label':'')),text('span',statusLabels[a.status],'tag '+(a.status==='live'?'visible-tag':'neutral')));
@@ -167,6 +182,7 @@ async function render(){
     renderLeaderboard(table.createTHead(),table.createTBody(),['Rank','Player',...(series.scoringFormat==='first-shot'?['Tournament Shot','Personal Best']:['Best shot'])],
      a.top.map(r=>({...r,results:[r.penalty?resultLabel(r):r.ace?'ACE':distance(r.mm),...(series.scoringFormat==='first-shot'?[personalBestLabel(r)]:[])]})));
     card.append(table);
+    if(a.myStanding&&!a.myStanding.shown)card.append(text('p','Your rank · #'+a.myStanding.rank,'subtle'));
    }else card.append(text('p',a.leader?'Leader · '+a.leader.name+' · '+(a.leader.penalty?resultLabel(a.leader):a.leader.ace?'ACE':distance(a.leader.mm)):a.attempts?'No qualifying shots yet.':'No shots yet.','subtle'));
    const actions=document.createElement('div');actions.className='actions activity-actions';
    const play=playStates.get(a.id);

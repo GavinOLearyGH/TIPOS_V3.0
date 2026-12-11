@@ -128,7 +128,7 @@ try{
  async function save(attempt,power,heading){
   await page.goto(eventURL);
   return page.evaluate(async ({id,attempt,power,heading})=>{
-   const {playAction,shotURL}=await import('./client.mjs?v=46-tipmas-green');
+   const {playAction,shotURL}=await import('./client.mjs?v=48-tipmas-standings');
    const response=await playAction(id,'shot',{attempt,shot:{hole:7,club:'PW',power,heading,position:0,releaseTick:0}});
    sessionStorage.setItem('tip-event-attempt:'+id,attempt);
    return {...response,url:shotURL(id).href};
@@ -148,23 +148,24 @@ try{
  assert.equal(await page.locator('#share-ace-card').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(33, 74, 57)');
  await page.getByRole('button',{name:'Close Ace Card'}).click();
  await page.getByText('Personal best: Ace',{exact:true}).waitFor();
- await page.getByText('Tournament shot: Water · 1,500 ft penalty · Unchanged',{exact:true}).waitFor();
+ await page.getByText('Tournament shot: Water · Unchanged',{exact:true}).waitFor();
  await page.goto(boardURL);
  await page.getByRole('columnheader',{name:'Tournament Shot'}).waitFor();
- await page.getByRole('cell',{name:'Water · 1,500 ft penalty',exact:true}).waitFor();
+ await page.getByRole('cell',{name:'Water',exact:true}).waitFor();
  await page.getByRole('cell',{name:'ACE',exact:true}).waitFor();
  await page.goto(base+'series.html?series='+series.id+'&view=tournament&'+qs);
  await page.getByRole('columnheader',{name:'Tournament Avg.',exact:true}).waitFor();
- await page.getByRole('columnheader',{name:'Personal Best',exact:true}).waitFor();
+ assert.equal(await page.getByRole('columnheader',{name:'Personal Best',exact:true}).count(),0);
+ await page.getByText('One hole has no valid official shots and is left out of everyone’s average.').waitFor();
  const cells=await page.locator('#tournament-in-progress tbody tr td').allTextContents();
- assert.deepEqual(cells.slice(-2),['ACE','1500.0 ft']);
+ assert.deepEqual(cells.slice(-2),['0','—']);
  await page.goto(base+'series.html?series='+series.id+'&view=board&'+qs);
  const day1=page.locator('.activity-card').filter({hasText:'Pebble Beach No. 7'});
  await day1.getByRole('cell',{name:'ACE',exact:true}).waitFor();
- await day1.getByRole('cell',{name:'Water · 1,500 ft penalty',exact:true}).waitFor();
+ await day1.getByRole('cell',{name:'Water',exact:true}).waitFor();
  await page.goto(eventURL);
  await page.getByText('Personal best · Ace',{exact:true}).waitFor();
- await page.getByText('Tournament shot · Water · 1,500 ft penalty',{exact:true}).waitFor();
+ await page.getByText('Tournament shot · Water',{exact:true}).waitFor();
  await page.goto(new URL('../course/play.html?hole=6&v=47',base).href);
  await ready();
  assert.deepEqual(await clubAppearance(),regularSkin);

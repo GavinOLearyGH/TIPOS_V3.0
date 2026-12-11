@@ -20,7 +20,7 @@ try{
  await page.goto(seriesURL);
  await page.getByText('My TIPmas progress · 0 of 12').waitFor();
  const state=await page.evaluate(async ({portrush,cypress})=>{
-  const {playAction}=await import('./client.mjs?v=46-tipmas-green');
+  const {playAction}=await import('./client.mjs?v=48-tipmas-standings');
   const {aceKey,dayKey}=await import('../core/daily-client.mjs');
   const submit=async (event,attempt,hole,club,power)=>playAction(event,'shot',{
    attempt:attempt.repeat(36),shot:{hole,club,power,heading:0,position:0,releaseTick:0}

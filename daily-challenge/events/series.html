@@ -23,23 +23,24 @@
 <section id="tournament-view" aria-labelledby="tournament-title" hidden>
 <section class="card tournament-summary">
 <h2 id="tournament-title">Tournament standings</h2>
-<p class="subtle">Tournament Avg. uses your first tee shot on each hole, including any 1,500 ft penalties for water or out-of-play shots. Lowest average wins. Personal Best includes retries and doesn’t affect rank.</p>
+<p class="subtle">Only your first tee shot on each hole counts. Most aces wins, then lowest Tournament Avg., then fewest misses. Any remaining ties share a place. A miss still counts as played and takes the farthest valid official distance on that hole for the average.</p>
+<p id="tournament-unmeasured" class="subtle" hidden></p>
 <p id="tournament-leader" hidden></p>
 <p id="tournament-progress" class="subtle"></p>
 <a id="tournament-next" class="tournament-inline-link" hidden></a>
 <p id="tournament-empty" class="subtle" role="status"></p>
 </section>
 <section id="tournament-ranked" aria-labelledby="tournament-ranked-title" hidden>
-<h3 id="tournament-ranked-title">Overall ranks</h3>
+<h3 id="tournament-ranked-title">Provisional standings</h3>
 <div class="leaderboard-panel tournament-panel"><table class="leaderboard-table"><thead></thead><tbody></tbody></table></div>
 </section>
 <section id="tournament-in-progress" aria-labelledby="tournament-progress-title" hidden>
 <h3 id="tournament-progress-title">In progress</h3>
-<p class="subtle">Averages here are for scored holes only. Score all 12 to earn an overall rank.</p>
+<p id="tournament-progress-note" class="subtle"></p>
 <div class="leaderboard-panel tournament-panel"><table class="leaderboard-table"><thead></thead><tbody></tbody></table></div>
 </section>
 <p id="tournament-preview-note" class="subtle">Pages preview. Results are saved in this browser.</p>
 </section>
 <section class="series-activities" id="activities" aria-label="Event activities"></section>
 <footer class="event-footer"><a href="../">Daily Challenge</a></footer>
-</main><script type="module" src="series.mjs?v=46-tipmas-green"></script></body></html>
+</main><script type="module" src="series.mjs?v=48-tipmas-standings"></script></body></html>

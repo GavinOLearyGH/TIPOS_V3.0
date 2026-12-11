@@ -116,7 +116,7 @@ try{
 
     async function record(key,club,power,heading){
         const url=await page.evaluate(async ({id,key,club,power,heading})=>{
-            const {playAction,shotURL}=await import('./client.mjs?v=45-tipmas-first');
+            const {playAction,shotURL}=await import('./client.mjs?v=48-tipmas-standings');
             await playAction(id,'shot',{attempt:key,shot:{hole:17,club,power,heading,position:0,releaseTick:0}});
             sessionStorage.setItem('tip-event-attempt:'+id,key);
             return shotURL(id).href;
@@ -144,7 +144,7 @@ try{
     assert.equal(await page.locator('#club').inputValue(),'Putter');
     assert.equal(await saved(),before);
     await page.goto(board);
-    await page.getByRole('cell',{name:'Water · 1,500 ft penalty',exact:true}).waitFor();
+    await page.getByRole('cell',{name:'Water',exact:true}).waitFor();
     await page.getByText(/3 attempts · Saved in this browser · Weather rehearsal/).waitFor();
     assert.deepEqual(errors,[]);
     console.log('Mobile Sawgrass R4, aim, actual tee shot and leaderboard, green, sand and drop-zone continuations, and isolated progress verified.');

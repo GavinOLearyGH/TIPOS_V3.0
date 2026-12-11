@@ -1,5 +1,5 @@
 import qrCode from './vendor/qrcode.mjs';
-import {configured,isRehearsal,organizer,sharePage,shotURL,distance,seriesPage} from './client.mjs?v=10-cover';
+import {configured,isRehearsal,organizer,sharePage,shotURL,distance,seriesPage} from './client.mjs?v=48-tipmas-standings';
 import {openLandingPreview} from './landing-preview.mjs?v=10-cover';
 import {coverPicker} from './cover-editor.mjs?v=10-cover';
 import {localTime} from './time.mjs';

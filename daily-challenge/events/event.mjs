@@ -1,4 +1,4 @@
-import {configured,isRehearsal,distance,resultLabel,personalBestLabel,organizer,page,publicEvent,playAction,activityPlayState,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=46-tipmas-green';
+import {configured,isRehearsal,distance,resultLabel,personalBestLabel,organizer,page,publicEvent,playAction,activityPlayState,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=48-tipmas-standings';
 import {pilotEvent} from './config.mjs';
 import {courseForActivity,tipmasActivity,tipmasPlayerScope} from './tipmas-pilot.mjs?v=46-tipmas-green';
 import {tipmasWeatherReadout} from './tipmas-weather.mjs?v=46-tipmas-green';

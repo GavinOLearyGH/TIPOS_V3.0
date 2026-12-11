@@ -1,7 +1,5 @@
-// Tournament scoring and personal retries are separate projections of the
-// same accepted attempts. The penalty exceeds all 12 playable course bounds.
-export const tipmasMissFeet=1500;
-export const tipmasMissMm=Math.round(tipmasMissFeet*304.8);
+// Rank official tee shots and personal retries separately. A miss has no
+// measured distance. Its Overall score is derived from the day's field.
 export const firstShotFormat=event=>event.scoringFormat==='first-shot';
 const completed=shot=>shot.session?.status==='completed';
 // Only a placement explicitly retired by a rehearsal is partitioned.
@@ -16,45 +14,57 @@ export function personalBestShot(shots){
 export function tournamentResult(shot){
  if(!shot)return null;
  const penalty=!ranked(shot);
- return {ace:!penalty&&Boolean(shot.ace),mm:penalty?tipmasMissMm:shot.mm,outcome:shot.outcome,penalty};
+ return {ace:!penalty&&Boolean(shot.ace),mm:penalty?null:shot.mm,outcome:shot.outcome,penalty};
 }
+export const compareOfficialDay=(a,b)=>Number(Boolean(a.penalty))-Number(Boolean(b.penalty))||
+ Number(b.ace)-Number(a.ace)||a.mm-b.mm;
 const dayOrder=activity=>activity.event.dayNumber;
 const byName=(a,b)=>a.name.localeCompare(b.name);
-const compare=(a,b)=>a.totalMm-b.totalMm||b.aces-a.aces;
+// The ranked players all have the same denominator, so compare exact totals
+// instead of rounded averages.
+const compare=(a,b)=>b.aces-a.aces||a.totalMm-b.totalMm||a.misses-b.misses;
 
-export function tipmasStandings(activities,total,viewer){
- const days=activities.map(dayOrder),players=new Map();
+export function tipmasStandings(activities,total,viewer,{final=false}={}){
+ const days=activities.map(dayOrder),players=new Map(),benchmarks=new Map();
  for(const record of activities){
   const day=dayOrder(record);
+  let hadOfficialShot=false,worst=null;
   for(const [id,person] of Object.entries(record.players)){
    if(person.hidden)continue;
    const attempts=Object.values(record.shots[id]??{}).filter(completed);
    if(!attempts.length)continue;
    const player=players.get(id)??{name:person.name,holes:new Map()};
    const current=rankingShots(record,attempts);
-   const first=firstShotFormat(record.event)?tournamentResult(current[0]):null;
-   const pb=personalBestShot(current);
-   const valid=firstShotFormat(record.event)?[]:current.filter(ranked);
-   const ace=first?.ace??valid.some(attempt=>attempt.ace);
-   const best=first?.mm??(ace?0:valid.reduce((mm,attempt)=>Math.min(mm,attempt.mm),Infinity));
-   player.holes.set(day,{ace,best:Number.isFinite(best)?best:null,penalty:first?.penalty??false,pb});
+   const result=firstShotFormat(record.event)?tournamentResult(current[0]):tournamentResult(personalBestShot(current));
+   player.holes.set(day,result);
    players.set(id,player);
+   if(!result)continue;
+   hadOfficialShot=true;
+   if(!result.penalty&&(worst===null||worst<result.mm))worst=result.mm;
   }
+  if(hadOfficialShot)benchmarks.set(day,worst);
  }
+ const required=final?total:days.length;
  const overall=[],inProgress=[];
  let mine={played:0,scored:0,stillToScore:days};
  for(const [id,{name,holes}] of players){
-  const results=[...holes.values()],scores=results.filter(h=>h.best!==null);
-  const played=holes.size,scored=scores.length,aces=scores.reduce((n,h)=>n+Number(h.ace),0);
-  const totalMm=scores.reduce((n,h)=>n+h.best,0);
-  const shots=scores.filter(h=>!h.penalty),misses=scored-shots.length;
-  const bestMm=shots.length?Math.min(...shots.map(h=>h.best)):null;
-  const personalBests=results.flatMap(h=>h.pb?[h.pb]:[]);
-  const personalBestMm=personalBests.length?Math.min(...personalBests.map(p=>p.mm)):null;
-  const personalBestAce=personalBests.some(p=>p.ace);
-  const row={name,played,scored,aces,bestMm,totalMm,averageMm:scored?totalMm/scored:null,misses,personalBestMm,personalBestAce};
-  (scored===total?overall:inProgress).push(row);
-  if(id===viewer)mine={played,scored,stillToScore:days.filter(day=>holes.get(day)?.best==null)};
+  let aces=0,misses=0,scored=0,averaged=0,totalMm=0,bestMm=null;
+  for(const [day,shot] of holes){
+   if(!shot)continue;
+   scored++;
+   aces+=Number(shot.ace);
+   misses+=Number(shot.penalty);
+   if(!shot.penalty&&(bestMm===null||shot.mm<bestMm))bestMm=shot.mm;
+   const mm=shot.penalty?benchmarks.get(day):shot.mm;
+   if(mm!==null){
+    totalMm+=mm;
+    averaged++;
+   }
+  }
+  const played=holes.size;
+  const row={name,played,scored,aces,bestMm,totalMm,averageMm:averaged?totalMm/averaged:null,misses};
+  (required>0&&scored===required?overall:inProgress).push(row);
+  if(id===viewer)mine={played,scored,stillToScore:days.filter(day=>!holes.get(day))};
  }
  overall.sort((a,b)=>compare(a,b)||byName(a,b));
  let rank=0;
@@ -63,5 +73,5 @@ export function tipmasStandings(activities,total,viewer){
   row.rank=rank;
  }
  inProgress.sort((a,b)=>b.scored-a.scored||b.played-a.played||byName(a,b));
- return {total,overall,inProgress,mine};
+ return {total,required,final,holesWithoutDistance:[...benchmarks.values()].filter(mm=>mm===null).length,overall,inProgress,mine};
 }

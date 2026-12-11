@@ -1,5 +1,5 @@
 import qrCode from './vendor/qrcode.mjs';
-import {isRehearsal,organizer,seriesPage,page,shareSeries,distance} from './client.mjs?v=10-cover';
+import {isRehearsal,organizer,seriesPage,page,shareSeries,distance} from './client.mjs?v=48-tipmas-standings';
 import {exampleSeries,nextDate,maxActivities} from './series-model.mjs?v=10-cover';
 import {openLandingPreview} from './landing-preview.mjs?v=10-cover';
 import {coverPicker} from './cover-editor.mjs?v=10-cover';
