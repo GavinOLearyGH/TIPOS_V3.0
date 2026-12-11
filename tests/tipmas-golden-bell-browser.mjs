@@ -119,7 +119,7 @@ try{
  await page.getByText(/1 attempt[ ·]/).waitFor();
  assert.equal(await page.getByRole('cell',{name:'2.4 ft',exact:true}).count(),0);
  await page.getByRole('link',{name:'Back to the Sunday pin standings'}).click();
- await page.getByRole('cell',{name:'2.4 ft',exact:true}).waitFor();
+ await page.getByRole('cell',{name:firstRanked,exact:true}).waitFor();
  assert.deepEqual(errors,[]);
  console.log('Golden Bell phone tee view and new art, saved bunker lie, personal birdie, unchanged leaderboard and Day 8 handoff verified.');
 }finally{await browser.close();if(server)await new Promise(resolve=>server.close(resolve));}
