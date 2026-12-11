@@ -23,16 +23,31 @@
  --board-selected:#bf9854;
  --board-selected-ink:var(--ink)
 }
+.series-heading,.series-heading-copy{display:contents}
 #tipmas-crest{float:right;position:relative;width:clamp(84px,19vw,128px);aspect-ratio:320/383;margin:0 3px 0 12px;overflow:hidden}
 /* Trim the source's white margin in the card while keeping the original WebP. */
 #tipmas-crest img{position:absolute;width:125%;max-width:none;height:auto;left:-14.6875%;top:-7.31%}
-@media(max-width:540px){#tipmas-crest{width:56px;margin-right:0;margin-left:8px}}
-@media(max-width:369px){#tipmas-crest{display:none}}
-.tipmas-series #series-actions{clear:both;display:grid;grid-template-columns:1fr 1fr;align-items:stretch;gap:8px}
+.tipmas-series #series-actions{clear:both;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px}
 .tipmas-series #series-actions .button{width:100%;text-align:center;line-height:1.22}
 .tipmas-series #series-actions:has(#featured-action[hidden] + #featured-unlock[hidden]),.tipmas-series #series-actions:has(#tournament-action[hidden]){grid-template-columns:1fr}
 .tipmas-series #tipmas-progress{font-weight:700;margin:10px 0 0}
 .tipmas-series #series-hero:not([hidden]) .guest-intro{margin-bottom:6px}
+/* Match the live player card and keep the opening copy full width on phones. */
+@media(max-width:540px){
+ .tipmas-series .player-top .header-inner{padding-block:13px;flex-direction:row;align-items:center;gap:8px}
+ .tipmas-series main.player-shell{padding-top:12px}
+ .tipmas-series #series-hero{padding:14px;margin-bottom:10px}
+ .tipmas-series .series-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;margin-bottom:6px}
+ .tipmas-series .series-heading-copy{display:block;grid-area:1/1}
+ .tipmas-series #series-title{font-size:clamp(1.45rem,6.3vw,1.85rem);line-height:1.15;margin:4px 0 0}
+ .tipmas-series #tipmas-crest{float:none;grid-area:1/2;width:46px;margin:0}
+ .tipmas-series #series-hero #window{margin-top:8px}
+ .tipmas-series #series-actions{margin-block:10px 0}
+ .tipmas-series .series-activities{gap:8px}
+ .tipmas-series .activity-locked{padding:12px 45px 12px 12px}
+ .tipmas-series .activity-locked .card-head{margin-right:-32px}
+ .tipmas-series .activity-locked::after{right:12px;bottom:10px;width:20px;height:20px}
+}
 .tournament-topline{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #tournament-back,.tournament-inline-link{display:inline-flex;align-items:center;min-height:44px;color:var(--ink)}
 #tournament-back{white-space:nowrap;margin-block:-12px;text-decoration:none;border-radius:999px}
