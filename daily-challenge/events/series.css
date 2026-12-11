@@ -30,7 +30,7 @@
 @media(max-width:369px){#tipmas-crest{display:none}}
 .tipmas-series #series-actions{clear:both;display:grid;grid-template-columns:1fr 1fr;align-items:stretch;gap:8px}
 .tipmas-series #series-actions .button{width:100%;text-align:center;line-height:1.22}
-.tipmas-series #series-actions:has(#featured-action[hidden]),.tipmas-series #series-actions:has(#tournament-action[hidden]){grid-template-columns:1fr}
+.tipmas-series #series-actions:has(#featured-action[hidden] + #featured-unlock[hidden]),.tipmas-series #series-actions:has(#tournament-action[hidden]){grid-template-columns:1fr}
 .tipmas-series #tipmas-progress{font-weight:700;margin:10px 0 0}
 .tipmas-series #series-hero:not([hidden]) .guest-intro{margin-bottom:6px}
 #series-board-nav .board-tabs{margin:2px 0 12px}
@@ -54,7 +54,16 @@
 #unlock-controls .actions{margin-top:8px}
 #unlock-message{margin-top:6px}
 #jump-to-today:not([hidden]){display:inline-flex;align-items:center;min-height:44px}
-.wrapped-activity{background:var(--paper)}
+/* The wrap uses one shared pattern and ornament for every anonymous card. */
+.tipmas-series .wrapped-activity{background-color:#faf8ef}
+.tipmas-series .activity-locked{
+ position:relative;padding-bottom:46px;
+ background-image:repeating-linear-gradient(135deg,transparent 0 13px,#ac894f10 13px 14px)
+}
+.tipmas-series .activity-locked::after{
+ content:"";position:absolute;right:15px;bottom:13px;width:23px;height:23px;pointer-events:none;opacity:.67;
+ background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2392723e' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2.5' y='7.6' width='19' height='4.2' rx='1.1'/%3E%3Cpath d='M4.6 11.8v8.6h14.8v-8.6M12 7.6v12.8m0-12.8C9 7.6 6.4 6 6.4 4.4c0-1.1.8-1.7 1.6-1.7 1.8 0 3.4 2.7 4 4.9zm0 0c3 0 5.6-1.6 5.6-3.2 0-1.1-.8-1.7-1.6-1.7-1.8 0-3.4 2.7-4 4.9z'/%3E%3C/svg%3E")
+}
 @media(prefers-reduced-motion:no-preference){
  .just-unwrapped{animation:unwrap-tipmas .38s ease-out}
  @keyframes unwrap-tipmas{from{opacity:.65;transform:translateY(4px)}}

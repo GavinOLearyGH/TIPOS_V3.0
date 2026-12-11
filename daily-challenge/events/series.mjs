@@ -27,14 +27,17 @@ async function rehearsalAction(work,button,disabled=()=>false){
  catch(err){status.textContent=err.message;status.hidden=false;}
  finally{button.disabled=disabled();}
 }
-function openDay(day,button){
+function openDay(day,button,{featured=false}={}){
  return rehearsalAction(async()=>{
   await organizer('series-unlock',{id,day});
   await render();
   const card=el(dayId(day));
   card?.classList.add('just-unwrapped');
-  card?.querySelector('h3')?.focus({preventScroll:true});
-  card?.scrollIntoView({block:'nearest'});
+  if(featured)el('featured-action').focus({preventScroll:true});
+  else{
+   card?.querySelector('h3')?.focus({preventScroll:true});
+   card?.scrollIntoView({block:'nearest'});
+  }
  },button);
 }
 function viewURL(view,id){
@@ -162,7 +165,7 @@ async function render(){
   const suggested=unlock?playable.find(a=>a.dayNumber===today?.dayNumber):
    allOpenPreview?(playable.find(a=>!days.includes(a.dayNumber))??playable.at(-1)):playable.at(-1);
   const latest=today?.dayNumber??suggested?.dayNumber;
-  const featured=el('featured-action'),note=el('featured-note'),tournament=el('tournament-action');
+  const featured=el('featured-action'),featuredUnlock=el('featured-unlock'),note=el('featured-note'),tournament=el('tournament-action');
   tournament.hidden=!series.pilot||boardOnly||Boolean(design);
   if(!tournament.hidden)tournament.href=viewURL('tournament',series.id);
   if(series.pilot){
@@ -172,27 +175,32 @@ async function render(){
     seriesPage(unlock||!series.weatherPreview?tipmasWeatherSeriesId:tipmasSeriesId),''));
    if(!unlock)el('series-note').append(' · ',link('Open Unlock Rehearsal',seriesPage(tipmasUnlockSeriesId),''));
   }
-  featured.hidden=boardOnly||(!closed&&!open.length&&today?.status!=='ready');
-  note.hidden=boardOnly||!live||!suggested||unlock;
-  if(!boardOnly&&today?.status==='ready'){
-   featured.href='#'+dayId(today.dayNumber);
-   featured.textContent='Go to Day '+today.dayNumber+' to unlock';
+  const readyToday=!boardOnly&&today?.status==='ready';
+  featured.hidden=boardOnly||readyToday||(!closed&&!open.length);
+  featuredUnlock.hidden=!readyToday;
+  note.hidden=boardOnly||!live||!suggested;
+  if(readyToday){
+   featuredUnlock.textContent='Unlock Day '+today.dayNumber;
+   featuredUnlock.onclick=()=>openDay(today.dayNumber,featuredUnlock,{featured:true});
   }else if(!boardOnly&&suggested){
    if(design){featured.removeAttribute('href');featured.setAttribute('aria-disabled','true');}
    else featured.href=page(suggested.id,{series:id});
    const action=playStates.get(suggested.id);
    featured.textContent=action.kind==='resume'?'Resume Day '+suggested.dayNumber:
     'Play Day '+suggested.dayNumber+(action.kind==='again'?' again':'');
-   note.textContent=series.pilot?(open.every(a=>days.includes(a.dayNumber))?'All preview holes complete. Play any of them again.':
+   const featuredNote=unlock?suggested.activityName:
+    series.pilot?(open.every(a=>days.includes(a.dayNumber))?'All preview holes complete. Play any of them again.':
      (days.length?'Continue with Day ':'Start with Day ')+suggested.dayNumber+'.'):
      'Start with '+(suggested.holeLabel||'Hole '+suggested.hole)+'. '+attemptsCopy(suggested.maxAttempts)+'.';
+   if(note.textContent!==featuredNote)note.textContent=featuredNote;
   }else if(!boardOnly&&(closed||open.length)){
    featured.href='#activities';featured.textContent=closed?'View final results':'View leaderboards';
   }
   const displayDays=[...series.activities].sort((a,b)=>a.dayNumber-b.dayNumber);
   el('activities').replaceChildren(...displayDays.map(a=>{
-   const wrapped=['upcoming','ready'].includes(a.status);
-   const card=document.createElement('article');card.className='card activity-card'+(latest===a.dayNumber?' activity-latest':'')+(wrapped?' wrapped-activity':'');
+   const locked=a.status==='upcoming',wrapped=locked||a.status==='ready';
+   const card=document.createElement('article');card.className='card activity-card'+(latest===a.dayNumber?' activity-latest':'')+
+    (wrapped?' wrapped-activity':'')+(locked?' activity-locked':'');
    if(series.pilot)card.id=dayId(a.dayNumber);
    const header=document.createElement('div');header.className='card-head';
    const qualifier=days.includes(a.dayNumber)?' · Complete':unlock&&latest===a.dayNumber?' · Today':
@@ -202,7 +210,7 @@ async function render(){
    if(wrapped){
     const heading=text('h3',a.status==='ready'?'Your hole is ready':'Hole reveal coming soon');
     card.append(heading);
-    if(a.status==='upcoming')card.append(text('p','Unlocks '+eventTime(a.opens,series.zone),'subtle'));
+    if(locked)card.append(text('p','Unlocks '+eventTime(a.opens,series.zone),'subtle'));
     else{
      const actions=text('div','','actions activity-actions');
      const button=text('button','Unlock Day '+a.dayNumber,'button primary action');
@@ -258,7 +266,7 @@ async function render(){
    }
    return card;
   }));
- }catch(err){el('series-note').textContent=err.message;el('featured-action').hidden=true;el('tournament-action').hidden=true;el('featured-note').hidden=true;}
+ }catch(err){el('series-note').textContent=err.message;el('featured-action').hidden=true;el('featured-unlock').hidden=true;el('tournament-action').hidden=true;el('featured-note').hidden=true;}
 }
 if(boardOnly){
  el('masthead').textContent='Clubhouse Leaderboard';

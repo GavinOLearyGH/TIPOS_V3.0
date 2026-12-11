@@ -11,7 +11,7 @@ if(server){server.listen(0,'127.0.0.1');await once(server,'listening');}
 const base=process.env.TIP_PAGES_BASE??'http://127.0.0.1:'+server.address().port+'/daily-challenge/events/';
 const proxy=!server&&process.env.TIP_TEST_PROXY?{server:process.env.TIP_TEST_PROXY}:undefined;
 const browser=await chromium.launch({headless:true,proxy,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
-const errors=[],qs=server?'rehearsal=1':'v=49';
+const errors=[],qs=server?'rehearsal=1':'v=50';
 const weatherURL=base+'series.html?series='+tipmasWeatherSeriesId+'&'+qs;
 const direct=base+'?event='+unlockActivityIds[2]+'&view=board&'+qs;
 try{
@@ -33,6 +33,8 @@ try{
  }
  await card(3).getByText('Locked',{exact:true}).waitFor();
  await card(3).getByText(/Unlocks Dec 27/).waitFor();
+ assert.equal(await card(3).evaluate(el=>el.matches('.activity-locked')),true);
+ assert.match(await card(3).evaluate(el=>getComputedStyle(el,'::after').backgroundImage),/data:image\/svg/);
  assert.deepEqual(await cards.evaluateAll(elements=>elements.map(e=>e.id)),order);
  await anonymous(3);
  await anonymous(4);
@@ -52,6 +54,7 @@ try{
  await page.getByRole('button',{name:'Advance one day'}).click();
  await page.getByText(/Simulated Day 3 of 12/).waitFor();
  await card(3).getByRole('button',{name:'Unlock Day 3'}).waitFor();
+ await page.locator('#series-hero').getByRole('button',{name:'Unlock Day 3'}).waitFor();
  await anonymous(3);
  await anonymous(4);
  assert.doesNotMatch(await page.locator('#series-hero').innerText(),/Merion|Next up/);
@@ -86,6 +89,28 @@ try{
  catch(err){console.error(page.url(),(await page.locator('main').innerText()).slice(0,1800),errors);throw err;}
  await page.getByRole('link',{name:'Back to event'}).click();
  await card(3).getByRole('heading',{name:'Merion East No. 13'}).waitFor();
+ await page.getByRole('button',{name:'Advance one day'}).click();
+ const hero=page.locator('#series-hero'),heroUnlock=hero.getByRole('button',{name:'Unlock Day 4'});
+ await heroUnlock.waitFor();
+ assert.equal(await card(4).getByRole('button',{name:'Unlock Day 4'}).isVisible(),true);
+ assert.equal(await hero.getByRole('link',{name:'Play Day 4'}).count(),0);
+ assert.doesNotMatch(await hero.innerText(),/Melbourne/);
+ const [unlockBox,tournamentBox]=await Promise.all([heroUnlock.boundingBox(),hero.getByRole('link',{name:'Tournament Leaderboard'}).boundingBox()]);
+ assert.equal(unlockBox.y,tournamentBox.y);
+ assert.ok(unlockBox.height>=44);
+ const here=page.url();
+ await heroUnlock.click();
+ const heroPlay=hero.getByRole('link',{name:'Play Day 4'});
+ await heroPlay.waitFor();
+ assert.equal(page.url(),here,'The hero reveals in place');
+ assert.equal(await heroPlay.evaluate(el=>el===document.activeElement),true);
+ assert.match(await hero.innerText(),/Royal Melbourne West No\. 5/);
+ await card(4).getByRole('heading',{name:'Royal Melbourne West No. 5'}).waitFor();
+ assert.equal(await card(4).evaluate(el=>el.matches('.wrapped-activity')),false);
+ await hero.getByText('My TIPmas progress · 2 of 12',{exact:true}).waitFor();
+ await card(5).getByText('Locked',{exact:true}).waitFor();
+ await anonymous(5);
+ if(process.env.TIP_UNLOCK_SCREEN)await page.screenshot({path:process.env.TIP_UNLOCK_SCREEN,fullPage:true});
  await page.getByRole('button',{name:'Reset',exact:true}).click();
  await page.getByText(/Simulated Day 2 of 12/).waitFor();
  await page.getByText('My TIPmas progress · 0 of 12').waitFor();
@@ -95,5 +120,5 @@ try{
  assert.doesNotMatch(await board.locator('main').innerText(),/Merion/);
  assert.equal(await page.evaluate(()=>localStorage.getItem('tip-events-pages-rehearsal:v1')),original);
  assert.deepEqual(errors,[]);
- console.log('320 px Unlock Rehearsal verified across event, Overall, By Day, direct board, gameplay entry, refresh, and isolated reset.');
+ console.log('320 px Unlock Rehearsal verified hero and day-card reveals, wrapped styling, unchanged progress, and isolated reset.');
 }finally{await browser.close();if(server)await new Promise(resolve=>server.close(resolve));}
