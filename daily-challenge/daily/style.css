@@ -106,8 +106,25 @@
 .tipmas-promo-copy{grid-area:copy}
 .tipmas-promo-eyebrow{margin:0;font-size:11px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:#315644}
 .tipmas-promo h2{margin:3px 0 4px;font:400 clamp(22px,4.8vw,32px)/1.12 Georgia,serif;color:#152746}
-.tipmas-promo-opening{margin:0;color:#43536b;font-size:14px}
-.tipmas-promo-crest{grid-area:crest;display:block;width:clamp(49px,12vw + 12px,80px);height:auto}
+.tipmas-promo-opening{margin:0;color:#43536b;font-size:14px;font-variant-numeric:tabular-nums}
+.tipmas-promo-art{grid-area:crest;position:relative;isolation:isolate}
+.tipmas-promo-crest{position:relative;display:block;width:clamp(49px,12vw + 12px,80px);height:auto}
+.tipmas-promo-snow{position:absolute;inset:-10px -10px -5px;pointer-events:none;overflow:hidden}
+.tipmas-promo-snow::after{
+    content:"";position:absolute;inset:auto 2% 0;height:14px;
+    background:radial-gradient(ellipse 43% 47% at 27% 80%,#d9e8f7 12%,transparent 100%),
+        radial-gradient(ellipse 43% 52% at 77% 82%,#deebf8 16%,transparent 100%)
+}
+.tipmas-promo-snow i{
+    position:absolute;top:0;left:var(--x);width:var(--size,4px);height:var(--size,4px);
+    background:#a7c5e2;border-radius:50%;opacity:0
+}
+.tipmas-promo-snow i:nth-child(1){--x:4%;--delay:0ms;--size:5px}
+.tipmas-promo-snow i:nth-child(2){--x:89%;--delay:220ms;--size:5px}
+.tipmas-promo-snow i:nth-child(3){--x:12%;--delay:430ms}
+.tipmas-promo-snow i:nth-child(4){--x:83%;--delay:650ms;--size:3px}
+.tipmas-promo-snow i:nth-child(5){--x:2%;--delay:870ms;--size:3px}
+.tipmas-promo-snow i:nth-child(6){--x:94%;--delay:1080ms}
 .tipmas-promo .tipmas-promo-link{grid-area:cta;justify-self:start;min-width:144px;background:#234d3b;border-color:#234d3b;color:#fff;font-weight:700}
 .tipmas-promo .tipmas-promo-link:hover{background:#193c2d;border-color:#193c2d;text-decoration:none}
 .tipmas-promo .tipmas-promo-link:focus-visible{outline:2px solid #234d3b;outline-offset:3px}
@@ -115,6 +132,17 @@
     .tipmas-promo{grid-template-areas:"copy crest" "cta cta";gap:10px 12px}
     .tipmas-promo-crest{width:clamp(46px,13vw,60px)}
     .tipmas-promo .tipmas-promo-link{justify-self:stretch}
+}
+@media(prefers-reduced-motion:no-preference){
+    .tipmas-promo.is-snowing .tipmas-promo-snow i{animation:tipmas-promo-fall 2.7s linear var(--delay) both}
+    .tipmas-promo.is-snowing .tipmas-promo-snow::after{animation:tipmas-promo-dust 3.8s ease-out both}
+    @keyframes tipmas-promo-fall{
+        from{opacity:0;transform:translate(-2px,-4px)}
+        14%{opacity:.9}
+        70%{opacity:.65;transform:translate(3px,50px)}
+        to{opacity:0;transform:translate(7px,88px)}
+    }
+    @keyframes tipmas-promo-dust{from{opacity:.35}to{opacity:1}}
 }
 
 .whats-new{margin:0 0 16px;padding:clamp(14px,2vw,20px);border:1px solid var(--line);border-radius:14px;background:var(--panel)}

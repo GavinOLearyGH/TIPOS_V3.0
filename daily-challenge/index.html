@@ -16,7 +16,7 @@
         const requested=new URLSearchParams(globalThis.location?.search).get('theme');
         if(requested==='springhaven'||requested==='irish-par')globalThis.sessionStorage.setItem(choiceKey,requested);
     }catch{}
-})();})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>The Irish Par · Daily Challenge</title><meta name="description" content="Take one tee shot on a rotating par 3, play a rotating three-hole round, or play nine or all 18 at Springhaven."><meta name="theme-color" content="#1c3a69"><link rel="stylesheet" href="./daily/style.css?v=59-tipmas-spot"><link rel="stylesheet" href="./ui/leaderboard.css?v=16-board"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./install-icons/icon-180.png"><meta name="apple-mobile-web-app-title" content="Irish Par Golf"></head>
+})();})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>The Irish Par · Daily Challenge</title><meta name="description" content="Take one tee shot on a rotating par 3, play a rotating three-hole round, or play nine or all 18 at Springhaven."><meta name="theme-color" content="#1c3a69"><link rel="stylesheet" href="./daily/style.css?v=60-tipmas-snow"><link rel="stylesheet" href="./ui/leaderboard.css?v=16-board"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./install-icons/icon-180.png"><meta name="apple-mobile-web-app-title" content="Irish Par Golf"></head>
 <body><main class="daily-home">
 <header class="daily-header">
     <div><div class="brand">The Irish Par</div><h1>Daily Challenge</h1></div>
@@ -58,13 +58,16 @@
         <a id="jump-standings" href="#leaderboards">View full standings</a>
     </nav>
 </section>
-<section class="tipmas-promo" aria-labelledby="tipmas-promo-title">
+<section class="tipmas-promo" aria-labelledby="tipmas-promo-title" data-opens="2026-12-25T00:00:00-05:00" data-closes="2027-01-06T00:00:00-05:00">
     <div class="tipmas-promo-copy">
         <p class="tipmas-promo-eyebrow">Coming Soon</p>
         <h2 id="tipmas-promo-title">12 Days of TIPmas</h2>
         <p class="tipmas-promo-opening">Opens Christmas morning</p>
     </div>
-    <img class="tipmas-promo-crest" src="./events/images/tipmas-crest.webp" width="400" height="436" alt="" loading="lazy">
+    <div class="tipmas-promo-art" aria-hidden="true">
+        <span class="tipmas-promo-snow"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <img class="tipmas-promo-crest" src="./events/images/tipmas-crest.webp" width="400" height="436" alt="" loading="lazy">
+    </div>
     <a class="button tipmas-promo-link" href="https://www.theirishpar.com/DailyChallenge/tipmas/">View TIPmas</a>
 </section>
 <div id="home-cta" class="home-cta" hidden>
@@ -142,4 +145,4 @@
     <p>Contact me at <a href="https://www.theirishpar.com/">Website</a> / <a href="https://www.instagram.com/theirishpar/">Instagram</a></p>
 </footer>
 <p class="build-line daily-footer" id="build-version"></p>
-</main><script type="module" src="./daily/home.mjs?v=59-springhaven-default"></script></body></html>
+</main><script type="module" src="./daily/tipmas-promo.mjs?v=60-tipmas-snow"></script><script type="module" src="./daily/home.mjs?v=59-springhaven-default"></script></body></html>
