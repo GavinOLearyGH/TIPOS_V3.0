@@ -55,13 +55,13 @@ try{
  assert.equal(await page.locator('#tipmas-crest img').getAttribute('src'),null);
  await page.getByRole('link',{name:'Day 1 leaderboard',exact:true}).click();
  await page.getByRole('heading',{name:'Pebble Beach No. 7',exact:true}).waitFor();
- assert.deepEqual(await page.getByRole('columnheader').allTextContents(),['Rank','Player','Tournament shot']);
+ assert.deepEqual(await page.getByRole('columnheader').allTextContents(),['Rank','Player','Tournament Shot','Personal Best']);
  await page.getByRole('link',{name:'Overall standings',exact:true}).click();
  await page.getByRole('link',{name:'Back to TIPmas',exact:true}).click();
  await page.getByText('My TIPmas progress · 0 of 12',{exact:true}).waitFor();
 
  const old=await page.evaluate(async ({first,last,calm})=>{
-  const {playAction,playerFor}=await import('./client.mjs?v=45-tipmas-first');
+  const {playAction,playerFor}=await import('./client.mjs?v=46-tipmas-green');
   const {aceKey,dayKey}=await import('../core/daily-client.mjs');
   await playAction(calm,'join',{name:'Calm Golfer'});
   await playAction(calm,'shot',{attempt:'c'.repeat(36),shot:{hole:7,club:'GW',power:1,heading:0,position:0,releaseTick:0}});
@@ -89,11 +89,11 @@ try{
  assert.equal(await featured.innerText(),'Play Day 12 again');
  await tournament.click();
  await page.getByText('My TIPmas progress · 12 of 12 played · 12 of 12 scored',{exact:true}).waitFor();
- const beforeRetry=await page.locator('#tournament-ranked tbody tr').innerText();
- assert.match(beforeRetry,/1 miss/);
+ const beforeRetry=await page.locator('#tournament-ranked tbody tr td').allTextContents();
+ assert.match(beforeRetry[2],/1 miss/);
  assert.equal(await page.locator('#tournament-next').isVisible(),false);
  const retry=await page.evaluate(async last=>{
-  const {playAction}=await import('./client.mjs?v=45-tipmas-first');
+  const {playAction}=await import('./client.mjs?v=46-tipmas-green');
   return (await playAction(last,'shot',{attempt:'4'.repeat(36),shot:{hole:17,club:'8 Iron',power:.975,heading:-.07,position:.12,releaseTick:0}})).result.mm;
  },events[11].id);
  assert.ok(Number.isFinite(retry));
@@ -102,7 +102,9 @@ try{
  await page.getByText(/Overall leader · Weather Golfer · .* average/).waitFor();
  const rows=page.locator('#tournament-ranked tbody tr');
  assert.deepEqual((await rows.locator('td').allTextContents()).slice(0,4),['1','Weather Golfer','12/121 miss','0']);
- assert.equal(await rows.innerText(),beforeRetry);
+ const afterRetry=await rows.locator('td').allTextContents();
+ assert.deepEqual(afterRetry.slice(0,4),beforeRetry.slice(0,4));
+ assert.equal(afterRetry.at(-1),beforeRetry.at(-1));
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
  const unchanged=await page.evaluate(({daily,calm})=>({
   daily:localStorage.getItem(daily),

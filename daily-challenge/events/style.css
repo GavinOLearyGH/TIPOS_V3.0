@@ -93,12 +93,23 @@
 .series-activities table th:first-child{width:18%}
 .series-activities table th:last-child{width:29%}
 
-/* The TIPmas player pages keep the club masthead and use a warmer scorecard. */
+/* A light, static flurry around the outside of the TIPmas masthead. */
 body:is(.tipmas-series,.tipmas-activity){background:#f5f2e8}
 :is(.tipmas-series,.tipmas-activity) .player-hero{
- border-top-color:#a88242;background:linear-gradient(116deg,#fffdf6 0%,#fffdf6 62%,#f1f0e3 100%)
+ border-top-color:#a88242;background:#fff
 }
-:is(.tipmas-series,.tipmas-activity) .player-top{border-bottom-color:#aa8749}
+:is(.tipmas-series,.tipmas-activity) .player-top{
+ position:relative;background:linear-gradient(108deg,#153b2f,#204c3b 52%,#153b2f);border-bottom-color:#aa8749
+}
+:is(.tipmas-series,.tipmas-activity) .player-top::before{
+ content:"";position:absolute;inset:0;pointer-events:none;opacity:.64;
+ background-image:radial-gradient(circle at 13px 14px,#fff9 1px,transparent 1.7px),
+  radial-gradient(circle at 35px 29px,#fff7 .9px,transparent 1.5px),
+  radial-gradient(circle at 58px 9px,#fffc 1.35px,transparent 2px);
+ background-size:77px 53px,101px 69px,139px 89px;
+ mask-image:linear-gradient(90deg,#000 0%,transparent 36%,transparent 65%,#000 100%)
+}
+:is(.tipmas-series,.tipmas-activity) .player-top .header-inner{position:relative}
 :is(.tipmas-series,.tipmas-activity) .player-hero .button.primary,
 .tipmas-series .activity-card .button.primary{background:#214a39;color:#fffdf6;border-color:#214a39}
 :is(.tipmas-series,.tipmas-activity) .eyebrow{color:#315644}
@@ -106,3 +117,6 @@ body:is(.tipmas-series,.tipmas-activity){background:#f5f2e8}
 .tipmas-series .activity-latest{border-top-color:#315644}
 .tipmas-shot-summary{display:grid;gap:3px;margin-block:9px 4px;color:#264a39;font-size:.85rem;font-weight:650}
 .tipmas-shot-summary[hidden]{display:none}
+.tipmas-first-board .leaderboard-table :is(th,td):nth-last-child(-n+2){
+ text-align:right;white-space:normal
+}

@@ -1,9 +1,9 @@
-import {isRehearsal,organizer,page,distance,resultLabel,importSeriesLink,playerFor,activityPlayer,activityPlayState,shotURL,seriesPage} from './client.mjs?v=45-tipmas-first';
-import {tipmasSeriesId,tipmasWeatherSeriesId} from './tipmas-pilot.mjs?v=45-tipmas-first';
-import {tipmasWeatherReadout} from './tipmas-weather.mjs?v=45-tipmas-first';
+import {isRehearsal,organizer,page,distance,resultLabel,personalBestLabel,importSeriesLink,playerFor,activityPlayer,activityPlayState,shotURL,seriesPage} from './client.mjs?v=46-tipmas-green';
+import {tipmasSeriesId,tipmasWeatherSeriesId} from './tipmas-pilot.mjs?v=46-tipmas-green';
+import {tipmasWeatherReadout} from './tipmas-weather.mjs?v=46-tipmas-green';
 import {renderLeaderboard} from '../ui/leaderboard.mjs?v=16-board';
 import {landingPreview} from './landing-preview.mjs?v=10-cover';
-import {coverArt,catalogArt,showArt} from './event-art.mjs?v=45-tipmas-first';
+import {coverArt,catalogArt,showArt} from './event-art.mjs?v=46-tipmas-green';
 import {sampleSeriesId} from './series-model.mjs?v=10-cover';
 import {attemptsCopy,eventTime} from './guest-copy.mjs?v=10-cover';
 const el=id=>document.getElementById(id);
@@ -51,7 +51,7 @@ async function renderTournament(series){
  empty.textContent=overall.length?'':'No overall ranks yet. Record your first tee shot on all '+total+' holes to qualify.';
  empty.hidden=Boolean(overall.length);
  el('tournament-preview-note').textContent=(series.weatherPreview?'Weather rehearsal':'Calm rehearsal')+' · Results are saved in this browser.';
- const columns=['Rank','Player','Played','Aces','Best first shot','Avg. score'];
+ const columns=['Rank','Player','Played','Aces','Personal Best','Tournament Avg.'];
  for(const [target,rows] of [['tournament-ranked',overall],['tournament-in-progress',inProgress]]){
   const panel=el(target);
   panel.hidden=!rows.length;
@@ -59,7 +59,7 @@ async function renderTournament(series){
    const played=text('span',r.played+'/'+total);
    if(r.misses)played.append(text('small',r.misses+(r.misses===1?' miss':' misses'),'tournament-scored'));
    if(r.scored!==r.played)played.append(text('small',r.scored+' scored','tournament-scored'));
-   return {...r,rank:r.rank??'—',results:[played,r.aces,r.aces?'Ace':distance(r.bestMm),distance(r.averageMm)]};
+   return {...r,rank:r.rank??'—',results:[played,r.aces,personalBestLabel(r),distance(r.averageMm)]};
   }));
  }
 }
@@ -164,8 +164,8 @@ async function render(){
    if(boardOnly&&a.top?.length){
     const table=document.createElement('table');
     table.setAttribute('aria-label','Day '+a.dayNumber+' top standings');
-    renderLeaderboard(table.createTHead(),table.createTBody(),['Rank','Player',series.scoringFormat==='first-shot'?'Tournament shot':'Best shot'],
-     a.top.map(r=>({...r,results:[r.penalty?resultLabel(r):r.ace?'ACE':distance(r.mm)]})));
+    renderLeaderboard(table.createTHead(),table.createTBody(),['Rank','Player',...(series.scoringFormat==='first-shot'?['Tournament Shot','Personal Best']:['Best shot'])],
+     a.top.map(r=>({...r,results:[r.penalty?resultLabel(r):r.ace?'ACE':distance(r.mm),...(series.scoringFormat==='first-shot'?[personalBestLabel(r)]:[])]})));
     card.append(table);
    }else card.append(text('p',a.leader?'Leader · '+a.leader.name+' · '+(a.leader.penalty?resultLabel(a.leader):a.leader.ace?'ACE':distance(a.leader.mm)):a.attempts?'No qualifying shots yet.':'No shots yet.','subtle'));
    const actions=document.createElement('div');actions.className='actions activity-actions';

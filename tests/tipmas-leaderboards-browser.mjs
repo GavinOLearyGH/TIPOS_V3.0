@@ -20,7 +20,7 @@ try{
  await page.goto(seriesURL);
  await page.getByText('My TIPmas progress · 0 of 12').waitFor();
  const state=await page.evaluate(async ({portrush,cypress})=>{
-  const {playAction}=await import('./client.mjs?v=45-tipmas-first');
+  const {playAction}=await import('./client.mjs?v=46-tipmas-green');
   const {aceKey,dayKey}=await import('../core/daily-client.mjs');
   const submit=async (event,attempt,hole,club,power)=>playAction(event,'shot',{
    attempt:attempt.repeat(36),shot:{hole,club,power,heading:0,position:0,releaseTick:0}
@@ -46,12 +46,12 @@ try{
  }
  await verifyBoard(9);
  await page.getByRole('heading',{name:'TIPmas Leaderboard',exact:true}).waitFor();
- assert.deepEqual(await page.getByRole('columnheader').allTextContents(),['Rank','Player','Tournament shot']);
+ assert.deepEqual(await page.getByRole('columnheader').allTextContents(),['Rank','Player','Tournament Shot','Personal Best']);
  assert.equal(await page.locator('#activity-hero').isVisible(),false);
  assert.equal(await page.locator('#refresh').isVisible(),false);
  assert.equal(await page.getByRole('row').count(),2);
  await page.getByText('First tee shot per player · 2 attempts · Saved in this browser',{exact:true}).waitFor();
- assert.equal(await page.locator('#leaders td:last-child').innerText(),(state.first/304.8).toFixed(1)+' ft');
+ assert.equal(await page.locator('#leaders td:nth-last-child(2)').innerText(),(state.first/304.8).toFixed(1)+' ft');
  assert.equal(await page.locator('.device-badge').count(),0,'do not infer a TIPmas device');
  assert.equal(await page.locator('#leaders td:last-child').evaluate(e=>getComputedStyle(e).textAlign),'right');
  const metrics=async locator=>locator.evaluate(el=>{const s=getComputedStyle(el);return [s.fontSize,s.padding,s.borderBottomStyle]});

@@ -10,6 +10,9 @@ export function rankingShots(record,attempts,pin){
  return challenge?.archivedPin?attempts.filter(s=>s.session?.setup?.pin===(pin??challenge.setup.pin)):attempts;
 }
 const ranked=shot=>shot.outcome==='in-play'&&Number.isFinite(shot.mm)&&shot.mm>=0;
+export function personalBestShot(shots){
+ return shots.reduce((best,s)=>completed(s)&&ranked(s)&&(!best||s.mm<best.mm||(s.mm===best.mm&&s.ace&&!best.ace))?s:best,null);
+}
 export function tournamentResult(shot){
  if(!shot)return null;
  const penalty=!ranked(shot);
@@ -30,10 +33,11 @@ export function tipmasStandings(activities,total,viewer){
    const player=players.get(id)??{name:person.name,holes:new Map()};
    const current=rankingShots(record,attempts);
    const first=firstShotFormat(record.event)?tournamentResult(current[0]):null;
+   const pb=personalBestShot(current);
    const valid=firstShotFormat(record.event)?[]:current.filter(ranked);
    const ace=first?.ace??valid.some(attempt=>attempt.ace);
    const best=first?.mm??(ace?0:valid.reduce((mm,attempt)=>Math.min(mm,attempt.mm),Infinity));
-   player.holes.set(day,{ace,best:Number.isFinite(best)?best:null,penalty:first?.penalty??false});
+   player.holes.set(day,{ace,best:Number.isFinite(best)?best:null,penalty:first?.penalty??false,pb});
    players.set(id,player);
   }
  }
@@ -45,7 +49,10 @@ export function tipmasStandings(activities,total,viewer){
   const totalMm=scores.reduce((n,h)=>n+h.best,0);
   const shots=scores.filter(h=>!h.penalty),misses=scored-shots.length;
   const bestMm=shots.length?Math.min(...shots.map(h=>h.best)):null;
-  const row={name,played,scored,aces,bestMm,totalMm,averageMm:scored?totalMm/scored:null,misses};
+  const personalBests=results.flatMap(h=>h.pb?[h.pb]:[]);
+  const personalBestMm=personalBests.length?Math.min(...personalBests.map(p=>p.mm)):null;
+  const personalBestAce=personalBests.some(p=>p.ace);
+  const row={name,played,scored,aces,bestMm,totalMm,averageMm:scored?totalMm/scored:null,misses,personalBestMm,personalBestAce};
   (scored===total?overall:inProgress).push(row);
   if(id===viewer)mine={played,scored,stillToScore:days.filter(day=>holes.get(day)?.best==null)};
  }

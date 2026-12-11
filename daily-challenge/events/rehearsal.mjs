@@ -3,8 +3,8 @@ import {guestTitle,multiTitle,exampleSeriesTitle} from './guest-copy.mjs?v=10-co
 import {sampleSeriesId,seriesKey,seriesDraft,exampleSeries} from './series-model.mjs?v=10-cover';
 import {eventBuild,holes,eventDraft,clean,bad,key} from './definition.mjs?v=10-cover';
 import {localTime} from './time.mjs';
-import {makeTipmasPilot,makeTipmasWeatherPilot,courseForActivity} from './tipmas-pilot.mjs?v=45-tipmas-first';
-import {rankingShots,tipmasStandings,firstShotFormat,tournamentResult} from './tipmas-standings.mjs?v=45-tipmas-first';
+import {makeTipmasPilot,makeTipmasWeatherPilot,courseForActivity} from './tipmas-pilot.mjs?v=46-tipmas-green';
+import {rankingShots,tipmasStandings,firstShotFormat,tournamentResult,personalBestShot} from './tipmas-standings.mjs?v=46-tipmas-green';
 import {newEventAceCompetition,applyCompetitionShot} from '../core/competition.mjs?v=12-tipmas';
 
 export const sampleNo6Id='evt-'+'6'.padStart(36,'0');
@@ -25,10 +25,11 @@ function scorecard(rec,pin){
  const players=Object.entries(rec.players).map(([id,p])=>{
   const shots=rankingShots(rec,Object.values(rec.shots[id]??{}),pin);
   const top=firstOnly?tournamentResult(shots.find(s=>s.session?.status==='completed')):best(shots);
-  return {id,name:p.name,hidden:Boolean(p.hidden),attempts:shots.length,aces:firstOnly?Number(Boolean(top?.ace)):shots.filter(s=>s.ace).length,best:top?.mm??null,ace:Boolean(top?.ace),
+  const pb=firstOnly?personalBestShot(shots):null;
+  return {id,name:p.name,hidden:Boolean(p.hidden),...(firstOnly?{personalBestMm:pb?.mm??null,personalBestAce:Boolean(pb?.ace)}:{}),attempts:shots.length,aces:firstOnly?Number(Boolean(top?.ace)):shots.filter(s=>s.ace).length,best:top?.mm??null,ace:Boolean(top?.ace),
    ...(top?.penalty?{penalty:true,outcome:top.outcome}:{})};
  });
- const ranked=players.filter(p=>!p.hidden&&p.best!==null).map(p=>({name:p.name,mm:p.best,ace:p.ace,attempts:p.attempts,...(p.penalty?{penalty:true,outcome:p.outcome}:{})})).sort(compare);
+ const ranked=players.filter(p=>!p.hidden&&p.best!==null).map(p=>({name:p.name,mm:p.best,ace:p.ace,attempts:p.attempts,...(firstOnly?{personalBestMm:p.personalBestMm,personalBestAce:p.personalBestAce}:{}),...(p.penalty?{penalty:true,outcome:p.outcome}:{})})).sort(compare);
  let rank=0;
  const leaders=ranked.map((row,i)=>{if(!i||compare(ranked[i-1],row)!==0)rank=i+1;return {...row,rank};});
  return {leaders,entries:players,players:players.filter(p=>p.attempts).length,attempts:players.reduce((n,p)=>n+p.attempts,0),aces:players.reduce((n,p)=>n+p.aces,0)};

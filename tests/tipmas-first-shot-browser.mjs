@@ -14,7 +14,7 @@ const {series,events}=makeTipmasWeatherPilot('test'),id=events[0].id;
 const ctx=await browser.newContext({viewport:{width:320,height:740},isMobile:true,hasTouch:true,ignoreHTTPSErrors:!server});
 const page=await ctx.newPage(),errors=[];
 page.on('pageerror',e=>errors.push(e.message));
-const qs=server?'rehearsal=1':'v=45';
+const qs=server?'rehearsal=1':'v=46';
 const ready=()=>page.getByText('Ready. Pull back',{exact:false}).waitFor({timeout:25000});
 async function inspectGreen(){
  const green=page.getByRole('button',{name:'Green View',exact:true}),fly=page.getByRole('button',{name:'Flyover',exact:true});
@@ -28,6 +28,16 @@ async function inspectGreen(){
  const before=await map(),club=await page.locator('#club').inputValue();
  await green.click();
  await page.getByText('Green View · Contours and landing area',{exact:true}).waitFor();
+ const readings=page.locator('#putt-slope-markers .putt-slope:visible');
+ const expected=['Front green','Middle green','Back green'];
+ for(let i=0;i<3;i++){
+  await readings.nth(i).waitFor();
+  assert.match(await readings.nth(i).getAttribute('aria-label'),new RegExp('^'+expected[i]+' · [0-9.]+ degrees$'));
+  assert.match(await readings.nth(i).locator('[id^="putt-degrees-"]').innerText(),/^[0-9.]+°$/);
+ }
+ assert.ok(await page.locator('#putt-slope-markers b:visible').count()>0);
+ const boxes=await Promise.all(expected.map((_,i)=>readings.nth(i).boundingBox()));
+ assert.ok(boxes.every((a,i)=>boxes.slice(i+1).every(b=>a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y)));
  assert.equal(await page.locator('#stage').evaluate(e=>e.classList.contains('reading-green')),true);
  assert.equal(await page.locator('#ball-ring').isVisible(),false);
  await page.getByRole('button',{name:'Back to shot',exact:true}).click();
@@ -38,10 +48,10 @@ async function inspectGreen(){
  assert.equal(await page.getByText('0 strokes',{exact:true}).isVisible(),true);
 }
 try{
- await page.goto(new URL('../course/play.html?hole=6&theme=springhaven&v=45',base).href);
+ await page.goto(new URL('../course/play.html?hole=6&theme=springhaven&v=46',base).href);
  await ready();
  await inspectGreen();
- await page.goto(new URL('../course/play.html?hole=2&theme=springhaven&v=45',base).href);
+ await page.goto(new URL('../course/play.html?hole=2&theme=springhaven&v=46',base).href);
  await ready();
  assert.equal(await page.getByRole('button',{name:'Green View',exact:true}).isVisible(),false);
  await page.getByRole('button',{name:'Flyover',exact:true}).waitFor();
@@ -51,6 +61,10 @@ try{
  await featured.waitFor();
  await page.getByText(/Twelve par 3s. Chase an ace./).waitFor();
  assert.equal(await page.locator('body').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(245, 242, 232)');
+ assert.equal(await page.locator('#series-hero').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 255, 255)');
+ assert.match(await page.locator('.player-top').evaluate(e=>getComputedStyle(e).backgroundImage),/rgb\(21, 59, 47\)/);
+ assert.match(await page.locator('.player-top').evaluate(e=>getComputedStyle(e,'::before').backgroundImage),/radial-gradient/);
+ assert.equal(await featured.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(33, 74, 57)');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
  await featured.click();
  await page.getByLabel('Leaderboard name').fill('First-shot tester');
@@ -64,7 +78,7 @@ try{
  async function save(attempt,power,heading){
   await page.goto(eventURL);
   return page.evaluate(async ({id,attempt,power,heading})=>{
-   const {playAction,shotURL}=await import('./client.mjs?v=45-tipmas-first');
+   const {playAction,shotURL}=await import('./client.mjs?v=46-tipmas-green');
    const response=await playAction(id,'shot',{attempt,shot:{hole:7,club:'PW',power,heading,position:0,releaseTick:0}});
    sessionStorage.setItem('tip-event-attempt:'+id,attempt);
    return {...response,url:shotURL(id).href};
@@ -85,8 +99,18 @@ try{
  await page.getByText('Personal best: Ace',{exact:true}).waitFor();
  await page.getByText('Tournament shot: Water · 1,500 ft penalty · Unchanged',{exact:true}).waitFor();
  await page.goto(boardURL);
- await page.getByRole('columnheader',{name:'Tournament shot'}).waitFor();
+ await page.getByRole('columnheader',{name:'Tournament Shot'}).waitFor();
  await page.getByRole('cell',{name:'Water · 1,500 ft penalty',exact:true}).waitFor();
+ await page.getByRole('cell',{name:'ACE',exact:true}).waitFor();
+ await page.goto(base+'series.html?series='+series.id+'&view=tournament&'+qs);
+ await page.getByRole('columnheader',{name:'Tournament Avg.',exact:true}).waitFor();
+ await page.getByRole('columnheader',{name:'Personal Best',exact:true}).waitFor();
+ const cells=await page.locator('#tournament-in-progress tbody tr td').allTextContents();
+ assert.deepEqual(cells.slice(-2),['ACE','1500.0 ft']);
+ await page.goto(base+'series.html?series='+series.id+'&view=board&'+qs);
+ const day1=page.locator('.activity-card').filter({hasText:'Pebble Beach No. 7'});
+ await day1.getByRole('cell',{name:'ACE',exact:true}).waitFor();
+ await day1.getByRole('cell',{name:'Water · 1,500 ft penalty',exact:true}).waitFor();
  await page.goto(eventURL);
  await page.getByText('Personal best · Ace',{exact:true}).waitFor();
  await page.getByText('Tournament shot · Water · 1,500 ft penalty',{exact:true}).waitFor();

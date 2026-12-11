@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {openRehearsal,stateKey} from '../daily-challenge/events/rehearsal.mjs';
+import {landingRead} from '../daily-challenge/course/putting-read.mjs';
 import {tipmasMissMm} from '../daily-challenge/events/tipmas-standings.mjs';
 import {tipmasSeriesId,tipmasWeatherSeriesId,makeTipmasWeatherPilot,courseForActivity} from '../daily-challenge/events/tipmas-pilot.mjs';
 
@@ -31,7 +32,11 @@ for(const [i,event] of weather.entries()){
 record(weather[0],a,'Avery',0,{ace:true,attempt:'03'});
 record(weather[11],e,'Elliot',0,{ace:true,attempt:'04'});
 for(const event of makeTipmasWeatherPilot('test').events){
- const c=courseForActivity(event.challenges[0]),p=c.pins.find(p=>p.id===event.challenges[0].setup.pin),b=c.bounds;
+ const setup=event.challenges[0].setup;
+ const c=courseForActivity(event.challenges[0]),p=c.pins.find(p=>p.id===setup.pin),b=c.bounds;
+ const g=landingRead(c.tees.find(t=>t.id===setup.tee),p,c.ground,{bounds:c.greenBounds,contains:(x,z)=>c.surface(x,z)==='green'});
+ assert.deepEqual(g.slopes.map(s=>s.label),['Front green','Middle green','Back green'],c.id);
+ assert.ok(g.slopes.every(s=>c.surface(s.at.x,s.at.z)==='green'&&/^\d+\.\d$/.test(s.degrees)),c.id);
  for(const x of [b.minX,b.maxX])for(const z of [b.minZ,b.maxZ])assert.ok(Math.hypot(x-p.x,z-p.z)*1000<tipmasMissMm);
 }
 record(weather[0],f,'Elliot',150);
@@ -47,6 +52,12 @@ assert.deepEqual(weatherBoard.inProgress.map(r=>[r.name,r.played,r.scored,r.rank
  [['Gated',11,11,undefined],['Elliot',1,1,undefined]]);
 assert.deepEqual(weatherBoard.mine,{played:12,scored:12,stillToScore:[]});
 assert.equal(weatherBoard.overall.at(-1).misses,1);
+assert.equal(weatherBoard.overall.at(-1).personalBestAce,true);
+assert.equal(weatherBoard.overall.at(-1).personalBestMm,0);
+const waterRow=api.player(weather[11],'board',{}).leaders.find(r=>r.name==='Elliot');
+assert.equal(waterRow.ace,false);
+assert.equal(waterRow.mm,tipmasMissMm);
+assert.equal(waterRow.personalBestAce,true);
 const personal=api.player(weather[11],'player',{player:e});
 assert.deepEqual(personal.tournamentShot,{ace:false,mm:tipmasMissMm,outcome:'water',penalty:true});
 assert.equal(personal.best.ace,true);

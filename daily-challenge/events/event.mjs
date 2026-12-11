@@ -1,11 +1,11 @@
-import {configured,isRehearsal,distance,resultLabel,organizer,page,publicEvent,playAction,activityPlayState,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=45-tipmas-first';
+import {configured,isRehearsal,distance,resultLabel,personalBestLabel,organizer,page,publicEvent,playAction,activityPlayState,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=46-tipmas-green';
 import {pilotEvent} from './config.mjs';
-import {courseForActivity,tipmasActivity,tipmasPlayerScope} from './tipmas-pilot.mjs?v=45-tipmas-first';
-import {tipmasWeatherReadout} from './tipmas-weather.mjs?v=45-tipmas-first';
+import {courseForActivity,tipmasActivity,tipmasPlayerScope} from './tipmas-pilot.mjs?v=46-tipmas-green';
+import {tipmasWeatherReadout} from './tipmas-weather.mjs?v=46-tipmas-green';
 import {createConnectedCourse} from '../course/connected-view.mjs';
 import {holeByNumber} from '../course/catalog.mjs';
 import {landingPreview} from './landing-preview.mjs?v=10-cover';
-import {coverArt,catalogArt,showArt} from './event-art.mjs?v=45-tipmas-first';
+import {coverArt,catalogArt,showArt} from './event-art.mjs?v=46-tipmas-green';
 import {closestResult,renderLeaderboard} from '../ui/leaderboard.mjs?v=16-board';
 import {greenStimp} from '../core/physics.mjs';
 import {attemptsCopy,eventTime,guestTitle,virtualIntro} from './guest-copy.mjs?v=10-cover';
@@ -38,8 +38,9 @@ function renderConditions(challenge){
  el('conditions-details').hidden=false;
 }
 function renderRows(labels,result){
+ el('standings').classList.toggle('tipmas-first-board',firstShotBoard());
  renderLeaderboard(el('event-board-head'),el('leaders'),labels,
-  event.leaders.map(row=>({...row,results:[result(row)]})));
+  event.leaders.map(row=>({...row,results:[result(row),...(firstShotBoard()?[personalBestLabel(row)]:[])]})));
  set('empty',event.leaders.length?'':event.status==='upcoming'?'Standings will appear after play opens.':'No ranked shots yet.');
  el('empty').hidden=event.leaders.length>0;
 }
@@ -60,7 +61,7 @@ async function renderCompact(){
  el('board-back').href=back;
  set('board-title',event.activityName??event.challenges[0].label);
  set('stats',[...(event.challenges[0].pinLabel?[event.viewingArchivedPin?'Archived · '+(event.challenges[0].archivedPinLabel??'Center pin'):event.challenges[0].pinLabel]:[]),(firstShotBoard()?'First tee shot per player':'Best shot per player'),event.attempts+(event.attempts===1?' attempt':' attempts'),'Saved in this browser',...(event.weatherPreview?['Weather rehearsal']:[])].join(' · '));
- renderRows(['Rank','Player',firstShotBoard()?'Tournament shot':'Result'],boardResult);
+ renderRows(['Rank','Player',...(firstShotBoard()?['Tournament Shot','Personal Best']:['Result'])],boardResult);
  renderPinBoardLink();
  const series=await organizer('series-view',{id:event.seriesId});
  const selectable=series.activities.filter(a=>a.id&&a.status!=='upcoming');
@@ -138,7 +139,7 @@ async function render(){
  }
  set('board-title',event.pilot?'Day '+event.dayNumber+' leaderboard':event.status==='closed'?'Final standings':screen?'Clubhouse leaderboard':'Leaderboard');
  set('stats',event.players+' players · '+event.attempts+' attempts · '+event.aces+' aces');
- renderRows(['Rank','Player',firstShotBoard()?'Tournament shot':'Best shot'],r=>r.penalty?resultLabel(r):r.ace?'ACE':distance(r.mm));
+ renderRows(['Rank','Player',...(firstShotBoard()?['Tournament Shot','Personal Best']:['Best shot'])],r=>r.penalty?resultLabel(r):r.ace?'ACE':distance(r.mm));
  renderPinBoardLink();
 }
 async function refresh(){

@@ -21,7 +21,7 @@ import {holeByNumber,playableHoles} from './catalog.mjs';
 import {createConnectedCourse,makeConnectedView} from './connected-view.mjs';
 import {flyoverPath,flyoverCamera,puttingGreenCamera} from './flyover.mjs';
 import {courseOverviewCamera,overviewDuration} from './course-overview.mjs';
-import {puttingRead} from './putting-read.mjs';
+import {puttingRead,landingRead} from './putting-read.mjs?v=46';
 import {crossCountrySelection,createCrossCountryGame,openPlayTarget,droneCamera} from './cross-country.mjs';
 import {createRound,fullBag,canPlayShortShot,estimateShortCarry,texasWedgeLabel,texasWedgeRange} from '../core/round.mjs';
 import {chipProfile,chipTiming,chipTypes,chipUnavailable,isPerfectChip} from '../core/short-game.mjs';
@@ -32,7 +32,7 @@ import {clubs,ballRadius,stepTime,clamp,mix,ease,newBall,estimatePutt,estimateTe
 
 const requested=new URLSearchParams(location.search);
 const eventMode=requested.has('event')&&/\/events\/play\.html$/.test(location.pathname);
-const eventPlay=eventMode?(await import('../events/play-adapter.mjs?v=45-tipmas-first')).eventGame(requested):null;
+const eventPlay=eventMode?(await import('../events/play-adapter.mjs?v=46-tipmas-green')).eventGame(requested):null;
 let eventData=null,playingOut=false,playOutFinished=false;
 const previewSite=location.hostname.endsWith('.github.io')||['localhost','127.0.0.1'].includes(location.hostname);
 const theme=eventPlay?.tipmas?'tipmas':applyClubTheme(requested.get('overview')==='1'?'springhaven':undefined);
@@ -77,7 +77,7 @@ const practiceAceDay=!officialSession&&!isCrossCountry&&/^\d{4}-\d{2}-\d{2}$/.te
     Number.isFinite(Date.parse(requestedPracticeAceDay))&&
     (requestedPracticeAceDay!==dayKey()||savedAcePractice?.status==='completed'||legacyAcePractice)?requestedPracticeAceDay:null;
 const practiceAceHole=practiceAceDay?(savedAcePractice?.hole??(legacyAcePractice?6:dailyAceHole(practiceAceDay))):null;
-const standalone=eventMode&&officialSession?.holeId?await import('./standalone.mjs?v=45-tipmas-first'):null;
+const standalone=eventMode&&officialSession?.holeId?await import('./standalone.mjs?v=46-tipmas-green'):null;
 const definition=standalone?standalone.standaloneHole(officialSession.holeId):holeByNumber(openPlay?1:crossCountry?.to??officialSession?.hole??practiceAceHole??requested.get('hole')??1);
 if(!definition)throw Error('This hole is not available yet.');
 const crossGame=crossCountry?createCrossCountryGame(crossCountry):null;
@@ -449,6 +449,7 @@ function updateHUD(){
     $('caddie-read').textContent=message;
     $('putt-readout').hidden=!(tour?.greenRead||tour?.teeGreen);
     $('putt-slope-markers').hidden=!tour?.greenRead?.slopes.length;
+    $('putt-slope-markers').setAttribute('aria-label',tour?.teeGreen?'Downhill slopes on the green':'Downhill slope along the putt');
     const locked=moving||!!tour||officialBusy;
     shotHUD.setBlocked(locked);
     for(const id of ['club','reset','hole','tee','pin','wind','wind-speed','green-speed','apply'])$(id).disabled=locked||!renderer;
@@ -695,7 +696,11 @@ teeGreenView.onclick=()=>{
     if(teeGreenView.hidden||!editable()||drag||turnDrag||keyStarted!==null)return;
     const path=flyoverPath(course,round.state.ball,{direct:true});
     shotHUD.close();closeChipPicker();cancel();
-    tour={reading:true,teeGreen:true,path};
+    const region=holeTarget.gridRegion;
+    const greenRead=landingRead(round.state.ball,round.settings.pin,course.ground,{
+        ...region,contains:(x,z)=>region.contains(x,z)&&course.surface(x,z)==='green'
+    });
+    tour={reading:true,teeGreen:true,path,greenRead};
     $('putt-distance').textContent='Green View · Contours and landing area';
     updateHUD();
     $('flyover').focus({preventScroll:true});
@@ -812,7 +817,7 @@ function drawPuttingRead(){
         label.hidden=!at;
         if(!at)continue;
         const side=i===1?-1:1;
-        const onSide=at.x+side*42;
+        const onSide=tour.teeGreen?at.x:at.x+side*42;
         label.style.left=clamp(onSide,33,width-33)+'px';
         label.style.top=clamp(at.y,64,height-64)+'px';
         $('putt-degrees-'+i).textContent=reading.degrees+'°';
@@ -864,7 +869,7 @@ function frame(now){
     drawPrecipitation?.(now,Boolean(tour?.drone));
     if(tour?.drone)drawDrone();
     if(tour?.greenRead)drawPuttingRead();
-    const anchor=ready||tour?.greenRead||view?.highlightBall?projectBall(ball):null;
+    const anchor=ready||(tour?.greenRead&&!tour.teeGreen)||view?.highlightBall?projectBall(ball):null;
     marker('ball-ring',anchor);
     const ahead=showAim?{x:ball.x+Math.cos(heading)*aimLength,z:ball.z+Math.sin(heading)*aimLength}:null;
     // On a blind tee, mark the real landmark rather than projecting an

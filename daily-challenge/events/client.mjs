@@ -1,6 +1,6 @@
 import {scoringOrigin} from './config.mjs';
-import {tipmasPlayerScope} from './tipmas-pilot.mjs?v=45-tipmas-first';
-import {tipmasMissFeet} from './tipmas-standings.mjs?v=45-tipmas-first';
+import {tipmasPlayerScope} from './tipmas-pilot.mjs?v=46-tipmas-green';
+import {tipmasMissFeet} from './tipmas-standings.mjs?v=46-tipmas-green';
 import {gameRoot} from '../core/navigation.mjs';
 export const eventRoot=()=>new URL('events/',gameRoot(location.href));
 export const page=(id='',params={})=>{const url=eventRoot();if(id)url.searchParams.set('event',id);if(local()&&isRehearsal)url.searchParams.set('rehearsal','1');for(const [k,v] of Object.entries(params))url.searchParams.set(k,v);return url;};
@@ -9,7 +9,7 @@ const switchMode=new URLSearchParams(location.search).get('rehearsal');
 if(local()&&switchMode!==null)sessionStorage.setItem('tip-event-mode',switchMode);
 export const isRehearsal=!scoringOrigin&&(location.hostname.endsWith('.github.io')||(local()&&sessionStorage.getItem('tip-event-mode')==='1'));
 let adapter;
-async function rehearsal(){return (adapter??=import('./rehearsal.mjs?v=45-tipmas-first').then(m=>({...m.openRehearsal(),snapshot:m.snapshot})));}
+async function rehearsal(){return (adapter??=import('./rehearsal.mjs?v=46-tipmas-green').then(m=>({...m.openRehearsal(),snapshot:m.snapshot})));}
 export async function importEventLink(id){if(isRehearsal)(await rehearsal()).importSnapshot(id,location.hash);}
 export async function sharePage(event,params={}){const url=page(event.id,params);if(isRehearsal&&!event.seriesId)url.hash=(await rehearsal()).snapshot(event);return url;}
 export const configured=()=>Boolean(scoringOrigin||local()||isRehearsal);
@@ -61,6 +61,7 @@ export function shotURL(id,params={}){
  return url;
 }
 export const distance=mm=>mm==null?'—':mm>0&&mm<15.24?'<0.1 ft':(mm/304.8).toFixed(1)+' ft';
+export const personalBestLabel=row=>row.personalBestAce?'ACE':distance(row.personalBestMm);
 export function resultLabel(result){return !result?'—':result.penalty?(result.outcome==='water'?'Water':'Out of play')+' · '+tipmasMissFeet.toLocaleString('en-US')+' ft penalty':result.ace?'Ace':result.outcome==='water'?'Water · not ranked':result.outcome==='out'?'Out of play · not ranked':distance(result.mm);}
 export function seriesPage(id,admin=false){
  const url=new URL(admin?'series-admin.html':'series.html',eventRoot());
