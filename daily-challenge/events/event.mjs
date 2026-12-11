@@ -1,6 +1,6 @@
-import {configured,isRehearsal,distance,resultLabel,personalBestLabel,organizer,page,publicEvent,playAction,activityPlayState,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=48-tipmas-standings';
+import {configured,isRehearsal,distance,resultLabel,personalBestLabel,organizer,page,publicEvent,playAction,activityPlayState,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=49-tipmas-unlock';
 import {pilotEvent} from './config.mjs';
-import {courseForActivity,tipmasActivity,tipmasPlayerScope} from './tipmas-pilot.mjs?v=46-tipmas-green';
+import {courseForActivity,tipmasActivity,tipmasPlayerScope,isUnlockRehearsal,unlockStorageKey} from './tipmas-pilot.mjs?v=49-tipmas-unlock';
 import {tipmasWeatherReadout} from './tipmas-weather.mjs?v=46-tipmas-green';
 import {createConnectedCourse} from '../course/connected-view.mjs';
 import {holeByNumber} from '../course/catalog.mjs';
@@ -150,13 +150,23 @@ async function refresh(){
   if(compact)await renderCompact();
   else await render();
  }catch(err){
+  if(isUnlockRehearsal(id)){
+   // Reset in another tab can wrap an already viewed board again.
+   document.title='TIPmas · The Irish Par';
+   set('board-title','TIPmas Day');
+   set('title','Event activity');set('stats','');set('window','');set('state','LOCKED');set('meta','');set('welcome','');
+   for(const node of ['leaders','event-board-head','event-board-days','conditions','tipmas-shot-summary'])el(node).replaceChildren();
+   for(const node of ['join','play','leaderboard-link','conditions-details','event-art','event-hole-art','pin-board-nav','event-board-days','tipmas-shot-summary'])el(node).hidden=true;
+   renderedDays='';conditionKey=null;
+  }
   if(compact){
    set('empty',err.message);
    el('empty').hidden=false;
   }else set('message',err.message);
  }
 }
-if(parentId){set('title','Event activity');el('series-back').href=seriesPage(parentId);el('series-back').hidden=false;}
+const backSeriesId=isUnlockRehearsal(id)?tipmasPlayerScope(id):parentId;
+if(backSeriesId){set('title','Event activity');el('series-back').href=seriesPage(backSeriesId);el('series-back').hidden=false;}
 if(compact){
  document.body.classList.add('compact-event-board');
  el('activity-hero').hidden=true;
@@ -200,7 +210,7 @@ if(design){
  if(isRehearsal){
   set('preview-note','Rehearsal only. Scores stay in this browser and do not sync to other phones.');
   el('preview-note').hidden=false;
-  window.addEventListener('storage',e=>{if(e.key==='tip-events-pages-rehearsal:v1')refresh();});
+  window.addEventListener('storage',e=>{if(e.key===(isUnlockRehearsal(id)?unlockStorageKey:'tip-events-pages-rehearsal:v1'))refresh();});
  }
  await refresh();setInterval(refresh,screen?8000:15000);
 }else{

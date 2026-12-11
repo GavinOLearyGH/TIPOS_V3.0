@@ -48,3 +48,14 @@
  .tournament-panel{padding-inline:7px}
  .tournament-panel table :is(th,td){padding-inline:3px}
 }
+
+#unlock-controls{margin-bottom:12px}
+#unlock-controls h2{font-size:1.2rem;margin-bottom:4px}
+#unlock-controls .actions{margin-top:8px}
+#unlock-message{margin-top:6px}
+#jump-to-today:not([hidden]){display:inline-flex;align-items:center;min-height:44px}
+.wrapped-activity{background:var(--paper)}
+@media(prefers-reduced-motion:no-preference){
+ .just-unwrapped{animation:unwrap-tipmas .38s ease-out}
+ @keyframes unwrap-tipmas{from{opacity:.65;transform:translateY(4px)}}
+}

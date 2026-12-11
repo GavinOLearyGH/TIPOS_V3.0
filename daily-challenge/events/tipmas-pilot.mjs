@@ -3,6 +3,12 @@ import {tipmasWeatherSetup} from './tipmas-weather.mjs?v=46-tipmas-green';
 
 export const tipmasSeriesId='ser-'+'1712'.padStart(36,'0');
 export const tipmasWeatherSeriesId='ser-'+'2612'.padStart(36,'0');
+export const tipmasUnlockSeriesId='ser-'+'2712'.padStart(36,'0');
+export const unlockStorageKey='tip-events-pages-unlock:v1';
+export const unlockStartDay=2;
+export const unlockDayLength=86400000;
+const unlockStart=Date.UTC(2026,11,25,5);
+export const unlockRehearsalTime=day=>unlockStart+(day-1)*unlockDayLength;
 export const pebbleActivityId='evt-'+'0701'.padStart(36,'0');
 export const rivieraActivityId='evt-'+'0602'.padStart(36,'0');
 export const merionActivityId='evt-'+'1303'.padStart(36,'0');
@@ -62,31 +68,35 @@ const activities=Object.freeze([
 const weatherActivities=activities.map(a=>Object.freeze({...a,id:'evt-'+(0x2600+a.dayNumber).toString(16).padStart(36,'0'),
     placement:tipmasWeatherSetup(a.holeId,a.placement,previewDay(a.dayNumber),standaloneHole(a.holeId)?.bearing??0),
     weatherPreview:true}));
-const activityById=new Map([...activities,...weatherActivities].map(a=>[a.id,a]));
+const unlockActivities=weatherActivities.map(a=>Object.freeze({...a,
+    id:'evt-'+(0x2700+a.dayNumber).toString(16).padStart(36,'0'),unlockPreview:true}));
+export const unlockActivityIds=unlockActivities.map(a=>a.id);
+const activityById=new Map([...activities,...weatherActivities,...unlockActivities].map(a=>[a.id,a]));
+export const isUnlockRehearsal=id=>id===tipmasUnlockSeriesId||Boolean(activityById.get(id)?.unlockPreview);
 function previewDay(number){return '2026-12-'+String(number).padStart(2,'0');}
 export const tipmasActivity=id=>activityById.get(id);
 export const tipmasPlayerScope=id=>{
     const activity=tipmasActivity(id);
-    return !activity?id:activity.weatherPreview?tipmasWeatherSeriesId:tipmasSeriesId;
+    return !activity?id:activity.unlockPreview?tipmasUnlockSeriesId:activity.weatherPreview?tipmasWeatherSeriesId:tipmasSeriesId;
 };
 export const nextTipmasActivity=id=>{
     const activity=tipmasActivity(id);
-    if(!activity)return null;
+    if(!activity||activity.unlockPreview)return null;
     return (activity.weatherPreview?weatherActivities:activities)[activity.dayNumber]?.id??null;
 };
 export const courseForActivity=challenge=>standaloneHole(challenge.holeId)?standaloneCourse(challenge.holeId):null;
-function makePreview(build,weather){
-    const opens=Date.UTC(2026,11,1),closes=Date.UTC(2099,0,1),zone='America/New_York';
-    const days=weather?weatherActivities:activities;
-    const seriesId=weather?tipmasWeatherSeriesId:tipmasSeriesId;
-    const name=weather?'12 Days of TIPmas · Weather Rehearsal':'12 Days of TIPmas';
-    const flags={scoringFormat:'first-shot',...(weather?{weatherPreview:true}:{})};
+function makePreview(build,weather,unlock=false){
+    const opens=unlock?unlockStart:Date.UTC(2026,11,1),closes=unlock?unlockRehearsalTime(13):Date.UTC(2099,0,1),zone='America/New_York';
+    const days=unlock?unlockActivities:weather?weatherActivities:activities;
+    const seriesId=unlock?tipmasUnlockSeriesId:weather?tipmasWeatherSeriesId:tipmasSeriesId;
+    const name=unlock?'12 Days of TIPmas · Unlock Rehearsal':weather?'12 Days of TIPmas · Weather Rehearsal':'12 Days of TIPmas';
+    const flags={scoringFormat:'first-shot',...(weather?{weatherPreview:true}:{}),...(unlock?{unlockPreview:true}:{})};
     const series={id:seriesId,name,publicTitle:name,zone,opens,closes,published:true,imported:true,pilot:true,
         ...flags,totalActivities:tipmasTotal,cover:'tipmas',activities:days.map(a=>a.id)};
     const events=days.map(({id,dayNumber,activityName,hole,holeId,placement})=>{
         const title='Day '+dayNumber+' · '+activityName;
         return {id,seriesId,dayNumber,activityName,name:title,publicTitle:title,brand:'The Irish Par',
-            day:previewDay(dayNumber),zone,opens,closes,published:true,imported:true,pilot:true,...flags,closed:false,maxAttempts:null,build,
+            day:previewDay(dayNumber),zone,opens:unlock?unlockRehearsalTime(dayNumber):opens,closes,published:true,imported:true,pilot:true,...flags,closed:false,maxAttempts:null,build,
             challenges:[{id:placement.windSeed,hole,holeId,label:activityName,setup:placement,
                 ...(holeId===goldenBellHoleId?{archivedPin:'center',pinLabel:'Sunday · Back right'}:
                     holeId===sawgrassHoleId?{archivedPin:'sunday-right',archivedPinLabel:'Original Sunday pin',pinLabel:'Sunday R4'}:{})}]};
@@ -95,3 +105,4 @@ function makePreview(build,weather){
 }
 export const makeTipmasPilot=build=>makePreview(build,false);
 export const makeTipmasWeatherPilot=build=>makePreview(build,true);
+export const makeTipmasUnlockPilot=build=>makePreview(build,true,true);

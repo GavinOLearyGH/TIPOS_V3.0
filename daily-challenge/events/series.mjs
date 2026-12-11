@@ -1,5 +1,5 @@
-import {isRehearsal,organizer,page,distance,resultLabel,personalBestLabel,importSeriesLink,playerFor,activityPlayer,activityPlayState,shotURL,seriesPage} from './client.mjs?v=48-tipmas-standings';
-import {tipmasSeriesId,tipmasWeatherSeriesId} from './tipmas-pilot.mjs?v=46-tipmas-green';
+import {isRehearsal,organizer,page,distance,resultLabel,personalBestLabel,importSeriesLink,playerFor,activityPlayer,activityPlayState,shotURL,seriesPage,resetUnlockRehearsal} from './client.mjs?v=49-tipmas-unlock';
+import {tipmasSeriesId,tipmasWeatherSeriesId,tipmasUnlockSeriesId,unlockStorageKey} from './tipmas-pilot.mjs?v=49-tipmas-unlock';
 import {tipmasWeatherReadout} from './tipmas-weather.mjs?v=46-tipmas-green';
 import {renderLeaderboard} from '../ui/leaderboard.mjs?v=16-board';
 import {landingPreview} from './landing-preview.mjs?v=10-cover';
@@ -10,9 +10,33 @@ const el=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search),id=params.get('series')??sampleSeriesId;
 const boardOnly=params.get('view')==='board',overallOnly=params.get('view')==='tournament';
 const design=landingPreview('series');
-const statusLabels={upcoming:'Locked',live:'Open',closed:'Final'};
+const statusLabels={upcoming:'Locked',ready:'Ready to unlock',live:'Open',closed:'Final'};
 const text=(tag,value,cls)=>{const node=document.createElement(tag);node.textContent=value;if(cls)node.className=cls;return node;};
 function link(label,url,classes){const a=text('a',label,classes);a.href=url;return a;}
+const dayId=day=>'tipmas-day-'+day;
+function dayLink(day,id){
+ const url=seriesPage(id);
+ url.hash=dayId(day);
+ return url;
+}
+async function rehearsalAction(work,button,disabled=()=>false){
+ button.disabled=true;
+ const status=el('unlock-message');
+ status.hidden=true;
+ try{await work();}
+ catch(err){status.textContent=err.message;status.hidden=false;}
+ finally{button.disabled=disabled();}
+}
+function openDay(day,button){
+ return rehearsalAction(async()=>{
+  await organizer('series-unlock',{id,day});
+  await render();
+  const card=el(dayId(day));
+  card?.classList.add('just-unwrapped');
+  card?.querySelector('h3')?.focus({preventScroll:true});
+  card?.scrollIntoView({block:'nearest'});
+ },button);
+}
 function viewURL(view,id){
  const url=seriesPage(id);
  url.searchParams.set('view',view);
@@ -34,7 +58,7 @@ async function renderTournament(series){
  el('tournament-ranked-title').textContent=final?'Final standings':'Provisional standings';
  el('tournament-progress-title').textContent=final?'Did not qualify':'In progress';
  el('tournament-progress-note').textContent=final?'Final rank requires an official tee shot on all '+total+' holes.':
-  'Rank requires an official tee shot on every unlocked hole. Averages below cover only the holes each player has posted.';
+  'Rank requires an official tee shot on every released hole. Averages below cover only the holes each player has posted.';
  const unmeasured=el('tournament-unmeasured');
  unmeasured.hidden=!holesWithoutDistance;
  unmeasured.textContent=holesWithoutDistance===1?'One hole has no valid official shots and is left out of everyone’s average.':
@@ -50,18 +74,18 @@ async function renderTournament(series){
    (averageMm===null?'':' · '+distance(averageMm)+' average');
  }
  el('tournament-progress').textContent='My TIPmas progress · '+mine.played+' of '+total+' played · '+mine.scored+' of '+total+' scored';
- const next=series.status==='live'&&series.activities.find(a=>a.status==='live'&&mine.stillToScore.includes(a.dayNumber));
+ const next=series.status==='live'&&series.activities.find(a=>['live','ready'].includes(a.status)&&mine.stillToScore.includes(a.dayNumber));
  const nextLink=el('tournament-next');
  nextLink.hidden=!next;
  if(next){
-  nextLink.href=page(next.id,{series:series.id});
-  nextLink.textContent='Play Day '+next.dayNumber+' to post your tournament shot · '+next.activityName;
+  nextLink.href=next.status==='ready'?dayLink(next.dayNumber,series.id):page(next.id,{series:series.id});
+  nextLink.textContent=next.status==='ready'?'Go to Day '+next.dayNumber+' to unlock it':'Play Day '+next.dayNumber+' to post your tournament shot · '+next.activityName;
  }
  const empty=el('tournament-empty');
  empty.textContent=overall.length?'':final?'No players posted an official tee shot on all '+total+' holes.':
-  required?'No provisional ranks yet. Post your first tee shot on every unlocked hole to qualify.':'Provisional standings begin when the first hole opens.';
+  required?'No provisional ranks yet. Post your first tee shot on every '+(series.unlockPreview?'released':'unlocked')+' hole to qualify.':'Provisional standings begin when the first hole opens.';
  empty.hidden=Boolean(overall.length);
- el('tournament-preview-note').textContent=(series.weatherPreview?'Weather rehearsal':'Calm rehearsal')+' · Results are saved in this browser.';
+ el('tournament-preview-note').textContent=(series.unlockPreview?'Unlock Rehearsal':series.weatherPreview?'Weather rehearsal':'Calm rehearsal')+' · Results are saved in this browser.';
  const columns=['Rank','Player','Played','Aces','Tournament Avg.'];
  for(const [target,rows] of [['tournament-ranked',overall],['tournament-in-progress',inProgress]]){
   const panel=el(target);
@@ -77,7 +101,15 @@ async function renderTournament(series){
 async function render(){
  try{
   const series=design??await organizer('series-view',{id,...(boardOnly?{player:playerFor(id)}:{})});
-  const overall=Boolean(series.pilot&&overallOnly);
+  const overall=Boolean(series.pilot&&overallOnly),unlock=Boolean(series.unlockPreview);
+  el('unlock-controls').hidden=!unlock;
+  if(unlock){
+   el('unlock-clock').textContent='Simulated Day '+series.rehearsalDay+' of '+series.totalActivities+' · Advances only this rehearsal.';
+   el('unlock-advance').dataset.lastDay=String(series.rehearsalDay>=series.totalActivities);
+   el('unlock-advance').disabled=el('unlock-advance').dataset.lastDay==='true';
+  }
+  el('jump-to-today').hidden=!(unlock&&boardOnly&&series.rehearsalDay>2);
+  if(!el('jump-to-today').hidden)el('jump-to-today').href='#'+dayId(series.rehearsalDay);
   document.body.classList.toggle('tipmas-series',Boolean(series.pilot));
   el('series-hero').hidden=overall;
   el('tournament-view').hidden=!overall;
@@ -105,6 +137,7 @@ async function render(){
   cover.classList.toggle('event-banner',boardOnly||live||closed);
   showArt(cover,series.pilot?null:coverArt(series.cover));
   const open=series.activities.filter(a=>a.status==='live');
+  const today=unlock?series.activities.find(a=>a.dayNumber===series.rehearsalDay):null;
   let days=[];
   if(series.pilot&&!boardOnly){
    el('series-intro').textContent='Twelve par 3s. Chase an ace. Your first tee shot on each hole counts for the tournament. Take unlimited tries for a personal best.';
@@ -113,7 +146,7 @@ async function render(){
    el('tipmas-progress').textContent='My TIPmas progress · '+completed+' of '+total;
    el('tipmas-progress').hidden=false;
   }
-  el('window').textContent=series.pilot?(series.weatherPreview?'Weather rehearsal':'Calm rehearsal')+' · '+open.length+' holes open':
+  el('window').textContent=series.pilot?(unlock?'Unlock Rehearsal':series.weatherPreview?'Weather rehearsal':'Calm rehearsal')+' · '+open.length+' holes open':
    series.status==='upcoming'?'First hole opens '+eventTime(series.opens,series.zone):
    closed?'Event closed '+eventTime(series.closes,series.zone):'Play until '+eventTime(series.closes,series.zone);
   const players=new Map();
@@ -125,46 +158,65 @@ async function render(){
   const playable=open.filter(a=>playStates.get(a.id));
   // An all-open rehearsal follows the next unfinished hole. Use the
   // latest released activity if there is a staggered release.
-  const allOpenPreview=series.pilot&&series.activities.every(a=>a.opens===series.opens);
-  const suggested=allOpenPreview?(playable.find(a=>!days.includes(a.dayNumber))??playable.at(-1)):playable.at(-1);
-  const latest=suggested?.dayNumber;
+  const allOpenPreview=series.pilot&&!unlock&&series.activities.every(a=>a.opens===series.opens);
+  const suggested=unlock?playable.find(a=>a.dayNumber===today?.dayNumber):
+   allOpenPreview?(playable.find(a=>!days.includes(a.dayNumber))??playable.at(-1)):playable.at(-1);
+  const latest=today?.dayNumber??suggested?.dayNumber;
   const featured=el('featured-action'),note=el('featured-note'),tournament=el('tournament-action');
   tournament.hidden=!series.pilot||boardOnly||Boolean(design);
   if(!tournament.hidden)tournament.href=viewURL('tournament',series.id);
   if(series.pilot){
-   const modeNote=series.weatherPreview?'Weather scores stay in this browser, separate from calm and Springhaven scores.':'Pages rehearsal · No scores go to Springhaven.';
-   el('series-note').replaceChildren(modeNote,' ',link(series.weatherPreview?'Open calm rehearsal':'Try weather rehearsal',
-    seriesPage(series.weatherPreview?tipmasSeriesId:tipmasWeatherSeriesId),''));
+   const modeNote=unlock?'This rehearsal has its own scores. Reset wraps the holes again and clears only these scores.':
+    series.weatherPreview?'Weather scores stay in this browser, separate from calm and Springhaven scores.':'Pages rehearsal · No scores go to Springhaven.';
+   el('series-note').replaceChildren(modeNote,' ',link(unlock?'Back to weather rehearsal':series.weatherPreview?'Open calm rehearsal':'Try weather rehearsal',
+    seriesPage(unlock||!series.weatherPreview?tipmasWeatherSeriesId:tipmasSeriesId),''));
+   if(!unlock)el('series-note').append(' · ',link('Open Unlock Rehearsal',seriesPage(tipmasUnlockSeriesId),''));
   }
-  featured.hidden=boardOnly||(!closed&&!open.length);note.hidden=boardOnly||!live||!suggested;
-  if(!boardOnly&&suggested){
+  featured.hidden=boardOnly||(!closed&&!open.length&&today?.status!=='ready');
+  note.hidden=boardOnly||!live||!suggested||unlock;
+  if(!boardOnly&&today?.status==='ready'){
+   featured.href='#'+dayId(today.dayNumber);
+   featured.textContent='Go to Day '+today.dayNumber+' to unlock';
+  }else if(!boardOnly&&suggested){
    if(design){featured.removeAttribute('href');featured.setAttribute('aria-disabled','true');}
    else featured.href=page(suggested.id,{series:id});
    const action=playStates.get(suggested.id);
    featured.textContent=action.kind==='resume'?'Resume Day '+suggested.dayNumber:
     'Play Day '+suggested.dayNumber+(action.kind==='again'?' again':'');
    note.textContent=series.pilot?(open.every(a=>days.includes(a.dayNumber))?'All preview holes complete. Play any of them again.':
-     (days.length?'Next up · ':'Start with ')+(suggested.holeLabel||'Hole '+suggested.hole)+'.'):
+     (days.length?'Continue with Day ':'Start with Day ')+suggested.dayNumber+'.'):
      'Start with '+(suggested.holeLabel||'Hole '+suggested.hole)+'. '+attemptsCopy(suggested.maxAttempts)+'.';
   }else if(!boardOnly&&(closed||open.length)){
    featured.href='#activities';featured.textContent=closed?'View final results':'View leaderboards';
   }
-  const displayDays=boardOnly&&series.pilot?[...series.activities].sort((a,b)=>{
-   const lockedA=a.status==='upcoming',lockedB=b.status==='upcoming';
-   return Number(lockedA)-Number(lockedB)||(lockedA?a.dayNumber-b.dayNumber:b.opens-a.opens||b.dayNumber-a.dayNumber);
-  }):series.activities;
+  const displayDays=[...series.activities].sort((a,b)=>a.dayNumber-b.dayNumber);
   el('activities').replaceChildren(...displayDays.map(a=>{
-   const card=document.createElement('article');card.className='card activity-card'+(latest===a.dayNumber?' activity-latest':'');
+   const wrapped=['upcoming','ready'].includes(a.status);
+   const card=document.createElement('article');card.className='card activity-card'+(latest===a.dayNumber?' activity-latest':'')+(wrapped?' wrapped-activity':'');
+   if(series.pilot)card.id=dayId(a.dayNumber);
    const header=document.createElement('div');header.className='card-head';
-   header.append(text('p','Day '+a.dayNumber+(series.pilot?(days.includes(a.dayNumber)?' · Complete':!allOpenPreview&&latest===a.dayNumber?' · Today’s Reveal':''):(latest===a.dayNumber?' · Latest unlock':'')),'eyebrow'+(series.pilot&&!allOpenPreview&&latest===a.dayNumber?' reveal-label':'')),text('span',statusLabels[a.status],'tag '+(a.status==='live'?'visible-tag':'neutral')));
+   const qualifier=days.includes(a.dayNumber)?' · Complete':unlock&&latest===a.dayNumber?' · Today':
+    !series.pilot&&latest===a.dayNumber?' · Latest unlock':'';
+   header.append(text('p','Day '+a.dayNumber+qualifier,'eyebrow'),text('span',statusLabels[a.status],'tag '+(['live','ready'].includes(a.status)?'visible-tag':'neutral')));
    card.append(header);
-   if(a.status==='upcoming'){
-    card.append(text('h3','Hole reveal coming soon'),text('p','Unlocks '+eventTime(a.opens,series.zone),'subtle'));
+   if(wrapped){
+    const heading=text('h3',a.status==='ready'?'Your hole is ready':'Hole reveal coming soon');
+    card.append(heading);
+    if(a.status==='upcoming')card.append(text('p','Unlocks '+eventTime(a.opens,series.zone),'subtle'));
+    else{
+     const actions=text('div','','actions activity-actions');
+     const button=text('button','Unlock Day '+a.dayNumber,'button primary action');
+     button.type='button';
+     button.onclick=()=>openDay(a.dayNumber,button);
+     actions.append(button);card.append(actions);
+    }
     return card;
    }
    const holeLabel=a.holeLabel||'Hole '+a.hole;
    const info=[...(a.activityName===holeLabel?[]:[holeLabel]),'Par 3',...(a.pinLabel?[a.pinLabel]:[]),a.maxAttempts===null?'Unlimited attempts':a.maxAttempts+' attempts per player'];
-   card.append(text('h3',a.activityName),text('p',info.join(' · '),'subtle'));
+   const heading=text('h3',a.activityName);
+   if(unlock)heading.tabIndex=-1;
+   card.append(heading,text('p',info.join(' · '),'subtle'));
    if(!boardOnly&&series.weatherPreview&&a.setup){
     const {sky,wind,turf}=tipmasWeatherReadout(a.setup);
     card.append(text('p',[sky,wind,turf].join(' · '),'subtle pilot-conditions'));
@@ -218,6 +270,13 @@ if(design){
 }else if(isRehearsal){
  await importSeriesLink(id);
  await render();
- window.addEventListener('storage',e=>{if(e.key==='tip-events-pages-rehearsal:v1')render();});
+ if(location.hash.startsWith('#tipmas-day-'))document.getElementById(location.hash.slice(1))?.scrollIntoView();
+ if(id===tipmasUnlockSeriesId){
+  el('unlock-advance').onclick=()=>rehearsalAction(async()=>{
+   await organizer('series-rehearsal-advance',{id});await render();
+  },el('unlock-advance'),()=>el('unlock-advance').dataset.lastDay==='true');
+  el('unlock-reset').onclick=()=>rehearsalAction(async()=>{await resetUnlockRehearsal();await render();},el('unlock-reset'));
+ }
+ window.addEventListener('storage',e=>{if(e.key===(id===tipmasUnlockSeriesId?unlockStorageKey:'tip-events-pages-rehearsal:v1'))render();});
  setInterval(render,15000);
 }else el('series-note').textContent='Multi-activity events are currently available in the Pages rehearsal.';

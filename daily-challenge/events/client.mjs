@@ -1,5 +1,5 @@
 import {scoringOrigin} from './config.mjs';
-import {tipmasPlayerScope} from './tipmas-pilot.mjs?v=46-tipmas-green';
+import {tipmasPlayerScope,isUnlockRehearsal,unlockActivityIds,tipmasUnlockSeriesId} from './tipmas-pilot.mjs?v=49-tipmas-unlock';
 import {gameRoot} from '../core/navigation.mjs';
 export const eventRoot=()=>new URL('events/',gameRoot(location.href));
 export const page=(id='',params={})=>{const url=eventRoot();if(id)url.searchParams.set('event',id);if(local()&&isRehearsal)url.searchParams.set('rehearsal','1');for(const [k,v] of Object.entries(params))url.searchParams.set(k,v);return url;};
@@ -7,9 +7,13 @@ const local=()=>['localhost','127.0.0.1','[::1]'].includes(location.hostname)||l
 const switchMode=new URLSearchParams(location.search).get('rehearsal');
 if(local()&&switchMode!==null)sessionStorage.setItem('tip-event-mode',switchMode);
 export const isRehearsal=!scoringOrigin&&(location.hostname.endsWith('.github.io')||(local()&&sessionStorage.getItem('tip-event-mode')==='1'));
-let adapter;
-async function rehearsal(){return (adapter??=import('./rehearsal.mjs?v=48-tipmas-standings').then(m=>({...m.openRehearsal(),snapshot:m.snapshot})));}
-export async function importEventLink(id){if(isRehearsal)(await rehearsal()).importSnapshot(id,location.hash);}
+const adapters=new Map();
+function rehearsal(id){
+ const unlock=isUnlockRehearsal(id);
+ if(!adapters.has(unlock))adapters.set(unlock,import('./rehearsal.mjs?v=49-tipmas-unlock').then(m=>({...m.openRehearsal({unlock}),snapshot:m.snapshot})));
+ return adapters.get(unlock);
+}
+export async function importEventLink(id){if(isRehearsal&&location.hash)(await rehearsal(id)).importSnapshot(id,location.hash);}
 export async function sharePage(event,params={}){const url=page(event.id,params);if(isRehearsal&&!event.seriesId)url.hash=(await rehearsal()).snapshot(event);return url;}
 export const configured=()=>Boolean(scoringOrigin||local()||isRehearsal);
 export function randomKey(){
@@ -17,10 +21,9 @@ export function randomKey(){
 }
 export async function api(path,body,key){
  if(isRehearsal){
-  const localAPI=await rehearsal();
-  if(path==='admin')return localAPI.organizer(body);
+  if(path==='admin')return (await rehearsal(body.id)).organizer(body);
   const [,event,action]=path.split('/');
-  return localAPI.player(event,action,body);
+  return (await rehearsal(event)).player(event,action,body);
  }
  if(!configured())throw Error('Shared test scoring is not connected to this preview yet.');
  const url=new URL('/event-api/'+path,scoringOrigin||location.origin);
@@ -35,6 +38,13 @@ export async function api(path,body,key){
 export const publicEvent=(id,archive=false)=>api('events/'+id+'/board',archive&&isRehearsal?{archive:true}:undefined);
 export const organizer=(action,data={},key=sessionStorage.getItem('tip-event-admin'))=>api('admin',{action,...data},key);
 const playerStorageKey=id=>'tip-event-player:'+tipmasPlayerScope(id);
+export async function resetUnlockRehearsal(){
+ await organizer('series-rehearsal-reset',{id:tipmasUnlockSeriesId});
+ localStorage.removeItem(playerStorageKey(tipmasUnlockSeriesId));
+ const prefixes=unlockActivityIds.map(id=>'tip-event-pending:'+id+':');
+ for(const k of Object.keys(localStorage))if(prefixes.some(prefix=>k.startsWith(prefix)))localStorage.removeItem(k);
+ for(const id of unlockActivityIds)sessionStorage.removeItem('tip-event-attempt:'+id);
+}
 export function playerFor(id){
  const k=playerStorageKey(id);let token=localStorage.getItem(k);
  if(!/^[a-f0-9]{36}$/.test(token)){token=randomKey();localStorage.setItem(k,token);}
@@ -80,6 +90,6 @@ export async function importSeriesLink(id){
  try{
   const {unpackSeries}=await import('./share-series.mjs');
   const setup=await unpackSeries(location.hash);
-  if(setup)(await rehearsal()).importSeries(id,setup);
+  if(setup)(await rehearsal(id)).importSeries(id,setup);
  }catch{/* Invalid or stale setup does not replace the organizer's copy. */}
 }

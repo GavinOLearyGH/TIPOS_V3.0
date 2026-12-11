@@ -1,7 +1,7 @@
 import {buildId} from '../core/build-info.mjs';
 import {newEventAceCompetition,applyCompetitionShot,dayKey} from '../core/competition.mjs?v=12-tipmas';
-import {organizer,playAction,page,shotURL,randomKey,resultLabel,isRehearsal,seriesPage} from './client.mjs?v=48-tipmas-standings';
-import {nextTipmasActivity,tipmasActivity} from './tipmas-pilot.mjs?v=46-tipmas-green';
+import {organizer,playAction,page,shotURL,randomKey,resultLabel,isRehearsal,seriesPage} from './client.mjs?v=49-tipmas-unlock';
+import {nextTipmasActivity,tipmasActivity,tipmasPlayerScope,isUnlockRehearsal} from './tipmas-pilot.mjs?v=49-tipmas-unlock';
 import {guestTitle} from './guest-copy.mjs?v=9-art';
 import {tipmasPlayOutHint,tipmasPlayOut} from './tipmas-play-out.mjs?v=13';
 export const eventBuild=buildId+'-event-v1';
@@ -11,7 +11,7 @@ export function eventGame(query){
  if(fresh){sessionStorage.removeItem(attemptKey);const url=new URL(location.href);url.searchParams.delete('new');history.replaceState(history.state,'',url.href);}
  const attempt=sessionStorage.getItem(attemptKey)||randomKey();
  sessionStorage.setItem(attemptKey,attempt);
- let parent=null,archivedPin=null;
+ let parent=isUnlockRehearsal(id)?tipmasPlayerScope(id):null,archivedPin=null;
  const returnURL=()=>parent?seriesPage(parent):demo?page('',{preview:'1'}):preview?new URL('admin.html?event='+encodeURIComponent(id),page()):page(id);
  return {id,preview,demo,tipmas:Boolean(tipmasActivity(id)),rehearsal:isRehearsal&&!preview,attempt,returnURL,resultLabel,
    playOut:(course,session)=>isRehearsal&&!preview&&tipmasActivity(id)?.holeId===course.id?tipmasPlayOut(course,session):null,

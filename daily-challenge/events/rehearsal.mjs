@@ -3,7 +3,7 @@ import {guestTitle,multiTitle,exampleSeriesTitle} from './guest-copy.mjs?v=10-co
 import {sampleSeriesId,seriesKey,seriesDraft,exampleSeries} from './series-model.mjs?v=10-cover';
 import {eventBuild,holes,eventDraft,clean,bad,key} from './definition.mjs?v=10-cover';
 import {localTime} from './time.mjs';
-import {makeTipmasPilot,makeTipmasWeatherPilot,courseForActivity} from './tipmas-pilot.mjs?v=46-tipmas-green';
+import {makeTipmasPilot,makeTipmasWeatherPilot,makeTipmasUnlockPilot,courseForActivity,tipmasUnlockSeriesId,unlockStorageKey,unlockStartDay,unlockRehearsalTime,tipmasTotal} from './tipmas-pilot.mjs?v=49-tipmas-unlock';
 import {rankingShots,tipmasStandings,firstShotFormat,tournamentResult,personalBestShot,compareOfficialDay} from './tipmas-standings.mjs?v=48-tipmas-standings';
 import {newEventAceCompetition,applyCompetitionShot} from '../core/competition.mjs?v=12-tipmas';
 
@@ -52,9 +52,25 @@ function seed(clock){
   zone,openLocal:day+'T09:00',closeLocal:day+'T17:00',mph:0,angle:0,speed:1,firmness:'neutral'},null,token);
  return {[sampleNo6Id]:newRec({...event,id:sampleNo6Id,published:true})};
 }
-export function openRehearsal({storage=localStorage,clock=Date.now}={}){
+export function openRehearsal({storage=localStorage,clock=Date.now,unlock=false}={}){
+ const storageKey=unlock?unlockStorageKey:stateKey;
+ function newUnlockState(){
+  const {series,events}=makeTipmasUnlockPilot(eventBuild);
+  return {series:{[series.id]:series},events:Object.fromEntries(events.map(event=>[event.id,newRec(event)])),
+   day:unlockStartDay,revealed:Array.from({length:unlockStartDay},(_,i)=>i+1)};
+ }
+ const nowFor=state=>unlock?unlockRehearsalTime(state.day):clock();
+ // The calendar releases a hole for ranking eligibility. Opening its
+ // card is a separate browser-local action that reveals the details.
+ const visible=(event,state)=>!unlock||state.revealed.includes(event.dayNumber);
  const load=()=>{
-  let data;try{data=JSON.parse(storage.getItem(stateKey));}catch{}
+  let data;try{data=JSON.parse(storage.getItem(storageKey));}catch{}
+  if(unlock){
+   if(!data?.series?.[tipmasUnlockSeriesId]||!Array.isArray(data.revealed)||!Number.isInteger(data.day)){
+    data=newUnlockState();save(data);
+   }
+   return data;
+  }
   if(!data?.events)data={events:seed(clock)};
   if(!data.series?.[sampleSeriesId]&&!data.deleted?.[sampleSeriesId]){
    const {series,events}=seriesDraft(exampleSeries(clock()),null,token,sampleSeriesId);
@@ -94,25 +110,26 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
   if(added)save(data);
   return data;
  };
- const save=data=>storage.setItem(stateKey,JSON.stringify(data));
+ const save=data=>storage.setItem(storageKey,JSON.stringify(data));
  const hasScores=rec=>Object.values(rec?.shots??{}).some(shots=>Object.keys(shots).length>0);
  const editable=(event,attempts,now)=>!event.published||(!event.closed&&now<event.opens&&!attempts);
  function eventView(event,state){
   const series=event.seriesId?state.series[event.seriesId]:null;
-  if(!series)return publishRecord(event,clock());
-  return {...publishRecord(event,clock()),seriesName:seriesTitle(series),seriesCover:seriesCover(series)};
+  if(!series)return publishRecord(event,nowFor(state));
+  return {...publishRecord(event,nowFor(state)),seriesName:seriesTitle(series),seriesCover:seriesCover(series)};
  }
  const seriesTitle=series=>series.publicTitle||(series.id===sampleSeriesId?exampleSeriesTitle:multiTitle);
  const seriesCover=series=>series.cover??(series.id===sampleSeriesId?'tipmas':'');
  function seriesView(series,state,admin=false,viewer){
-  const now=clock();
+  const now=nowFor(state);
   const activities=series.activities.map(id=>{
    const rec=state.events[id],e=eventView(rec.event,state),base={dayNumber:e.dayNumber,opens:e.opens,status:e.status};
    if(!admin&&e.status==='upcoming')return base;
+   if(!admin&&!visible(e,state))return {...base,status:'ready'};
    const {leaders,attempts,myStanding}=scorecard(rec,undefined,viewer);
    return {...base,id,activityName:e.activityName,hole:e.challenges[0].hole,holeId:e.challenges[0].holeId??holes.find(h=>h.number===e.challenges[0].hole)?.id,holeLabel:e.challenges[0].label,...(e.challenges[0].pinLabel?{pinLabel:e.challenges[0].pinLabel}:{}),...(e.weatherPreview?{setup:e.challenges[0].setup}:{}),maxAttempts:e.maxAttempts,attempts,leader:leaders[0]??null,top:leaders.slice(0,3),...(myStanding?{myStanding}:{})};
   });
-  return {...series,cover:seriesCover(series),...(!admin?{name:seriesTitle(series),publicTitle:seriesTitle(series)}:{}),activities,editable:editable(series,activities.some(a=>a.attempts),now),serverTime:now,status:!series.published?'draft':now<series.opens?'upcoming':now>=series.closes?'closed':'live'};
+  return {...series,cover:seriesCover(series),...(unlock?{rehearsalDay:state.day}:{}),...(!admin?{name:seriesTitle(series),publicTitle:seriesTitle(series)}:{}),activities,editable:editable(series,activities.some(a=>a.attempts),now),serverTime:now,status:!series.published?'draft':now<series.opens?'upcoming':now>=series.closes?'closed':'live'};
  }
  function seriesAction(data){
   const state=load(),old=seriesKey.test(data.id)?state.series[data.id]:null;
@@ -134,9 +151,25 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
    if(!old.published)throw bad('This event has not been published.');
    return seriesView(old,state,false,old.pilot&&key.test(data.player)?data.player:undefined);
   }
+  if(unlock&&old.id===tipmasUnlockSeriesId){
+   if(data.action==='series-rehearsal-reset'){
+    const reset=newUnlockState();
+    save(reset);return {day:reset.day};
+   }
+   if(data.action==='series-rehearsal-advance'){
+    state.day=Math.min(tipmasTotal,state.day+1);
+    save(state);return {day:state.day};
+   }
+   if(data.action==='series-unlock'){
+    const rec=state.events[old.activities[data.day-1]],event=rec?.event;
+    if(!Number.isInteger(data.day)||!event||event.opens>nowFor(state))throw bad('This day is still locked.',409);
+    if(!visible(event,state)){state.revealed.push(data.day);save(state);}
+    return {day:data.day};
+   }
+  }
   if(data.action==='series-tournament'&&old.pilot&&old.published){
    if(!key.test(data.player))throw bad('Invalid player.');
-   const now=clock();
+   const now=nowFor(state);
    const released=old.activities.map(id=>state.events[id]).filter(({event})=>event.published&&event.opens<=now);
    return tipmasStandings(released,old.totalActivities,data.player,{final:now>=old.closes});
   }
@@ -220,7 +253,10 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
  function player(id,action,data){
   const state=load(),rec=eventKey.test(id)?state.events[id]:null;
   if(!rec?.event.published)throw bad('This event link is not available. Ask the organizer for its player link.',404);
-  const raw=eventView(rec.event,state),event={...raw,name:guestTitle(raw),publicTitle:guestTitle(raw)};
+  const raw=eventView(rec.event,state);
+  if(unlock&&(raw.status==='upcoming'||!visible(raw,state)))
+   throw bad('This day is still wrapped. Go back to TIPmas to see when you can unlock it.',409);
+  const event={...raw,name:guestTitle(raw),publicTitle:guestTitle(raw)};
   if(action==='board'){
    if(event.seriesId&&event.status==='upcoming')throw bad('This activity is locked. Return to the event to see its unlock time.',409);
    const retired=event.challenges[0].archivedPin,archive=Boolean(retired&&data?.archive===true);
@@ -266,7 +302,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
   throw bad('Unknown player action.',404);
  }
  function importSnapshot(id,hash){
-  if(!eventKey.test(id)||!hash?.startsWith('#r=')||hash.length>1800)return;
+  if(unlock||!eventKey.test(id)||!hash?.startsWith('#r=')||hash.length>1800)return;
   const hasStore=Boolean(storage.getItem(stateKey)),state=load(),existing=state.events[id];
   if(state.deleted?.[id]||existing?.event.pilot)return;
   if(existing&&!existing.event.imported&&(id!==sampleNo6Id||hasStore))return;
@@ -283,7 +319,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now}={}){
   }catch{/* Invalid or outdated share links do not create events. */}
  }
  function importSeries(id,value){
-  if(!seriesKey.test(id)||!Array.isArray(value)||!((value[0]===1&&value.length===5)||(value[0]===2&&value.length===6)||(value[0]===3&&value.length===7)))return;
+  if(unlock||!seriesKey.test(id)||!Array.isArray(value)||!((value[0]===1&&value.length===5)||(value[0]===2&&value.length===6)||(value[0]===3&&value.length===7)))return;
   const hasStore=Boolean(storage.getItem(stateKey)),state=load();
   if(state.deleted?.[id]||state.series[id]?.pilot)return;
   const existing=state.series[id];

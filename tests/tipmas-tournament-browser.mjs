@@ -53,7 +53,7 @@ try{
  assert.equal(await views.getByRole('link',{name:'Overall',exact:true}).getAttribute('aria-current'),'page');
  await views.getByRole('link',{name:'By Day',exact:true}).click();
  assert.equal(await page.locator('#tipmas-crest img').getAttribute('src'),null);
- await page.locator('#activities .activity-card').first().getByRole('heading',{name:'TPC Sawgrass No. 17'}).waitFor();
+ await page.locator('#activities .activity-card').first().getByRole('heading',{name:'Pebble Beach No. 7'}).waitFor();
  await page.getByRole('link',{name:'Day 1 leaderboard',exact:true}).click();
  await page.getByRole('heading',{name:'Pebble Beach No. 7',exact:true}).waitFor();
  assert.deepEqual(await page.getByRole('columnheader').allTextContents(),['Rank','Player','Tournament Shot','Personal Best']);
