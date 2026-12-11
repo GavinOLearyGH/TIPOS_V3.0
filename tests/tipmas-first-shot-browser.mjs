@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
+import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {eventServer} from '../daily-challenge/events/server.mjs';
 import {makeTipmasWeatherPilot} from '../daily-challenge/events/tipmas-pilot.mjs';
@@ -14,8 +15,23 @@ const {series,events}=makeTipmasWeatherPilot('test'),id=events[0].id;
 const ctx=await browser.newContext({viewport:{width:320,height:740},isMobile:true,hasTouch:true,ignoreHTTPSErrors:!server});
 const page=await ctx.newPage(),errors=[];
 page.on('pageerror',e=>errors.push(e.message));
-const qs=server?'rehearsal=1':'v=46';
+const qs=server?'rehearsal=1':'v=47';
 const ready=()=>page.getByText('Ready. Pull back',{exact:false}).waitFor({timeout:25000});
+const geometry=()=>page.evaluate(()=>Object.fromEntries(['stage','scene','face-pin','flyover','tee-green-view',
+ 'club','power','expand-course','ball-ring','aim-ring'].map(id=>{
+ const {x,y,width,height}=document.getElementById(id).getBoundingClientRect();
+ return [id,[x,y,width,height]];
+})));
+const clubAppearance=()=>page.evaluate(()=>({
+ eventTheme:document.documentElement.dataset.eventTheme??null,
+ clubTheme:document.documentElement.dataset.clubTheme,
+ header:getComputedStyle(document.querySelector('header')).background,
+ hud:getComputedStyle(document.querySelector('.hud')).background,
+ body:getComputedStyle(document.body).backgroundColor,
+ choice:sessionStorage.getItem('irish-par-theme-choice'),
+ theme:sessionStorage.getItem('irish-par-theme')
+}));
+const waitFrames=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
 async function inspectGreen(){
  const green=page.getByRole('button',{name:'Green View',exact:true}),fly=page.getByRole('button',{name:'Flyover',exact:true});
  await green.waitFor();await fly.waitFor();
@@ -50,6 +66,9 @@ async function inspectGreen(){
 try{
  await page.goto(new URL('../course/play.html?hole=6&theme=springhaven&v=46',base).href);
  await ready();
+ const regularSkin=await clubAppearance(),regularLayout=await geometry();
+ assert.equal(regularSkin.eventTheme,null);
+ assert.equal(regularSkin.clubTheme,'springhaven');
  await inspectGreen();
  await page.goto(new URL('../course/play.html?hole=2&theme=springhaven&v=46',base).href);
  await ready();
@@ -71,6 +90,37 @@ try{
  await page.getByRole('button',{name:'Play Pebble Beach No. 7',exact:true}).click();
  await ready();
  await page.getByText(/Tournament shot · Your first tee shot counts/).waitFor();
+ const theme=await page.evaluate(()=>{
+  const header=document.querySelector('main > header');
+  return {
+   skin:document.documentElement.dataset.eventTheme,
+   meta:document.querySelector('[name="theme-color"]').content,
+   banner:getComputedStyle(header).backgroundImage,
+   snow:getComputedStyle(header,'::before').backgroundImage,
+   stageOverlay:getComputedStyle(document.querySelector('#stage'),'::before').backgroundImage,
+   hud:getComputedStyle(document.querySelector('.hud-status')).backgroundColor,
+   page:getComputedStyle(document.body).backgroundColor
+  };
+ });
+ assert.equal(theme.skin,'tipmas');
+ assert.equal(theme.meta,'#153b2f');
+ assert.match(theme.banner,/rgb\(21, 59, 47\)/);
+ assert.match(theme.snow,/radial-gradient/);
+ assert.equal(theme.stageOverlay,'none');
+ assert.match(theme.hud,/rgba\(21, 59, 47,/);
+ assert.equal(theme.page,'rgb(255, 255, 255)');
+ const eventSkin=await clubAppearance();
+ assert.equal(eventSkin.choice,regularSkin.choice);
+ assert.equal(eventSkin.theme,regularSkin.theme);
+ if(process.env.TIP_BASELINE_PLAY_CSS){
+  const old=await readFile(process.env.TIP_BASELINE_PLAY_CSS,'utf8');
+  await waitFrames();
+  const themed=await geometry();
+  const original=await page.addStyleTag({content:old});
+  await waitFrames();
+  assert.deepEqual(await geometry(),themed,'the previous event skin had the same mobile tap targets and camera anchors');
+  await original.evaluate(e=>e.remove());
+ }
  await inspectGreen();
 
  const boardURL=base+'?event='+id+'&series='+series.id+'&view=board&'+qs;
@@ -95,6 +145,7 @@ try{
  await page.goto(ace.url);
  await page.getByRole('dialog',{name:'Ace Card'}).waitFor();
  assert.equal(await page.locator('#ace-card-name').inputValue(),'First-shot tester');
+ assert.equal(await page.locator('#share-ace-card').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(33, 74, 57)');
  await page.getByRole('button',{name:'Close Ace Card'}).click();
  await page.getByText('Personal best: Ace',{exact:true}).waitFor();
  await page.getByText('Tournament shot: Water · 1,500 ft penalty · Unchanged',{exact:true}).waitFor();
@@ -114,6 +165,10 @@ try{
  await page.goto(eventURL);
  await page.getByText('Personal best · Ace',{exact:true}).waitFor();
  await page.getByText('Tournament shot · Water · 1,500 ft penalty',{exact:true}).waitFor();
+ await page.goto(new URL('../course/play.html?hole=6&v=47',base).href);
+ await ready();
+ assert.deepEqual(await clubAppearance(),regularSkin);
+ assert.deepEqual(await geometry(),regularLayout);
  assert.deepEqual(errors,[]);
- console.log('Mobile Springhaven and TIPmas tee Green View, unchanged aim, first-shot penalty, replay Ace Card, and separate personal best verified.');
+ console.log('Mobile event skin and untouched Springhaven layout, tee Green View, unchanged aim, first-shot penalty, replay Ace Card, and separate personal best verified.');
 }finally{await browser.close();if(server)await new Promise(resolve=>server.close(resolve));}

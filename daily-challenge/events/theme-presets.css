@@ -1,0 +1,15 @@
+/* Event presets only. Shared by the event pages and the event play skin. */
+:is(.tipmas-series,.tipmas-activity),:root[data-event-theme="tipmas"]{
+    --event-evergreen:#153b2f;
+    --event-banner:linear-gradient(108deg,var(--event-evergreen),#204c3b 52%,var(--event-evergreen));
+    --event-action:#214a39;
+    --event-on-action:#fffdf6;
+    --event-paper:#fff;
+    --event-page:#f5f2e8;
+    --event-gold:#aa8749;
+    --event-snow:radial-gradient(circle at 13px 14px,#fff9 1px,transparent 1.7px),
+        radial-gradient(circle at 35px 29px,#fff7 .9px,transparent 1.5px),
+        radial-gradient(circle at 58px 9px,#fffc 1.35px,transparent 2px);
+    --event-snow-size:77px 53px,101px 69px,139px 89px;
+    --event-snow-mask:linear-gradient(90deg,#000 0%,transparent 36%,transparent 65%,#000 100%);
+}

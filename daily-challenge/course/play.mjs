@@ -42,7 +42,8 @@ if(eventMode){
         document.documentElement.dataset.eventTheme='tipmas';
         delete document.documentElement.dataset.clubTheme;
     }
-    document.querySelector('meta[name="theme-color"]').content=theme==='tipmas'?'#152746':theme==='springhaven'?'#f6f6f3':'#111d17';
+    const eventChrome=theme==='tipmas'&&getComputedStyle(document.documentElement).getPropertyValue('--event-evergreen').trim();
+    document.querySelector('meta[name="theme-color"]').content=eventChrome||(theme==='springhaven'?'#f6f6f3':'#111d17');
 }
 
 const $=id=>document.getElementById(id);

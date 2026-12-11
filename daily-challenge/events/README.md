@@ -115,3 +115,11 @@ records untouched. Old pin archives and other events keep their original rules.
 
 These changes are for the browser rehearsal. They do not schedule the live
 event or connect Pages to the cPanel database.
+
+## Event-only play styling
+
+TIPmas shares its palette and masthead decoration between the event pages and
+the event play screen through `theme-presets.css`. The play skin is scoped to
+the event theme marker, not the player's saved club theme. Add future event
+presets there and apply them only to the corresponding event. Keep control
+geometry and shot feedback in the shared game stylesheet.
