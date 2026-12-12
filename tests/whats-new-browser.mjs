@@ -5,16 +5,22 @@ import {eventServer} from '../daily-challenge/events/server.mjs';
 
 const dep=process.env.TIP_PLAYWRIGHT_MODULE;
 const {chromium}=await import(dep?pathToFileURL(dep).href:'playwright');
-const server=eventServer({serveFiles:true});
-server.listen(0,'127.0.0.1');await once(server,'listening');
-const base='http://127.0.0.1:'+server.address().port+'/daily-challenge/';
+const server=process.env.TIP_WHATS_NEW_BASE?null:eventServer({serveFiles:true});
+if(server){server.listen(0,'127.0.0.1');await once(server,'listening');}
+const base=process.env.TIP_WHATS_NEW_BASE??'http://127.0.0.1:'+server.address().port+'/daily-challenge/';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
 const errors=[];
 try{
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  const admin=await context.newPage(),home=await context.newPage();
  for(const p of [admin,home])p.on('pageerror',e=>errors.push(e.message));
- await home.goto(base);await admin.goto(base+'admin/?rehearsal=1#homepage');
+ await home.goto(base);await admin.goto(base+'admin/?rehearsal=1');
+ const nav=admin.getByRole('navigation',{name:'Admin dashboard'});
+ const tabOrder=['Homepage','Daily Setup','Overview','Leaderboards','Results & Recap','Events'];
+ await nav.getByRole('link',{name:'Overview',exact:true}).waitFor();
+ assert.deepEqual((await nav.getByRole('link').allTextContents()).map(text=>text.trim()),tabOrder);
+ assert.equal(await nav.getByRole('link',{name:'Overview',exact:true}).getAttribute('aria-current'),'page');
+ await nav.getByRole('link',{name:'Homepage',exact:true}).click();
  const panel=admin.locator('#whats-new-admin'),board=home.locator('#whats-new');
  const button=name=>panel.getByRole('button',{name,exact:true});
  const title=value=>board.getByRole('heading',{name:value,exact:true});
@@ -54,12 +60,42 @@ try{
  await button('Publish new edition').click();await title('Springhaven practice update corrected').waitFor();
  assert.notEqual(await board.getAttribute('data-release'),edition);
  assert.equal(await home.locator('#homepage-notice-slot').isVisible(),false);
+ // The preview and homepage omit the empty section for each flexible format.
+ const introField=panel.getByLabel('Introduction (optional)');
+ for(const field of await panel.getByLabel('Highlight headline').all())await field.fill('   ');
+ for(const field of await panel.getByLabel('Highlight detail').all())await field.fill('\n  ');
+ await panel.getByLabel('Update headline').fill('A note to players');
+ await introField.fill('  Practice is open.\nEnjoy the course.  ');
+ assert.equal(await panel.locator('#whats-new-preview-intro').textContent(),'Practice is open.\nEnjoy the course.');
+ assert.equal(await panel.locator('#whats-new-preview-highlights').isVisible(),false);
+ assert.equal(await panel.locator('#whats-new-empty-preview').isVisible(),false);
+ await button('Publish new edition').click();await title('A note to players').waitFor();
+ assert.equal(await board.locator('ul').isVisible(),false);
+ assert.equal(await board.locator('.whats-new-intro').textContent(),'Practice is open.\nEnjoy the course.');
+ await introField.fill(' \n ');
+ assert.equal(await panel.locator('#whats-new-empty-preview').isVisible(),true);
+ const noteRevision=await board.getAttribute('data-release');
+ for(const name of ['Publish new edition','Save published edits']){
+  await button(name).click();
+  assert.match(await panel.locator('#whats-new-feedback').textContent(),/Add an introduction or at least one highlight/);
+  assert.equal(await board.getAttribute('data-release'),noteRevision);
+ }
+ await button('Save draft').click();
+ assert.match(await panel.locator('#whats-new-feedback').textContent(),/Draft saved/);
+ await panel.getByLabel('Update headline').fill('Practice highlights');
+ await panel.getByLabel('Highlight detail').nth(0).fill('  New tee view available.  ');
+ assert.equal(await panel.locator('#whats-new-preview-intro').isVisible(),false);
+ assert.equal(await panel.locator('#whats-new-preview-highlights li').textContent(),'New tee view available.');
+ await button('Publish new edition').click();await title('Practice highlights').waitFor();
+ assert.equal(await board.locator('.whats-new-intro').isVisible(),false);
+ assert.equal(await board.locator('ul li').textContent(),'New tee view available.');
  await button('Hide What’s New').click();await board.waitFor({state:'hidden'});
  await button('Restore built-in update').click();
  await home.waitForFunction(name=>document.querySelector('#whats-new-title')?.textContent===name,legacy);
  assert.equal(await board.isVisible(),false); // Original edition was already dismissed.
+ assert.equal(await board.locator('ul').evaluate(list=>list.hidden),false);
  const other=await browser.newPage();await other.goto(base);
  await other.locator('#whats-new').getByRole('heading',{name:legacy,exact:true}).waitFor();
  assert.deepEqual(errors,[]);
- console.log('PASS What’s New editor: mobile preview, draft, structured highlights, plain text, same-edition dismissal, new-edition resurfacing, history link, and browser isolation.');
-}finally{await browser.close();server.close();await once(server,'close');}
+ console.log('PASS What’s New editor: mobile preview, draft, intro-only, highlights-only, both, validation, plain text, same-edition dismissal, new-edition resurfacing, history link, and browser isolation.');
+}finally{await browser.close();if(server){server.close();await once(server,'close');}}

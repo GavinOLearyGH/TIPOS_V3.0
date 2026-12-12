@@ -1,5 +1,5 @@
-import {emptyUpdate,maxHighlights,normalizeUpdate,readUpdates,saveUpdates,whatsNewKey} from '../daily/whats-new-model.mjs?v=1';
-import {updateContent} from '../daily/whats-new.mjs?v=1';
+import {cleanUpdate,maxHighlights,normalizeUpdate,readUpdates,saveUpdates,whatsNewKey} from '../daily/whats-new-model.mjs?v=2';
+import {updateContent} from '../daily/whats-new.mjs?v=2';
 import {gameRoot} from '../core/navigation.mjs';
 
 export function mountWhatsNewAdmin(panel){
@@ -15,9 +15,9 @@ export function mountWhatsNewAdmin(panel){
   title:row.querySelector('input').value,detail:row.querySelector('textarea').value
  }))});
  const render=()=>{
-  const d=draft();
-  updateContent(headline,intro,list,{...d,title:d.title.trim()||'What’s New',highlights:d.highlights.filter(row=>row.title.trim()||row.detail.trim())});
-  el('whats-new-empty-preview').hidden=list.childElementCount>0;
+  const content=cleanUpdate(draft());
+  updateContent(headline,intro,list,{...content,title:content.title||'What’s New'});
+  el('whats-new-empty-preview').hidden=Boolean(content.intro||content.highlights.length);
  };
  const status=()=>{
   el('whats-new-publish-state').textContent=saved.hidden?'Hidden':saved.published?'Published':'Built-in update';

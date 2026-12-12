@@ -1,5 +1,5 @@
 import {previewHost} from './home-notice-model.mjs?v=2';
-import {readUpdates,whatsNewKey} from './whats-new-model.mjs?v=1';
+import {readUpdates,whatsNewKey} from './whats-new-model.mjs?v=2';
 
 export function updateContent(head,intro,list,content){
  head.textContent=content.title;
@@ -20,6 +20,7 @@ export function updateContent(head,intro,list,content){
   }
   return li;
  }));
+ list.hidden=!list.childElementCount;
 }
 
 export function mountWhatsNew(panel,{readDismissed,writeDismissed,onDismiss}){
@@ -38,6 +39,7 @@ export function mountWhatsNew(panel,{readDismissed,writeDismissed,onDismiss}){
    else{
     head.textContent=original.title;intro.textContent='';intro.hidden=true;
     list.replaceChildren(...original.items.map(el=>el.cloneNode(true)));
+    list.hidden=!list.childElementCount;
    }
    panel.dataset.release=revision;
    current=next;
