@@ -7,6 +7,7 @@
     <meta name="theme-color" content="#152746">
     <title>Daily Challenge Admin · The Irish Par</title>
     <link rel="stylesheet" href="./style.css?v=8-recap">
+    <link rel="stylesheet" href="./pin-sheet/panel.css?v=1">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to the dashboard</a>
@@ -203,6 +204,43 @@
             </div>
             <div id="setup-cards" class="setup-grid"></div>
             <p class="footnote end-note">Forecast valid time and fetch time are separate. All times shown here are Eastern.</p>
+            <section class="card pin-sheet" id="daily-pin-sheet" aria-labelledby="pin-sheet-title">
+                <div class="card-head pin-sheet-header">
+                    <div><p class="eyebrow">Course setup</p><h3 id="pin-sheet-title">Springhaven Pin Sheet</h3>
+                    <p class="subtle">Review all 18 cups or open a hole for unranked practice.</p></div>
+                    <span class="tag neutral">Pages rehearsal</span>
+                </div>
+                <p class="subtle" id="pin-sheet-status" role="status">Loading the rehearsal sheets…</p>
+                <div id="pin-sheet-content" hidden>
+                    <div class="pin-sheet-toolbar">
+                        <div><h4 id="pin-sheet-date-title"></h4><p class="subtle" id="pin-sheet-balance"></p></div>
+                        <div class="pin-sheet-date-controls" aria-label="Pin sheet date">
+                            <div class="segmented" aria-label="Quick date">
+                                <button type="button" id="pin-sheet-today" aria-pressed="false">Today</button>
+                                <button type="button" id="pin-sheet-tomorrow" aria-pressed="false">Tomorrow</button>
+                            </div>
+                            <label for="pin-sheet-date">Review date<input id="pin-sheet-date" type="date"></label>
+                        </div>
+                    </div>
+                    <div class="pin-sheet-nines" aria-label="Springhaven greens">
+                        <div><h4>Front nine</h4><div id="pin-sheet-front" class="pin-sheet-holes"></div></div>
+                        <div><h4>Back nine</h4><div id="pin-sheet-back" class="pin-sheet-holes"></div></div>
+                    </div>
+                    <section class="pin-sheet-hole-detail" aria-labelledby="pin-sheet-hole-title">
+                        <div class="card-head pin-sheet-detail-header">
+                            <div><p class="eyebrow">Green detail</p><h4 id="pin-sheet-hole-title"></h4>
+                            <p class="subtle" id="pin-sheet-hole-subtitle"></p></div>
+                            <a class="button primary pin-sheet-practice" id="pin-sheet-practice">Test this pin</a>
+                        </div>
+                        <div class="pin-sheet-detail-grid">
+                            <figure class="pin-sheet-map"><div id="pin-sheet-map"></div><figcaption>Approach at the bottom. Gold marks the selected cup.</figcaption></figure>
+                            <div><h5>Available cups</h5><ul id="pin-sheet-candidates" class="pin-sheet-candidates"></ul>
+                                <details id="pin-sheet-audit"><summary>Original pin audit</summary><ul id="pin-sheet-audit-list"></ul></details>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </section>
         </section>
     </main>
 </div>
@@ -234,6 +272,6 @@
         </div>
     </form>
 </dialog>
-<script type="module" src="./admin.mjs?v=8-recap"></script>
+<script type="module" src="./admin.mjs?v=9-pin-sheet"></script>
 </body>
 </html>

@@ -1,12 +1,25 @@
 import {pagesEngine,practiceSpeeds,practiceRequest,practiceQuery,enginePracticeQuery,putCandidateOnPracticeCourse} from './practice-setup.mjs?v=2';
 
 const $=id=>document.getElementById(id);
+const fromAdmin=new URLSearchParams(location.search).get('from')==='admin';
+const testQuery=(...args)=>{
+    const query=practiceQuery(...args);
+    if(fromAdmin)query.set('from','admin');
+    return query;
+};
 const engineBase=new URL('../course/releases/'+pagesEngine+'/course/',import.meta.url);
 const returnURL=launch=>{
-    const url=new URL('./',import.meta.url);
+    const url=new URL(fromAdmin?'../admin/':'./',import.meta.url);
     url.search=new URLSearchParams({day:launch.day.date,hole:launch.hole.number,stimp:launch.stimp});
+    if(fromAdmin){url.searchParams.set('pinReturn','1');url.hash='daily-setup';}
     return url;
 };
+if(fromAdmin){
+    const back=new URL('../admin/',import.meta.url),query=new URLSearchParams(location.search);
+    for(const k of ['day','hole','stimp'])if(query.has(k))back.searchParams.set(k,query.get(k));
+    back.searchParams.set('pinReturn','1');back.hash='daily-setup';
+    $('practice-failure')?.querySelector('a')?.setAttribute('href',back.href);
+}
 const get=async(url,format)=>{
     const response=await fetch(url);
     if(!response.ok)throw Error('The rehearsal files could not be loaded.');
@@ -30,7 +43,7 @@ function fillPanel(launch,setup){
     $('change-practice').onsubmit=event=>{
         event.preventDefault();
         const url=new URL(location.href);
-        url.search=practiceQuery(day.date,hole.number,$('practice-cup').value,$('practice-speed').value);
+        url.search=testQuery(day.date,hole.number,$('practice-cup').value,$('practice-speed').value);
         if(url.href!==location.href)location.assign(url);
         else $('scene')?.focus({preventScroll:true});
     };
@@ -68,7 +81,7 @@ async function run(){
     embedded.querySelector('h1').outerHTML='<h2 class="play-title" id="hole-title">Hole</h2>';
     $('mount-game').replaceWith(embedded);
     const canonical=new URL(location.href);
-    canonical.search=practiceQuery(launch.day.date,launch.hole.number,launch.pin.id,launch.stimp);
+    canonical.search=testQuery(launch.day.date,launch.hole.number,launch.pin.id,launch.stimp);
     const temporary=new URL(canonical);
     temporary.search=enginePracticeQuery(launch,setup.tee.id,setup.pinId);
     fillPanel(launch,setup);

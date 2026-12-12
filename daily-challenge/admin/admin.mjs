@@ -2,7 +2,18 @@ import {mountDashboard} from './dashboard.mjs?v=8-recap';
 import {makeSample} from './sample-data.mjs?v=8-recap';
 import {easternDay} from './model.mjs?v=2';
 import {buildId} from '../core/build-info.mjs';
+import {mountPinSheet} from './pin-sheet/panel.mjs?v=1';
+import {alignSampleSetup,readRehearsal,rehearsalPracticeURL} from './pin-sheet/pages.mjs?v=1';
 
 const isPreview=location.hostname.endsWith('.github.io')||['localhost','127.0.0.1','[::1]'].includes(location.hostname);
-if(isPreview)mountDashboard({...makeSample(easternDay()),buildId});
-else document.getElementById('unavailable').hidden=false;
+if(isPreview){
+    const today=easternDay(),sample=makeSample(today);
+    let data;
+    try{data=await readRehearsal();}
+    catch{/* The dashboard still works if the optional pin data is unavailable. */}
+    const setup=data?alignSampleSetup(sample,data.days):sample.setup;
+    mountDashboard({...sample,buildId,setup});
+    const panel=document.getElementById('daily-pin-sheet');
+    if(data)mountPinSheet(panel,{data,today,practiceURL:rehearsalPracticeURL});
+    else document.getElementById('pin-sheet-status').textContent='The Pin Sheet rehearsal is temporarily unavailable. Reload to try again.';
+}else document.getElementById('unavailable').hidden=false;
