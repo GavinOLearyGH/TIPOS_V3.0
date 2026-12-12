@@ -1,5 +1,5 @@
-import {cleanUpdate,maxHighlights,normalizeUpdate,readUpdates,saveUpdates,whatsNewKey} from '../daily/whats-new-model.mjs?v=2';
-import {updateContent} from '../daily/whats-new.mjs?v=2';
+import {cleanUpdate,maxHighlights,messageDefaultTitle,normalizeUpdate,readUpdates,saveUpdates,whatsNewKey} from '../daily/whats-new-model.mjs?v=3';
+import {updateContent} from '../daily/whats-new.mjs?v=3';
 import {gameRoot} from '../core/navigation.mjs';
 
 export function mountWhatsNewAdmin(panel){
@@ -9,20 +9,19 @@ export function mountWhatsNewAdmin(panel){
  const headline=el('whats-new-preview-title'),intro=el('whats-new-preview-intro'),list=el('whats-new-preview-highlights');
  const base=gameRoot(location.href);
  el('whats-new-open').href=base.href;
- el('whats-new-history-preview').href=new URL('updates.html',base).href;
  let saved=readUpdates(localStorage),rowIndex=0;
  const draft=()=>({title:f.title.value,intro:f.intro.value,highlights:[...rows.children].map(row=>({
   title:row.querySelector('input').value,detail:row.querySelector('textarea').value
  }))});
  const render=()=>{
   const content=cleanUpdate(draft());
-  updateContent(headline,intro,list,{...content,title:content.title||'What’s New'});
+  updateContent(headline,intro,list,{...content,title:content.title||messageDefaultTitle});
   el('whats-new-empty-preview').hidden=Boolean(content.intro||content.highlights.length);
  };
  const status=()=>{
   el('whats-new-publish-state').textContent=saved.hidden?'Hidden':saved.published?'Published':'Built-in update';
-  el('whats-new-status-detail').textContent=saved.hidden?'The What’s New panel is hidden in this browser.':saved.published?
-   'Current edition: '+saved.published.title+' · Editing it won’t reshow it after dismissal.':'The homepage still uses the built-in What’s New. Publishing a new edition replaces it only in this browser.';
+  el('whats-new-status-detail').textContent=saved.hidden?'The Homepage Message card is hidden in this browser.':saved.published?
+   'Current edition: '+saved.published.title+' · Editing it won’t reshow it after dismissal.':'The homepage still shows the built-in message. Publishing a new edition replaces it only in this browser.';
   el('whats-new-edit').disabled=!saved.published||saved.hidden;
   el('whats-new-restore').hidden=!saved.hidden&&!saved.published;
   el('whats-new-hide').disabled=saved.hidden;
@@ -69,8 +68,8 @@ export function mountWhatsNewAdmin(panel){
  form.onsubmit=e=>e.preventDefault();
  el('whats-new-publish').onclick=()=>publish(true);
  el('whats-new-edit').onclick=()=>publish(false);
- el('whats-new-hide').onclick=()=>write({...saved,draft:draft(),hidden:true},'What’s New hidden in this browser. Your draft is still saved.');
- el('whats-new-restore').onclick=()=>write({draft:draft(),published:null,hidden:false},'Restored the built-in What’s New. Its previous dismissal is unchanged.');
+ el('whats-new-hide').onclick=()=>write({...saved,draft:draft(),hidden:true},'Homepage Message hidden in this browser. Your draft is still saved.');
+ el('whats-new-restore').onclick=()=>write({draft:draft(),published:null,hidden:false},'Restored the built-in message. Its previous dismissal is unchanged.');
  window.addEventListener('storage',e=>{if(e.key===null||e.key===whatsNewKey){saved=readUpdates(localStorage);status();}});
  status();render();
 }

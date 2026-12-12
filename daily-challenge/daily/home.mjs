@@ -11,7 +11,7 @@ import {greenSpeedLabel} from '../course/releases/0.3.0-8aba67a8d8/core/physics.
 import {recordedPlayDevice} from '../course/releases/0.3.0-8aba67a8d8/core/play-device.mjs';
 import {closestResult as nameOf,playerLabel,renderLeaderboard} from '../ui/leaderboard.mjs?v=16-board';
 
-import {mountWhatsNew} from './whats-new.mjs?v=2';
+import {mountWhatsNew} from './whats-new.mjs?v=3';
 
 applyClubTheme('springhaven');
 const $=id=>document.getElementById(id),day=dayKey(),types=['ace',...Object.keys(roundModes)];

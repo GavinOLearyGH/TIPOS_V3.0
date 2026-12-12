@@ -26,7 +26,9 @@
 .whats-new-review .whats-new ul {margin:.55rem 0;padding-inline-start:20px;color:var(--muted);line-height:1.5;}
 .whats-new-review .whats-new li+li {margin-top:6px;}
 .whats-new-review .whats-new-intro,.whats-new-review .whats-new-copy {white-space:pre-line;overflow-wrap:anywhere;}
-.whats-new-review .whats-new-actions {display:flex;align-items:center;flex-wrap:wrap;gap:.55rem;}
+.whats-new-review .homepage-message-label{margin:0 0 5px;color:#52617a;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.whats-new-review .whats-new-actions {display:flex;justify-content:flex-end;margin-top:10px;}
+.whats-new-review .whats-new-actions button {min-height:44px;}
 @media(max-width:760px){.whats-new-editor{grid-template-columns:1fr}}
 
 .homepage-editors {display:grid;gap:1rem;}

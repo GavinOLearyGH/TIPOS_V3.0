@@ -105,8 +105,9 @@
 .whats-new strong{color:var(--ink)}
 .whats-new-example{display:block;margin-top:4px;font-size:.9em}
 .whats-new button{font-size:14px}
-.whats-new-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}
-.whats-new-actions a{display:inline-flex;align-items:center;min-height:44px;font-size:14px}
+.homepage-message-label{margin:0 0 5px;color:#52617a;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.whats-new-actions{display:flex;justify-content:flex-end;margin-top:10px}
+.whats-new-actions button{min-height:44px}
 .update-archive{max-width:760px}
 .update-archive time{display:block;margin-top:5px;color:var(--muted);font-size:13px}
 .update-archive header a{flex:none;font-size:14px}

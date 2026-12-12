@@ -1,6 +1,7 @@
 export const whatsNewKey='tip-whats-new-preview:v1';
 export const maxHighlights=4;
-export const emptyUpdate=()=>({title:'What’s New',intro:'',highlights:[{title:'',detail:''},{title:'',detail:''}]});
+export const messageDefaultTitle='A note from The Irish Par';
+export const emptyUpdate=()=>({title:messageDefaultTitle,intro:'',highlights:[{title:'',detail:''},{title:'',detail:''}]});
 export function readUpdates(storage){
  try{
   const state=JSON.parse(storage.getItem(whatsNewKey));

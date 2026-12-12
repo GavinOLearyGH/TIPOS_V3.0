@@ -25,10 +25,23 @@ try{
  const button=name=>panel.getByRole('button',{name,exact:true});
  const title=value=>board.getByRole('heading',{name:value,exact:true});
  const legacy='What’s new at TIPs Daily Challenge';
+ const assertMessageLayout=async card=>{
+  await card.locator('.homepage-message-label').getByText('Homepage Message',{exact:true}).waitFor();
+  assert.equal(await card.locator('.whats-new-actions a').count(),0);
+  const row=await card.locator('.whats-new-actions').boundingBox();
+  const dismiss=await card.getByRole('button',{name:'Dismiss',exact:true}).boundingBox();
+  const heading=await card.getByRole('heading').boundingBox();
+  assert.ok(row&&dismiss&&heading&&Math.abs(row.x+row.width-dismiss.x-dismiss.width)<=1);
+  assert.ok(dismiss.y>heading.y+heading.height);
+ };
+ await panel.getByRole('heading',{name:'Homepage Message',exact:true}).waitFor();
+ assert.equal(await panel.getByLabel('Message headline').inputValue(),'A note from The Irish Par');
+ await assertMessageLayout(panel.locator('.whats-new-review .whats-new'));
  await title(legacy).waitFor();
+ await assertMessageLayout(board);
  await board.getByRole('button',{name:'Dismiss',exact:true}).click();
  await board.waitFor({state:'hidden'});
- await panel.getByLabel('Update headline').fill('Springhaven practice update');
+ await panel.getByLabel('Message headline').fill('Springhaven practice update');
  await panel.getByLabel('Introduction (optional)').fill('Here’s what changed.\nTry it on the course.');
  await panel.getByLabel('Highlight headline').nth(0).fill('New tee view');
  await panel.getByLabel('Highlight detail').nth(0).fill('Read the carry distance before you swing.');
@@ -39,21 +52,21 @@ try{
  await button('Remove highlight 4').click();assert.equal(await button('Add highlight').isEnabled(),true);
  await button('Save draft').click();await board.waitFor({state:'hidden'});
  await admin.reload();await panel.waitFor();
- assert.equal(await panel.getByLabel('Update headline').inputValue(),'Springhaven practice update');
+ assert.equal(await panel.getByLabel('Message headline').inputValue(),'Springhaven practice update');
  await button('Publish new edition').click();await title('Springhaven practice update').waitFor();
  const edition=await board.getAttribute('data-release');
  assert.equal(await board.locator('ul li').count(),2);
  assert.equal(await board.locator('ul li script').count(),0);
  assert.match(await board.locator('ul li').last().textContent(),/plain text, not markup/);
  assert.equal(await board.locator('.whats-new-intro').textContent(),'Here’s what changed.\nTry it on the course.');
- assert.equal(await board.getByRole('link',{name:'View update history'}).getAttribute('href'),'./updates.html');
+ await assertMessageLayout(board);
  assert.ok(await home.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  // An edit before dismissal updates immediately without rolling the edition.
- await panel.getByLabel('Update headline').fill('Springhaven practice update revised');
+ await panel.getByLabel('Message headline').fill('Springhaven practice update revised');
  await button('Save published edits').click();await title('Springhaven practice update revised').waitFor();
  assert.equal(await board.getAttribute('data-release'),edition);
  await board.getByRole('button',{name:'Dismiss',exact:true}).click();
- await panel.getByLabel('Update headline').fill('Springhaven practice update corrected');
+ await panel.getByLabel('Message headline').fill('Springhaven practice update corrected');
  await button('Save published edits').click();
  await home.reload();await home.getByRole('heading',{name:'Daily Challenge',exact:true}).waitFor();
  await home.waitForFunction(()=>document.querySelector('#whats-new-title')?.textContent==='Springhaven practice update corrected');
@@ -65,7 +78,7 @@ try{
  const introField=panel.getByLabel('Introduction (optional)');
  for(const field of await panel.getByLabel('Highlight headline').all())await field.fill('   ');
  for(const field of await panel.getByLabel('Highlight detail').all())await field.fill('\n  ');
- await panel.getByLabel('Update headline').fill('A note to players');
+ await panel.getByLabel('Message headline').fill('A note to players');
  await introField.fill('  Practice is open.\nEnjoy the course.  ');
  assert.equal(await panel.locator('#whats-new-preview-intro').textContent(),'Practice is open.\nEnjoy the course.');
  assert.equal(await panel.locator('#whats-new-preview-highlights').isVisible(),false);
@@ -83,20 +96,21 @@ try{
  }
  await button('Save draft').click();
  assert.match(await panel.locator('#whats-new-feedback').textContent(),/Draft saved/);
- await panel.getByLabel('Update headline').fill('Practice highlights');
+ await panel.getByLabel('Message headline').fill('Practice highlights');
  await panel.getByLabel('Highlight detail').nth(0).fill('  New tee view available.  ');
  assert.equal(await panel.locator('#whats-new-preview-intro').isVisible(),false);
  assert.equal(await panel.locator('#whats-new-preview-highlights li').textContent(),'New tee view available.');
  await button('Publish new edition').click();await title('Practice highlights').waitFor();
  assert.equal(await board.locator('.whats-new-intro').isVisible(),false);
  assert.equal(await board.locator('ul li').textContent(),'New tee view available.');
- await button('Hide What’s New').click();await board.waitFor({state:'hidden'});
+ await button('Hide message').click();await board.waitFor({state:'hidden'});
  await button('Restore built-in update').click();
  await home.waitForFunction(name=>document.querySelector('#whats-new-title')?.textContent===name,legacy);
  assert.equal(await board.isVisible(),false); // Original edition was already dismissed.
  assert.equal(await board.locator('ul').evaluate(list=>list.hidden),false);
  const other=await browser.newPage();await other.goto(base);
  await other.locator('#whats-new').getByRole('heading',{name:legacy,exact:true}).waitFor();
+ await assertMessageLayout(other.locator('#whats-new'));
  assert.deepEqual(errors,[]);
- console.log('PASS What’s New editor: mobile preview, draft, intro-only, highlights-only, both, validation, plain text, same-edition dismissal, new-edition resurfacing, history link, and browser isolation.');
+ console.log('PASS Homepage Message editor: mobile preview, draft, intro-only, highlights-only, both, validation, plain text, same-edition dismissal, new-edition resurfacing, right-aligned Dismiss with no history link, and browser isolation.');
 }finally{await browser.close();if(server){server.close();await once(server,'close');}}

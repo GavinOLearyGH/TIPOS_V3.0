@@ -1,5 +1,5 @@
 import {previewHost} from './home-notice-model.mjs?v=2';
-import {readUpdates,whatsNewKey} from './whats-new-model.mjs?v=2';
+import {readUpdates,whatsNewKey} from './whats-new-model.mjs?v=3';
 
 export function updateContent(head,intro,list,content){
  head.textContent=content.title;

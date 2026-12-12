@@ -6,7 +6,7 @@ import {mountPinSheet} from './pin-sheet/panel.mjs?v=1';
 import {alignSampleSetup,readRehearsal,rehearsalPracticeURL} from './pin-sheet/pages.mjs?v=1';
 
 import {mountHomeNotice} from './home-notice.mjs?v=2';
-import {mountWhatsNewAdmin} from './whats-new.mjs?v=2';
+import {mountWhatsNewAdmin} from './whats-new.mjs?v=3';
 
 const isPreview=location.hostname.endsWith('.github.io')||['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 if(isPreview){
