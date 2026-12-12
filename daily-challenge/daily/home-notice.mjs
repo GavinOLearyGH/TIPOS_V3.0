@@ -1,5 +1,5 @@
-import {noticeKey,readNotice,noticeState,previewHost} from './home-notice-model.mjs?v=1';
-import {makeNoticeCard} from './home-notice-card.mjs?v=1';
+import {noticeKey,readNotice,noticeState,previewHost} from './home-notice-model.mjs?v=2';
+import {makeNoticeCard} from './home-notice-card.mjs?v=2';
 import {gameRoot} from '../core/navigation.mjs';
 const slot=document.getElementById('homepage-notice-slot');
 if(slot&&previewHost(location.hostname)){

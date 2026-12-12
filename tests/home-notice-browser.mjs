@@ -73,7 +73,7 @@ try{
  await panel.getByLabel('Hide at (ET)').fill('');
  await panel.getByRole('button',{name:'Publish / schedule'}).click();
  await slot.getByRole('heading',{name:'Play today’s test event'}).waitFor();
- assert.match(await slot.getByRole('link').getAttribute('href'),new RegExp('event='+rehearsal.id));
+ assert.match(await slot.getByRole('link',{name:'Play event'}).getAttribute('href'),new RegExp('event='+rehearsal.id));
  await panel.getByRole('button',{name:'Hide notice'}).click();await slot.waitFor({state:'hidden'});
  assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
  console.log('PASS Homepage Notice draft, same-browser publish/hide, scheduled start and expiry, original crest and countdown, classic notice, and isolated browser storage.');

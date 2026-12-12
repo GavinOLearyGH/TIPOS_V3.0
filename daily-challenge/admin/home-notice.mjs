@@ -1,5 +1,5 @@
-import {noticeKey,noticeDefaults,readNotice,writeNotice,buildNotice,noticeState,east} from '../daily/home-notice-model.mjs?v=1';
-import {makeNoticeCard} from '../daily/home-notice-card.mjs?v=1';
+import {noticeKey,noticeDefaults,readNotice,writeNotice,buildNotice,noticeState,east} from '../daily/home-notice-model.mjs?v=2';
+import {makeNoticeCard} from '../daily/home-notice-card.mjs?v=2';
 import {gameRoot} from '../core/navigation.mjs';
 import {organizer,isRehearsal,seriesPage,page} from '../events/client.mjs?v=54-activities';
 import {localTime} from '../events/time.mjs';
@@ -54,6 +54,13 @@ export function mountHomeNotice(panel){
  }
  form.oninput=render;
  f.previewPhase.onchange=render;
+ f.destination.onchange=()=>{
+  if(f.destination.value.startsWith('event:')){
+   if(f.button.value==='View TIPmas'||!f.button.value)f.button.value='View event';
+   if(f.buttonOpen.value==='Play TIPmas'||!f.buttonOpen.value)f.buttonOpen.value='Play event';
+  }
+  render();
+ };
  form.onsubmit=e=>{
   e.preventDefault();
   try{

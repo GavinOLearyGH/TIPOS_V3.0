@@ -40,7 +40,7 @@ export function buildNotice(draft,{base,findEvent=()=>null}){
  if(url&&!button)throw Error('Enter a button label for this destination.');
  const schedule=draft.countdown&&event&&Number.isFinite(event.opens)&&Number.isFinite(event.closes)&&event.opens<event.closes
   ?{opens:event.opens,closes:event.closes}:null;
- return {title,label,message,button,buttonOpen,theme:draft.theme==='tipmas'?'tipmas':'classic',url,start,end,schedule};
+ return {title,label,message,button,buttonOpen,tipmas:draft.destination==='tipmas',theme:draft.theme==='tipmas'?'tipmas':'classic',url,start,end,schedule};
 }
 export function noticeState(published,now){
  if(!published)return 'Off';

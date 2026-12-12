@@ -1,5 +1,5 @@
 import {tipmasPromoState} from './tipmas-promo.mjs?v=60-tipmas-snow';
-import {safeNoticeURL} from './home-notice-model.mjs?v=1';
+import {safeNoticeURL} from './home-notice-model.mjs?v=2';
 const make=(tag,kind,text='')=>{
  const el=document.createElement(tag);if(kind)el.className=kind;el.textContent=text;return el;
 };
@@ -20,7 +20,7 @@ export function makeNoticeCard(notice,{base,preview=false}){
  if(link){if(!preview)link.href=href;card.append(link);}
  const update=now=>{
   const s=notice.schedule&&tipmasPromoState(now,notice.schedule.opens,notice.schedule.closes);
-  label.textContent=notice.label||s?.eyebrow||'';label.hidden=!label.textContent;
+  label.textContent=notice.label||(s?.eyebrow==='TIPmas'&&!notice.tipmas?'Event':s?.eyebrow)||'';label.hidden=!label.textContent;
   status.textContent=s?.caption??'';status.hidden=!s;
   if(link)link.textContent=s?.button==='Play TIPmas'&&notice.buttonOpen?notice.buttonOpen:notice.button;
   return s?.wait??null;
