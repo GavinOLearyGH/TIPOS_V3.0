@@ -6,14 +6,14 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#152c26">
 <title>Springhaven · Daily Pin Rehearsal</title>
-<link rel="stylesheet" href="./pin-review.css?v=1">
+<link rel="stylesheet" href="./pin-review.css?v=2">
 </head>
 <body>
 <header class="masthead">
   <div class="content">
     <nav aria-label="Breadcrumb"><a href="../">The Irish Par</a><span> / </span> Springhaven</nav>
     <div class="hero">
-      <div><p class="overline">Course setup · Review only</p><h1>Daily Pin Rehearsal</h1>
+      <div><p class="overline">Course setup · Unranked practice</p><h1>Daily Pin Rehearsal</h1>
       <p class="intro">Two weeks of proposed pin sheets for Springhaven. One cup per green, shared across every Daily Challenge mode that plays it.</p></div>
       <div class="hero-aside"><strong>18</strong><span>greens on each sheet</span></div>
     </div>
@@ -32,6 +32,7 @@
         </div>
       </div>
       <p id="setup-copy" class="setup"></p>
+      <p id="balance-copy" class="setup"></p>
       <div class="modes" id="modes" aria-label="Daily Challenge lineups"></div>
     </section>
     <section class="sheet-grid" aria-label="The selected date’s 18 pins">
@@ -41,6 +42,11 @@
     <section class="inspector" aria-labelledby="hole-title">
       <div class="inspector-title"><p class="overline">Green detail</p><h2 id="hole-title"></h2>
       <p id="hole-intro" class="muted"></p></div>
+      <div class="launch-practice">
+        <div><p class="overline">Unranked playtest</p><p class="muted">Same blue tee and calm wind when you switch cups.</p></div>
+        <div class="launch-controls"><label for="test-stimp">Practice speed<select id="test-stimp"></select></label><a id="play-current" class="play-pin" href="./practice.html">Play this pin</a></div>
+      </div>
+      <p class="focus-list" id="focus-list" aria-label="Suggested holes to test"></p>
       <div class="inspector-layout">
         <figure class="map-panel"><div id="map"></div><figcaption><span class="mark active-mark"></span>Selected cup <span class="mark previous-mark"></span>Previous cup <span class="mark alternate-mark"></span>Alternate</figcaption></figure>
         <div><h3 class="panel-title">Rotation shortlist</h3><div id="candidates"></div>
@@ -48,11 +54,11 @@
       </div>
     </section>
     <footer>
-      <p>These are rehearsal sheets, not live pins or forecasts. A passed screen is a candidate for playtesting, not an approved competition setup.</p>
-      <details><summary>How the cups were screened</summary><p id="constraints"></p><p>The simulator also checks whether a near-stopped ball can stay near the cup at its allowed green speeds. Tucked locations get closer to an edge, a hazard, or the upper slope limit. The sheet caps them at three per nine and one in Play 3.</p></details>
+      <p>These are rehearsal sheets, not live pins or forecasts. Practice rounds are unranked and don’t affect a leaderboard or streak.</p>
+      <details><summary>How the cups were screened</summary><p id="constraints"></p><p>The simulator also checks whether a near-stopped ball can stay near the cup at its allowed green speeds. Tucked locations get closer to an edge, a hazard, or the upper slope limit. The sheet caps them at three per nine and one in Play 3, and checks the left/right and front/back mix.</p></details>
     </footer>
   </div>
 </main>
-<script type="module" src="./pin-review.mjs?v=1"></script>
+<script type="module" src="./pin-review.mjs?v=2"></script>
 </body>
 </html>

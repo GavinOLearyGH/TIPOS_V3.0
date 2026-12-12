@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {dayAt,buildSheets,rehearsalSpeeds} from '../daily-challenge/pin-review/rotation.mjs';
+import {dayAt,buildSheets,rehearsalSpeeds,balanceRules} from '../daily-challenge/pin-review/rotation.mjs';
 
 const data=JSON.parse(readFileSync(new URL('../daily-challenge/pin-review/data.json',import.meta.url)));
 const {holes,days,first,seed,criteria}=data;
@@ -29,6 +29,7 @@ assert.equal(old17.shortlisted,false);
 assert.equal(old17.maxStimp,null);
 assert.ok(old17.issue.includes('Cup area too steep'));
 assert.ok(holes.some(h=>h.candidates.some(p=>p.maxStimp<14)));
+assert.deepEqual(holes.filter(h=>h.candidates.some(p=>p.edgeReview)).map(h=>h.number),[1,3,7,10]);
 
 function validate(list){
     const featured=new Map();
@@ -41,9 +42,11 @@ function validate(list){
         if(i) assert.equal(d.date,dayAt(list[i-1].date,1));
         const tucked=[0,0];
         let tuckedThree=0;
+        const balance={left:0,center:0,right:0,front:0,middle:0,back:0};
         for(const h of holes){
             const p=picks.get(h.number).get(d.pins[h.number]);
-            assert.ok(p&&p.maxStimp>=d.stimp);
+            assert.ok(p&&p.maxStimp>=d.stimp&&!p.edgeReview);
+            balance[p.side]++;balance[p.depth]++;
             if(i)assert.notEqual(d.pins[h.number],list[i-1].pins[h.number]);
             if(p.style==='Tucked'){
                 tucked[h.number<=9?0:1]++;
@@ -53,6 +56,9 @@ function validate(list){
         assert.deepEqual(tucked,d.tucked);
         assert.ok(tucked.every(n=>n<=3));
         assert.ok(tuckedThree<=1);
+        assert.deepEqual(balance,d.balance);
+        for(const key of ['left','right','front','middle','back'])assert.ok(balance[key]>=balanceRules[key]);
+        assert.ok(balance.center<=balanceRules.centerMaximum);
     });
 }
 validate(days);

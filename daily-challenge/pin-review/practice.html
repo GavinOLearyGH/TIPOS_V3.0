@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" data-club-theme="springhaven">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#f6f6f3">
+<title>Springhaven · Pin Practice</title>
+<link rel="stylesheet" href="../course/releases/0.3.0-8aba67a8d8/course/style.css">
+<link rel="stylesheet" href="./practice.css?v=2">
+</head>
+<body class="course-play">
+<section class="pin-practice-panel" aria-label="Pin practice controls">
+  <p id="practice-message" role="status">Preparing the unranked pin test…</p>
+  <div id="practice-control" hidden>
+    <div class="pin-practice-header">
+      <div><p class="pin-mode">Springhaven · Unranked pin practice</p><h1 id="practice-title">Pin practice</h1></div>
+      <a id="back-to-sheet" href="./">← Pin sheet</a>
+    </div>
+    <p id="practice-conditions"></p>
+    <p id="practice-warning" class="practice-warning" hidden></p>
+    <form id="change-practice">
+      <label for="practice-cup">Cup<select id="practice-cup"></select></label>
+      <label for="practice-speed">Green speed<select id="practice-speed"></select></label>
+      <button id="load-practice" type="submit">Load setup</button>
+    </form>
+  </div>
+  <p id="practice-failure" hidden><a href="./">Back to the pin sheet</a></p>
+</section>
+<div id="mount-game"></div>
+<script type="module" src="./practice.mjs?v=2"></script>
+</body>
+</html>

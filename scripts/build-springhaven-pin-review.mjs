@@ -3,7 +3,7 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {buildSheets, dayAt, rehearsalSpeeds} from '../daily-challenge/pin-review/rotation.mjs';
 
-const YD = .9144, FT = .3048, edgeFloor = 4.5, minSpacing = 5.5;
+const YD = .9144, FT = .3048, edgeFloor = 4.5, rotationEdge = 5, minSpacing = 5.5;
 const speedMap = [[9,.8],[10,.9],[11,1],[12,1.1],[13,1.24],[14,1.34]];
 const directions = Array.from({length:16},(_,i)=>[Math.cos(i*Math.PI/8),Math.sin(i*Math.PI/8)]);
 const round = (v, places=1)=>Number(v.toFixed(places));
@@ -107,7 +107,7 @@ function describe(course,green,geo,p,{deep=false}={}) {
     }
     const attack = landing>=7 && edge>=6 && (hazard>8) && peak<.034;
     const tucked = edge<5.35 || hazard<=7 || landing===landingFloor || peak>=.042;
-    return {...p,...here,edge:round(edge),slope:round(100*peak),hazard:hazard===Infinity?null:hazard,landing,
+    return {...p,...here,edge:round(edge),edgeReview:edge<rotationEdge,slope:round(100*peak),hazard:hazard===Infinity?null:hazard,landing,
         maxStimp,style:tucked?'Tucked':attack?'Open':'Standard',issue};
 }
 const labelFor=({depth,side})=>{
@@ -173,11 +173,11 @@ function review(number) {
     const coordinate=p=>{const {u,v}=geo.toMap(p);return {u:round(u,2),v:round(v,2)};};
     const candidates=accepted.sort((a,b)=>rotateNames.indexOf(a.depth)-rotateNames.indexOf(b.depth)||a.side.localeCompare(b.side)).map(p=>({
         id:(p.source==='Existing'?'existing-'+p.id:'proposed-'+p.zone), label:labelFor(p), x:p.x,z:p.z,...coordinate(p),
-        depth:p.depth,side:p.side,style:p.style,edge:p.edge,slope:p.slope,landing:p.landing,hazard:p.hazard,maxStimp:p.maxStimp,source:p.source,
+        depth:p.depth,side:p.side,style:p.style,edge:p.edge,edgeReview:p.edgeReview,slope:p.slope,landing:p.landing,hazard:p.hazard,maxStimp:p.maxStimp,source:p.source,
         ...(p.source==='Existing'?{originalId:p.id}:{})
     }));
     return {number,par:c.par,title:c.title,map:mapData(c,geo,green),candidates,
-        audit:audit.map(p=>({id:p.id,label:p.label,...coordinate(p),edge:p.edge,slope:p.slope,landing:p.landing,hazard:p.hazard,maxStimp:p.maxStimp,
+        audit:audit.map(p=>({id:p.id,label:p.label,...coordinate(p),edge:p.edge,edgeReview:p.edgeReview,slope:p.slope,landing:p.landing,hazard:p.hazard,maxStimp:p.maxStimp,
             issue:p.issue,shortlisted:candidates.some(c=>c.originalId===p.id)}))};
 }
 
@@ -188,7 +188,7 @@ const setup=(date,offset)=>({stimp:rehearsalSpeeds[offset%rehearsalSpeeds.length
     play1:competition.dailyAceHole(date),play3:competition.dailyLineup(date,'three')});
 const days=buildSheets({holes,start,length:21,setup,seed}).slice(7);
 const data={title:'Springhaven daily pin rehearsal',sourceBuild:build.buildId,first,seed,
-    criteria:{edgeFloor,minSpacing,areaFeet:3,approachRoomPar3:3,approachRoomOther:4,holdFeet:1},
+    criteria:{edgeFloor,rotationEdge,minSpacing,areaFeet:3,approachRoomPar3:3,approachRoomOther:4,holdFeet:1},
     holes,days};
 await writeFile(output,JSON.stringify(data)+'\n');
 console.log(build.buildId,holes.map(h=>[h.number,h.audit.length,h.candidates.length,h.candidates.filter(p=>p.maxStimp===14).length]));
