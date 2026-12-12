@@ -1,11 +1,12 @@
 import qrCode from './vendor/qrcode.mjs';
-import {configured,isRehearsal,isSharedEvents,organizer,sharePage,shotURL,distance,seriesPage} from './client.mjs?v=52-recap-parity';
+import {configured,isRehearsal,isSharedEvents,organizer,sharePage,shotURL,distance,seriesPage} from './client.mjs?v=53-recap-preview';
 import {openLandingPreview} from './landing-preview.mjs?v=10-cover';
-import {coverPicker} from './cover-editor.mjs?v=52-recap-parity';
+import {coverPicker} from './cover-editor.mjs?v=53-recap-preview';
 import {localTime} from './time.mjs';
 import {button,cards,eventLabels,statusClass,timing,eventTime,confirmDelete,statusFilter} from './event-cards.mjs?v=11-event-management';
-import {displayStatus,sortEvents,organizeDetail} from './organizer-workspace.mjs?v=52-recap-parity';
-import {listHostedTipmas,usesOrganizerSession,handleOrganizerSignIn} from './hosted-tipmas-admin.mjs?v=52-recap-parity';
+import {displayStatus,sortEvents,organizeDetail} from './organizer-workspace.mjs?v=53-recap-preview';
+import {listHostedTipmas,usesOrganizerSession,handleOrganizerSignIn} from './hosted-tipmas-admin.mjs?v=53-recap-preview';
+import {tipmasWeatherSeriesId} from './tipmas-pilot.mjs?v=49-tipmas-unlock';
 const el=id=>document.getElementById(id),form=el('form'),f=form.elements;
 let events=[],holes=[],selected=null,entries=null,renderVersion=0,mode='list';
 const query=new URLSearchParams(location.search);
@@ -38,6 +39,7 @@ f.hole.onchange=()=>conditions(f.hole.value);
 function show(view){
  mode=view;++renderVersion;
  el('event-cards').hidden=el('event-filter').hidden=el('status-counts').hidden=view!=='list';
+ el('sample-recap-prompt').hidden=!isRehearsal||view!=='list';
  el('detail-nav').hidden=el('detail-content').hidden=true;
  el('new').hidden=view!=='list';
  el('back-row').hidden=view==='list';
@@ -206,6 +208,8 @@ if(isSharedEvents){
 }
 el(tab+'-tab').setAttribute('aria-current','page');
 if(isRehearsal){
+ const sample=seriesPage(tipmasWeatherSeriesId,true);sample.searchParams.set('sampleRecap','1');
+ el('sample-recap-link').href=sample;
  el('workspace-info').textContent='Manage single and multi-activity events. Drafts and scores stay in this browser and do not affect the live site.';
  list(initialId).catch(err=>notice(err.message));
  // Player and board links open in another tab. Refresh results without losing edits.

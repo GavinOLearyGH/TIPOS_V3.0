@@ -72,6 +72,17 @@ try{
  await card('Unused two-hole draft').getByRole('button',{name:'Delete',exact:true}).click();
  await card('Unused two-hole draft').waitFor({state:'detached'});await card('Two-hole rehearsal').waitFor();
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await page.getByRole('link',{name:'Preview TIPmas recap with sample results'}).click();
+ await page.getByRole('heading',{name:'TIPmas · Sample Recap',exact:true}).waitFor();
+ await page.getByText('Pages sample only.',{exact:false}).waitFor();
+ await page.getByText('Tee Shots Hit',{exact:true}).first().waitFor();
+ assert.equal(await page.locator('#series-entries').getByText('Locked',{exact:true}).count(),10);
+ assert.equal(await page.locator('#series-stats > div').filter({has:page.getByText('Replay Aces',{exact:true})}).first().locator('strong').textContent(),'1');
+ await button('Share / QR').click();await player.waitFor();
+ assert.equal(new URL(await player.getAttribute('href')).origin,origin);
+ await tab('Results & Recap').click();
+ const exported=page.waitForEvent('download');await button('Export results CSV').click();
+ assert.equal((await exported).suggestedFilename(),'tipmas-sample-results.csv');
  assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
  console.log('Organizer mobile browser passed: combined index, search, six shared sections, read-only TIPmas, draft creation, publishing, archive/restore with stable URL, duplication and safe deletion.');
 }finally{await browser.close();server.close();await once(server,'close');}

@@ -1,16 +1,18 @@
 import qrCode from './vendor/qrcode.mjs';
-import {isRehearsal,isSharedEvents,organizer,seriesPage,page,shareSeries,distance} from './client.mjs?v=52-recap-parity';
+import {isRehearsal,isSharedEvents,organizer,seriesPage,page,shareSeries,distance} from './client.mjs?v=53-recap-preview';
 import {exampleSeries,nextDate,maxActivities} from './series-model.mjs?v=11-event-management';
 import {openLandingPreview} from './landing-preview.mjs?v=10-cover';
-import {coverPicker} from './cover-editor.mjs?v=52-recap-parity';
+import {coverPicker} from './cover-editor.mjs?v=53-recap-preview';
 import {localTime} from './time.mjs';
 import {button,cards,eventLabels,statusClass,timing,eventTime,confirmDelete,statusFilter} from './event-cards.mjs?v=11-event-management';
-import {displayStatus,organizeDetail} from './organizer-workspace.mjs?v=52-recap-parity';
-import {listHostedTipmas,isHostedTipmasEvent,hostedTipmasURL,hostedTipmasRecap,hostedTipmasCSV,usesOrganizerSession,handleOrganizerSignIn} from './hosted-tipmas-admin.mjs?v=52-recap-parity';
-import {tipmasKpis,tipmasColumns,tipmasShotNote,copyTipmasRecap} from './recap-model.mjs?v=52-recap-parity';
+import {displayStatus,organizeDetail} from './organizer-workspace.mjs?v=53-recap-preview';
+import {listHostedTipmas,isHostedTipmasEvent,hostedTipmasURL,hostedTipmasRecap,hostedTipmasCSV,usesOrganizerSession,handleOrganizerSignIn} from './hosted-tipmas-admin.mjs?v=53-recap-preview';
+import {tipmasKpis,tipmasColumns,tipmasShotNote,copyTipmasRecap,sampleTipmasReport,sampleTipmasCsv} from './recap-model.mjs?v=53-recap-preview';
+import {tipmasWeatherSeriesId} from './tipmas-pilot.mjs?v=49-tipmas-unlock';
 const el=id=>document.getElementById(id),form=el('series-form'),fields=form.elements;
 let groups=[],holes=[],selected=null,mode='list',version=0;
 const query=new URLSearchParams(location.search);
+const sampleMode=isRehearsal&&query.get('sampleRecap')==='1'&&query.get('series')===tipmasWeatherSeriesId;
 const returnLink=new URL('admin.html',location.href);
 const from=query.get('from');
 if(from==='multi'||from==='single')returnLink.searchParams.set('tab',from);
@@ -135,8 +137,15 @@ async function load(id,panel){
  }else{
   ({series:groups,holes}=await organizer('series-list'));
  }
- const chosen=groups.find(g=>g.id===id);
- if(chosen){await detail(chosen,panel);return;}
+ let chosen=groups.find(g=>g.id===id);
+ if(chosen){
+  if(sampleMode){
+   const {activities}=sampleTipmasReport(chosen);
+   chosen={...chosen,name:'TIPmas · Sample Recap',activities:chosen.activities.map((a,i)=>({...a,status:activities[i].status}))};
+   notice('Pages sample only. Scores and locks are illustrative. Player links open the separate weather rehearsal.');
+  }
+  await detail(chosen,sampleMode?'Results & Recap':panel);return;
+ }
  selected=null;show('list');
  cards(el('series-cards'),filter(groups),{describe,view:e=>detail(e).catch(err=>notice(err.message)),edit,remove,publish:publishCard,filtered:Boolean(statusInput.value)});
 }
@@ -177,12 +186,13 @@ function refreshBoardLinks(activities){
 }
 async function recap(id){
  const current=version,hosted=isHostedTipmasEvent(id);
- const r=await (hosted?hostedTipmasRecap(id):organizer('series-recap',{id}));
+ const full=hosted||sampleMode;
+ const r=await (sampleMode?sampleTipmasReport(selected):hosted?hostedTipmasRecap(id):organizer('series-recap',{id}));
  if(mode!=='detail'||version!==current||selected?.id!==id)return;
- const metrics=hosted?tipmasKpis(r.activities.length).map(([label,key])=>[label,r.totals[key]]):
+ const metrics=full?tipmasKpis(r.activities.length).map(([label,key])=>[label,r.totals[key]]):
   [['Activities',r.activities.length],['Player entries',r.totals.players],['Attempts',r.totals.attempts],[selected.pilot?'Official aces':'Aces',r.totals.aces]];
- const columns=hosted?tipmasColumns:[['Entries','players'],['Attempts','attempts'],[selected.pilot?'Official aces':'Aces','aces']];
- el('series-stats-help').textContent=hosted?tipmasShotNote(r.totals):'Player entries are counted per activity. Each activity has its own leaderboard.';
+ const columns=full?tipmasColumns:[['Entries','players'],['Attempts','attempts'],[selected.pilot?'Official aces':'Aces','aces']];
+ el('series-stats-help').textContent=full?tipmasShotNote(r.totals):'Player entries are counted per activity. Each activity has its own leaderboard.';
  el('series-recap-columns').replaceChildren(...['Activity',...columns.map(([label])=>label),'Activity leader',hosted?'Public leaderboard':'Leaderboard'].map(label=>{
   const th=document.createElement('th');th.scope='col';th.textContent=label;return th;
  }));
@@ -208,15 +218,15 @@ async function recap(id){
  return r;
 }
 el('series-refresh').onclick=run(async()=>{
- if(await recap(selected.id)){renderDetail();notice('Results refreshed.');}
+ if(await recap(selected.id)){renderDetail();notice(sampleMode?'Sample results refreshed. No live data.':'Results refreshed.');}
 });
 el('series-link-copy').onclick=run(async()=>{await navigator.clipboard.writeText(el('series-player-link').href);notice('Player link copied.');});
-el('series-export').onclick=run(async()=>{const id=selected.id,hosted=isHostedTipmasEvent(id);const {csv}=await (hosted?hostedTipmasCSV(id):organizer('series-csv',{id}));const link=document.createElement('a');
- link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));link.download=hosted?'tipmas-results.csv':'multi-event-results.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);});
+el('series-export').onclick=run(async()=>{const id=selected.id,hosted=isHostedTipmasEvent(id);const {csv}=await (sampleMode?{csv:sampleTipmasCsv(sampleTipmasReport(selected))}:hosted?hostedTipmasCSV(id):organizer('series-csv',{id}));const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));link.download=sampleMode?'tipmas-sample-results.csv':hosted?'tipmas-results.csv':'multi-event-results.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);});
 el('series-copy').onclick=run(async()=>{
  const id=selected.id,name=selected.name,r=await recap(id);if(!r)return;
  const lines=r.activities.map(a=>'Day '+a.dayNumber+' · '+a.name+' · '+a.attempts+' attempts · '+leaderLabel(a));
- await navigator.clipboard.writeText(isHostedTipmasEvent(id)?copyTipmasRecap(name,r,leaderLabel):[(isRehearsal?'Rehearsal only — ':'')+name,r.totals.attempts+' attempts across '+r.activities.length+' activities · '+r.totals.aces+' aces',...lines].join('\n'));
+ await navigator.clipboard.writeText((sampleMode||isHostedTipmasEvent(id))?copyTipmasRecap(name,r,leaderLabel):[(isRehearsal?'Rehearsal only — ':'')+name,r.totals.attempts+' attempts across '+r.activities.length+' activities · '+r.totals.aces+' aces',...lines].join('\n'));
  notice('Recap copied.');
 });
 if(isRehearsal||isSharedEvents){
