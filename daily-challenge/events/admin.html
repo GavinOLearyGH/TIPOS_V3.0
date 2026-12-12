@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#152746"><meta name="robots" content="noindex,nofollow">
-<title>Events · Daily Challenge Admin</title><link rel="stylesheet" href="../admin/style.css?v=8-recap"><link rel="stylesheet" href="style.css?v=10-cover"></head>
+<title>Events · Daily Challenge Admin</title><link rel="stylesheet" href="../admin/style.css?v=8-recap"><link rel="stylesheet" href="style.css?v=11-event-management"></head>
 <body class="event-admin">
 <a class="skip-link" href="#main">Skip to events</a>
 <header class="top"><div class="shell header-inner"><div><p class="brand">THE IRISH PAR <span>/</span> SPRINGHAVEN</p><h1>Daily Challenge Admin</h1></div><span class="preview-badge"><span aria-hidden="true"></span> Events preview</span></div></header>
@@ -10,21 +10,24 @@
 </nav></div></div>
 <main class="shell" id="main" tabindex="-1">
 <section class="section-head"><div><p class="eyebrow">Organizer workspace</p><h2>Events</h2>
-<p id="workspace-info" class="subtle">Create a one-day challenge and manage the player links and standings.</p></div>
+<p id="workspace-info" class="subtle">Create, manage and review your events.</p></div>
 <button id="new" class="button primary" hidden>Add Event</button>
 </section>
 <p id="notice" role="status" class="notice" hidden></p>
-<nav class="event-tabs" aria-label="Event types"><a id="all-tab" href="admin.html?tab=all">All</a><a id="single-tab" href="admin.html" aria-current="page">Single Events</a><a href="series-admin.html">Multi-Events</a></nav>
+<nav class="event-tabs" aria-label="Event types"><a id="all-tab" href="admin.html">All Events</a><a id="single-tab" href="admin.html?tab=single">Single-Activity</a><a id="multi-tab" href="admin.html?tab=multi">Multi-Activity</a></nav>
 <form id="login" class="card" hidden><label>Organizer key<input name="key" type="password" autocomplete="off" required></label><button class="button primary">Connect</button></form>
-<div class="event-filter" id="event-filter" hidden><div><label for="status-filter">Status</label><select id="status-filter"><option value="">All statuses</option><option value="draft">Draft</option><option value="upcoming">Scheduled</option><option value="live">Live</option><option value="closed">Finished</option></select></div></div>
+<div id="status-counts" class="event-kpis organizer-counts" aria-label="Event totals" hidden></div>
+<div class="event-filter" id="event-filter" hidden><div id="search-field"><label for="event-search">Search events</label><input id="event-search" type="search" placeholder="Event or hole name"></div><div><label for="status-filter">Status</label><select id="status-filter"><option value="">All statuses</option><option value="draft">Draft</option><option value="upcoming">Scheduled</option><option value="live">Live</option><option value="closed">Completed</option><option value="archived">Archived</option></select></div></div>
 <section id="event-cards" class="event-card-grid" aria-label="Single Events" hidden></section>
-<div id="back-row" class="actions" hidden><button id="back" class="button secondary">Back to Single Events</button></div>
+<div id="back-row" class="actions" hidden><button id="back" class="button secondary">Back to Events</button></div>
 <section id="workspace" class="card event-workspace" hidden>
 <div class="event-meta"><div><h3 id="selected-title"></h3><p class="subtle" id="selected-summary"></p></div><span id="selected-state" class="tag neutral"></span></div>
 <div class="actions" id="controls">
-<button id="preview" class="button secondary">Preview unranked</button><button id="publish" class="button primary">Publish test event</button><button id="duplicate" class="button secondary">Duplicate as draft</button><button id="charity" class="button secondary" hidden>Create mock charity event</button><button id="detail-edit" class="button secondary" hidden>Edit</button>
+<a id="open-player" target="_blank" rel="noopener" class="button primary action" hidden>Open player event</a><button id="preview" class="button secondary">Preview unranked</button><button id="publish" class="button primary">Publish test event</button><button id="duplicate" class="button secondary">Duplicate as draft</button><button id="charity" class="button secondary" hidden>Create mock charity event</button><button id="detail-edit" class="button secondary" hidden>Edit</button>
 </div>
 </section>
+<nav class="event-tabs organizer-detail-nav" id="detail-nav" aria-label="Event workspace" hidden></nav>
+<section class="card organizer-detail" id="detail-content" hidden></section>
 <section class="card" id="links" hidden><div class="card-head"><div><p class="eyebrow">Share the challenge</p><h3>Player links &amp; QR</h3></div></div>
 <div class="qr-layout"><img id="qr" alt="Scan to open this event's player page"><div><p class="subtle" id="qr-help">Scan to open the player page.</p>
 <div class="actions"><a id="player-link" target="_blank" rel="noopener" class="button primary action">Player link</a><a id="board-link" target="_blank" rel="noopener" class="button secondary action">Clubhouse board</a><button id="link-copy" class="button secondary">Copy player link</button><a id="download-qr" class="button secondary action" download="hole-in-one-qr.gif">Save QR</a></div>
@@ -70,4 +73,4 @@
 </section>
 <dialog id="event-type-dialog" aria-labelledby="new-event-title"><h3 id="new-event-title">Add Event</h3><p class="subtle">Choose the type of event to create.</p><div class="actions"><button type="button" id="add-single" class="button primary">Single Event</button><a id="add-multi" class="button secondary action">Multi-Event</a><form method="dialog"><button class="button secondary">Cancel</button></form></div></dialog>
 <footer class="event-footer"><a href="../admin/">Daily Challenge overview</a><a href="./?preview=1">No. 6 player preview</a></footer>
-</main><script type="module" src="admin.mjs?v=48-tipmas-standings"></script></body></html>
+</main><script type="module" src="admin.mjs?v=50-event-management"></script></body></html>

@@ -21,6 +21,7 @@ try{
  const page=await phone.newPage();page.on('pageerror',err=>pageErrors.push(err.message));
  await page.goto(url+'admin.html');await page.getByLabel('Organizer key').fill(secret);await page.getByRole('button',{name:'Connect'}).click();
  await page.getByRole('button',{name:'View Event',exact:true}).click();
+ await page.getByRole('button',{name:'Share',exact:true}).click();
  await page.getByRole('heading',{name:'Player links & QR'}).waitFor();
  assert.match(await page.locator('#qr').getAttribute('src'),/^data:image\/gif;base64,/);
  const playerURL=await page.getByRole('link',{name:'Player link'}).getAttribute('href');
@@ -53,7 +54,9 @@ try{
  await page.getByRole('button',{name:'Save draft'}).click();await page.getByText('Draft saved.').waitFor();
  await page.getByRole('button',{name:'Publish test event'}).click();
  await page.getByText('Test event published.').waitFor();
+ await page.getByRole('button',{name:'Share',exact:true}).click();
  assert.notEqual(await page.getByRole('link',{name:'Player link'}).getAttribute('href'),playerURL);
+ await page.getByRole('button',{name:'Results & Recap',exact:true}).click();
  await page.locator('#stats[aria-label="0 players · 0 attempts · 0 aces"]').waitFor();
  const demo=await second.newPage();demo.on('pageerror',err=>pageErrors.push(err.message));
  await demo.goto(url+'?preview=1');await demo.getByRole('link',{name:'Try the hole unranked'}).click();

@@ -1,15 +1,22 @@
 import qrCode from './vendor/qrcode.mjs';
-import {isRehearsal,organizer,seriesPage,page,shareSeries,distance} from './client.mjs?v=48-tipmas-standings';
-import {exampleSeries,nextDate,maxActivities} from './series-model.mjs?v=10-cover';
+import {isRehearsal,organizer,seriesPage,page,shareSeries,distance} from './client.mjs?v=50-event-management';
+import {exampleSeries,nextDate,maxActivities} from './series-model.mjs?v=11-event-management';
 import {openLandingPreview} from './landing-preview.mjs?v=10-cover';
 import {coverPicker} from './cover-editor.mjs?v=10-cover';
 import {localTime} from './time.mjs';
-import {cards,eventLabels,statusClass,timing,eventTime,confirmDelete,statusFilter} from './event-cards.mjs?v=10-cover';
+import {button,cards,eventLabels,statusClass,timing,eventTime,confirmDelete,statusFilter} from './event-cards.mjs?v=11-event-management';
+import {displayStatus,organizeDetail} from './organizer-workspace.mjs?v=50-event-management';
 const el=id=>document.getElementById(id),form=el('series-form'),fields=form.elements;
 let groups=[],holes=[],selected=null,mode='list',version=0;
-const query=new URLSearchParams(location.search),fromAll=query.get('from')==='all';
+const query=new URLSearchParams(location.search);
+const returnLink=new URL('admin.html',location.href);
+const from=query.get('from');
+if(from==='multi'||from==='single')returnLink.searchParams.set('tab',from);
+for(const key of ['q','status','rehearsal'])if(query.has(key))returnLink.searchParams.set(key,query.get(key));
+let renderDetail=()=>{},scoreLinks=[];
 const statusInput=el('status-filter'),filter=statusFilter(statusInput,()=>load().catch(err=>notice(err.message)));
-if(fromAll)el('back-series').textContent='Back to All';
+el('back-series').textContent='Back to Events';
+el((from==='all'?'all':'multi')+'-tab').setAttribute('aria-current','page');
 
 const notice=msg=>{el('series-notice').textContent=msg;el('series-notice').hidden=!msg;};
 const run=fn=>async e=>{e?.preventDefault();try{await fn(e);}catch(err){notice(err.message);}};
@@ -23,12 +30,12 @@ function indexRows(){
  const rows=[...el('series-rows').children];
  rows.forEach((row,i)=>{
   row.querySelector('legend').textContent='Day '+(i+1);
-  const remove=row.querySelector('[data-remove]');if(remove)remove.disabled=rows.length<=2;
+  const remove=row.querySelector('[data-remove]');if(remove)remove.disabled=Boolean(selected?.published)||rows.length<=2;
  });
- el('add-activity').disabled=rows.length>=maxActivities;
+ el('add-activity').disabled=Boolean(selected?.published)||rows.length>=maxActivities;
 }
 function addRow(data={}){
- const row=document.createElement('fieldset');row.className='series-row';
+ const row=document.createElement('fieldset');row.className='series-row';if(data.id)row.dataset.id=data.id;
  const legend=document.createElement('legend'),grid=document.createElement('div');grid.className='grid';row.append(legend,grid);
  const select=document.createElement('select');select.replaceChildren(...holes.map(h=>new Option(h.label,h.number)));
  const limit=input('number');limit.min=1;limit.max=100;limit.placeholder='Unlimited';
@@ -43,6 +50,7 @@ function addRow(data={}){
 }
 function show(view){
  mode=view;++version;
+ el('detail-nav').hidden=el('detail-content').hidden=true;
  el('series-cards').hidden=el('event-filter').hidden=view!=='list';
  el('series-links').hidden=el('series-recap').hidden=true;el('new-series').hidden=view!=='list';
  el('series-back').hidden=view==='list';
@@ -64,22 +72,36 @@ function edit(group){
 }
 function describe(group){
  const next=group.status==='live'?group.activities.find(a=>a.status==='upcoming'):null;
- return group.activities.length+' activities · '+(next?'Next unlock '+eventTime(next.opens,group.zone):timing(group));
+ return group.activities.length+' activities · '+(group.pilot?'Pages rehearsal':next?'Next unlock '+eventTime(next.opens,group.zone):timing(group));
 }
-async function detail(group){
- selected=group;show('detail');const current=version;
+async function detail(group,panel){
+ selected=group;show('detail');const current=version;scoreLinks=[];
  el('series-name').textContent=group.name;
  el('series-summary').textContent=describe(group);
- el('series-status').textContent=eventLabels[group.status];
- el('series-status').className=statusClass(group.status);
- el('series-player').hidden=!group.published;
+ el('series-status').textContent=eventLabels[displayStatus(group)];
+ el('series-status').className=statusClass(displayStatus(group));
+ el('series-player').hidden=true;
  el('series-player').href=seriesPage(group.id);
  el('publish-series').hidden=group.published;
  el('edit-series').hidden=!group.editable;
+ el('duplicate-series').hidden=Boolean(group.pilot);
+ const share=el('series-links'),result=el('series-recap');
+ share.dataset.unavailable=result.dataset.unavailable='true';
+ renderDetail=organizeDetail(el('detail-nav'),el('detail-content'),{
+  event:{...group,type:'multi'},activities:group.activities.map(a=>({...a,name:'Day '+a.dayNumber+' · '+a.activityName})),share,results:result,
+  board:()=>scoreLinks,settings:()=>[group.pilot?'First tee shot counts for the tournament. Replays are for personal bests.':'Each activity has its own attempt limit and leaderboard.',
+   group.editable?'Event setup can be edited before play starts.':'Competition setup is locked.',
+   group.archived?'Archived from the organizer list. Player links and results are retained.':''],
+  onSettings:()=>group.status==='closed'&&!group.pilot?[button(group.archived?'Restore':'Archive',run(async()=>{
+   await organizer(group.archived?'series-restore':'series-archive',{id:group.id});await load(group.id);
+   notice(group.archived?'Event restored.':'Event archived. Results and player links were retained.');
+  }))]:[]
+ });
  if(!group.published)return;
- const [player,board]=await Promise.all([shareSeries(group.id),shareSeries(group.id,{view:'board'})]);
+ const directBoard=seriesPage(group.id);directBoard.searchParams.set('view','board');
+ const [player,board]=group.pilot?[seriesPage(group.id),directBoard]:await Promise.all([shareSeries(group.id),shareSeries(group.id,{view:'board'})]);
  if(version!==current)return;
- el('series-player').href=el('series-player-link').href=player;el('series-board').href=board;
+ el('series-player').hidden=false;el('series-player').href=el('series-player-link').href=player;el('series-board').href=board;
  el('series-qr-url').textContent=player.href;
  let code=null;
  for(const level of ['M','L']){
@@ -89,24 +111,36 @@ async function detail(group){
  if(code){el('series-qr').src=code;el('series-download-qr').href=code;}
  el('series-qr-help').textContent=code?'One link for all activities. It carries the setup, not scores. After editing, share the updated link or QR.':'This event setup is too large for a QR. Use the player link.';
  if((group.cover??'').startsWith('local:'))el('series-qr-help').textContent+=' The uploaded cover is only visible in this browser.';
- el('series-links').hidden=false;
+  if(group.pilot)el('series-qr-help').textContent='This link opens the built-in Pages rehearsal. It does not point to the live TIPmas event.';
+ delete share.dataset.unavailable;
+ scoreLinks=[['Clubhouse board',board.href]];
+ if(group.pilot){const tournament=seriesPage(group.id);tournament.searchParams.set('view','tournament');
+  scoreLinks.unshift(['Tournament standings',tournament.href]);}
+ scoreLinks.push(...group.activities.filter(a=>['live','closed'].includes(a.status)).map(a=>['Day '+a.dayNumber+' leaderboard',page(a.id,{view:'board',series:group.id}).href]));
+ renderDetail();
+ if(panel==='share')[...el('detail-nav').children].find(b=>b.textContent==='Share')?.click();
  await recap(group.id);
+ if(version===current){delete result.dataset.unavailable;renderDetail();}
 
 }
 async function remove(group){
  if(!confirmDelete(group.name,group.activities.reduce((n,a)=>n+a.attempts,0)))return;
  try{await organizer('series-delete',{id:group.id});await load();notice('Event deleted.');}catch(err){notice(err.message);}
 }
-async function load(id){
+async function load(id,panel){
  ({series:groups,holes}=await organizer('series-list'));
  const chosen=groups.find(g=>g.id===id);
- if(chosen){await detail(chosen);return;}
+ if(chosen){await detail(chosen,panel);return;}
  selected=null;show('list');
  cards(el('series-cards'),filter(groups),{describe,view:e=>detail(e).catch(err=>notice(err.message)),edit,remove,publish:publishCard,filtered:Boolean(statusInput.value)});
 }
 el('new-series').onclick=()=>{notice('');edit(null);};
-el('back-series').onclick=run(async()=>{if(fromAll){location.href=el('all-tab').href;return;}notice('');await load();});
+el('back-series').onclick=()=>location.assign(returnLink);
 el('edit-series').onclick=()=>edit(selected);
+el('duplicate-series').onclick=run(async()=>{
+ const copy=await organizer('series-duplicate',{id:selected.id});
+ await load(copy.id);notice('Draft copied. No players or attempts were carried over.');edit(copy);
+});
 el('add-activity').onclick=()=>{
  const rows=el('series-rows').children,last=rows[rows.length-1].querySelector('[name=openLocal]').value;
  const day=last?nextDate(last.slice(0,10),1):exampleSeries(Date.now()).activities[0].openLocal.slice(0,10);
@@ -114,7 +148,7 @@ el('add-activity').onclick=()=>{
  if(fields.closeLocal.value<=day+'T09:00')fields.closeLocal.value=day+'T20:00';
 };
 function formData(){
- const activities=[...el('series-rows').children].map(row=>Object.fromEntries([...row.querySelectorAll('input,select')].map(c=>[c.name==='activityName'?'name':c.name,c.value])));
+ const activities=[...el('series-rows').children].map(row=>({id:row.dataset.id??null,...Object.fromEntries([...row.querySelectorAll('input,select')].map(c=>[c.name==='activityName'?'name':c.name,c.value]))}));
  return {id:selected?.id,name:fields.name.value,publicTitle:fields.publicTitle.value,welcome:fields.welcome.value,cover:fields.cover.value,zone:fields.zone.value,closeLocal:fields.closeLocal.value,activities};
 }
 el('preview-landing').onclick=run(()=>{if(form.reportValidity())openLandingPreview(formData(),'series');});
@@ -132,10 +166,11 @@ const leaderLabel=a=>a.leaders.length?a.leaders.filter(r=>r.rank===1).map(r=>r.n
 async function recap(id){
  const r=await organizer('series-recap',{id});
  if(mode!=='detail'||selected?.id!==id)return;
- el('series-stats').replaceChildren(...[['Activities',r.activities.length],['Player entries',r.totals.players],['Attempts',r.totals.attempts],['Aces',r.totals.aces]].map(([label,n])=>{
+ el('series-stats').replaceChildren(...[['Activities',r.activities.length],['Player entries',r.totals.players],['Attempts',r.totals.attempts],[selected.pilot?'Official aces':'Aces',r.totals.aces]].map(([label,n])=>{
   const card=document.createElement('div'),term=document.createElement('span'),value=document.createElement('strong');
   term.textContent=label;value.textContent=n;card.append(term,value);return card;
  }));
+ el('series-ace-label').textContent=selected.pilot?'Official aces':'Aces';
  el('series-entries').replaceChildren(...r.activities.map(a=>{
   const row=document.createElement('tr');
   for(const v of ['Day '+a.dayNumber+' · '+a.name,a.players,a.attempts,a.aces,leaderLabel(a)])row.insertCell().textContent=v;
@@ -146,7 +181,7 @@ async function recap(id){
   }else board.textContent='Locked';
   return row;
  }));
- el('series-recap').hidden=false;return r;
+ return r;
 }
 el('series-link-copy').onclick=run(async()=>{await navigator.clipboard.writeText(el('series-player-link').href);notice('Player link copied.');});
 el('series-export').onclick=run(async()=>{const {csv}=await organizer('series-csv',{id:selected.id});const link=document.createElement('a');
@@ -159,7 +194,9 @@ el('series-copy').onclick=run(async()=>{
 });
 if(isRehearsal){
  const id=query.get('series')??undefined;
- load(id).then(()=>{
+ if(!id&&!query.has('action')){
+  returnLink.searchParams.set('tab','multi');location.replace(returnLink);
+ }else load(id,query.get('action')).then(()=>{
   if(query.get('action')==='add')edit(null);
   if(query.get('action')==='edit'&&selected?.editable)edit(selected);
  }).catch(err=>notice(err.message));

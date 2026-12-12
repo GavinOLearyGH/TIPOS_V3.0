@@ -1,17 +1,23 @@
 import qrCode from './vendor/qrcode.mjs';
-import {configured,isRehearsal,organizer,sharePage,shotURL,distance,seriesPage} from './client.mjs?v=48-tipmas-standings';
+import {configured,isRehearsal,organizer,sharePage,shotURL,distance,seriesPage} from './client.mjs?v=50-event-management';
 import {openLandingPreview} from './landing-preview.mjs?v=10-cover';
 import {coverPicker} from './cover-editor.mjs?v=10-cover';
 import {localTime} from './time.mjs';
-import {cards,eventLabels,statusClass,timing,eventTime,confirmDelete,statusFilter} from './event-cards.mjs?v=10-cover';
+import {button,cards,eventLabels,statusClass,timing,eventTime,confirmDelete,statusFilter} from './event-cards.mjs?v=11-event-management';
+import {displayStatus,sortEvents,organizeDetail} from './organizer-workspace.mjs?v=50-event-management';
 const el=id=>document.getElementById(id),form=el('form'),f=form.elements;
 let events=[],holes=[],selected=null,entries=null,renderVersion=0,mode='list';
-const allView=isRehearsal&&new URLSearchParams(location.search).get('tab')==='all';
+const query=new URLSearchParams(location.search);
+const tab=isRehearsal&&['single','multi'].includes(query.get('tab'))?query.get('tab'):isRehearsal?'all':'single';
+let inventory=[],renderDetail=()=>{};
+const search=el('event-search');
+search.value=query.get('q')??'';
 const statusInput=el('status-filter');
-const filter=statusFilter(statusInput,()=>list().catch(err=>notice(err.message)));
+const filter=statusFilter(statusInput,()=>paintList());
 function multiLink(e,action){
  const url=seriesPage(e?.id,true);
- url.searchParams.set('from','all');
+ url.searchParams.set('from',tab);
+ if(search.value.trim())url.searchParams.set('q',search.value.trim());
  if(statusInput.value)url.searchParams.set('status',statusInput.value);
  if(action)url.searchParams.set('action',action);
  return url;
@@ -29,7 +35,8 @@ function conditions(hole,tee,pin){
 f.hole.onchange=()=>conditions(f.hole.value);
 function show(view){
  mode=view;++renderVersion;
- el('event-cards').hidden=el('event-filter').hidden=view!=='list';
+ el('event-cards').hidden=el('event-filter').hidden=el('status-counts').hidden=view!=='list';
+ el('detail-nav').hidden=el('detail-content').hidden=true;
  el('new').hidden=view!=='list';
  el('back-row').hidden=view==='list';
  el('editor').hidden=view!=='edit';
@@ -44,30 +51,43 @@ function edit(e){
   openLocal:e?localTime(e.opens,e.zone):day+'T09:00',closeLocal:e?localTime(e.closes,e.zone):day+'T17:00',
   maxAttempts:e?.maxAttempts??'',mph:s?.mph??0,angle:s?.windAngle??0,speed:String(s?.speed??1).replace(/^0\./,'.'),firmness:s?.weather?.eventTurf??'neutral'}))f[k].value=value;
  conditions(c?.hole??6,s?.tee??'forward',s?.pin??'middle');
- el('setup-state').textContent=e?.published?'Scheduled':'Draft';
+ el('setup-state').textContent=eventLabels[e?.status??'draft'];
  el('save').textContent=e?.published?'Save changes':'Save draft';
  f.name.focus();
 }
-async function detail(e){
- selected=e;show('detail');const version=renderVersion;
+async function detail(e,panel){
+ selected=e;entries=null;show('detail');const version=renderVersion;
  const c=e.challenges[0];
  el('selected-title').textContent=e.name;
- el('selected-summary').textContent=c.label+' · '+(e.maxAttempts===null?'Unlimited attempts':e.maxAttempts+' attempts per player')+' · '+timing(e);
- el('selected-state').textContent=eventLabels[e.status];
- el('selected-state').className=statusClass(e.status);
+ el('selected-summary').textContent=c.label+' · '+(e.maxAttempts==null?'Unlimited attempts':e.maxAttempts+' attempts per player')+' · '+timing(e);
+ el('selected-state').textContent=eventLabels[displayStatus(e)];
+ el('selected-state').className=statusClass(displayStatus(e));
  el('detail-edit').hidden=!e.editable;
  el('publish').hidden=e.published;
  el('charity').hidden=!(isRehearsal&&c.hole===6);
+ el('preview').hidden=e.published;el('open-player').hidden=true;
+ const share=el('links'),result=el('results');
+ share.dataset.unavailable=result.dataset.unavailable='true';
+ renderDetail=organizeDetail(el('detail-nav'),el('detail-content'),{
+  event:{...e,type:'single'},activities:[{name:c.label,opens:e.opens,status:e.status}],share,results:result,
+  board:()=>share.dataset.unavailable?[]:[['Event leaderboard',el('board-link').href]],
+  settings:()=>[e.maxAttempts==null?'Unlimited attempts':'Attempt limit '+e.maxAttempts,
+   e.editable?'Event setup can be edited before play starts.':'Competition setup is locked.',
+   e.archived?'Archived from the organizer list. Player links and results are retained.':''],
+  onSettings:()=>isRehearsal&&e.status==='closed'?[button(e.archived?'Restore':'Archive',()=>archiveEvent(e,true))]:[]
+ });
  if(!e.published)return;
  const [u,board]=await Promise.all([sharePage(e),sharePage(e,{view:'board'})]);
  if(version!==renderVersion)return;
- el('player-link').href=u;el('board-link').href=board;
+ el('player-link').href=el('open-player').href=u;el('board-link').href=board;el('open-player').hidden=false;
  const qr=qrCode(0,'M');qr.addData(u.href);qr.make();const code=qr.createDataURL(6,24);
  el('qr').src=code;el('download-qr').href=code;el('qr-url').textContent=u.href;
  el('qr-help').textContent=isRehearsal?'The QR opens a copy of this setup. After editing, share the updated link or QR. Scores stay in the browser that recorded them.':'Scan to open the player page.';
  if((e.cover??'').startsWith('local:'))el('qr-help').textContent+=' The uploaded cover is only visible in this browser.';
- el('links').hidden=el('results').hidden=false;
+ delete share.dataset.unavailable;renderDetail();
+ if(panel==='share')[...el('detail-nav').children].find(b=>b.textContent==='Share')?.click();
  await results(e.id);
+ if(version===renderVersion){delete result.dataset.unavailable;renderDetail();}
 }
 const remove=async e=>{
  if(!confirmDelete(e.name,e.type==='multi'?e.activities.reduce((n,a)=>n+a.attempts,0):e.attempts))return;
@@ -80,19 +100,54 @@ const publishCard=async e=>{
 const describe=e=>{
  if(e.type==='multi'){
   const next=e.status==='live'?e.activities.find(a=>a.status==='upcoming'):null;
-  return e.activities.length+' activities · '+(next?'Next unlock '+eventTime(next.opens,e.zone):timing(e));
+  return e.activities.length+' activities · '+(e.pilot?'Pages rehearsal':next?'Next unlock '+eventTime(next.opens,e.zone):timing(e));
  }
  return e.challenges[0].label+' · '+timing(e);
 };
+function copyCard(e){
+ return run(async()=>{
+  const draft=await organizer(e.type==='multi'?'series-duplicate':'duplicate',{id:e.id});
+  if(e.type==='multi'){location.assign(multiLink(draft,'edit'));return;}
+  await list(draft.id);notice('Draft copied. No players or attempts were carried over.');edit(draft);
+ })();
+}
+function archiveEvent(e,stay=false){
+ return run(async()=>{
+  await organizer((e.type==='multi'?'series-':'')+(e.archived?'restore':'archive'),{id:e.id});
+  await list(stay?e.id:undefined);notice(e.archived?'Event restored.':'Event archived. Results and player links were retained.');
+ })();
+}
+function paintList(){
+ const text=search.value.trim().toLowerCase();
+ const typed=inventory.filter(e=>tab==='all'||e.type===tab);
+ el('status-counts').replaceChildren(...['live','upcoming','draft','closed'].map(status=>{
+  const box=document.createElement('div'),label=document.createElement('span'),count=document.createElement('strong');
+  label.textContent=eventLabels[status];count.textContent=typed.filter(e=>displayStatus(e)===status).length;
+  box.append(label,count);return box;
+ }));
+ const matching=filter(typed).filter(e=>!text||[e.name,e.publicTitle,e.welcome,...(e.type==='multi'?e.activities.flatMap(a=>[a.activityName,a.holeLabel]):e.challenges.map(c=>c.label))].some(part=>part?.toLowerCase().includes(text)));
+ cards(el('event-cards'),sortEvents(matching),{describe,view:e=>e.type==='multi'?location.assign(multiLink(e)):run(()=>detail(e))(),
+  edit:e=>e.type==='multi'?location.assign(multiLink(e,'edit')):edit(e),remove:isRehearsal?remove:null,publish:publishCard,
+  duplicate:copyCard,archive:isRehearsal?archiveEvent:undefined,share:e=>e.type==='multi'?location.assign(multiLink(e,'share')):run(()=>detail(e,'share'))(),
+  typeLabel:true,filtered:Boolean(statusInput.value||text)});
+}
+function syncSearchLinks(){
+ for(const a of document.querySelectorAll('nav[aria-label="Event types"] a')){
+  const link=new URL(a.href);if(search.value.trim())link.searchParams.set('q',search.value.trim());else link.searchParams.delete('q');a.href=link;
+ }
+}
+search.oninput=()=>{
+ const url=new URL(location.href);if(search.value.trim())url.searchParams.set('q',search.value.trim());else url.searchParams.delete('q');
+ history.replaceState(history.state,'',url);syncSearchLinks();paintList();
+};
+syncSearchLinks();
 async function list(id){
  ({events,holes}=await organizer('list'));el('login').hidden=true;
  options(f.hole,holes.map(h=>[h.number,h.label]));
  const chosen=events.find(e=>e.id===id);
- if(chosen){await detail(chosen);return;}
- const combined=allView?[...events.map(e=>({...e,type:'single'})),...(await organizer('series-list')).series.map(e=>({...e,type:'multi'}))].sort((a,b)=>b.opens-a.opens):events;
- selected=null;show('list');
- cards(el('event-cards'),filter(combined),{describe,view:e=>e.type==='multi'?location.assign(multiLink(e)):detail(e).catch(err=>notice(err.message)),
-  edit:e=>e.type==='multi'?location.assign(multiLink(e,'edit')):edit(e),remove:isRehearsal?remove:null,publish:publishCard,typeLabel:allView,filtered:Boolean(statusInput.value)});
+ if(chosen){await detail({...chosen,type:'single'});return;}
+ inventory=[...events.map(e=>({...e,type:'single'})),...(isRehearsal?(await organizer('series-list')).series.map(e=>({...e,type:'multi'})):[])];
+ selected=null;show('list');paintList();
 }
 const countLine=e=>e.players+' players · '+e.attempts+' attempts · '+e.aces+' aces';
 async function results(id=selected?.id){
@@ -118,7 +173,8 @@ async function results(id=selected?.id){
 el('login').onsubmit=run(async e=>{const key=new FormData(e.target).get('key');await organizer('list',{},key);sessionStorage.setItem('tip-event-admin',key);e.target.reset();await list();notice('Connected to isolated test scoring.');});
 el('new').onclick=()=>{
  notice('');
- if(!allView){edit(null);return;}
+ if(tab==='single'){edit(null);return;}
+ if(tab==='multi'){location.assign(multiLink(null,'add'));return;}
  el('add-multi').href=multiLink(null,'add');el('event-type-dialog').showModal();
 };
 el('add-single').onclick=()=>{el('event-type-dialog').close();edit(null);};
@@ -137,15 +193,11 @@ el('preview').onclick=()=>location.href=shotURL(selected.id,{preview:'1'}).href;
 el('link-copy').onclick=run(async()=>{await navigator.clipboard.writeText(el('player-link').href);notice('Player link copied.');});
 el('export').onclick=run(async()=>{const {csv}=await organizer('csv',{id:selected.id});const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='hole-in-one-results.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});
 el('copy').onclick=run(async()=>{await results();const winner=entries.leaders[0];await navigator.clipboard.writeText((isRehearsal?'Rehearsal only — ':'')+selected.name+' — '+countLine(entries)+(winner?' · '+winner.name+' led the board.':''));notice('Recap copied.');});
-const initialId=new URLSearchParams(location.search).get('event')??undefined;
-el('all-tab').hidden=!isRehearsal;
-if(allView){
- el('single-tab').removeAttribute('aria-current');el('all-tab').setAttribute('aria-current','page');
- el('back').textContent='Back to All';
- el('event-cards').setAttribute('aria-label','All events');
-}
+const initialId=query.get('event')??undefined;
+el('all-tab').hidden=el('multi-tab').hidden=!isRehearsal;
+el(tab+'-tab').setAttribute('aria-current','page');
 if(isRehearsal){
- el('workspace-info').textContent=allView?'Manage single and multi-events together. Status follows the saved schedule.':'Manage your one-day challenges. Status follows the saved schedule. Drafts and scores stay in this browser.';
+ el('workspace-info').textContent='Manage single and multi-activity events. Drafts and scores stay in this browser and do not affect the live site.';
  list(initialId).catch(err=>notice(err.message));
  // Player and board links open in another tab. Refresh results without losing edits.
  window.addEventListener('storage',e=>{if(e.key==='tip-events-pages-rehearsal:v1'&&mode==='detail'&&selected?.published)results().catch(err=>notice(err.message));});

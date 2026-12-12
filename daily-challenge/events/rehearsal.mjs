@@ -1,9 +1,9 @@
 import {shareCover} from './event-art.mjs?v=10-cover';
 import {guestTitle,multiTitle,exampleSeriesTitle} from './guest-copy.mjs?v=10-cover';
-import {sampleSeriesId,seriesKey,seriesDraft,exampleSeries} from './series-model.mjs?v=10-cover';
+import {sampleSeriesId,seriesKey,seriesDraft,exampleSeries} from './series-model.mjs?v=11-event-management';
 import {eventBuild,holes,eventDraft,clean,bad,key} from './definition.mjs?v=10-cover';
 import {localTime} from './time.mjs';
-import {makeTipmasPilot,makeTipmasWeatherPilot,makeTipmasUnlockPilot,courseForActivity,tipmasUnlockSeriesId,unlockStorageKey,unlockStartDay,unlockRehearsalTime,tipmasTotal} from './tipmas-pilot.mjs?v=49-tipmas-unlock';
+import {makeTipmasPilot,makeTipmasWeatherPilot,makeTipmasUnlockPilot,courseForActivity,tipmasSeriesId,tipmasWeatherSeriesId,tipmasUnlockSeriesId,unlockStorageKey,unlockStartDay,unlockRehearsalTime,tipmasTotal} from './tipmas-pilot.mjs?v=49-tipmas-unlock';
 import {rankingShots,tipmasStandings,firstShotFormat,tournamentResult,personalBestShot,compareOfficialDay} from './tipmas-standings.mjs?v=48-tipmas-standings';
 import {newEventAceCompetition,applyCompetitionShot} from '../core/competition.mjs?v=12-tipmas';
 
@@ -119,6 +119,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now,unlock=false}
   return {...publishRecord(event,nowFor(state)),seriesName:seriesTitle(series),seriesCover:seriesCover(series)};
  }
  const seriesTitle=series=>series.publicTitle||(series.id===sampleSeriesId?exampleSeriesTitle:multiTitle);
+ const isCatalogPilot=series=>series.pilot&&(series.id===tipmasSeriesId||series.id===tipmasWeatherSeriesId);
  const seriesCover=series=>series.cover??(series.id===sampleSeriesId?'tipmas':'');
  function seriesView(series,state,admin=false,viewer){
   const now=nowFor(state);
@@ -129,20 +130,25 @@ export function openRehearsal({storage=localStorage,clock=Date.now,unlock=false}
    const {leaders,attempts,myStanding}=scorecard(rec,undefined,viewer);
    return {...base,id,activityName:e.activityName,hole:e.challenges[0].hole,holeId:e.challenges[0].holeId??holes.find(h=>h.number===e.challenges[0].hole)?.id,holeLabel:e.challenges[0].label,...(e.challenges[0].pinLabel?{pinLabel:e.challenges[0].pinLabel}:{}),...(e.weatherPreview?{setup:e.challenges[0].setup}:{}),maxAttempts:e.maxAttempts,attempts,leader:leaders[0]??null,top:leaders.slice(0,3),...(myStanding?{myStanding}:{})};
   });
-  return {...series,cover:seriesCover(series),...(unlock?{rehearsalDay:state.day}:{}),...(!admin?{name:seriesTitle(series),publicTitle:seriesTitle(series)}:{}),activities,editable:editable(series,activities.some(a=>a.attempts),now),serverTime:now,status:!series.published?'draft':now<series.opens?'upcoming':now>=series.closes?'closed':'live'};
+  return {...series,cover:seriesCover(series),...(unlock?{rehearsalDay:state.day}:{}),...(!admin?{name:seriesTitle(series),publicTitle:seriesTitle(series)}:{}),activities,editable:!series.imported&&!series.archived&&editable(series,activities.some(a=>a.attempts),now),serverTime:now,status:!series.published?'draft':now<series.opens?'upcoming':now>=series.closes?'closed':'live'};
  }
  function seriesAction(data){
   const state=load(),old=seriesKey.test(data.id)?state.series[data.id]:null;
   if(data.action==='series-list'){
-   return {series:Object.values(state.series).filter(g=>!g.imported).reverse().map(g=>seriesView(g,state,true)),holes};
+   return {series:Object.values(state.series).filter(g=>!g.imported||isCatalogPilot(g)).reverse().map(g=>seriesView(g,state,true)),holes};
   }
   if(data.action==='series-save'){
    if(data.id&&(!old||old.imported))throw bad('Event not found.');
-   if(old&&!editable(old,old.activities.some(id=>hasScores(state.events[id])),clock()))throw bad('Only drafts and events that have not started can be edited.',409);
+   if(old&&(old.archived||!editable(old,old.activities.some(id=>hasScores(state.events[id])),clock())))throw bad('Only drafts and events that have not started can be edited.',409);
    const {series,events}=seriesDraft(data,old?{...old,published:false}:null,token);
    const keep=new Set(events.map(e=>e.id));
+   if(old?.published&&(old.activities.length!==events.length||old.activities.some((id,i)=>id!==events[i].id)))throw bad('Published activity IDs and order must stay the same.',409);
    for(const id of old?.activities??[])if(!keep.has(id))delete state.events[id];
-   for(const event of events)state.events[event.id]={...(state.events[event.id]??newRec(event)),event:{...event,published:old?.published??false}};
+   for(const event of events){
+    const existing=state.events[event.id],previous=existing?.event.challenges[0],next=event.challenges[0];
+    if(previous){next.id=previous.id;next.setup.windSeed=previous.setup.windSeed;}
+    state.events[event.id]={...(existing??newRec(event)),event:{...event,published:old?.published??false}};
+   }
    series.published=old?.published??false;
    state.series[series.id]=series;save(state);return seriesView(series,state,true);
   }
@@ -181,7 +187,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now,unlock=false}
    });
    return {completed:days.length,total:old.totalActivities,days};
   }
-  if(old.imported)throw bad('This shared copy is not an organizer event.',404);
+  if(old.imported&&!(isCatalogPilot(old)&&['series-recap','series-csv'].includes(data.action)))throw bad('This shared copy is not an organizer event.',404);
   if(data.action==='series-share'){
    if(!old.published)throw bad('Publish the event before sharing.');
    return [3,seriesTitle(old),old.zone,localTime(old.closes,old.zone),old.activities.map(id=>{
@@ -203,11 +209,26 @@ export function openRehearsal({storage=localStorage,clock=Date.now,unlock=false}
    const totals=Object.fromEntries(['players','attempts','aces'].map(k=>[k,activities.reduce((n,a)=>n+a[k],0)]));
    return {activities,totals};
   }
+  if(data.action==='series-duplicate'){
+   const id='ser-'+token(),activities=old.activities.map((source,i)=>{
+    const event=state.events[source].event,child='evt-'+token(),c=event.challenges[0],challenge='hole-'+token();
+    state.events[child]=newRec({...event,id:child,seriesId:id,dayNumber:i+1,published:false,closed:false,
+     challenges:[{...c,id:challenge,setup:{...c.setup,windSeed:challenge}}]});
+    return child;
+   });
+   const copy={...old,id,activities,name:old.name.slice(0,62)+' · Copy',published:false,archived:false};
+   state.series[id]=copy;save(state);return seriesView(copy,state,true);
+  }
+  if(data.action==='series-archive'||data.action==='series-restore'){
+   if(!old.published||clock()<old.closes)throw bad('Only completed events can be archived.',409);
+   old.archived=data.action==='series-archive';save(state);return seriesView(old,state,true);
+  }
   if(data.action==='series-publish'){
-   if(old.published)throw bad('Event already published.');
+   if(old.published||old.closes<=clock())throw bad('Choose a future closing time before publishing this draft.',409);
    old.published=true;
    for(const id of old.activities)state.events[id].event.published=true;
   }else if(data.action==='series-delete'){
+   if(old.published||old.activities.some(id=>hasScores(state.events[id])))throw bad('Only drafts without attempts can be deleted.',409);
    state.deleted??={};state.deleted[old.id]=true;
    for(const id of old.activities){state.deleted[id]=true;delete state.events[id];}
    delete state.series[old.id];save(state);return {deleted:true};
@@ -218,12 +239,12 @@ export function openRehearsal({storage=localStorage,clock=Date.now,unlock=false}
   if(data.action?.startsWith('series-'))return seriesAction(data);
   const state=load(),records=state.events;
   const rec=eventKey.test(data.id)?records[data.id]:null,old=rec?.event;
-  if(data.action==='list'){return {events:Object.values(records).filter(r=>!r.event.imported&&!r.event.seriesId).reverse().map(r=>({...publishRecord(r.event,clock()),editable:editable(r.event,hasScores(r),clock()),attempts:scorecard(r).attempts})),holes};}
+  if(data.action==='list'){return {events:Object.values(records).filter(r=>!r.event.imported&&!r.event.seriesId).reverse().map(r=>({...publishRecord(r.event,clock()),editable:!r.event.archived&&editable(r.event,hasScores(r),clock()),attempts:scorecard(r).attempts})),holes};}
   const put=event=>{if(!records[event.id])records[event.id]=newRec(event);else records[event.id].event=event;save(state);return publishRecord(event,clock());};
   if(old?.seriesId&&!['entries','moderate','csv'].includes(data.action))throw bad('Manage this activity from its multi-activity event.');
   if(data.action==='save'){
    if(data.id&&!old)throw bad('Event not found.',404);
-   if(old?.imported||old&&!editable(old,hasScores(rec),clock()))throw bad('Only drafts and events that have not started can be edited.',409);
+   if(old?.imported||old?.archived||old&&!editable(old,hasScores(rec),clock()))throw bad('Only drafts and events that have not started can be edited.',409);
    return put({...eventDraft(data,old?{...old,published:false}:null,token),published:old?.published??false});
   }
   if(!old||old.imported)throw bad('Event not found in this organizer workspace.',404);
@@ -232,12 +253,17 @@ export function openRehearsal({storage=localStorage,clock=Date.now,unlock=false}
     const id='evt-'+token(),challengeId='hole-'+token(),c=old.challenges[0],mock=data.mockCharity===true;
     return put({...old,id,name:mock?'Springhaven Charity Hole-in-One':clean(old.name.slice(0,62)+' · Copy',70),
      publicTitle:mock?'':old.publicTitle,welcome:mock?'':old.welcome,brand:mock?'Mock charity outing':old.brand,logo:mock?'':old.logo,maxAttempts:mock?3:old.maxAttempts,
-     published:false,closed:false,stage:'schedule',challenges:[{...c,id:challengeId,setup:{...c.setup,windSeed:challengeId}}]});
+     published:false,closed:false,archived:false,stage:'schedule',challenges:[{...c,id:challengeId,setup:{...c.setup,windSeed:challengeId}}]});
    }
    case 'publish':
-    if(old.published)throw bad('This rehearsal has already been published.');
+    if(old.published||old.closes<=clock())throw bad('Choose a future closing time before publishing this draft.',409);
     return put({...old,published:true});
+   case 'archive':
+   case 'restore':
+    if(!old.published||(!old.closed&&clock()<old.closes))throw bad('Only completed events can be archived.',409);
+    return put({...old,archived:data.action==='archive'});
    case 'delete':
+    if(old.published||hasScores(rec))throw bad('Only drafts without attempts can be deleted.',409);
     state.deleted??={};state.deleted[old.id]=true;
     delete records[old.id];save(state);return {deleted:true};
    case 'preview':return {event:publishRecord(old,clock()),session:sessionFor(old,key.test(data.attempt)?data.attempt:token())};

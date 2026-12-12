@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {once} from 'node:events';
 import {makeScoring} from '../daily-challenge/events/scoring.mjs';
 import {eventServer} from '../daily-challenge/events/server.mjs';
@@ -10,9 +13,18 @@ let now=toInstant(openLocal,zone)-1;
 assert.throws(()=>toInstant('2026-11-01T01:25',zone),/unambiguous/);
 assert.throws(()=>toInstant('2026-03-08T02:25',zone),/unambiguous/);
 const secret='unit-test-organizer-token',origin='https://gavinolearygh.github.io';
-const scoring=makeScoring({adminToken:secret,clock:()=>now}),server=eventServer({scoring,origins:[origin]});
-server.listen(0,'127.0.0.1');await once(server,'listening');
-const url='http://127.0.0.1:'+server.address().port+'/event-api/';
+const work=mkdtempSync(join(tmpdir(),'tip-one-day-'));
+const options={file:join(work,'events.sqlite'),adminToken:secret,clock:()=>now};
+let scoring,server,url;
+async function connect(){
+ scoring=makeScoring(options);server=eventServer({scoring,origins:[origin]});
+ server.listen(0,'127.0.0.1');await once(server,'listening');
+ url='http://127.0.0.1:'+server.address().port+'/event-api/';
+}
+async function disconnect(){
+ server.close();await once(server,'close');scoring.close();
+}
+await connect();
 async function call(path,data,{auth=false,expected=200}={}){
  const response=await fetch(url+path,{method:data?'POST':'GET',headers:{Origin:origin,...(data?{'Content-Type':'application/json'}:{}),...(auth?{Authorization:'Bearer '+secret}:{})},body:data?JSON.stringify(data):undefined});
  const result=await response.json();assert.equal(response.status,expected,JSON.stringify(result));return result;
@@ -48,6 +60,10 @@ try{
  assert.deepEqual((await route(event,'board')).leaders.map(r=>r.name),['Gavin','Second phone']);
  assert.equal((await route(event,'shot',{player,attempt:attempt(2),shot:baseShot})).attempts,2);
  assert.equal((await route(event,'board')).attempts,3);
+ await disconnect();await connect();
+ assert.equal((await admin('list')).events[0].id,event.id);
+ assert.deepEqual((await route(event,'board')).leaders.map(r=>r.name),['Gavin','Second phone']);
+ assert.equal((await route(event,'board')).attempts,3);
  await admin('moderate',{id:event.id,player,hidden:true});
  assert.equal((await route(event,'board')).leaders[0].name,'Second phone');
  await admin('moderate',{id:event.id,player,hidden:false});
@@ -65,5 +81,5 @@ try{
  assert.equal((await route(event,'board')).status,'closed');
  await route(event,'shot',{player,attempt:attempt(4),shot:baseShot},409);
  assert.equal((await route(event,'start',{player,attempt:attempt(2)})).session.status,'completed');
- console.log('One-day event verified: isolated API, admin authorization, schedule, real Hole 6 ace, hazard, two clients, idempotency, moderation, CSV and clean three-shot duplicate.');
-}finally{server.close();await once(server,'close');scoring.close();}
+ console.log('One-day event verified: isolated API, admin authorization, schedule, real Hole 6 ace, hazard, two clients, idempotency, moderation, CSV, restart persistence and clean three-shot duplicate.');
+}finally{await disconnect();rmSync(work,{recursive:true,force:true});}

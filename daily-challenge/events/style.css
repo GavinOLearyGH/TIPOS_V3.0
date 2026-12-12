@@ -119,3 +119,16 @@ body:is(.tipmas-series,.tipmas-activity){background:var(--event-page)}
 .tipmas-first-board .leaderboard-table :is(th,td):nth-last-child(-n+2){
  text-align:right;white-space:normal
 }
+
+/* Shared organizer index and detail layout. */
+.organizer-counts {margin-block: 0 1rem;}
+.event-admin .event-filter {display:flex;flex-wrap:wrap;align-items:end;gap:.75rem;}
+.event-admin .event-filter > div {flex:1 1 12rem;}
+.event-admin .event-filter[hidden] {display:none;}
+.event-tabs.organizer-detail-nav {flex-wrap:wrap;}
+.organizer-detail-nav button[aria-current="true"] {background:#152746;color:#fff;border-color:#152746;}
+.organizer-detail .action {margin:.25rem .35rem .25rem 0;white-space:normal;}
+.organizer-activities {margin:1rem 0 0;padding-inline-start:1.7rem;}
+.organizer-activities li {padding:.4rem .25rem;}
+.organizer-activities p {margin:.15rem 0;}
+@media (max-width:36rem) {.organizer-counts {grid-template-columns:repeat(2,minmax(0,1fr));}}

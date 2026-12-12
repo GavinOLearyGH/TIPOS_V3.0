@@ -3,15 +3,18 @@
 ## Rehearse entirely on GitHub Pages
 
 Open [Events](https://gavinolearygh.github.io/TIPOS_V3.0/daily-challenge/events/admin.html).
-Use **All** to combine single and multi-events or use a dedicated tab.
-Filter by status on any tab. **Add Event** opens the matching setup form.
-Draft cards can be published directly. **View Event** opens links and results.
+**All Events** is the default. Narrow the list by activity type, status or search.
+**Add Event** opens the matching setup form. Draft cards can be published directly.
+**View Event** opens the shared workspace with Overview, Activities, Share,
+Leaderboards, Results & Recap, and Settings.
 The optional **Public title** and **Player welcome** appear on the QR landing
 page. The organizer-only name does not go in new share links. If the public
 fields are blank, guests see a plain title and a short explanation of how to
 play. Scheduled, open, and closed pages have different next steps. Drafts and scheduled
-events can be edited before scoring starts. Deleting an event removes its local
-scores after confirmation.
+events can be edited before scoring starts. Duplicate copies settings to a draft
+with fresh IDs and no scores. Only unplayed drafts can be deleted. Completed
+events can be archived or restored without removing results or player links.
+Built-in TIPmas rehearsals are read-only from this organizer.
 
 The Pages organizer, player, and clubhouse board use the same browser-local
 workspace. A QR carries the published setup to another phone, not players or
@@ -23,7 +26,7 @@ scoring service or the later link-only live pilot.
 
 ## Rehearse TIPmas unlocks
 
-Open [Multi-Events](https://gavinolearygh.github.io/TIPOS_V3.0/daily-challenge/events/series-admin.html)
+Open [Multi-Activity](https://gavinolearygh.github.io/TIPOS_V3.0/daily-challenge/events/admin.html?tab=multi)
 and choose **Add Event** to schedule 2–12 par 3s. For a short test, set the
 activity unlock times a few minutes apart and publish before the first one.
 The player view follows those dates in the selected timezone. Locked days
@@ -38,7 +41,7 @@ Run `node tests/event-multi-activity.mjs` for timing, scoring isolation and the
 
 ## Run the isolated test from the repository root
 
-Use Node 24. This service uses built-in SQLite and does not require the live
+Use Node 24. The existing one-day test service uses built-in SQLite and does not require the live
 database, its schema or credentials. Use an empty test directory outside the
 repository for the SQLite file.
 

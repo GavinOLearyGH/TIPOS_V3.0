@@ -15,23 +15,25 @@ try{
  const organizer=await context.newPage();organizer.on('pageerror',e=>errors.push(e.message));
  await organizer.clock.setFixedTime(new Date('2026-12-08T19:00:00Z'));
  await organizer.goto(root+'admin.html?rehearsal=1');
- await organizer.getByRole('link',{name:'All',exact:true}).click();
+ assert.equal(await organizer.getByRole('link',{name:'All Events',exact:true}).getAttribute('aria-current'),'page');
  await organizer.getByLabel('Status',{exact:true}).selectOption('live');
  const single=organizer.locator('.event-card').filter({hasText:'Springhaven No. 6 Hole-in-One Challenge'});
  const multi=organizer.locator('.event-card').filter({hasText:'TIPmas · Two-Day Rehearsal'});
- await single.getByText('Single',{exact:true}).waitFor();await multi.getByText('Multi',{exact:true}).waitFor();
+ await single.getByText('Single-Activity',{exact:true}).waitFor();await multi.getByText('Multi-Activity',{exact:true}).waitFor();
  await multi.getByRole('button',{name:'View Event'}).click();
+ await organizer.getByRole('button',{name:'Results & Recap',exact:true}).click();
  await organizer.getByRole('heading',{name:'Event results & recap'}).waitFor();
- await organizer.getByRole('button',{name:'Back to All'}).click();
- await organizer.waitForURL(url=>url.searchParams.get('tab')==='all'&&url.searchParams.get('status')==='live');
+ await organizer.getByRole('button',{name:'Back to Events'}).click();
+ await organizer.waitForURL(url=>!url.searchParams.has('tab')&&url.searchParams.get('status')==='live');
  await organizer.getByLabel('Status',{exact:true}).waitFor();
  assert.equal(await organizer.getByLabel('Status',{exact:true}).inputValue(),'live');
- await organizer.getByRole('link',{name:'Multi-Events'}).click();
+ await organizer.getByRole('link',{name:'Multi-Activity'}).click();
  await organizer.getByLabel('Status',{exact:true}).selectOption('');
  assert.equal(await organizer.locator('#series-editor').isVisible(),false);
  await organizer.locator('.event-card').filter({hasText:'TIPmas · Two-Day Rehearsal'}).getByRole('button',{name:'View Event'}).click();
  const active=organizer.getByRole('link',{name:'Open player event'});
  await active.waitFor();
+ await organizer.getByRole('button',{name:'Share',exact:true}).click();
  await organizer.getByRole('heading',{name:'Player links & QR'}).waitFor();
  assert.match(await organizer.locator('#series-qr').getAttribute('src'),/^data:image\/gif;base64,/);
  const clubhouse=await context.newPage();
@@ -64,7 +66,7 @@ try{
  const layout=await smallPlayer.evaluate(()=>{
   const title=document.querySelector('#series-title'),cover=document.querySelector('#series-cover');
   const play=document.querySelector('#featured-action').getBoundingClientRect();
-  return {coverFollowsTitle:title.nextElementSibling===cover,scrollY,playTop:play.top,playBottom:play.bottom,height:innerHeight};
+  return {coverFollowsTitle:title.closest("header").nextElementSibling===cover,scrollY,playTop:play.top,playBottom:play.bottom,height:innerHeight};
  });
  assert.ok(layout.coverFollowsTitle&&layout.scrollY===0&&layout.playTop>=0&&layout.playBottom<=layout.height,JSON.stringify(layout));
  await smallPhone.close();
@@ -103,11 +105,13 @@ try{
  assert.equal(await player.locator('.activity-actions .primary').count(),0);
  await player.getByRole('link',{name:'Day 1 results',exact:true}).click();
  await player.getByText(/1 players · 1 attempts ·/).waitFor();
+ await organizer.getByRole('button',{name:'Results & Recap',exact:true}).click();
  await organizer.getByRole('cell',{name:/TIPmas Tester/}).waitFor();
  const down=organizer.waitForEvent('download');await organizer.getByRole('button',{name:'Export results CSV'}).click();
  assert.equal((await down).suggestedFilename(),'multi-event-results.csv');
  const fresh=await browser.newContext({viewport:{width:360,height:760},isMobile:true,hasTouch:true});
  const shared=await fresh.newPage();await shared.clock.setFixedTime(new Date('2026-12-10T02:00:00Z'));
+ await organizer.getByRole('button',{name:'Share',exact:true}).click();
  const portable=await organizer.getByRole('link',{name:'Player link',exact:true}).getAttribute('href');
  if(process.env.TIP_JSQR){
   await organizer.addScriptTag({path:process.env.TIP_JSQR});
@@ -122,7 +126,7 @@ try{
  assert.equal(await shared.getByText(/TIPmas Tester/).count(),0);
  await fresh.close();
  await organizer.clock.setFixedTime(new Date('2026-12-08T19:00:00Z'));
- await organizer.getByRole('button',{name:'Back to Multi-Events'}).click();
+ await organizer.getByRole('button',{name:'Back to Events'}).click();
  await organizer.getByRole('button',{name:'Add Event',exact:true}).click();
  await organizer.getByLabel('Event name (organizer only)',{exact:true}).fill('Another two-day event');
  await organizer.getByLabel('Public title (optional)',{exact:true}).fill('TIPmas at Springhaven');
@@ -151,7 +155,7 @@ try{
  await preview.close();
  await organizer.getByRole('button',{name:'Save draft'}).click();
  await organizer.getByText('Draft saved.',{exact:true}).waitFor();
- await organizer.getByRole('button',{name:'Back to Multi-Events'}).click();
+ await organizer.getByRole('button',{name:'Back to Events'}).click();
  const draft=organizer.locator('.event-card').filter({hasText:'Another two-day event'});
  await draft.getByRole('button',{name:'Publish',exact:true}).click();
  await draft.getByText('Scheduled',{exact:true}).waitFor();
@@ -180,13 +184,20 @@ try{
  await timed.clock.runFor(15000);
  await timed.locator('#featured-action').and(timed.getByRole('link',{name:'Play Day 2',exact:true})).waitFor();
  assert.equal(await timed.getByRole('link',{name:'Play Day 1',exact:true}).isVisible(),true);
- await organizer.getByRole('button',{name:'Back to Multi-Events'}).click();
+ await organizer.getByRole('button',{name:'Back to Events'}).click();
  const updated=organizer.locator('.event-card').filter({hasText:'Edited two-day event'});
- organizer.once('dialog',dialog=>dialog.dismiss());await updated.getByRole('button',{name:'Delete',exact:true}).click();
- assert.equal(await updated.count(),1);
- organizer.once('dialog',dialog=>dialog.accept());await updated.getByRole('button',{name:'Delete',exact:true}).click();
- await updated.waitFor({state:'detached'});
- await organizer.reload();assert.equal(await updated.count(),0);
+ assert.equal(await updated.getByRole('button',{name:'Delete',exact:true}).count(),0);
+ await updated.getByRole('button',{name:'Duplicate',exact:true}).click();
+ await organizer.getByLabel('Event name (organizer only)',{exact:true}).fill('Discard this draft');
+ await organizer.getByRole('button',{name:'Save draft',exact:true}).click();
+ await organizer.getByText('Draft saved.',{exact:true}).waitFor();
+ await organizer.getByRole('button',{name:'Back to Events'}).click();
+ const discarded=organizer.locator('.event-card').filter({hasText:'Discard this draft'});
+ organizer.once('dialog',dialog=>dialog.dismiss());await discarded.getByRole('button',{name:'Delete',exact:true}).click();
+ assert.equal(await discarded.count(),1);
+ organizer.once('dialog',dialog=>dialog.accept());await discarded.getByRole('button',{name:'Delete',exact:true}).click();
+ await discarded.waitFor({state:'detached'});
+ await organizer.reload();await updated.waitFor();
  assert.deepEqual(errors,[]);
  console.log('Browser verified two-hole event create/publish, hidden Day 2 reveal, real Day 1 shot, return to series, empty Day 2 board, final standings, and the second real-time unlock without a reload.');
 }finally{await browser.close();server.close();await once(server,'close');scoring.close();}
