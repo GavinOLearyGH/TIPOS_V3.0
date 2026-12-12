@@ -34,7 +34,7 @@ function fillPanel(launch,setup){
         if(url.href!==location.href)location.assign(url);
         else $('scene')?.focus({preventScroll:true});
     };
-    $('practice-message').hidden=true;$('practice-control').hidden=false;
+    $('practice-control').hidden=false;
 }
 function linkResults(launch){
     const url=returnURL(launch).href;
@@ -71,12 +71,20 @@ async function run(){
     canonical.search=practiceQuery(launch.day.date,launch.hole.number,launch.pin.id,launch.stimp);
     const temporary=new URL(canonical);
     temporary.search=enginePracticeQuery(launch,setup.tee.id,setup.pinId);
+    fillPanel(launch,setup);
+    $('load-practice').disabled=true;
     history.replaceState(null,'',temporary);
     try{await import(new URL('./play.mjs',engineBase));}
-    finally{history.replaceState(null,'',canonical);}
-    const reported=$('setup-label').textContent;
-    if($('pin').value!==setup.pinId||!reported.includes(setup.yards+' yd'))throw Error($('render-error').textContent||'The practice player did not load the selected cup.');
-    fillPanel(launch,setup);
+    finally{history.replaceState(null,'',canonical);$('load-practice').disabled=false;}
+    const matches=$('pin').value===setup.pinId&&$('tee').value===setup.tee.id&&$('green-speed').value===practiceSpeeds[launch.stimp];
+    if(!matches)throw Error('The practice player did not load the selected setup.');
+    if(!$('render-error').hidden){
+        embedded.hidden=true;
+        $('practice-message').textContent=$('render-error').textContent;
+        return;
+    }
+    if(!$('setup-label').textContent.includes(setup.yards+' yd'))throw Error('The practice player did not load the selected cup.');
+    $('practice-message').hidden=true;
     linkResults(launch);
 }
 run().catch(error=>{

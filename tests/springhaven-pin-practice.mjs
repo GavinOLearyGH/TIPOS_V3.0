@@ -40,4 +40,25 @@ const fallback=practiceRequest(data,new URLSearchParams('day=bad&hole=99&cup=arb
 assert.equal(fallback.hole.number,data.days[0].play1);
 assert.equal(fallback.pin.id,data.days[0].pins[fallback.hole.number]);
 assert.equal(fallback.stimp,11);
-console.log('Verified exact physics pins, the fixed blue tee and calm wind for all 88 candidates, including hostile URL inputs.');
+const hole6=data.holes.find(h=>h.number===6);
+const cupA=hole6.candidates.find(p=>p.id==='proposed-front-right');
+const cupB=hole6.candidates.find(p=>p.originalId==='back');
+function shootAtNo6(pin){
+    const course=createConnectedCourse(6),setup=putCandidateOnPracticeCourse(course,pin);
+    const round=createRound(course,{tee:setup.tee.id,pin:setup.pinId,greenSpeed:1.34,windProfile:{mph:'0'}});
+    const heading=Math.atan2(cupA.z-setup.tee.z,cupA.x-setup.tee.x);
+    assert.ok(round.hit('6 Iron',.98,heading,0));
+    for(let tick=0;tick<240;tick++)round.step();
+    const firstSecond={...round.state.ball};
+    let count=0;
+    while(['air','roll','drop'].includes(round.state.ball.mode)&&count++<240*45)round.step();
+    assert.ok(count<240*45);
+    assert.equal(round.state.strokes,1);
+    const {x,z}=round.state.ball;
+    assert.equal(course.surface(x,z),'green');
+    return {firstSecond,distance:Math.hypot(x-pin.x,z-pin.z)};
+}
+const front=shootAtNo6(cupA),back=shootAtNo6(cupB);
+assert.deepEqual(front.firstSecond,back.firstSecond);
+assert.notEqual(front.distance,back.distance);
+console.log('Verified exact physics pins, the fixed blue tee and calm wind for all 88 candidates. The same simulated tee shot launched identically and finished at a different distance to each cup.');
