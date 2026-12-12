@@ -176,3 +176,6 @@
 @keyframes guide-flight-ball{0%,75%{transform:translateY(24px)}91%,100%{transform:translateY(0)}}
 @keyframes guide-flight-line{0%,75%{opacity:0}91%,100%{opacity:1}}
 @keyframes guide-release-touch{0%,75%{opacity:1}82%,100%{opacity:0}}
+
+.whats-new-intro {margin:.55rem 0;color:var(--muted);font-size:14px;line-height:1.5;}
+.whats-new-intro,.whats-new-copy {white-space:pre-line;overflow-wrap:anywhere;}

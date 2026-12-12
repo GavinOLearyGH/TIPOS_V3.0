@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import {pathToFileURL} from 'node:url';
+import {eventServer} from '../daily-challenge/events/server.mjs';
+
+const dep=process.env.TIP_PLAYWRIGHT_MODULE;
+const {chromium}=await import(dep?pathToFileURL(dep).href:'playwright');
+const server=eventServer({serveFiles:true});
+server.listen(0,'127.0.0.1');await once(server,'listening');
+const base='http://127.0.0.1:'+server.address().port+'/daily-challenge/';
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+const errors=[];
+try{
+ const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ const admin=await context.newPage(),home=await context.newPage();
+ for(const p of [admin,home])p.on('pageerror',e=>errors.push(e.message));
+ await home.goto(base);await admin.goto(base+'admin/?rehearsal=1#daily-setup');
+ const panel=admin.locator('#whats-new-admin'),board=home.locator('#whats-new');
+ const button=name=>panel.getByRole('button',{name,exact:true});
+ const title=value=>board.getByRole('heading',{name:value,exact:true});
+ const legacy='What’s new at TIPs Daily Challenge';
+ await title(legacy).waitFor();
+ await board.getByRole('button',{name:'Dismiss',exact:true}).click();
+ await board.waitFor({state:'hidden'});
+ await panel.getByLabel('Update headline').fill('Springhaven practice update');
+ await panel.getByLabel('Introduction (optional)').fill('Here’s what changed.\nTry it on the course.');
+ await panel.getByLabel('Highlight headline').nth(0).fill('New tee view');
+ await panel.getByLabel('Highlight detail').nth(0).fill('Read the carry distance before you swing.');
+ await panel.getByLabel('Highlight headline').nth(1).fill('Improved putting reads');
+ await panel.getByLabel('Highlight detail').nth(1).fill('<script>plain text, not markup</script>');
+ await button('Add highlight').click();await button('Add highlight').click();
+ assert.equal(await button('Add highlight').isDisabled(),true);
+ await button('Remove highlight 4').click();assert.equal(await button('Add highlight').isEnabled(),true);
+ await button('Save draft').click();await board.waitFor({state:'hidden'});
+ await admin.reload();assert.equal(await panel.getByLabel('Update headline').inputValue(),'Springhaven practice update');
+ await button('Publish new edition').click();await title('Springhaven practice update').waitFor();
+ const edition=await board.getAttribute('data-release');
+ assert.equal(await board.locator('ul li').count(),2);
+ assert.equal(await board.locator('ul li script').count(),0);
+ assert.match(await board.locator('ul li').last().textContent(),/plain text, not markup/);
+ assert.equal(await board.locator('.whats-new-intro').textContent(),'Here’s what changed.\nTry it on the course.');
+ assert.equal(await board.getByRole('link',{name:'View update history'}).getAttribute('href'),'./updates.html');
+ assert.ok(await home.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ // An edit before dismissal updates immediately without rolling the edition.
+ await panel.getByLabel('Update headline').fill('Springhaven practice update revised');
+ await button('Save published edits').click();await title('Springhaven practice update revised').waitFor();
+ assert.equal(await board.getAttribute('data-release'),edition);
+ await board.getByRole('button',{name:'Dismiss',exact:true}).click();
+ await panel.getByLabel('Update headline').fill('Springhaven practice update corrected');
+ await button('Save published edits').click();
+ await home.reload();await home.getByRole('heading',{name:'Daily Challenge',exact:true}).waitFor();
+ await home.waitForFunction(()=>document.querySelector('#whats-new-title')?.textContent==='Springhaven practice update corrected');
+ assert.equal(await board.getAttribute('data-release'),edition);assert.equal(await board.isVisible(),false);
+ await button('Publish new edition').click();await title('Springhaven practice update corrected').waitFor();
+ assert.notEqual(await board.getAttribute('data-release'),edition);
+ assert.equal(await home.locator('#homepage-notice-slot').isVisible(),false);
+ await button('Hide What’s New').click();await board.waitFor({state:'hidden'});
+ await button('Restore built-in update').click();
+ await home.waitForFunction(name=>document.querySelector('#whats-new-title')?.textContent===name,legacy);
+ assert.equal(await board.isVisible(),false); // Original edition was already dismissed.
+ const other=await browser.newPage();await other.goto(base);
+ await other.locator('#whats-new').getByRole('heading',{name:legacy,exact:true}).waitFor();
+ assert.deepEqual(errors,[]);
+ console.log('PASS What’s New editor: mobile preview, draft, structured highlights, plain text, same-edition dismissal, new-edition resurfacing, history link, and browser isolation.');
+}finally{await browser.close();server.close();await once(server,'close');}

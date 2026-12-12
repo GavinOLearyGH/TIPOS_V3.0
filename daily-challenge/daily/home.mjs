@@ -11,6 +11,8 @@ import {greenSpeedLabel} from '../course/releases/0.3.0-8aba67a8d8/core/physics.
 import {recordedPlayDevice} from '../course/releases/0.3.0-8aba67a8d8/core/play-device.mjs';
 import {closestResult as nameOf,playerLabel,renderLeaderboard} from '../ui/leaderboard.mjs?v=16-board';
 
+import {mountWhatsNew} from './whats-new.mjs?v=1';
+
 applyClubTheme('springhaven');
 const $=id=>document.getElementById(id),day=dayKey(),types=['ace',...Object.keys(roundModes)];
 const yesterday=new Date(Date.parse(day+'T00:00:00Z')-86400000).toISOString().slice(0,10);
@@ -18,20 +20,12 @@ const displayDate=date=>new Date(date+'T12:00:00Z').toLocaleDateString('en-US',{
 const aceBand=row=>row.ace?0:row.mm<914.4?1:row.mm<3048?2:row.mm<7620?3:4;
 let boardPeriod='today',summaryPeriod='today',yesterdayBoards=null,yesterdaySample=false,loadingYesterday=false;
 const params=new URLSearchParams(location.search),invitation=readChallengeInvite(params);
-const announcement=$('whats-new');
-// A new card edition shows even if the player dismissed a previous one.
-const announcementKey='irish-par-whats-new:'+announcement.dataset.release;
-let announcementDismissed=Boolean(read(announcementKey));
 if(localOnly()&&day>=officialChipStart){
  $('whats-new-chip-availability').textContent='Use them in Practice or in ranked Play 3, Play 9, and Play 18.';
 }
-
-$('dismiss-whats-new').onclick=()=>{
- announcementDismissed=true;
- announcement.hidden=true;
- try{write(announcementKey,true);}catch{/* Dismiss for this visit if storage is unavailable. */}
- $('summary-today').focus({preventScroll:true});
-};
+const showAnnouncement=mountWhatsNew($('whats-new'),{
+ readDismissed:read,writeDismissed:write,onDismiss:()=>$('summary-today').focus({preventScroll:true})
+});
 const requestedBoard=params.get('board');
 let selected=types.includes(requestedBoard)?requestedBoard:'ace',boards={},sources={},refreshing=false,weather=null;
 const savedRound=(kind,date=day)=>read(challengeKey(kind,date));
@@ -179,7 +173,7 @@ function render(){
   $('conditions-summary').textContent=weatherSummary(boards.eighteen.setup.weather);
   $('conditions-source').textContent='Springhaven · National Weather Service forecast · Locked for today’s challenges';
  }
- announcement.hidden=announcementDismissed||!(location.hostname.endsWith('.github.io')||sources.eighteen==='shared'||sources.eighteen==='stale');
+ showAnnouncement(location.hostname.endsWith('.github.io')||sources.eighteen==='shared'||sources.eighteen==='stale'||['localhost','127.0.0.1','[::1]'].includes(location.hostname));
  renderSummary();personal();for(const type of types){
   const board=boards[type],leader=board?.leaders?.[0];$(type+'-leader').replaceChildren(leader?playerLabel(leader):'No scores yet');
   $(type+'-leader-detail').textContent=leader?(type==='ace'?nameOf(leader):scoreOf(leader.total,roundModes[type].par)+' · Hole '+tieHole(type)+': '+tieOf(leader)):'';

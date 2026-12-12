@@ -11,3 +11,20 @@
 .home-notice-review .tipmas-promo .tipmas-promo-link {justify-self:stretch;text-align:center;}
 @media(max-width:760px){.home-notice-editor{grid-template-columns:1fr}}
 @media(max-width:460px){.home-notice-fields{grid-template-columns:1fr}}
+
+.whats-new-editor {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:1rem;align-items:start;}
+.whats-new-editor form>label {margin-bottom:.65rem;}
+.whats-new-editor textarea {box-sizing:border-box;width:100%;max-width:100%;min-height:3.25rem;resize:vertical;display:block;
+ font:inherit;color:var(--ink);border:1px solid #bfced5;border-radius:.38rem;padding:.5rem;background:white;}
+#whats-new-rows fieldset {display:grid;gap:.5rem;border:1px solid #d6dfe7;border-radius:.45rem;margin:0 0 .65rem;padding:.65rem;}
+#whats-new-rows legend {font-size:.8rem;font-weight:700;}
+#whats-new-rows fieldset button {justify-self:start;}
+.whats-new-review {background:#f2f5f7;border-radius:.65rem;padding:.75rem;}
+.whats-new-review h4 {margin:0 0 .55rem;}
+.whats-new-review .whats-new {border:1px solid #cad2dc;background:#fff;border-radius:14px;padding:14px;margin-bottom:.65rem;}
+.whats-new-review .whats-new h2 {font-size:clamp(20px,3vw,24px);color:var(--ink);margin:0;}
+.whats-new-review .whats-new ul {margin:.55rem 0;padding-inline-start:20px;color:var(--muted);line-height:1.5;}
+.whats-new-review .whats-new li+li {margin-top:6px;}
+.whats-new-review .whats-new-intro,.whats-new-review .whats-new-copy {white-space:pre-line;overflow-wrap:anywhere;}
+.whats-new-review .whats-new-actions {display:flex;align-items:center;flex-wrap:wrap;gap:.55rem;}
+@media(max-width:760px){.whats-new-editor{grid-template-columns:1fr}}
