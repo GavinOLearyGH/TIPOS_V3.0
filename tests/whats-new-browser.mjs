@@ -38,7 +38,8 @@ try{
  assert.equal(await button('Add highlight').isDisabled(),true);
  await button('Remove highlight 4').click();assert.equal(await button('Add highlight').isEnabled(),true);
  await button('Save draft').click();await board.waitFor({state:'hidden'});
- await admin.reload();assert.equal(await panel.getByLabel('Update headline').inputValue(),'Springhaven practice update');
+ await admin.reload();await panel.waitFor();
+ assert.equal(await panel.getByLabel('Update headline').inputValue(),'Springhaven practice update');
  await button('Publish new edition').click();await title('Springhaven practice update').waitFor();
  const edition=await board.getAttribute('data-release');
  assert.equal(await board.locator('ul li').count(),2);
