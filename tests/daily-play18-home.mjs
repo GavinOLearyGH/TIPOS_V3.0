@@ -6,7 +6,6 @@ const day=dayKey(),yesterday=new Date(Date.parse(day)-86400000).toISOString().sl
 const forecast={day,sky:'clear',temperature:61,mph:9,gust:16,from:225,recentPrecipMm:0,source:'NWS'};
 const setup=dailySetup(day,'eighteen',forecast);
 const html=await readFile(new URL('../daily-challenge/index.html',import.meta.url),'utf8');
-const updates=await readFile(new URL('../daily-challenge/updates.html',import.meta.url),'utf8');
 const announcementEdition=html.match(/id="whats-new"[^>]*data-release="([^"]+)"/)[1];
 const announcementMarkup=html.match(/<section id="whats-new"[\s\S]*?<\/section>/)[0];
 assert.match(announcementMarkup,/<strong>Texas wedge<\/strong> is now available when off the green\. Conditions impact the roll and there is a maximum distance\./);
@@ -20,12 +19,8 @@ assert.equal(chipAvailabilityFallback,'Try them in Practice.');
 assert.doesNotMatch(announcementMarkup,/December 7/,'The homepage copy is not tied to a published date');
 assert.match(announcementMarkup,/Tap <strong>Last shot<\/strong>/);
 assert.doesNotMatch(announcementMarkup,/whats-new-example|Overdrive miss/);
-assert.match(announcementMarkup,/href="\.\/updates.html"/);
+assert.doesNotMatch(announcementMarkup,/href="\.\/updates.html"/);
 assert.doesNotMatch(html.match(/<footer[\s\S]*?<\/footer>/)[0],/updates\.html/);
-assert(updates.includes('id="'+announcementEdition+'"'),'The current home edition is in the archive');
-assert.match(updates,/id="springhaven-full-course-v1"/);
-assert(updates.indexOf('id="'+announcementEdition+'"')<updates.indexOf('id="driver-overdrive-v1"'),'Newest edition is listed first');
-assert.match(updates,/id="driver-overdrive-v1"/,'Earlier editions stay available');
 const guideMarkup=html.match(/<section id="guide"[\s\S]*?<\/section>/)[0];
 assert.equal((guideMarkup.match(/<svg[^>]+aria-hidden="true"/g)??[]).length,3);
 assert.deepEqual([...guideMarkup.matchAll(/<strong>([^<]+)<\/strong>/g)].map(match=>match[1]),
@@ -51,6 +46,12 @@ const session=(kind,date,name,strokes)=>({kind,day:date,setup,status:'completed'
 function mount(url){
     const nodes=new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(([,id])=>[id,new Element()]));
     nodes.get('whats-new').dataset.release=announcementEdition;
+    nodes.get('whats-new').hidden=true;
+    const heading=new Element(),intro=new Element(),list=new Element();
+    list.childNodes=[];
+    nodes.get('whats-new').querySelector=selector=>({
+        h2:heading,'.whats-new-intro':intro,ul:list,'#dismiss-whats-new':nodes.get('dismiss-whats-new')
+    })[selector];
     nodes.get('whats-new-chip-availability').textContent=chipAvailabilityFallback;
     globalThis.document={documentElement:new Element(),getElementById:id=>nodes.get(id),createElement:()=>new Element(),
         createTextNode:textContent=>({textContent,children:[]})};
@@ -105,6 +106,7 @@ await preview('play-eighteen').onclick();
 const officialURL=new URL(location.href);
 assert.equal(officialURL.searchParams.get('mode'),'eighteen');
 assert.equal(officialURL.searchParams.get('hole'),'1');
+await waitFor(()=>!preview('whats-new').hidden);
 assert(!preview('whats-new').hidden,'Dismissing the previous edition does not hide the new one');
 assert.equal(preview('whats-new-chip-availability').textContent,day>=officialChipStart
     ?'Use them in Practice or in ranked Play 3, Play 9, and Play 18.'
@@ -149,7 +151,7 @@ assert.match(live('eighteen-setup').textContent,/9 mph/);
 assert.match(live('conditions-summary').textContent,/61°F/);
 assert.match(live('board-source').textContent,/Shared leaderboard/);
 assert.deepEqual(badges(live('board-rows')),['Played on a computer']);
-assert(!live('whats-new').hidden);
+await waitFor(()=>!live('whats-new').hidden);
 live('board-yesterday').onclick();
 await waitFor(()=>contents(live('board-rows')).includes('Live Yesterday'));
 assert.deepEqual(badges(live('board-rows')),[],'Ignore unrecognized device values');

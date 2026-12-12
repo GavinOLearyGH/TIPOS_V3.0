@@ -180,3 +180,7 @@
 
 .whats-new-intro {margin:.55rem 0;color:var(--muted);font-size:14px;line-height:1.5;}
 .whats-new-intro,.whats-new-copy {white-space:pre-line;overflow-wrap:anywhere;}
+
+/* Keep the initial conditions row in place while its source text loads. */
+#conditions-source {min-height:1em;}
+#today-conditions time {min-height:1.4em;}

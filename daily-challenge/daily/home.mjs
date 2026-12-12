@@ -11,7 +11,6 @@ import {greenSpeedLabel} from '../course/releases/0.3.0-8aba67a8d8/core/physics.
 import {recordedPlayDevice} from '../course/releases/0.3.0-8aba67a8d8/core/play-device.mjs';
 import {closestResult as nameOf,playerLabel,renderLeaderboard} from '../ui/leaderboard.mjs?v=16-board';
 
-import {mountWhatsNew} from './whats-new.mjs?v=3';
 
 applyClubTheme('springhaven');
 const $=id=>document.getElementById(id),day=dayKey(),types=['ace',...Object.keys(roundModes)];
@@ -23,11 +22,13 @@ const params=new URLSearchParams(location.search),invitation=readChallengeInvite
 if(localOnly()&&day>=officialChipStart){
  $('whats-new-chip-availability').textContent='Use them in Practice or in ranked Play 3, Play 9, and Play 18.';
 }
-const showAnnouncement=mountWhatsNew($('whats-new'),{
- readDismissed:read,writeDismissed:write,onDismiss:()=>$('summary-today').focus({preventScroll:true})
-});
 const requestedBoard=params.get('board');
 let selected=types.includes(requestedBoard)?requestedBoard:'ace',boards={},sources={},refreshing=false,weather=null;
+let showAnnouncement=null;
+const renderAnnouncement=()=>showAnnouncement?.(location.hostname.endsWith('.github.io')||sources.eighteen==='shared'||sources.eighteen==='stale'||['localhost','127.0.0.1','[::1]'].includes(location.hostname));
+const waitingForScores=kind=>!localOnly()&&sources[kind]===undefined;
+const emptyScore=kind=>waitingForScores(kind)?'Loading standings…':
+ sources[kind]==='unavailable'?'Standings unavailable':'No scores yet';
 const savedRound=(kind,date=day)=>read(challengeKey(kind,date));
 const lineup=kind=>{const saved=savedRound(kind);return saved?roundHoles(saved):dailyLineup(day,kind);};
 const conditions=kind=>savedRound(kind)?.setup??boards[kind]?.setup??dailySetup(day,kind,weather);
@@ -108,13 +109,14 @@ function renderSummary(){
    result.append(document.createTextNode(' · '+score));
    result.dataset.key=JSON.stringify([score,...leaders.map(entry=>[entry.name,recordedPlayDevice(entry.device)])]);
   }else{
-   result.textContent=past&&!data?.[kind]?'Results unavailable':'No scores yet';
+   result.textContent=past?(loadingYesterday&&!data?.[kind]?'Loading standings…':!data?.[kind]?'Results unavailable':'No scores yet'):emptyScore(kind);
    result.dataset.key=result.textContent;
   }
   row.append(label,result);
   return row;
  });
  const list=$('winners-list');
+ list.setAttribute('aria-busy',String(past?loadingYesterday:types.some(waitingForScores)));
  const before=Array.from(list.children,row=>row.lastElementChild.dataset.key);
  if(rows.some((row,index)=>row.lastElementChild.dataset.key!==before[index]))list.replaceChildren(...rows);
 }
@@ -172,10 +174,14 @@ function render(){
   $('today-conditions').hidden=false;
   $('conditions-summary').textContent=weatherSummary(boards.eighteen.setup.weather);
   $('conditions-source').textContent='Springhaven · National Weather Service forecast · Locked for today’s challenges';
+ }else if(!localOnly()&&!waitingForScores('eighteen')){
+  $('conditions-summary').textContent=sources.eighteen==='unavailable'?'Official playing conditions unavailable. The game will retry.':
+   boards.eighteen?.setup?'Official setup loaded. Forecast unavailable.':'Official playing conditions unavailable.';
+  $('conditions-source').textContent='';
  }
- showAnnouncement(location.hostname.endsWith('.github.io')||sources.eighteen==='shared'||sources.eighteen==='stale'||['localhost','127.0.0.1','[::1]'].includes(location.hostname));
+ renderAnnouncement();
  renderSummary();personal();for(const type of types){
-  const board=boards[type],leader=board?.leaders?.[0];$(type+'-leader').replaceChildren(leader?playerLabel(leader):'No scores yet');
+  const board=boards[type],leader=board?.leaders?.[0];$(type+'-leader').replaceChildren(leader?playerLabel(leader):emptyScore(type));
   $(type+'-leader-detail').textContent=leader?(type==='ace'?nameOf(leader):scoreOf(leader.total,roundModes[type].par)+' · Hole '+tieHole(type)+': '+tieOf(leader)):'';
   $('tab-'+type).setAttribute('aria-pressed',String(selected===type));
  }
@@ -186,8 +192,10 @@ function render(){
  $('board-today').setAttribute('aria-pressed',String(!historical));
  const board=historical?yesterdayBoards?.[selected]:boards[selected],par=roundModes[selected]?.par;
  const closingHole=selected==='ace'?null:tieHole(selected,date);
- $('board-source').textContent=historical?(yesterdaySample?'Sample standings for this preview':loadingYesterday?'Loading yesterday’s standings…':
-    !board?'Yesterday’s standings unavailable':localOnly()?'Local preview leaderboard · Saved on this browser':'Shared leaderboard · Yesterday’s official results'):sources[selected]==='shared'?'Shared leaderboard · Official first attempts':localOnly()?'Local preview leaderboard · Saved on this browser':sources[selected]==='stale'?'Showing last shared results · Refresh unavailable':'Shared leaderboard unavailable · Showing this browser’s saved results';
+ const pending=historical?loadingYesterday&&!board:waitingForScores(selected);
+ const unavailable=!historical&&sources[selected]==='unavailable'&&!board?.leaders?.length;
+ $('board-source').textContent=pending?'':historical?(yesterdaySample?'Sample standings for this preview':loadingYesterday?'Loading yesterday’s standings…':
+    !board?'Yesterday’s standings unavailable':localOnly()?'Local preview leaderboard · Saved on this browser':'Shared leaderboard · Yesterday’s official results'):sources[selected]==='shared'?'Shared leaderboard · Official first attempts':localOnly()?'Local preview leaderboard · Saved on this browser':sources[selected]==='stale'?'Showing last shared results · Refresh unavailable':unavailable?'Shared leaderboard unavailable':'Shared leaderboard unavailable · Showing this browser’s saved results';
  const posted=board?.total??0;
  if(Number.isInteger(board?.attempts)){
   const attempts=board.attempts;
@@ -199,8 +207,10 @@ function render(){
  renderLeaderboard($('board-head'),$('board-rows'),columns,rows.map(row=>({
   ...row,results:selected==='ace'?[nameOf(row)]:[scoreOf(row.total,par),tieOf(row)]
  })));
- $('board-empty').textContent=historical?(board?'No scores were posted yesterday.':loadingYesterday?'Loading standings…':'Standings unavailable for this challenge.'):'No scores yet. Be the first on today’s leaderboard.';
- $('board-empty').hidden=rows.length>0;$('board-count').textContent=(board?.total??0)+((board?.total??0)===1?' player':' players')+' · Posted results';
+ $('board-empty').textContent=historical?(board?'No scores were posted yesterday.':loadingYesterday?'Loading standings…':'Standings unavailable for this challenge.'):pending?'Loading standings…':unavailable?'Standings unavailable for this challenge.':'No scores yet. Be the first on today’s leaderboard.';
+ $('board-empty').hidden=rows.length>0;
+ $('board-count').textContent=pending||unavailable?'':(board?.total??0)+((board?.total??0)===1?' player':' players')+' · Posted results';
+ $('distribution').hidden=pending||unavailable;
  const bands=selected==='ace'?['Ace','Inside 3 ft','3–under 10 ft','10–under 25 ft','25 ft or more']:['Under par','Even par','+1 to +3','+4 to +6','+7 or more'];
  const counts=selected==='ace'?(board?.counts??[0,0,0,0,0]):[0,0,0,0,0];
  if(selected!=='ace')for(const row of board?.distribution??[])counts[row.total<par?0:row.total===par?1:row.total<=par+3?2:row.total<=par+6?3:4]+=row.count;
@@ -342,6 +352,12 @@ window.addEventListener('pageshow',event=>{if(event.persisted){if(dayKey()!==day
 loadPreviewWinners();
 $('board-days').hidden=false;
 refresh();
+void import('./whats-new.mjs?v=3').then(({mountWhatsNew})=>{
+ showAnnouncement=mountWhatsNew($('whats-new'),{
+  readDismissed:read,writeDismissed:write,onDismiss:()=>$('summary-today').focus({preventScroll:true})
+ });
+ renderAnnouncement();
+}).catch(()=>{/* Optional publishing must not interrupt Daily Challenge. */});
 
 setInterval(()=>{if(document.hidden)return;if(dayKey()!==day)location.reload();else refresh();},30000);
 
