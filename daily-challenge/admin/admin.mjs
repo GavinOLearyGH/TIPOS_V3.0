@@ -1,4 +1,4 @@
-import {mountDashboard} from './dashboard.mjs?v=8-recap';
+import {mountDashboard} from './dashboard.mjs?v=9-homepage-tab';
 import {makeSample} from './sample-data.mjs?v=8-recap';
 import {easternDay} from './model.mjs?v=2';
 import {buildId} from '../core/build-info.mjs';

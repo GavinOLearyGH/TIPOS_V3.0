@@ -20,9 +20,27 @@ try{
    if(r.method()!=='GET'||r.url().includes('theirishpar.com'))requests.push(r.url());
   });
  }
- await home.goto(base);await admin.goto(base+'admin/?rehearsal=1#daily-setup');
+ await home.goto(base);await admin.goto(base+'admin/?rehearsal=1#homepage');
  const panel=admin.locator('#homepage-notice-admin'),slot=home.locator('#homepage-notice-slot');
  await panel.getByRole('heading',{name:'Homepage Notice'}).waitFor();
+ const nav=admin.getByRole('navigation',{name:'Admin dashboard'});
+ const homepage=nav.getByRole('link',{name:'Homepage',exact:true});
+ const dailySetup=nav.getByRole('link',{name:'Daily Setup',exact:true});
+ assert.equal(await homepage.getAttribute('aria-current'),'page');
+ assert.equal(await admin.locator('#whats-new-admin').isVisible(),true);
+ assert.equal(await admin.locator('#daily-pin-sheet').isVisible(),false);
+ await panel.getByLabel('Headline').fill('Unsaved navigation check');
+ await dailySetup.click();
+ await admin.getByRole('heading',{name:'Springhaven Pin Sheet',exact:true}).waitFor();
+ assert.equal(await panel.isVisible(),false);
+ assert.equal(await admin.locator('#whats-new-admin').isVisible(),false);
+ assert.match(admin.url(),/#daily-setup$/);
+ await admin.goBack();
+ await panel.getByRole('heading',{name:'Homepage Notice'}).waitFor();
+ assert.equal(await homepage.getAttribute('aria-current'),'page');
+ assert.equal(await panel.getByLabel('Headline').inputValue(),'Unsaved navigation check');
+ assert.ok(await admin.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await panel.getByRole('button',{name:'Load TIPmas template'}).click();
  assert.equal(await slot.isVisible(),false);
  assert.equal(await panel.locator('#home-notice-state').textContent(),'Off');
  await panel.getByRole('heading',{name:'12 Days of TIPmas',exact:true}).waitFor();

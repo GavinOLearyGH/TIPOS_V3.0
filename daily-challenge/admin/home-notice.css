@@ -28,3 +28,6 @@
 .whats-new-review .whats-new-intro,.whats-new-review .whats-new-copy {white-space:pre-line;overflow-wrap:anywhere;}
 .whats-new-review .whats-new-actions {display:flex;align-items:center;flex-wrap:wrap;gap:.55rem;}
 @media(max-width:760px){.whats-new-editor{grid-template-columns:1fr}}
+
+.homepage-editors {display:grid;gap:1rem;}
+.homepage-editors>.card {min-width:0;}

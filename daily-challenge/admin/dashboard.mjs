@@ -30,7 +30,7 @@ export function mountDashboard(data,source=null){
     const {today}=data,yesterday=shiftDay(today,-1),live=Boolean(source);
     let {results}=data;
     const {activity}=data;
-    const views=live?['leaderboards']:['overview','leaderboards','daily-setup','results-recap'];
+    const views=live?['leaderboards']:['overview','leaderboards','daily-setup','homepage','results-recap'];
     if(live)for(const tab of document.querySelectorAll('[data-view]'))tab.hidden=tab.dataset.view!=='leaderboards';
     const storeKey='tip-admin-sample:v1';
     const modes=modeKeys;

@@ -14,7 +14,7 @@ try{
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  const admin=await context.newPage(),home=await context.newPage();
  for(const p of [admin,home])p.on('pageerror',e=>errors.push(e.message));
- await home.goto(base);await admin.goto(base+'admin/?rehearsal=1#daily-setup');
+ await home.goto(base);await admin.goto(base+'admin/?rehearsal=1#homepage');
  const panel=admin.locator('#whats-new-admin'),board=home.locator('#whats-new');
  const button=name=>panel.getByRole('button',{name,exact:true});
  const title=value=>board.getByRole('heading',{name:value,exact:true});
