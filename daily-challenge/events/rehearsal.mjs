@@ -129,7 +129,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now,unlock=false,
    if(!admin&&e.status==='upcoming')return base;
    if(!admin&&!visible(e,state))return {...base,status:'ready'};
    const {leaders,attempts,myStanding}=scorecard(rec,undefined,viewer);
-   return {...base,id,activityName:e.activityName,hole:e.challenges[0].hole,holeId:e.challenges[0].holeId??holes.find(h=>h.number===e.challenges[0].hole)?.id,holeLabel:e.challenges[0].label,...(e.challenges[0].pinLabel?{pinLabel:e.challenges[0].pinLabel}:{}),...(e.weatherPreview?{setup:e.challenges[0].setup}:{}),maxAttempts:e.maxAttempts,attempts,leader:leaders[0]??null,top:leaders.slice(0,3),...(myStanding?{myStanding}:{})};
+   return {...base,id,activityName:e.activityName,hole:e.challenges[0].hole,holeId:e.challenges[0].holeId??holes.find(h=>h.number===e.challenges[0].hole)?.id,holeLabel:e.challenges[0].label,...(e.challenges[0].pinLabel?{pinLabel:e.challenges[0].pinLabel}:{}),...(admin?{challenge:e.challenges[0],closes:e.closes}:e.weatherPreview?{setup:e.challenges[0].setup}:{}),maxAttempts:e.maxAttempts,attempts,leader:leaders[0]??null,top:leaders.slice(0,3),...(myStanding?{myStanding}:{})};
   });
   return {...series,cover:seriesCover(series),...(shared?{shared:true}:{}),...(unlock?{rehearsalDay:state.day}:{}),...(!admin?{name:seriesTitle(series),publicTitle:seriesTitle(series)}:{}),activities,editable:!series.imported&&!series.archived&&editable(series,activities.some(a=>a.attempts),now),serverTime:now,status:!series.published?'draft':now<series.opens?'upcoming':now>=series.closes?'closed':'live'};
  }

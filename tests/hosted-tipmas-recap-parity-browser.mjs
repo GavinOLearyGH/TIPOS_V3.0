@@ -10,6 +10,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {eventServer} from '../daily-challenge/events/server.mjs';
 import {makeSharedEvents} from '../daily-challenge/events/shared/service.mjs';
 import {openCustomEventSQLite} from '../daily-challenge/events/shared/store.mjs';
+import {enrichHostedTipmasAdmin} from '../daily-challenge/events/shared/hosted-tipmas-metadata.mjs';
 import {sharedEventHTTP} from '../daily-challenge/events/shared/http.mjs';
 
 const fixture=process.env.TIP_TEST_CPANEL_SOURCE,key=process.env.TIP_TEST_TLS_KEY,cert=process.env.TIP_TEST_TLS_CERT;
@@ -79,7 +80,7 @@ try{
  const password=token(),salt=randomBytes(16),username='staging';
  admin=createAdmin(null,{origin,mount,env:{TIP_ADMIN_MODERATION:'1',TIP_ADMIN_USER:username,
   TIP_ADMIN_PASSWORD_HASH:salt.toString('hex')+':'+scryptSync(password,salt,32).toString('hex'),TIP_ADMIN_SESSION_KEY:randomBytes(32).toString('hex')},
-  eventAdmin:body=>{calls.push(body.action);return tipmas.admin(body);}});
+  eventAdmin:enrichHostedTipmasAdmin(body=>{calls.push(body.action);return tipmas.admin(body);},{series,events})});
  customHTTP=sharedEventHTTP(shared,{origin,authorize:admin.signedIn});
  const custom=await shared.admin('save',{name:'Separate custom event',hole:6,tee:'forward',pin:'middle',zone:series.zone,
   openLocal:'2026-12-25T08:00',closeLocal:'2026-12-25T16:00',mph:0,angle:0,speed:1,firmness:'neutral'});
@@ -112,9 +113,29 @@ try{
  const metric=label=>page.locator('#series-stats > div').filter({has:page.getByText(label,{exact:true})}).locator('strong');
  assert.equal(await rows.getByText('Locked',{exact:true}).count(),12);
  assert.equal(await metric('Tee Shots Hit').textContent(),'0');
+ await button('Activities').click();
+ const activity=page.locator('.activity-schedule > li');
+ const summary=page.locator('.activity-schedule-summary');
+ assert.match(await summary.textContent(),/Open now0 of 12/);
+ assert.match(await summary.textContent(),/Next unlock.*Dec 25.*12:00 AM EST/);
+ assert.match(await summary.textContent(),/Event closes.*Jan 6.*12:00 AM EST/);
+ await activity.first().getByText('Locked',{exact:true}).waitFor();
+ assert.equal(await activity.first().locator('time').first().getAttribute('datetime'),new Date(series.opens).toISOString());
+ assert.equal(await activity.first().getByRole('link').count(),0);
+ await activity.first().getByText('Playing setup',{exact:true}).click();
+ await activity.first().getByText('Yardage',{exact:true}).waitFor();
+ await activity.first().getByText('First tee shot counts · Unlimited replays',{exact:true}).waitFor();
+ assert.match(await activity.first().locator('details').textContent(),/Stimp 11/);
+ await button('Results & Recap').click();
  const [first,second,third]=events;
  await assert.rejects(action('board',{id:first.id,player}),{status:409});
- now=first.opens+1;
+ now=first.opens;
+ await button('Refresh results').click();await page.getByText('Results refreshed.',{exact:true}).waitFor();
+ await button('Activities').click();
+ assert.match(await summary.textContent(),/Open now1 of 12Next unlock.*Dec 26.*12:00 AM EST/);
+ await activity.first().getByText('Open',{exact:true}).waitFor();
+ await activity.nth(1).getByText('Locked',{exact:true}).waitFor();
+ await button('Results & Recap').click();
  await assert.rejects(action('board',{id:first.id,player}),{status:409});
  await unlock(player,1);
  assert.equal((await action('board',{id:first.id,player})).attempts,0);
@@ -131,6 +152,7 @@ try{
  await button('Refresh results').click();
  await page.getByText('Results refreshed.',{exact:true}).waitFor();
  assert.equal(await button('Results & Recap').getAttribute('aria-current'),'true');
+ await metric('Total Shots').filter({hasText:/^6$/}).waitFor();
  const expected={'Players':1,'Tee Shots Hit':3,'Official Shots':2,'Total Shots':6,'Official Aces':0,'Replay Aces':1,'Completed All 12':0};
  for(const [label,value] of Object.entries(expected))assert.equal(await metric(label).textContent(),String(value));
  const notes='4 extra shots beyond the official first shots. Total Shots includes 2 practice and 1 play-out strokes. Penalty strokes aren’t counted.';
@@ -142,7 +164,13 @@ try{
  await button('Leaderboards').click();
  await link('Day 2 leaderboard').waitFor();
  assert.equal(await link('Day 3 leaderboard').count(),0);
- await button('Activities').click();await page.getByText(/12:00 AM EST/).first().waitFor();
+ await button('Activities').click();
+ assert.match(await summary.textContent(),/Open now2 of 12/);
+ await activity.first().getByText('Open',{exact:true}).waitFor();
+ await activity.nth(2).getByText('Locked',{exact:true}).waitFor();
+ assert.equal(await activity.first().getByRole('link',{name:'View leaderboard'}).getAttribute('href'),playerURL+'&view=board&day=1&returnDay=1');
+ assert.equal(await activity.first().locator('details').getAttribute('open'),'');
+ assert.match(await summary.textContent(),/Next unlock.*Dec 27.*12:00 AM EST/);
  await button('Results & Recap').click();
  await button('Copy recap').click();await page.getByText('Recap copied.').waitFor();
  const copied=await page.evaluate(()=>navigator.clipboard.readText());
@@ -162,6 +190,13 @@ try{
  assert.equal(await metric('Players').textContent(),'2');
  assert.equal(await metric('Official Shots').textContent(),'14');
  assert.equal(await rows.getByText('Locked',{exact:true}).count(),0);
+ now=series.closes;
+ await button('Refresh results').click();await page.getByText('Results refreshed.',{exact:true}).waitFor();
+ await button('Activities').click();
+ assert.match(await summary.textContent(),/Open now0 of 12Next unlockNo upcoming unlocks/);
+ await activity.last().getByText('Closed',{exact:true}).waitFor();
+ assert.equal(await activity.getByText('Closed',{exact:true}).count(),12);
+ assert.equal(await activity.first().getByRole('link',{name:'Final results'}).getAttribute('href'),playerURL+'&view=board&day=1&returnDay=1');
  assert.deepEqual(errors,[]);
  assert.ok(calls.length&&calls.every(a=>['series-list','series-recap','series-csv'].includes(a)));
  console.log('PASS protected combined organizer, scheduled/live TIPmas, existing QR and board URLs, locked days, distinct players, official miss/replay ace, practice/play-out, refresh, full completion, clipboard and byte-identical live CSV.');

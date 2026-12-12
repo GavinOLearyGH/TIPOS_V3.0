@@ -1,11 +1,11 @@
 import qrCode from './vendor/qrcode.mjs';
-import {configured,isRehearsal,isSharedEvents,organizer,sharePage,shotURL,distance,seriesPage} from './client.mjs?v=53-recap-preview';
+import {configured,isRehearsal,isSharedEvents,organizer,sharePage,shotURL,distance,seriesPage} from './client.mjs?v=54-activities';
 import {openLandingPreview} from './landing-preview.mjs?v=10-cover';
-import {coverPicker} from './cover-editor.mjs?v=53-recap-preview';
+import {coverPicker} from './cover-editor.mjs?v=54-activities';
 import {localTime} from './time.mjs';
 import {button,cards,eventLabels,statusClass,timing,eventTime,confirmDelete,statusFilter} from './event-cards.mjs?v=11-event-management';
-import {displayStatus,sortEvents,organizeDetail} from './organizer-workspace.mjs?v=53-recap-preview';
-import {listHostedTipmas,usesOrganizerSession,handleOrganizerSignIn} from './hosted-tipmas-admin.mjs?v=53-recap-preview';
+import {displayStatus,sortEvents,organizeDetail} from './organizer-workspace.mjs?v=54-activities';
+import {listHostedTipmas,usesOrganizerSession,handleOrganizerSignIn} from './hosted-tipmas-admin.mjs?v=54-activities';
 import {tipmasWeatherSeriesId} from './tipmas-pilot.mjs?v=49-tipmas-unlock';
 const el=id=>document.getElementById(id),form=el('form'),f=form.elements;
 let events=[],holes=[],selected=null,entries=null,renderVersion=0,mode='list';
@@ -73,12 +73,13 @@ async function detail(e,panel){
  const share=el('links'),result=el('results');
  share.dataset.unavailable=result.dataset.unavailable='true';
  renderDetail=organizeDetail(el('detail-nav'),el('detail-content'),{
-  event:{...e,type:'single'},activities:[{name:c.label,opens:e.opens,status:e.status}],share,results:result,
+  event:()=>({...selected,type:'single'}),activities:()=>[{name:c.label,opens:selected.opens,closes:selected.closes,status:selected.status,challenge:c,maxAttempts:selected.maxAttempts}],share,results:result,
+  activityBoard:()=>share.dataset.unavailable?null:el('board-link').href,
   board:()=>share.dataset.unavailable?[]:[['Event leaderboard',el('board-link').href]],
   settings:()=>[e.maxAttempts==null?'Unlimited attempts':'Attempt limit '+e.maxAttempts,
    e.editable?'Event setup can be edited before play starts.':'Competition setup is locked.',
    e.archived?'Archived from the organizer list. Player links and results are retained.':''],
-  onSettings:()=>fullManager&&e.status==='closed'?[button(e.archived?'Restore':'Archive',()=>archiveEvent(e,true))]:[]
+  onSettings:()=>fullManager&&selected.status==='closed'?[button(selected.archived?'Restore':'Archive',()=>archiveEvent(selected,true))]:[]
  });
  if(!e.published)return;
  const [u,board]=await Promise.all([sharePage(e),sharePage(e,{view:'board'})]);
@@ -219,5 +220,18 @@ else if(usesOrganizerSession)list(initialId).catch(err=>{if(!handleOrganizerSign
 else if(sessionStorage.getItem('tip-event-admin'))list(initialId).catch(err=>{notice(err.message);el('login').hidden=false;});
 else el('login').hidden=false;
 
-if(isSharedEvents)setInterval(()=>{if(mode==='detail'&&selected?.published)results().catch(err=>notice(err.message));},15000);
+if(fullManager)setInterval(()=>{
+ if(mode!=='detail'||!selected?.published||document.hidden)return;
+ const id=selected.id,version=renderVersion;
+ Promise.all([organizer('list'),results(id)]).then(([data])=>{
+  if(mode!=='detail'||renderVersion!==version||selected?.id!==id)return;
+  const updated=data.events.find(e=>e.id===id);if(!updated)return;
+  selected={...updated,type:'single'};
+  el('selected-summary').textContent=describe(selected);
+  el('selected-state').textContent=eventLabels[displayStatus(selected)];
+  el('selected-state').className=statusClass(displayStatus(selected));
+  el('detail-edit').hidden=!selected.editable;
+  renderDetail.refresh(['Overview','Activities','Leaderboards','Settings']);
+ }).catch(err=>notice(err.message));
+},15000);
 if(configured())setInterval(()=>{if(mode==='list'&&!el('event-cards').hidden&&!el('event-cards').contains(document.activeElement))list().catch(err=>notice(err.message));},15000);

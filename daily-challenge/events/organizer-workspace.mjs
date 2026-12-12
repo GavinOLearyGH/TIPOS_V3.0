@@ -1,5 +1,7 @@
 import {button,eventLabels,eventTime} from './event-cards.mjs?v=11-event-management';
 
+import {activityWorkspace} from './activity-workspace.mjs?v=54-activities';
+
 const rank={live:0,upcoming:1,draft:2,closed:3,archived:4};
 export const displayStatus=e=>e.archived?'archived':e.status;
 export const sortEvents=events=>[...events].sort((a,b)=>{
@@ -8,7 +10,7 @@ export const sortEvents=events=>[...events].sort((a,b)=>{
 });
 export const typeText=e=>e.type==='multi'?'Multi-Activity':'Single-Activity';
 
-export function organizeDetail(nav,content,{event,activities,share,results,board,settings,onSettings}){
+export function organizeDetail(nav,content,{event,activities,share,results,board,activityBoard,settings,onSettings}){
  const heading=label=>{const h=document.createElement('h3');h.textContent=label;return h;};
  const paragraph=text=>{const p=document.createElement('p');p.className='subtle';p.textContent=text;return p;};
  const links=(options)=>options.filter(([,url])=>url).map(([label,url])=>{
@@ -16,19 +18,12 @@ export function organizeDetail(nav,content,{event,activities,share,results,board
  });
  const currentEvent=()=>typeof event==='function'?event():event;
  const currentActivities=()=>typeof activities==='function'?activities():activities;
+ const expanded=new Set();
  const sections={
   Overview:()=>{const event=currentEvent(),activities=currentActivities();return [heading('Event overview'),paragraph(typeText(event)+' · '+activities.length+(activities.length===1?' activity':' activities')+' · '+eventLabels[displayStatus(event)]),
-   paragraph(event.pilot&&!event.hostedTipmas?'Open for rehearsal on Pages. The live calendar is separate.':'Opens '+eventTime(event.opens,event.zone)+' · Closes '+eventTime(event.closes,event.zone)),
-   paragraph(event.welcome||event.publicTitle||event.name),paragraph(event.hostedTipmas?'Live TIPmas. The published lineup and rules are locked.':event.pilot?'Built-in TIPmas rehearsal. The original lineup and rules are locked.':event.shared?'Results are shared across devices.':'Preview data is limited to this browser.')];},
-  Activities:()=>{
-   const list=document.createElement('ol');list.className='organizer-activities';
-   const event=currentEvent();
-   for(const a of currentActivities()){
-    const li=document.createElement('li'),title=document.createElement('strong');
-    title.textContent=a.name;li.append(title,paragraph([a.holeLabel,event.pilot&&!event.hostedTipmas?null:eventTime(a.opens,event.zone),eventLabels[a.status]].filter(Boolean).join(' · ')));list.append(li);
-   }
-   return [heading('Activities'),list];
-  },
+   paragraph(event.pilot&&!event.hostedTipmas&&!event.sampleStage?'Open for rehearsal on Pages. The live calendar is separate.':'Opens '+eventTime(event.opens,event.zone)+' · Closes '+eventTime(event.closes,event.zone)),
+   paragraph(event.welcome||event.publicTitle||event.name),paragraph(event.sampleStage?'Sample schedule only. Player links open the Pages rehearsal.':event.hostedTipmas?'Live TIPmas. The published lineup and rules are locked.':event.pilot?'Built-in TIPmas rehearsal. The original lineup and rules are locked.':event.shared?'Results are shared across devices.':'Preview data is limited to this browser.')];},
+  Activities:()=>activityWorkspace(currentEvent(),currentActivities(),{boardURL:activityBoard,expanded}),
   Share:()=>share&&!share.dataset.unavailable?[]:[heading('Share the challenge'),paragraph('Publish the draft in this preview to create its player link and QR.')],
   Leaderboards:()=>{
    const nodes=links(board());
@@ -41,6 +36,9 @@ export function organizeDetail(nav,content,{event,activities,share,results,board
  const render=()=>{
   for(const b of nav.querySelectorAll('button')){
    if(b.textContent===active)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');
+  }
+  for(const details of content.querySelectorAll('[data-activity-key]')){
+   if(details.open)expanded.add(details.dataset.activityKey);else expanded.delete(details.dataset.activityKey);
   }
   content.replaceChildren(...sections[active]());
   content.hidden=!content.childElementCount;

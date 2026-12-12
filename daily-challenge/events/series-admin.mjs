@@ -1,13 +1,13 @@
 import qrCode from './vendor/qrcode.mjs';
-import {isRehearsal,isSharedEvents,organizer,seriesPage,page,shareSeries,distance} from './client.mjs?v=53-recap-preview';
+import {isRehearsal,isSharedEvents,organizer,seriesPage,page,shareSeries,distance} from './client.mjs?v=54-activities';
 import {exampleSeries,nextDate,maxActivities} from './series-model.mjs?v=11-event-management';
 import {openLandingPreview} from './landing-preview.mjs?v=10-cover';
-import {coverPicker} from './cover-editor.mjs?v=53-recap-preview';
+import {coverPicker} from './cover-editor.mjs?v=54-activities';
 import {localTime} from './time.mjs';
 import {button,cards,eventLabels,statusClass,timing,eventTime,confirmDelete,statusFilter} from './event-cards.mjs?v=11-event-management';
-import {displayStatus,organizeDetail} from './organizer-workspace.mjs?v=53-recap-preview';
-import {listHostedTipmas,isHostedTipmasEvent,hostedTipmasURL,hostedTipmasRecap,hostedTipmasCSV,usesOrganizerSession,handleOrganizerSignIn} from './hosted-tipmas-admin.mjs?v=53-recap-preview';
-import {tipmasKpis,tipmasColumns,tipmasShotNote,copyTipmasRecap,sampleTipmasReport,sampleTipmasCsv} from './recap-model.mjs?v=53-recap-preview';
+import {displayStatus,organizeDetail} from './organizer-workspace.mjs?v=54-activities';
+import {listHostedTipmas,isHostedTipmasEvent,hostedTipmasURL,hostedTipmasRecap,hostedTipmasCSV,usesOrganizerSession,handleOrganizerSignIn} from './hosted-tipmas-admin.mjs?v=54-activities';
+import {tipmasKpis,tipmasColumns,tipmasShotNote,copyTipmasRecap,sampleTipmasSchedule,sampleTipmasReport,sampleTipmasCsv} from './recap-model.mjs?v=54-activities';
 import {tipmasWeatherSeriesId} from './tipmas-pilot.mjs?v=49-tipmas-unlock';
 const el=id=>document.getElementById(id),form=el('series-form'),fields=form.elements;
 let groups=[],holes=[],selected=null,mode='list',version=0;
@@ -76,7 +76,7 @@ function edit(group){
 }
 function describe(group){
  const next=group.status==='live'?group.activities.find(a=>a.status==='upcoming'):null;
- return group.activities.length+' activities · '+(group.pilot&&!group.hostedTipmas?'Pages rehearsal':next?'Next unlock '+eventTime(next.opens,group.zone):timing(group));
+ return group.activities.length+' activities · '+(group.pilot&&!group.hostedTipmas&&!group.sampleStage?'Pages rehearsal':next?'Next unlock '+eventTime(next.opens,group.zone):timing(group));
 }
 async function detail(group,panel){
  selected=group;show('detail');const current=version;scoreLinks=[];mainBoards=[];
@@ -93,7 +93,7 @@ async function detail(group,panel){
  share.dataset.unavailable=result.dataset.unavailable='true';
  renderDetail=organizeDetail(el('detail-nav'),el('detail-content'),{
   event:()=>({...selected,type:'multi'}),activities:()=>selected.activities.map(a=>({...a,name:'Day '+a.dayNumber+' · '+a.activityName})),share,results:result,
-  board:()=>scoreLinks,settings:()=>[group.pilot?'First tee shot counts for the tournament. Replays are for personal bests.':'Each activity has its own attempt limit and leaderboard.',
+  activityBoard:a=>resultBoard(a,group.id).href,board:()=>scoreLinks,settings:()=>[group.pilot?'First tee shot counts for the tournament. Replays are for personal bests.':'Each activity has its own attempt limit and leaderboard.',
    group.editable?'Event setup can be edited before play starts.':'Competition setup is locked.',
    group.archived?'Archived from the organizer list. Player links and results are retained.':''],
   onSettings:()=>group.status==='closed'&&!group.pilot?[button(group.archived?'Restore':'Archive',run(async()=>{
@@ -140,11 +140,10 @@ async function load(id,panel){
  let chosen=groups.find(g=>g.id===id);
  if(chosen){
   if(sampleMode){
-   const {activities}=sampleTipmasReport(chosen);
-   chosen={...chosen,name:'TIPmas · Sample Recap',activities:chosen.activities.map((a,i)=>({...a,status:activities[i].status}))};
+   chosen=sampleTipmasSchedule({...chosen,name:'TIPmas · Sample Recap'},query.get('activityStage'));
    notice('Pages sample only. Scores and locks are illustrative. Player links open the separate weather rehearsal.');
   }
-  await detail(chosen,sampleMode?'Results & Recap':panel);return;
+  await detail(chosen,panel==='activities'?'Activities':sampleMode?'Results & Recap':panel);return;
  }
  selected=null;show('list');
  cards(el('series-cards'),filter(groups),{describe,view:e=>detail(e).catch(err=>notice(err.message)),edit,remove,publish:publishCard,filtered:Boolean(statusInput.value)});
@@ -211,13 +210,15 @@ async function recap(id){
   return row;
  }));
  refreshBoardLinks(r.activities);
- if(r.status&&hosted){
-  selected={...selected,status:r.status,activities:selected.activities.map(a=>({...a,status:r.activities.find(row=>row.id===a.id)?.status??a.status}))};
-  el('series-status').textContent=eventLabels[r.status];el('series-status').className=statusClass(r.status);el('series-summary').textContent=describe(selected);
+ if(!sampleMode){
+  const status=r.status??(r.activities.every(a=>a.status==='closed')?'closed':r.activities.some(a=>a.status==='live')?'live':selected.status);
+  selected={...selected,status,activities:selected.activities.map(a=>({...a,status:r.activities.find(row=>row.id===a.id)?.status??a.status}))};
+  el('series-status').textContent=eventLabels[status];el('series-status').className=statusClass(status);el('series-summary').textContent=describe(selected);
  }
  return r;
 }
 el('series-refresh').onclick=run(async()=>{
+ notice('Refreshing results…');
  if(await recap(selected.id)){renderDetail();notice(sampleMode?'Sample results refreshed. No live data.':'Results refreshed.');}
 });
 el('series-link-copy').onclick=run(async()=>{await navigator.clipboard.writeText(el('series-player-link').href);notice('Player link copied.');});
@@ -242,7 +243,7 @@ if(isRehearsal||isSharedEvents){
   if(query.get('action')==='add')edit(null);
   if(query.get('action')==='edit'&&selected?.editable)edit(selected);
  }).catch(err=>{if(!handleOrganizerSignIn(err))notice(err.message);});
- if(isSharedEvents)setInterval(()=>{if(mode==='detail'&&selected?.published&&!document.hidden)
+ if(!sampleMode)setInterval(()=>{if(mode==='detail'&&selected?.published&&!document.hidden)
   recap(selected.id).then(r=>{if(r)renderDetail.refresh(['Overview','Activities','Leaderboards']);}).catch(err=>notice(err.message));
  },15000);
  window.addEventListener('storage',e=>{if(e.key==='tip-events-pages-rehearsal:v1'&&mode==='detail'&&selected?.published)recap(selected.id).catch(err=>notice(err.message));});

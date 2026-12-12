@@ -74,3 +74,11 @@ disposable local HTTPS certificate pair. If needed, use
 `TIP_PLAYWRIGHT_MODULE` and `CHROMIUM_PATH` as for the shared browser test.
 The test uses a disposable database, the existing admin sign-in handler,
 and the shipped TIPmas service. It never calls production.
+
+
+For playing setup in the hosted Activities tab, wrap the existing protected
+TIPmas organizer callback with
+`enrichHostedTipmasAdmin(body => tipmas().then(host => host.admin(body)), tipmasCalendar())`.
+Use the same calendar factory already used by the live host. This adds course
+setup and closing timestamps only on the authenticated `series-list` response.
+Do not use it in the public API or change the calendar, scorer, or data model.

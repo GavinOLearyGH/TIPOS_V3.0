@@ -12,7 +12,7 @@ export const isRehearsal=!isSharedEvents&&!scoringOrigin&&(location.hostname.end
 const adapters=new Map();
 function rehearsal(id){
  const unlock=isUnlockRehearsal(id);
- if(!adapters.has(unlock))adapters.set(unlock,import('./rehearsal.mjs?v=50-event-management').then(m=>({...m.openRehearsal({unlock}),snapshot:m.snapshot})));
+ if(!adapters.has(unlock))adapters.set(unlock,import('./rehearsal.mjs?v=54-activities').then(m=>({...m.openRehearsal({unlock}),snapshot:m.snapshot})));
  return adapters.get(unlock);
 }
 export async function importEventLink(id){if(isRehearsal&&location.hash)(await rehearsal(id)).importSnapshot(id,location.hash);}

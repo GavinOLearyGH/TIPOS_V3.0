@@ -132,3 +132,20 @@ body:is(.tipmas-series,.tipmas-activity){background:var(--event-page)}
 .organizer-activities li {padding:.4rem .25rem;}
 .organizer-activities p {margin:.15rem 0;}
 @media (max-width:36rem) {.organizer-counts {grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+.activity-schedule-summary {display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:.65rem;margin:1rem 0;}
+.activity-schedule-summary>div {padding:.65rem .8rem;background:#f2f5f7;border-radius:.5rem;}
+.activity-schedule-summary dt,.activity-playing-setup dt {font-size:.78rem;font-weight:700;color:#536378;}
+.activity-schedule-summary dd,.activity-playing-setup dd {margin:.22rem 0 0;color:#152746;}
+.activity-schedule-summary small {display:block;margin-top:.25rem;}
+.activity-schedule {list-style:none;padding:0;margin-top:1rem;}
+.activity-schedule li {padding:.9rem 0;border-top:1px solid #dde4ee;}
+.activity-schedule-head {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.35rem .65rem;}
+.activity-schedule-head h4 {margin:0;color:#152746;}
+.activity-board {margin-block:.5rem;}
+.activity-playing-setup {margin-top:.45rem;background:#f4f6f8;padding:.55rem .75rem;border-radius:.4rem;}
+.activity-playing-setup summary {cursor:pointer;font-size:.875rem;font-weight:700;color:#152746;}
+.activity-playing-setup dl {display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.55rem .85rem;margin:.7rem 0 .25rem;}
+.activity-preview-stages {display:flex;flex-wrap:wrap;gap:.35rem;margin:.4rem 0 0;}
+.activity-preview-stages .action {margin:0;}
+.activity-preview-stages [aria-current="page"] {background:#152746;color:white;}
