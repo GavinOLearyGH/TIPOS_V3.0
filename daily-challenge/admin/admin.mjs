@@ -5,6 +5,8 @@ import {buildId} from '../core/build-info.mjs';
 import {mountPinSheet} from './pin-sheet/panel.mjs?v=1';
 import {alignSampleSetup,readRehearsal,rehearsalPracticeURL} from './pin-sheet/pages.mjs?v=1';
 
+import {mountHomeNotice} from './home-notice.mjs?v=1';
+
 const isPreview=location.hostname.endsWith('.github.io')||['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 if(isPreview){
     const today=easternDay(),sample=makeSample(today);
@@ -13,6 +15,7 @@ if(isPreview){
     catch{/* The dashboard still works if the optional pin data is unavailable. */}
     const setup=data?alignSampleSetup(sample,data.days):sample.setup;
     mountDashboard({...sample,buildId,setup});
+    mountHomeNotice(document.getElementById('homepage-notice-admin'));
     const panel=document.getElementById('daily-pin-sheet');
     if(data)mountPinSheet(panel,{data,today,practiceURL:rehearsalPracticeURL});
     else document.getElementById('pin-sheet-status').textContent='The Pin Sheet rehearsal is temporarily unavailable. Reload to try again.';

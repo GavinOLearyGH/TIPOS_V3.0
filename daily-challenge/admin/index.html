@@ -8,6 +8,7 @@
     <title>Daily Challenge Admin · The Irish Par</title>
     <link rel="stylesheet" href="./style.css?v=8-recap">
     <link rel="stylesheet" href="./pin-sheet/panel.css?v=1">
+    <link rel="stylesheet" href="../daily/home-notice.css?v=1"><link rel="stylesheet" href="./home-notice.css?v=1">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to the dashboard</a>
@@ -204,6 +205,43 @@
             </div>
             <div id="setup-cards" class="setup-grid"></div>
             <p class="footnote end-note">Forecast valid time and fetch time are separate. All times shown here are Eastern.</p>
+            <section class="card" id="homepage-notice-admin" aria-labelledby="home-notice-title">
+                <div class="card-head">
+                    <div><p class="eyebrow">Homepage</p><h3 id="home-notice-title">Homepage Notice</h3>
+                    <p class="subtle">Pages rehearsal · Changes are visible only in this browser. All display times are Eastern.</p></div>
+                    <span class="tag neutral" id="home-notice-state">Off</span>
+                </div>
+                <p class="subtle" id="home-notice-published">Nothing is published.</p>
+                <div class="home-notice-editor">
+                    <form id="home-notice-form">
+                        <div class="home-notice-fields">
+                            <label>Template<select name="theme"><option value="tipmas">TIPmas crest and snow</option><option value="classic">Classic · no animation</option></select></label>
+                            <label>Small label<input name="label" maxlength="28" placeholder="Optional"></label>
+                            <label>Headline<input name="title" maxlength="75" required></label>
+                            <label>Message<input name="message" maxlength="140" placeholder="Optional"></label>
+                            <label>Show from (ET)<input name="showFrom" type="datetime-local"><small>Leave blank to show immediately.</small></label>
+                            <label>Hide at (ET)<input name="hideAt" type="datetime-local"><small>Leave blank for no expiry.</small></label>
+                            <label>Destination<select name="destination"><option value="none">No button</option><option value="tipmas">12 Days of TIPmas · Pages player preview</option><option value="link">Enter a link</option></select></label>
+                            <label id="home-notice-link-field" hidden>Link URL<input name="url" inputmode="url" placeholder="https://… or /path"></label>
+                            <label>Button label<input name="button" maxlength="28"></label>
+                            <label>Button label when play opens<input name="buttonOpen" maxlength="28" placeholder="Optional"></label>
+                            <label class="home-notice-check"><input name="countdown" type="checkbox"> Show the event countdown and open status</label>
+                        </div>
+                        <div class="home-notice-actions">
+                            <button class="button secondary" id="home-notice-preset" type="button">Load TIPmas template</button>
+                            <button class="button secondary" id="home-notice-save" type="button">Save draft</button>
+                            <button class="button primary" type="submit">Publish / schedule</button>
+                            <button class="button secondary" id="home-notice-hide" type="button">Hide notice</button>
+                        </div>
+                        <p class="subtle" id="home-notice-feedback" role="status"></p>
+                    </form>
+                    <div class="home-notice-review">
+                        <label>Preview as<select name="previewPhase" form="home-notice-form"><option value="now">Current time</option><option value="before">Before event opens</option><option value="open">While event is open</option><option value="after">After event closes</option></select></label>
+                        <div id="home-notice-preview"></div>
+                        <a class="button secondary action" id="home-notice-open" target="_blank" rel="noopener">Open Pages homepage</a>
+                    </div>
+                </div>
+            </section>
             <section class="card pin-sheet" id="daily-pin-sheet" aria-labelledby="pin-sheet-title">
                 <div class="card-head pin-sheet-header">
                     <div><p class="eyebrow">Course setup</p><h3 id="pin-sheet-title">Springhaven Pin Sheet</h3>
@@ -272,6 +310,6 @@
         </div>
     </form>
 </dialog>
-<script type="module" src="./admin.mjs?v=9-pin-sheet"></script>
+<script type="module" src="./admin.mjs?v=10-home-notice"></script>
 </body>
 </html>

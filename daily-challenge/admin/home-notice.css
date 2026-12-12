@@ -1,0 +1,13 @@
+.home-notice-editor {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:1rem;align-items:start;}
+.home-notice-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;}
+.home-notice-fields [hidden] {display:none;}
+.home-notice-fields small {font-weight:400;}
+.home-notice-fields .home-notice-check {display:flex;align-items:center;gap:.35rem;grid-column:1/-1;}
+.home-notice-check input {width:auto;min-height:0;}
+.home-notice-actions {display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem;}
+.home-notice-review {padding:.7rem .9rem;background:#f2f5f7;border-radius:.65rem;}
+.home-notice-review .tipmas-promo {grid-template-areas:"copy crest" "cta cta";gap:10px 12px;}
+.home-notice-review .tipmas-promo.notice-classic {grid-template-areas:"copy" "cta";}
+.home-notice-review .tipmas-promo .tipmas-promo-link {justify-self:stretch;text-align:center;}
+@media(max-width:760px){.home-notice-editor{grid-template-columns:1fr}}
+@media(max-width:460px){.home-notice-fields{grid-template-columns:1fr}}
