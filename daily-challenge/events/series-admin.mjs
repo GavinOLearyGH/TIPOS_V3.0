@@ -1,11 +1,11 @@
 import qrCode from './vendor/qrcode.mjs';
-import {isRehearsal,organizer,seriesPage,page,shareSeries,distance} from './client.mjs?v=50-event-management';
+import {isRehearsal,isSharedEvents,organizer,seriesPage,page,shareSeries,distance} from './client.mjs?v=51-shared-events';
 import {exampleSeries,nextDate,maxActivities} from './series-model.mjs?v=11-event-management';
 import {openLandingPreview} from './landing-preview.mjs?v=10-cover';
-import {coverPicker} from './cover-editor.mjs?v=10-cover';
+import {coverPicker} from './cover-editor.mjs?v=51-shared-events';
 import {localTime} from './time.mjs';
 import {button,cards,eventLabels,statusClass,timing,eventTime,confirmDelete,statusFilter} from './event-cards.mjs?v=11-event-management';
-import {displayStatus,organizeDetail} from './organizer-workspace.mjs?v=50-event-management';
+import {displayStatus,organizeDetail} from './organizer-workspace.mjs?v=51-shared-events';
 const el=id=>document.getElementById(id),form=el('series-form'),fields=form.elements;
 let groups=[],holes=[],selected=null,mode='list',version=0;
 const query=new URLSearchParams(location.search);
@@ -60,7 +60,7 @@ function edit(group){
  selected=group;show('edit');
  const sample=exampleSeries(Date.now());
  fields.name.value=group?.name??'';
- coverPicker(el('cover-choice'),group?.cover);
+ coverPicker(el('cover-choice'),group?.cover,{allowUpload:!isSharedEvents});
  fields.publicTitle.value=group?.publicTitle??'';fields.welcome.value=group?.welcome??'';
  fields.zone.value=group?.zone??sample.zone;
  fields.closeLocal.value=group?localTime(group.closes,group.zone):sample.closeLocal;
@@ -109,7 +109,7 @@ async function detail(group,panel){
  }
  el('series-qr').hidden=el('series-download-qr').hidden=!code;
  if(code){el('series-qr').src=code;el('series-download-qr').href=code;}
- el('series-qr-help').textContent=code?'One link for all activities. It carries the setup, not scores. After editing, share the updated link or QR.':'This event setup is too large for a QR. Use the player link.';
+ el('series-qr-help').textContent=isSharedEvents?'One link for all activities. The leaderboard is shared across devices.':code?'One link for all activities. It carries the setup, not scores. After editing, share the updated link or QR.':'This event setup is too large for a QR. Use the player link.';
  if((group.cover??'').startsWith('local:'))el('series-qr-help').textContent+=' The uploaded cover is only visible in this browser.';
   if(group.pilot)el('series-qr-help').textContent='This link opens the built-in Pages rehearsal. It does not point to the live TIPmas event.';
  delete share.dataset.unavailable;
@@ -157,7 +157,7 @@ form.onsubmit=run(async()=>{
  const result=await organizer('series-save',formData());
  await load(result.id);notice(wasPublished?'Scheduled event updated.':'Draft saved.');
 });
-el('publish-series').onclick=run(async()=>{const result=await organizer('series-publish',{id:selected.id});await load(result.id);notice('Test event published.');});
+el('publish-series').onclick=run(async()=>{const result=await organizer('series-publish',{id:selected.id});await load(result.id);notice(isSharedEvents?'Event published.':'Test event published.');});
 const publishCard=async group=>{
  try{const published=await organizer('series-publish',{id:group.id});await load();notice(group.name+' published'+(published.status==='upcoming'?' and scheduled.':'.'));}
  catch(err){notice(err.message);}
@@ -189,17 +189,23 @@ el('series-export').onclick=run(async()=>{const {csv}=await organizer('series-cs
 el('series-copy').onclick=run(async()=>{
  const id=selected.id,name=selected.name,r=await recap(id);if(!r)return;
  const lines=r.activities.map(a=>'Day '+a.dayNumber+' · '+a.name+' · '+a.attempts+' attempts · '+leaderLabel(a));
- await navigator.clipboard.writeText(['Rehearsal only — '+name,r.totals.attempts+' attempts across '+r.activities.length+' activities · '+r.totals.aces+' aces',...lines].join('\n'));
+ await navigator.clipboard.writeText([(isRehearsal?'Rehearsal only — ':'')+name,r.totals.attempts+' attempts across '+r.activities.length+' activities · '+r.totals.aces+' aces',...lines].join('\n'));
  notice('Recap copied.');
 });
-if(isRehearsal){
+if(isRehearsal||isSharedEvents){
+ if(isSharedEvents){
+  el('publish-series').textContent='Publish event';
+  el('series-note-mode').textContent='Shared results · separate from TIPmas and Daily Challenge';
+ }
  const id=query.get('series')??undefined;
- if(!id&&!query.has('action')){
+ if(isSharedEvents&&!sessionStorage.getItem('tip-event-admin'))location.replace(returnLink);
+ else if(!id&&!query.has('action')){
   returnLink.searchParams.set('tab','multi');location.replace(returnLink);
  }else load(id,query.get('action')).then(()=>{
   if(query.get('action')==='add')edit(null);
   if(query.get('action')==='edit'&&selected?.editable)edit(selected);
  }).catch(err=>notice(err.message));
+ if(isSharedEvents)setInterval(()=>{if(mode==='detail'&&selected?.published)recap(selected.id).catch(err=>notice(err.message));},15000);
  window.addEventListener('storage',e=>{if(e.key==='tip-events-pages-rehearsal:v1'&&mode==='detail'&&selected?.published)recap(selected.id).catch(err=>notice(err.message));});
 }else notice('Multi-activity events are currently available in the Pages rehearsal.');
 

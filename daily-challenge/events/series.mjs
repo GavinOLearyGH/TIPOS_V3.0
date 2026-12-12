@@ -1,4 +1,4 @@
-import {isRehearsal,organizer,page,publicEvent,distance,resultLabel,personalBestLabel,importSeriesLink,playerFor,activityPlayer,activityPlayState,shotURL,seriesPage,resetUnlockRehearsal} from './client.mjs?v=49-tipmas-unlock';
+import {isRehearsal,isSharedEvents,organizer,page,publicEvent,distance,resultLabel,personalBestLabel,importSeriesLink,playerFor,activityPlayer,activityPlayState,shotURL,seriesPage,resetUnlockRehearsal} from './client.mjs?v=51-shared-events';
 import {tipmasSeriesId,tipmasWeatherSeriesId,tipmasUnlockSeriesId,tipmasTotal,unlockStorageKey,unlockRehearsalTime} from './tipmas-pilot.mjs?v=49-tipmas-unlock';
 import {tipmasWeatherReadout} from './tipmas-weather.mjs?v=46-tipmas-green';
 import {tipmasDayId as dayId,tipmasEventURL,tipmasBoardURL} from './tipmas-board-route.mjs?v=53-tipmas-navigation';
@@ -396,4 +396,9 @@ if(launchPreview){
  }
  window.addEventListener('storage',e=>{if(e.key===(id===tipmasUnlockSeriesId?unlockStorageKey:'tip-events-pages-rehearsal:v1'))render();});
  setInterval(render,15000);
+}else if(isSharedEvents){
+ el('series-note').textContent='Event results are shared across devices.';
+ await render();
+ setInterval(()=>{if(!document.hidden)render();},15000);
+ window.addEventListener('focus',render);
 }else el('series-note').textContent='Multi-activity events are currently available in the Pages rehearsal.';

@@ -17,7 +17,7 @@ export function organizeDetail(nav,content,{event,activities,share,results,board
  const sections={
   Overview:()=>[heading('Event overview'),paragraph(typeText(event)+' · '+activities.length+(activities.length===1?' activity':' activities')+' · '+eventLabels[displayStatus(event)]),
    paragraph(event.pilot?'Open for rehearsal on Pages. The live calendar is separate.':'Opens '+eventTime(event.opens,event.zone)+' · Closes '+eventTime(event.closes,event.zone)),
-   paragraph(event.welcome||event.publicTitle||event.name),paragraph(event.pilot?'Built-in TIPmas rehearsal. The original lineup and rules are locked.':'Preview data is limited to this browser.')],
+   paragraph(event.welcome||event.publicTitle||event.name),paragraph(event.pilot?'Built-in TIPmas rehearsal. The original lineup and rules are locked.':event.shared?'Results are shared across devices.':'Preview data is limited to this browser.')],
   Activities:()=>{
    const list=document.createElement('ol');list.className='organizer-activities';
    for(const a of activities){

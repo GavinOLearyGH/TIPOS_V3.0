@@ -1,6 +1,6 @@
 import {buildId} from '../core/build-info.mjs';
 import {newEventAceCompetition,applyCompetitionShot,dayKey} from '../core/competition.mjs?v=12-tipmas';
-import {organizer,playAction,page,shotURL,randomKey,resultLabel,isRehearsal,seriesPage} from './client.mjs?v=49-tipmas-unlock';
+import {organizer,playAction,page,shotURL,randomKey,resultLabel,isRehearsal,seriesPage} from './client.mjs?v=51-shared-events';
 import {nextTipmasActivity,tipmasActivity,tipmasPlayerScope,isUnlockRehearsal} from './tipmas-pilot.mjs?v=49-tipmas-unlock';
 import {tipmasBoardURL} from './tipmas-board-route.mjs?v=53-tipmas-navigation';
 import {guestTitle} from './guest-copy.mjs?v=9-art';

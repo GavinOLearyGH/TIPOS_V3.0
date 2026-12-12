@@ -1,4 +1,6 @@
-import {scoringOrigin} from './config.mjs';
+import * as config from './config.mjs';
+const {scoringOrigin}=config;
+export const isSharedEvents=config.sharedEvents===true;
 import {tipmasPlayerScope,isUnlockRehearsal,unlockActivityIds,tipmasUnlockSeriesId} from './tipmas-pilot.mjs?v=49-tipmas-unlock';
 import {gameRoot} from '../core/navigation.mjs';
 export const eventRoot=()=>new URL('events/',gameRoot(location.href));
@@ -6,7 +8,7 @@ export const page=(id='',params={})=>{const url=eventRoot();if(id)url.searchPara
 const local=()=>['localhost','127.0.0.1','[::1]'].includes(location.hostname)||location.hostname.endsWith('.local')||/^192\.168\.\d{1,3}\.\d{1,3}$/.test(location.hostname)||/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(location.hostname);
 const switchMode=new URLSearchParams(location.search).get('rehearsal');
 if(local()&&switchMode!==null)sessionStorage.setItem('tip-event-mode',switchMode);
-export const isRehearsal=!scoringOrigin&&(location.hostname.endsWith('.github.io')||(local()&&sessionStorage.getItem('tip-event-mode')==='1'));
+export const isRehearsal=!isSharedEvents&&!scoringOrigin&&(location.hostname.endsWith('.github.io')||(local()&&sessionStorage.getItem('tip-event-mode')==='1'));
 const adapters=new Map();
 function rehearsal(id){
  const unlock=isUnlockRehearsal(id);
@@ -15,7 +17,7 @@ function rehearsal(id){
 }
 export async function importEventLink(id){if(isRehearsal&&location.hash)(await rehearsal(id)).importSnapshot(id,location.hash);}
 export async function sharePage(event,params={}){const url=page(event.id,params);if(isRehearsal&&!event.seriesId)url.hash=(await rehearsal()).snapshot(event);return url;}
-export const configured=()=>Boolean(scoringOrigin||local()||isRehearsal);
+export const configured=()=>Boolean(isSharedEvents||scoringOrigin||local()||isRehearsal);
 export function randomKey(){
  return Array.from(crypto.getRandomValues(new Uint8Array(18)),n=>n.toString(16).padStart(2,'0')).join('');
 }
@@ -26,9 +28,11 @@ export async function api(path,body,key){
   return (await rehearsal(event)).player(event,action,body);
  }
  if(!configured())throw Error('Shared test scoring is not connected to this preview yet.');
- const url=new URL('/event-api/'+path,scoringOrigin||location.origin);
+ const publicSeries=isSharedEvents&&path==='admin'&&body?.action==='series-view';
+ const url=isSharedEvents?new URL('api/custom-events/'+(publicSeries?'series':path),gameRoot(location.href)):
+  new URL('/event-api/'+path,scoringOrigin||location.origin);
  const headers=body?{'Content-Type':'application/json'}:{};
- if(key)headers.Authorization='Bearer '+key;
+ if(key&&!publicSeries)headers.Authorization='Bearer '+key;
  let response;try{response=await fetch(url,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,cache:'no-store',signal:AbortSignal.timeout(12000)});}
  catch{throw Error('Could not reach isolated scoring. Check the connection and try again.');}
  const result=await response.json().catch(()=>null);

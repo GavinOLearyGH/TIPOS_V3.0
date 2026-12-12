@@ -3,3 +3,6 @@
 export const scoringOrigin='';
 // Optional public seed ID, only when a shared staging origin is configured.
 export const pilotEvent='';
+
+// Custom shared events are enabled only by a host that serves the isolated API.
+export const sharedEvents=false;

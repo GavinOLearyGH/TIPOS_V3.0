@@ -52,7 +52,7 @@ function seed(clock){
   zone,openLocal:day+'T09:00',closeLocal:day+'T17:00',mph:0,angle:0,speed:1,firmness:'neutral'},null,token);
  return {[sampleNo6Id]:newRec({...event,id:sampleNo6Id,published:true})};
 }
-export function openRehearsal({storage=localStorage,clock=Date.now,unlock=false}={}){
+export function openRehearsal({storage=localStorage,clock=Date.now,unlock=false,shared=false}={}){
  const storageKey=unlock?unlockStorageKey:stateKey;
  function newUnlockState(){
   const {series,events}=makeTipmasUnlockPilot(eventBuild);
@@ -65,6 +65,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now,unlock=false}
  const visible=(event,state)=>!unlock||state.revealed.includes(event.dayNumber);
  const load=()=>{
   let data;try{data=JSON.parse(storage.getItem(storageKey));}catch{}
+  if(shared)return data??{events:{},series:{}};
   if(unlock){
    if(!data?.series?.[tipmasUnlockSeriesId]||!Array.isArray(data.revealed)||!Number.isInteger(data.day)){
     data=newUnlockState();save(data);
@@ -115,8 +116,8 @@ export function openRehearsal({storage=localStorage,clock=Date.now,unlock=false}
  const editable=(event,attempts,now)=>!event.published||(!event.closed&&now<event.opens&&!attempts);
  function eventView(event,state){
   const series=event.seriesId?state.series[event.seriesId]:null;
-  if(!series)return publishRecord(event,nowFor(state));
-  return {...publishRecord(event,nowFor(state)),seriesName:seriesTitle(series),seriesCover:seriesCover(series)};
+  if(!series)return {...publishRecord(event,nowFor(state)),...(shared?{shared:true,rehearsal:false}:{})};
+  return {...publishRecord(event,nowFor(state)),...(shared?{shared:true,rehearsal:false}:{}),seriesName:seriesTitle(series),seriesCover:seriesCover(series)};
  }
  const seriesTitle=series=>series.publicTitle||(series.id===sampleSeriesId?exampleSeriesTitle:multiTitle);
  const isCatalogPilot=series=>series.pilot&&(series.id===tipmasSeriesId||series.id===tipmasWeatherSeriesId);
@@ -130,7 +131,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now,unlock=false}
    const {leaders,attempts,myStanding}=scorecard(rec,undefined,viewer);
    return {...base,id,activityName:e.activityName,hole:e.challenges[0].hole,holeId:e.challenges[0].holeId??holes.find(h=>h.number===e.challenges[0].hole)?.id,holeLabel:e.challenges[0].label,...(e.challenges[0].pinLabel?{pinLabel:e.challenges[0].pinLabel}:{}),...(e.weatherPreview?{setup:e.challenges[0].setup}:{}),maxAttempts:e.maxAttempts,attempts,leader:leaders[0]??null,top:leaders.slice(0,3),...(myStanding?{myStanding}:{})};
   });
-  return {...series,cover:seriesCover(series),...(unlock?{rehearsalDay:state.day}:{}),...(!admin?{name:seriesTitle(series),publicTitle:seriesTitle(series)}:{}),activities,editable:!series.imported&&!series.archived&&editable(series,activities.some(a=>a.attempts),now),serverTime:now,status:!series.published?'draft':now<series.opens?'upcoming':now>=series.closes?'closed':'live'};
+  return {...series,cover:seriesCover(series),...(shared?{shared:true}:{}),...(unlock?{rehearsalDay:state.day}:{}),...(!admin?{name:seriesTitle(series),publicTitle:seriesTitle(series)}:{}),activities,editable:!series.imported&&!series.archived&&editable(series,activities.some(a=>a.attempts),now),serverTime:now,status:!series.published?'draft':now<series.opens?'upcoming':now>=series.closes?'closed':'live'};
  }
  function seriesAction(data){
   const state=load(),old=seriesKey.test(data.id)?state.series[data.id]:null;
@@ -239,7 +240,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now,unlock=false}
   if(data.action?.startsWith('series-'))return seriesAction(data);
   const state=load(),records=state.events;
   const rec=eventKey.test(data.id)?records[data.id]:null,old=rec?.event;
-  if(data.action==='list'){return {events:Object.values(records).filter(r=>!r.event.imported&&!r.event.seriesId).reverse().map(r=>({...publishRecord(r.event,clock()),editable:!r.event.archived&&editable(r.event,hasScores(r),clock()),attempts:scorecard(r).attempts})),holes};}
+  if(data.action==='list'){return {events:Object.values(records).filter(r=>!r.event.imported&&!r.event.seriesId).reverse().map(r=>({...publishRecord(r.event,clock()),...(shared?{shared:true,rehearsal:false}:{}),editable:!r.event.archived&&editable(r.event,hasScores(r),clock()),attempts:scorecard(r).attempts})),holes};}
   const put=event=>{if(!records[event.id])records[event.id]=newRec(event);else records[event.id].event=event;save(state);return publishRecord(event,clock());};
   if(old?.seriesId&&!['entries','moderate','csv'].includes(data.action))throw bad('Manage this activity from its multi-activity event.');
   if(data.action==='save'){
@@ -306,7 +307,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now,unlock=false}
   if(p&&key.test(data.attempt)&&shots[data.attempt]&&['shot','start'].includes(action)){
    const result=shots[data.attempt];return {...summary(),result,...(action==='start'?{event,session:result.session}:{})};
   }
-  if(event.status!=='live')throw bad('This rehearsal is not open for scoring.',409);
+  if(event.status!=='live')throw bad('This event is not open for scoring.',409);
   if(action==='join'){
    const name=clean(data.name,28);if(!name)throw bad('Enter a display name.');
    if(!p){rec.players[data.player]={name,hidden:false};save(state);}return summary();
@@ -316,7 +317,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now,unlock=false}
    if(name){p=rec.players[data.player]={name,hidden:false};save(state);}
   }
   if(!p||!key.test(data.attempt))throw bad('Join the event before taking a shot.');
-  const before=summary();if(before.remaining===0)throw bad('All rehearsal attempts have been used.',409);
+  const before=summary();if(before.remaining===0)throw bad('All event attempts have been used.',409);
   if(action==='start')return {event,session:sessionFor(event,data.attempt),...before};
   if(action==='shot'){
    const shot=data.shot??{},input={hole:shot.hole,club:shot.club,power:shot.power,heading:shot.heading,position:shot.position,releaseTick:shot.releaseTick,shotType:shot.shotType??''};
@@ -328,7 +329,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now,unlock=false}
   throw bad('Unknown player action.',404);
  }
  function importSnapshot(id,hash){
-  if(unlock||!eventKey.test(id)||!hash?.startsWith('#r=')||hash.length>1800)return;
+  if(shared||unlock||!eventKey.test(id)||!hash?.startsWith('#r=')||hash.length>1800)return;
   const hasStore=Boolean(storage.getItem(stateKey)),state=load(),existing=state.events[id];
   if(state.deleted?.[id]||existing?.event.pilot)return;
   if(existing&&!existing.event.imported&&(id!==sampleNo6Id||hasStore))return;
@@ -345,7 +346,7 @@ export function openRehearsal({storage=localStorage,clock=Date.now,unlock=false}
   }catch{/* Invalid or outdated share links do not create events. */}
  }
  function importSeries(id,value){
-  if(unlock||!seriesKey.test(id)||!Array.isArray(value)||!((value[0]===1&&value.length===5)||(value[0]===2&&value.length===6)||(value[0]===3&&value.length===7)))return;
+  if(shared||unlock||!seriesKey.test(id)||!Array.isArray(value)||!((value[0]===1&&value.length===5)||(value[0]===2&&value.length===6)||(value[0]===3&&value.length===7)))return;
   const hasStore=Boolean(storage.getItem(stateKey)),state=load();
   if(state.deleted?.[id]||state.series[id]?.pilot)return;
   const existing=state.series[id];

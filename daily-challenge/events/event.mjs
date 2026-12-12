@@ -1,4 +1,4 @@
-import {configured,isRehearsal,distance,resultLabel,personalBestLabel,page,publicEvent,playAction,activityPlayState,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=49-tipmas-unlock';
+import {configured,isRehearsal,distance,resultLabel,personalBestLabel,page,publicEvent,playAction,activityPlayState,shotURL,sharePage,importEventLink,seriesPage} from './client.mjs?v=51-shared-events';
 import {pilotEvent} from './config.mjs';
 import {tipmasBoardURL} from './tipmas-board-route.mjs?v=53-tipmas-navigation';
 import {courseForActivity,tipmasActivity,tipmasPlayerScope,isUnlockRehearsal,unlockStorageKey} from './tipmas-pilot.mjs?v=49-tipmas-unlock';

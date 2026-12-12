@@ -17,11 +17,11 @@ async function crop(file){
  }finally{URL.revokeObjectURL(src);}
 }
 
-export function coverPicker(select,value=''){
+export function coverPicker(select,value='',{allowUpload=true}={}){
  const $=id=>document.getElementById(id);
  const target=select.form.elements.cover,file=$('cover-file'),url=$('cover-url'),status=$('cover-status'),apply=$('cover-apply'),preview=$('cover-preview');
  let revision=0,pending=null;
- select.replaceChildren(new Option('No cover image',''),...Object.entries(covers).map(([key,art])=>new Option(art.title,key)),new Option('Upload image','upload'),new Option('Link a hosted image','hosted'));
+ select.replaceChildren(new Option('No cover image',''),...Object.entries(covers).map(([key,art])=>new Option(art.title,key)),...(allowUpload?[new Option('Upload image','upload')]:[]),new Option('Link a hosted image','hosted'));
  target.value=coverKey(value);
  select.value=hostedCover(target.value)?'hosted':target.value.startsWith('local:')?'upload':target.value;
  url.value=hostedCover(target.value);

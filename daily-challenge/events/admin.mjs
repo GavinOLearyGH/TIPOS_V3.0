@@ -1,14 +1,15 @@
 import qrCode from './vendor/qrcode.mjs';
-import {configured,isRehearsal,organizer,sharePage,shotURL,distance,seriesPage} from './client.mjs?v=50-event-management';
+import {configured,isRehearsal,isSharedEvents,organizer,sharePage,shotURL,distance,seriesPage} from './client.mjs?v=51-shared-events';
 import {openLandingPreview} from './landing-preview.mjs?v=10-cover';
-import {coverPicker} from './cover-editor.mjs?v=10-cover';
+import {coverPicker} from './cover-editor.mjs?v=51-shared-events';
 import {localTime} from './time.mjs';
 import {button,cards,eventLabels,statusClass,timing,eventTime,confirmDelete,statusFilter} from './event-cards.mjs?v=11-event-management';
-import {displayStatus,sortEvents,organizeDetail} from './organizer-workspace.mjs?v=50-event-management';
+import {displayStatus,sortEvents,organizeDetail} from './organizer-workspace.mjs?v=51-shared-events';
 const el=id=>document.getElementById(id),form=el('form'),f=form.elements;
 let events=[],holes=[],selected=null,entries=null,renderVersion=0,mode='list';
 const query=new URLSearchParams(location.search);
-const tab=isRehearsal&&['single','multi'].includes(query.get('tab'))?query.get('tab'):isRehearsal?'all':'single';
+const fullManager=isRehearsal||isSharedEvents;
+const tab=fullManager&&['single','multi'].includes(query.get('tab'))?query.get('tab'):fullManager?'all':'single';
 let inventory=[],renderDetail=()=>{};
 const search=el('event-search');
 search.value=query.get('q')??'';
@@ -44,7 +45,7 @@ function show(view){
  el('links').hidden=el('results').hidden=true;
 }
 function edit(e){
- selected=e;show('edit');form.reset();coverPicker(el('cover-choice'),e?.cover);
+ selected=e;show('edit');form.reset();coverPicker(el('cover-choice'),e?.cover,{allowUpload:!isSharedEvents});
  const c=e?.challenges[0],s=c?.setup;
  const day=localTime(Date.now(),'America/New_York').slice(0,10);
  for(const [k,value] of Object.entries({name:e?.name??'',publicTitle:e?.publicTitle??'',welcome:e?.welcome??'',brand:e?.brand??'',logo:e?.logo??'',zone:e?.zone??'America/New_York',
@@ -74,7 +75,7 @@ async function detail(e,panel){
   settings:()=>[e.maxAttempts==null?'Unlimited attempts':'Attempt limit '+e.maxAttempts,
    e.editable?'Event setup can be edited before play starts.':'Competition setup is locked.',
    e.archived?'Archived from the organizer list. Player links and results are retained.':''],
-  onSettings:()=>isRehearsal&&e.status==='closed'?[button(e.archived?'Restore':'Archive',()=>archiveEvent(e,true))]:[]
+  onSettings:()=>fullManager&&e.status==='closed'?[button(e.archived?'Restore':'Archive',()=>archiveEvent(e,true))]:[]
  });
  if(!e.published)return;
  const [u,board]=await Promise.all([sharePage(e),sharePage(e,{view:'board'})]);
@@ -127,8 +128,8 @@ function paintList(){
  }));
  const matching=filter(typed).filter(e=>!text||[e.name,e.publicTitle,e.welcome,...(e.type==='multi'?e.activities.flatMap(a=>[a.activityName,a.holeLabel]):e.challenges.map(c=>c.label))].some(part=>part?.toLowerCase().includes(text)));
  cards(el('event-cards'),sortEvents(matching),{describe,view:e=>e.type==='multi'?location.assign(multiLink(e)):run(()=>detail(e))(),
-  edit:e=>e.type==='multi'?location.assign(multiLink(e,'edit')):edit(e),remove:isRehearsal?remove:null,publish:publishCard,
-  duplicate:copyCard,archive:isRehearsal?archiveEvent:undefined,share:e=>e.type==='multi'?location.assign(multiLink(e,'share')):run(()=>detail(e,'share'))(),
+  edit:e=>e.type==='multi'?location.assign(multiLink(e,'edit')):edit(e),remove:fullManager?remove:null,publish:publishCard,
+  duplicate:copyCard,archive:fullManager?archiveEvent:undefined,share:e=>e.type==='multi'?location.assign(multiLink(e,'share')):run(()=>detail(e,'share'))(),
   typeLabel:true,filtered:Boolean(statusInput.value||text)});
 }
 function syncSearchLinks(){
@@ -146,7 +147,7 @@ async function list(id){
  options(f.hole,holes.map(h=>[h.number,h.label]));
  const chosen=events.find(e=>e.id===id);
  if(chosen){await detail({...chosen,type:'single'});return;}
- inventory=[...events.map(e=>({...e,type:'single'})),...(isRehearsal?(await organizer('series-list')).series.map(e=>({...e,type:'multi'})):[])];
+ inventory=[...events.map(e=>({...e,type:'single'})),...(fullManager?(await organizer('series-list')).series.map(e=>({...e,type:'multi'})):[])];
  selected=null;show('list');paintList();
 }
 const countLine=e=>e.players+' players · '+e.attempts+' attempts · '+e.aces+' aces';
@@ -170,7 +171,7 @@ async function results(id=selected?.id){
   row.insertCell().append(button);return row;
  }));
 }
-el('login').onsubmit=run(async e=>{const key=new FormData(e.target).get('key');await organizer('list',{},key);sessionStorage.setItem('tip-event-admin',key);e.target.reset();await list();notice('Connected to isolated test scoring.');});
+el('login').onsubmit=run(async e=>{const key=new FormData(e.target).get('key');await organizer('list',{},key);sessionStorage.setItem('tip-event-admin',key);e.target.reset();await list();notice(isSharedEvents?'Connected to shared event scoring.':'Connected to isolated test scoring.');});
 el('new').onclick=()=>{
  notice('');
  if(tab==='single'){edit(null);return;}
@@ -182,7 +183,7 @@ el('back').onclick=run(async()=>{notice('');await list();});
 el('detail-edit').onclick=()=>edit(selected);
 el('preview-landing').onclick=run(()=>{if(form.reportValidity())openLandingPreview(Object.fromEntries(new FormData(form)),'single');});
 form.onsubmit=run(async()=>{const wasPublished=selected?.published;const e=await organizer('save',{id:selected?.id,...Object.fromEntries(new FormData(form))});await list(e.id);notice(wasPublished?'Scheduled event updated.':'Draft saved.');});
-el('publish').onclick=run(async()=>{await organizer('publish',{id:selected.id});await list(selected.id);notice('Test event published.');});
+el('publish').onclick=run(async()=>{await organizer('publish',{id:selected.id});await list(selected.id);notice(isSharedEvents?'Event published.':'Test event published.');});
 async function duplicate(mockCharity=false){
  const copy=await organizer('duplicate',{id:selected.id,mockCharity});await list(copy.id);
  notice(mockCharity?'Charity draft created with three attempts. No players or shots were copied.':'Copied settings into a new draft. No players or shots were copied.');edit(copy);
@@ -194,7 +195,12 @@ el('link-copy').onclick=run(async()=>{await navigator.clipboard.writeText(el('pl
 el('export').onclick=run(async()=>{const {csv}=await organizer('csv',{id:selected.id});const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='hole-in-one-results.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});
 el('copy').onclick=run(async()=>{await results();const winner=entries.leaders[0];await navigator.clipboard.writeText((isRehearsal?'Rehearsal only — ':'')+selected.name+' — '+countLine(entries)+(winner?' · '+winner.name+' led the board.':''));notice('Recap copied.');});
 const initialId=query.get('event')??undefined;
-el('all-tab').hidden=el('multi-tab').hidden=!isRehearsal;
+el('all-tab').hidden=el('multi-tab').hidden=!fullManager;
+if(isSharedEvents){
+ el('workspace-info').textContent='Manage shared events. Scores are saved on this server and stay separate from TIPmas and Daily Challenge.';
+ el('publish').textContent='Publish event';
+ f.maxAttempts.parentElement.firstChild.textContent='Attempt limit (per player)';
+}
 el(tab+'-tab').setAttribute('aria-current','page');
 if(isRehearsal){
  el('workspace-info').textContent='Manage single and multi-activity events. Drafts and scores stay in this browser and do not affect the live site.';
@@ -205,4 +211,5 @@ if(isRehearsal){
 else if(sessionStorage.getItem('tip-event-admin'))list(initialId).catch(err=>{notice(err.message);el('login').hidden=false;});
 else el('login').hidden=false;
 
+if(isSharedEvents)setInterval(()=>{if(mode==='detail'&&selected?.published)results().catch(err=>notice(err.message));},15000);
 if(configured())setInterval(()=>{if(mode==='list'&&!el('event-cards').hidden&&!el('event-cards').contains(document.activeElement))list().catch(err=>notice(err.message));},15000);

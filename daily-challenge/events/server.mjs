@@ -16,10 +16,12 @@ async function payload(req){
  if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Expected a JSON object.');
  return data;
 }
-export function eventServer({scoring,origins=[],serveFiles=false}){
+export function eventServer({scoring,origins=[],serveFiles=false,shared=null}){
  return createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff');
   const url=new URL(req.url,'http://localhost');
+  const sharedRoot='/daily-challenge/api/custom-events/';
+  if(shared&&url.pathname.startsWith(sharedRoot))return shared(req,res,url.pathname.slice(sharedRoot.length));
   if(url.pathname.startsWith('/event-api/')){
    res.setHeader('Vary','Origin');
    const origin=req.headers.origin;
@@ -30,6 +32,7 @@ export function eventServer({scoring,origins=[],serveFiles=false}){
    }
    if(req.method==='OPTIONS'){res.writeHead(204,{'Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'GET, POST, OPTIONS'});res.end();return;}
    try{
+    if(!scoring){respond(res,{error:'Legacy rehearsal scoring is not enabled.'},404);return;}
     if(url.pathname==='/event-api/health'&&req.method==='GET'){respond(res,{service:'tip-event-preview',status:'ready'});return;}
     if(url.pathname==='/event-api/admin'&&req.method==='POST'){
      if(!scoring.checkAdmin(req.headers.authorization?.replace(/^Bearer /,''))){respond(res,{error:'Organizer key not accepted.'},401);return;}
@@ -50,6 +53,12 @@ export function eventServer({scoring,origins=[],serveFiles=false}){
   let pathname;try{pathname=decodeURIComponent(url.pathname);}catch{res.writeHead(400).end();return;}
   const game=resolve(root,'daily-challenge'),path=resolve(root,'.'+pathname+(pathname.endsWith('/')?'index.html':''));
   if(!path.startsWith(game+sep)||!types[extname(path)]||path.endsWith('/server.mjs')||path.endsWith('/scoring.mjs')){res.writeHead(404).end();return;}
+  if(path.includes(sep+'events'+sep+'shared'+sep)){res.writeHead(404).end();return;}
+  if(shared&&path===resolve(game,'events/config.mjs')){
+   res.writeHead(200,{'Content-Type':types['.mjs'],'Cache-Control':'no-store'});
+   res.end(req.method==='HEAD'?undefined:"export const scoringOrigin='',pilotEvent='',sharedEvents=true;");
+   return;
+  }
   try{
    const stat=statSync(path);if(!stat.isFile())throw Error('not a file');
    res.writeHead(200,{'Content-Type':types[extname(path)],'Content-Length':stat.size,'Cache-Control':'no-store'});
