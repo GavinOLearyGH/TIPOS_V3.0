@@ -54,3 +54,23 @@ only when that origin serves the new API. The checked-in Pages configuration
 keeps it off. Keep the server modules and SQL out of public static delivery.
 The default organizer bearer key is separate from player access and is not
 embedded in public JavaScript. No payment routes or production ZIP are included.
+
+
+## Hosted TIPmas recap parity
+
+For the combined cPanel organizer, set `hostedTipmasSeries` to the existing
+event ID and `hostedOrganizerSession=true` on the organizer's host config.
+Both settings stay off on Pages. Mount the custom organizer POST at
+`admin/api/custom-events` with the existing admin session verifier, and mount
+its public player routes under `api/custom-events/`. The admin path is
+required because the existing session cookie is scoped to `/admin/`. The
+hosted TIPmas organizer stays at `admin/api/events` and only receives read
+actions from the new UI. Its public URLs stay under `tipmas-build/events/`.
+
+Run `tests/hosted-tipmas-recap-parity-browser.mjs` against extracted cPanel
+source to check coexistence and exports. Set `TIP_TEST_CPANEL_SOURCE` to the
+extracted app root, and `TIP_TEST_TLS_KEY` and `TIP_TEST_TLS_CERT` to a
+disposable local HTTPS certificate pair. If needed, use
+`TIP_PLAYWRIGHT_MODULE` and `CHROMIUM_PATH` as for the shared browser test.
+The test uses a disposable database, the existing admin sign-in handler,
+and the shipped TIPmas service. It never calls production.

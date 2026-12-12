@@ -1,11 +1,13 @@
 import qrCode from './vendor/qrcode.mjs';
-import {isRehearsal,isSharedEvents,organizer,seriesPage,page,shareSeries,distance} from './client.mjs?v=51-shared-events';
+import {isRehearsal,isSharedEvents,organizer,seriesPage,page,shareSeries,distance} from './client.mjs?v=52-recap-parity';
 import {exampleSeries,nextDate,maxActivities} from './series-model.mjs?v=11-event-management';
 import {openLandingPreview} from './landing-preview.mjs?v=10-cover';
-import {coverPicker} from './cover-editor.mjs?v=51-shared-events';
+import {coverPicker} from './cover-editor.mjs?v=52-recap-parity';
 import {localTime} from './time.mjs';
 import {button,cards,eventLabels,statusClass,timing,eventTime,confirmDelete,statusFilter} from './event-cards.mjs?v=11-event-management';
-import {displayStatus,organizeDetail} from './organizer-workspace.mjs?v=51-shared-events';
+import {displayStatus,organizeDetail} from './organizer-workspace.mjs?v=52-recap-parity';
+import {listHostedTipmas,isHostedTipmasEvent,hostedTipmasURL,hostedTipmasRecap,hostedTipmasCSV,usesOrganizerSession,handleOrganizerSignIn} from './hosted-tipmas-admin.mjs?v=52-recap-parity';
+import {tipmasKpis,tipmasColumns,tipmasShotNote,copyTipmasRecap} from './recap-model.mjs?v=52-recap-parity';
 const el=id=>document.getElementById(id),form=el('series-form'),fields=form.elements;
 let groups=[],holes=[],selected=null,mode='list',version=0;
 const query=new URLSearchParams(location.search);
@@ -13,7 +15,7 @@ const returnLink=new URL('admin.html',location.href);
 const from=query.get('from');
 if(from==='multi'||from==='single')returnLink.searchParams.set('tab',from);
 for(const key of ['q','status','rehearsal'])if(query.has(key))returnLink.searchParams.set(key,query.get(key));
-let renderDetail=()=>{},scoreLinks=[];
+let renderDetail=()=>{},scoreLinks=[],mainBoards=[];
 const statusInput=el('status-filter'),filter=statusFilter(statusInput,()=>load().catch(err=>notice(err.message)));
 el('back-series').textContent='Back to Events';
 el((from==='all'?'all':'multi')+'-tab').setAttribute('aria-current','page');
@@ -72,15 +74,15 @@ function edit(group){
 }
 function describe(group){
  const next=group.status==='live'?group.activities.find(a=>a.status==='upcoming'):null;
- return group.activities.length+' activities · '+(group.pilot?'Pages rehearsal':next?'Next unlock '+eventTime(next.opens,group.zone):timing(group));
+ return group.activities.length+' activities · '+(group.pilot&&!group.hostedTipmas?'Pages rehearsal':next?'Next unlock '+eventTime(next.opens,group.zone):timing(group));
 }
 async function detail(group,panel){
- selected=group;show('detail');const current=version;scoreLinks=[];
+ selected=group;show('detail');const current=version;scoreLinks=[];mainBoards=[];
  el('series-name').textContent=group.name;
  el('series-summary').textContent=describe(group);
  el('series-status').textContent=eventLabels[displayStatus(group)];
  el('series-status').className=statusClass(displayStatus(group));
- el('series-player').hidden=true;
+ el('series-player').hidden=el('series-share-quick').hidden=true;
  el('series-player').href=seriesPage(group.id);
  el('publish-series').hidden=group.published;
  el('edit-series').hidden=!group.editable;
@@ -88,7 +90,7 @@ async function detail(group,panel){
  const share=el('series-links'),result=el('series-recap');
  share.dataset.unavailable=result.dataset.unavailable='true';
  renderDetail=organizeDetail(el('detail-nav'),el('detail-content'),{
-  event:{...group,type:'multi'},activities:group.activities.map(a=>({...a,name:'Day '+a.dayNumber+' · '+a.activityName})),share,results:result,
+  event:()=>({...selected,type:'multi'}),activities:()=>selected.activities.map(a=>({...a,name:'Day '+a.dayNumber+' · '+a.activityName})),share,results:result,
   board:()=>scoreLinks,settings:()=>[group.pilot?'First tee shot counts for the tournament. Replays are for personal bests.':'Each activity has its own attempt limit and leaderboard.',
    group.editable?'Event setup can be edited before play starts.':'Competition setup is locked.',
    group.archived?'Archived from the organizer list. Player links and results are retained.':''],
@@ -99,9 +101,9 @@ async function detail(group,panel){
  });
  if(!group.published)return;
  const directBoard=seriesPage(group.id);directBoard.searchParams.set('view','board');
- const [player,board]=group.pilot?[seriesPage(group.id),directBoard]:await Promise.all([shareSeries(group.id),shareSeries(group.id,{view:'board'})]);
+ const [player,board]=group.hostedTipmas?[hostedTipmasURL(group.id),hostedTipmasURL(group.id,{view:'tournament'})]:group.pilot?[seriesPage(group.id),directBoard]:await Promise.all([shareSeries(group.id),shareSeries(group.id,{view:'board'})]);
  if(version!==current)return;
- el('series-player').hidden=false;el('series-player').href=el('series-player-link').href=player;el('series-board').href=board;
+ el('series-player').hidden=el('series-share-quick').hidden=false;el('series-player').href=el('series-player-link').href=player;el('series-board').href=board;
  el('series-qr-url').textContent=player.href;
  let code=null;
  for(const level of ['M','L']){
@@ -111,14 +113,14 @@ async function detail(group,panel){
  if(code){el('series-qr').src=code;el('series-download-qr').href=code;}
  el('series-qr-help').textContent=isSharedEvents?'One link for all activities. The leaderboard is shared across devices.':code?'One link for all activities. It carries the setup, not scores. After editing, share the updated link or QR.':'This event setup is too large for a QR. Use the player link.';
  if((group.cover??'').startsWith('local:'))el('series-qr-help').textContent+=' The uploaded cover is only visible in this browser.';
-  if(group.pilot)el('series-qr-help').textContent='This link opens the built-in Pages rehearsal. It does not point to the live TIPmas event.';
+ if(group.hostedTipmas)el('series-qr-help').textContent='One link for all days. Future holes stay wrapped until their scheduled release and each player’s reveal.';
+ else if(group.pilot)el('series-qr-help').textContent='This link opens the built-in Pages rehearsal. It does not point to the live TIPmas event.';
  delete share.dataset.unavailable;
- scoreLinks=[['Clubhouse board',board.href]];
- if(group.pilot){const tournament=seriesPage(group.id);tournament.searchParams.set('view','tournament');
-  scoreLinks.unshift(['Tournament standings',tournament.href]);}
- scoreLinks.push(...group.activities.filter(a=>['live','closed'].includes(a.status)).map(a=>['Day '+a.dayNumber+' leaderboard',page(a.id,{view:'board',series:group.id}).href]));
- renderDetail();
- if(panel==='share')[...el('detail-nav').children].find(b=>b.textContent==='Share')?.click();
+ mainBoards=[['Clubhouse board',board.href]];
+ if(group.pilot&&!group.hostedTipmas){const tournament=seriesPage(group.id);tournament.searchParams.set('view','tournament');
+  mainBoards.unshift(['Tournament standings',tournament.href]);}
+ refreshBoardLinks(group.activities);
+ if(panel)renderDetail.open(panel==='share'?'Share':panel);
  await recap(group.id);
  if(version===current){delete result.dataset.unavailable;renderDetail();}
 
@@ -128,12 +130,17 @@ async function remove(group){
  try{await organizer('series-delete',{id:group.id});await load();notice('Event deleted.');}catch(err){notice(err.message);}
 }
 async function load(id,panel){
- ({series:groups,holes}=await organizer('series-list'));
+ if(isHostedTipmasEvent(id)){
+  groups=await listHostedTipmas();
+ }else{
+  ({series:groups,holes}=await organizer('series-list'));
+ }
  const chosen=groups.find(g=>g.id===id);
  if(chosen){await detail(chosen,panel);return;}
  selected=null;show('list');
  cards(el('series-cards'),filter(groups),{describe,view:e=>detail(e).catch(err=>notice(err.message)),edit,remove,publish:publishCard,filtered:Boolean(statusInput.value)});
 }
+el('series-share-quick').onclick=()=>renderDetail.open('Share');
 el('new-series').onclick=()=>{notice('');edit(null);};
 el('back-series').onclick=()=>location.assign(returnLink);
 el('edit-series').onclick=()=>edit(selected);
@@ -162,34 +169,54 @@ const publishCard=async group=>{
  try{const published=await organizer('series-publish',{id:group.id});await load();notice(group.name+' published'+(published.status==='upcoming'?' and scheduled.':'.'));}
  catch(err){notice(err.message);}
 };
-const leaderLabel=a=>a.leaders.length?a.leaders.filter(r=>r.rank===1).map(r=>r.name).join(', ')+' · '+(a.leaders[0].ace?'ACE':distance(a.leaders[0].mm)):'No ranked shots';
+const leaderLabel=a=>a.leaders.length?a.leaders.filter(r=>r.rank===1).map(r=>r.name).join(', ')+' · '+(a.leaders[0].ace?'ACE':a.leaders[0].penalty?'no in-play shot':distance(a.leaders[0].mm)):'No ranked shots';
+const boardAvailable=a=>a.status==='live'||a.status==='closed';
+const resultBoard=(a,id)=>isHostedTipmasEvent(id)?hostedTipmasURL(id,{view:'board',day:a.dayNumber,returnDay:a.dayNumber}):page(a.id,{view:'board',series:id});
+function refreshBoardLinks(activities){
+ scoreLinks=[...mainBoards,...activities.filter(boardAvailable).map(a=>['Day '+a.dayNumber+' leaderboard',resultBoard(a,selected.id).href])];
+}
 async function recap(id){
- const r=await organizer('series-recap',{id});
- if(mode!=='detail'||selected?.id!==id)return;
- el('series-stats').replaceChildren(...[['Activities',r.activities.length],['Player entries',r.totals.players],['Attempts',r.totals.attempts],[selected.pilot?'Official aces':'Aces',r.totals.aces]].map(([label,n])=>{
+ const current=version,hosted=isHostedTipmasEvent(id);
+ const r=await (hosted?hostedTipmasRecap(id):organizer('series-recap',{id}));
+ if(mode!=='detail'||version!==current||selected?.id!==id)return;
+ const metrics=hosted?tipmasKpis(r.activities.length).map(([label,key])=>[label,r.totals[key]]):
+  [['Activities',r.activities.length],['Player entries',r.totals.players],['Attempts',r.totals.attempts],[selected.pilot?'Official aces':'Aces',r.totals.aces]];
+ const columns=hosted?tipmasColumns:[['Entries','players'],['Attempts','attempts'],[selected.pilot?'Official aces':'Aces','aces']];
+ el('series-stats-help').textContent=hosted?tipmasShotNote(r.totals):'Player entries are counted per activity. Each activity has its own leaderboard.';
+ el('series-recap-columns').replaceChildren(...['Activity',...columns.map(([label])=>label),'Activity leader',hosted?'Public leaderboard':'Leaderboard'].map(label=>{
+  const th=document.createElement('th');th.scope='col';th.textContent=label;return th;
+ }));
+ el('series-stats').replaceChildren(...metrics.map(([label,n])=>{
   const card=document.createElement('div'),term=document.createElement('span'),value=document.createElement('strong');
   term.textContent=label;value.textContent=n;card.append(term,value);return card;
  }));
- el('series-ace-label').textContent=selected.pilot?'Official aces':'Aces';
  el('series-entries').replaceChildren(...r.activities.map(a=>{
   const row=document.createElement('tr');
-  for(const v of ['Day '+a.dayNumber+' · '+a.name,a.players,a.attempts,a.aces,leaderLabel(a)])row.insertCell().textContent=v;
+  for(const v of ['Day '+a.dayNumber+' · '+a.name,...columns.map(([,key])=>a[key]),leaderLabel(a)])row.insertCell().textContent=v;
   const board=row.insertCell();
-  if(a.status==='live'||a.status==='closed'){
+  if(boardAvailable(a)){
    const link=document.createElement('a');link.className='button secondary action';link.textContent='Day '+a.dayNumber+' leaderboard';
-   link.href=page(a.id,{view:'board',series:id});link.target='_blank';link.rel='noopener';board.append(link);
+   link.href=resultBoard(a,id);link.target='_blank';link.rel='noopener';board.append(link);
   }else board.textContent='Locked';
   return row;
  }));
+ refreshBoardLinks(r.activities);
+ if(r.status&&hosted){
+  selected={...selected,status:r.status,activities:selected.activities.map(a=>({...a,status:r.activities.find(row=>row.id===a.id)?.status??a.status}))};
+  el('series-status').textContent=eventLabels[r.status];el('series-status').className=statusClass(r.status);el('series-summary').textContent=describe(selected);
+ }
  return r;
 }
+el('series-refresh').onclick=run(async()=>{
+ if(await recap(selected.id)){renderDetail();notice('Results refreshed.');}
+});
 el('series-link-copy').onclick=run(async()=>{await navigator.clipboard.writeText(el('series-player-link').href);notice('Player link copied.');});
-el('series-export').onclick=run(async()=>{const {csv}=await organizer('series-csv',{id:selected.id});const link=document.createElement('a');
- link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));link.download='multi-event-results.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);});
+el('series-export').onclick=run(async()=>{const id=selected.id,hosted=isHostedTipmasEvent(id);const {csv}=await (hosted?hostedTipmasCSV(id):organizer('series-csv',{id}));const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));link.download=hosted?'tipmas-results.csv':'multi-event-results.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);});
 el('series-copy').onclick=run(async()=>{
  const id=selected.id,name=selected.name,r=await recap(id);if(!r)return;
  const lines=r.activities.map(a=>'Day '+a.dayNumber+' · '+a.name+' · '+a.attempts+' attempts · '+leaderLabel(a));
- await navigator.clipboard.writeText([(isRehearsal?'Rehearsal only — ':'')+name,r.totals.attempts+' attempts across '+r.activities.length+' activities · '+r.totals.aces+' aces',...lines].join('\n'));
+ await navigator.clipboard.writeText(isHostedTipmasEvent(id)?copyTipmasRecap(name,r,leaderLabel):[(isRehearsal?'Rehearsal only — ':'')+name,r.totals.attempts+' attempts across '+r.activities.length+' activities · '+r.totals.aces+' aces',...lines].join('\n'));
  notice('Recap copied.');
 });
 if(isRehearsal||isSharedEvents){
@@ -198,14 +225,16 @@ if(isRehearsal||isSharedEvents){
   el('series-note-mode').textContent='Shared results · separate from TIPmas and Daily Challenge';
  }
  const id=query.get('series')??undefined;
- if(isSharedEvents&&!sessionStorage.getItem('tip-event-admin'))location.replace(returnLink);
+ if(isSharedEvents&&!usesOrganizerSession&&!sessionStorage.getItem('tip-event-admin'))location.replace(returnLink);
  else if(!id&&!query.has('action')){
   returnLink.searchParams.set('tab','multi');location.replace(returnLink);
  }else load(id,query.get('action')).then(()=>{
   if(query.get('action')==='add')edit(null);
   if(query.get('action')==='edit'&&selected?.editable)edit(selected);
- }).catch(err=>notice(err.message));
- if(isSharedEvents)setInterval(()=>{if(mode==='detail'&&selected?.published)recap(selected.id).catch(err=>notice(err.message));},15000);
+ }).catch(err=>{if(!handleOrganizerSignIn(err))notice(err.message);});
+ if(isSharedEvents)setInterval(()=>{if(mode==='detail'&&selected?.published&&!document.hidden)
+  recap(selected.id).then(r=>{if(r)renderDetail.refresh(['Overview','Activities','Leaderboards']);}).catch(err=>notice(err.message));
+ },15000);
  window.addEventListener('storage',e=>{if(e.key==='tip-events-pages-rehearsal:v1'&&mode==='detail'&&selected?.published)recap(selected.id).catch(err=>notice(err.message));});
 }else notice('Multi-activity events are currently available in the Pages rehearsal.');
 

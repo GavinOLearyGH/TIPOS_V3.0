@@ -1,10 +1,11 @@
 import qrCode from './vendor/qrcode.mjs';
-import {configured,isRehearsal,isSharedEvents,organizer,sharePage,shotURL,distance,seriesPage} from './client.mjs?v=51-shared-events';
+import {configured,isRehearsal,isSharedEvents,organizer,sharePage,shotURL,distance,seriesPage} from './client.mjs?v=52-recap-parity';
 import {openLandingPreview} from './landing-preview.mjs?v=10-cover';
-import {coverPicker} from './cover-editor.mjs?v=51-shared-events';
+import {coverPicker} from './cover-editor.mjs?v=52-recap-parity';
 import {localTime} from './time.mjs';
 import {button,cards,eventLabels,statusClass,timing,eventTime,confirmDelete,statusFilter} from './event-cards.mjs?v=11-event-management';
-import {displayStatus,sortEvents,organizeDetail} from './organizer-workspace.mjs?v=51-shared-events';
+import {displayStatus,sortEvents,organizeDetail} from './organizer-workspace.mjs?v=52-recap-parity';
+import {listHostedTipmas,usesOrganizerSession,handleOrganizerSignIn} from './hosted-tipmas-admin.mjs?v=52-recap-parity';
 const el=id=>document.getElementById(id),form=el('form'),f=form.elements;
 let events=[],holes=[],selected=null,entries=null,renderVersion=0,mode='list';
 const query=new URLSearchParams(location.search);
@@ -66,7 +67,7 @@ async function detail(e,panel){
  el('detail-edit').hidden=!e.editable;
  el('publish').hidden=e.published;
  el('charity').hidden=!(isRehearsal&&c.hole===6);
- el('preview').hidden=e.published;el('open-player').hidden=true;
+ el('preview').hidden=e.published;el('open-player').hidden=el('share-quick').hidden=true;
  const share=el('links'),result=el('results');
  share.dataset.unavailable=result.dataset.unavailable='true';
  renderDetail=organizeDetail(el('detail-nav'),el('detail-content'),{
@@ -80,13 +81,13 @@ async function detail(e,panel){
  if(!e.published)return;
  const [u,board]=await Promise.all([sharePage(e),sharePage(e,{view:'board'})]);
  if(version!==renderVersion)return;
- el('player-link').href=el('open-player').href=u;el('board-link').href=board;el('open-player').hidden=false;
+ el('player-link').href=el('open-player').href=u;el('board-link').href=board;el('open-player').hidden=el('share-quick').hidden=false;
  const qr=qrCode(0,'M');qr.addData(u.href);qr.make();const code=qr.createDataURL(6,24);
  el('qr').src=code;el('download-qr').href=code;el('qr-url').textContent=u.href;
  el('qr-help').textContent=isRehearsal?'The QR opens a copy of this setup. After editing, share the updated link or QR. Scores stay in the browser that recorded them.':'Scan to open the player page.';
  if((e.cover??'').startsWith('local:'))el('qr-help').textContent+=' The uploaded cover is only visible in this browser.';
  delete share.dataset.unavailable;renderDetail();
- if(panel==='share')[...el('detail-nav').children].find(b=>b.textContent==='Share')?.click();
+ if(panel==='share')renderDetail.open('Share');
  await results(e.id);
  if(version===renderVersion){delete result.dataset.unavailable;renderDetail();}
 }
@@ -101,7 +102,7 @@ const publishCard=async e=>{
 const describe=e=>{
  if(e.type==='multi'){
   const next=e.status==='live'?e.activities.find(a=>a.status==='upcoming'):null;
-  return e.activities.length+' activities · '+(e.pilot?'Pages rehearsal':next?'Next unlock '+eventTime(next.opens,e.zone):timing(e));
+  return e.activities.length+' activities · '+(e.pilot&&!e.hostedTipmas?'Pages rehearsal':next?'Next unlock '+eventTime(next.opens,e.zone):timing(e));
  }
  return e.challenges[0].label+' · '+timing(e);
 };
@@ -147,7 +148,8 @@ async function list(id){
  options(f.hole,holes.map(h=>[h.number,h.label]));
  const chosen=events.find(e=>e.id===id);
  if(chosen){await detail({...chosen,type:'single'});return;}
- inventory=[...events.map(e=>({...e,type:'single'})),...(fullManager?(await organizer('series-list')).series.map(e=>({...e,type:'multi'})):[])];
+ const [custom,hosted]=fullManager?await Promise.all([organizer('series-list'),listHostedTipmas()]):[{series:[]},[]];
+ inventory=[...events.map(e=>({...e,type:'single'})),...[...hosted,...custom.series].map(e=>({...e,type:'multi'}))];
  selected=null;show('list');paintList();
 }
 const countLine=e=>e.players+' players · '+e.attempts+' attempts · '+e.aces+' aces';
@@ -180,6 +182,7 @@ el('new').onclick=()=>{
 };
 el('add-single').onclick=()=>{el('event-type-dialog').close();edit(null);};
 el('back').onclick=run(async()=>{notice('');await list();});
+el('share-quick').onclick=()=>renderDetail.open('Share');
 el('detail-edit').onclick=()=>edit(selected);
 el('preview-landing').onclick=run(()=>{if(form.reportValidity())openLandingPreview(Object.fromEntries(new FormData(form)),'single');});
 form.onsubmit=run(async()=>{const wasPublished=selected?.published;const e=await organizer('save',{id:selected?.id,...Object.fromEntries(new FormData(form))});await list(e.id);notice(wasPublished?'Scheduled event updated.':'Draft saved.');});
@@ -208,6 +211,7 @@ if(isRehearsal){
  // Player and board links open in another tab. Refresh results without losing edits.
  window.addEventListener('storage',e=>{if(e.key==='tip-events-pages-rehearsal:v1'&&mode==='detail'&&selected?.published)results().catch(err=>notice(err.message));});
 }else if(!configured())notice('Open this organizer against the separate test service.');
+else if(usesOrganizerSession)list(initialId).catch(err=>{if(!handleOrganizerSignIn(err))notice(err.message);});
 else if(sessionStorage.getItem('tip-event-admin'))list(initialId).catch(err=>{notice(err.message);el('login').hidden=false;});
 else el('login').hidden=false;
 

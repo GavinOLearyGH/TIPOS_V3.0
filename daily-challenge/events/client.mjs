@@ -29,14 +29,16 @@ export async function api(path,body,key){
  }
  if(!configured())throw Error('Shared test scoring is not connected to this preview yet.');
  const publicSeries=isSharedEvents&&path==='admin'&&body?.action==='series-view';
- const url=isSharedEvents?new URL('api/custom-events/'+(publicSeries?'series':path),gameRoot(location.href)):
+ const sharedPath=config.hostedOrganizerSession&&path==='admin'&&!publicSeries?'admin/api/custom-events':
+  'api/custom-events/'+(publicSeries?'series':path);
+ const url=isSharedEvents?new URL(sharedPath,gameRoot(location.href)):
   new URL('/event-api/'+path,scoringOrigin||location.origin);
  const headers=body?{'Content-Type':'application/json'}:{};
- if(key&&!publicSeries)headers.Authorization='Bearer '+key;
+ if(key&&!publicSeries&&!config.hostedOrganizerSession)headers.Authorization='Bearer '+key;
  let response;try{response=await fetch(url,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,cache:'no-store',signal:AbortSignal.timeout(12000)});}
  catch{throw Error('Could not reach isolated scoring. Check the connection and try again.');}
  const result=await response.json().catch(()=>null);
- if(!response.ok||!result)throw Error(result?.error??'Test scoring is unavailable.');
+ if(!response.ok||!result)throw Object.assign(Error(result?.error??'Test scoring is unavailable.'),{status:response.status});
  return result;
 }
 export const publicEvent=(id,archive=false)=>api('events/'+id+'/board',archive&&isRehearsal?{archive:true}:undefined);
