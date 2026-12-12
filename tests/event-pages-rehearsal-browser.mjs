@@ -91,6 +91,7 @@ try{
  await player.keyboard.down('Space');await player.waitForTimeout(950);await player.keyboard.up('Space');
  await player.getByText('REHEARSAL RESULT',{exact:true}).waitFor({timeout:25000});
  await player.getByText('2 attempts left',{exact:false}).waitFor();
+ await organizer.getByRole('button',{name:'Results & Recap',exact:true}).click();
  await organizer.locator('#stats[aria-label="1 players · 1 attempts · 0 aces"]').waitFor();
  const id=new URL(url).searchParams.get('event');
  await player.getByRole('button',{name:'Try again'}).click();
