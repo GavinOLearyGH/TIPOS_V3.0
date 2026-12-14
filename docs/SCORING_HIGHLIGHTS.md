@@ -60,8 +60,12 @@ All Time groups the activity chart into blocks rather than one bar per day.
 The Daily Challenge homepage's TIPSN preview defaults to Last 7 Days and
 offers All Time. Its four totals include saved official play. The feed is
 limited to five posted results, one row per qualifying hole, with aliases
-and the original device type when known. Closest Call uses a posted,
-in-play Play 1 result with a nonzero distance. An unposted round can
+and the original device type when known. Pin Watch follows today’s Eastern Play 1 board independently of the totals period.
+The static preview reads posted Play 1 results in the current browser and
+updates across tabs, on returning to the homepage, and on a 30-second check.
+Yesterday’s mark uses that browser’s previous posted result, with a labeled
+four-foot sample when there is none. Add `?pinwatch=demo#tipsn` to try a
+closer shot or an ace without saving a score. An unposted round can
 contribute to an aggregate but cannot appear on the public feed.
 
 The public preview contains only two aggregate snapshots plus limited,

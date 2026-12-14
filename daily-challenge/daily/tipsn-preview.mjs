@@ -7,13 +7,6 @@ export const tipsnPreview={
       "aces": 0,
       "eagles": 8,
       "albatrosses": 0,
-      "closest": {
-        "date": "2026-11-17",
-        "hole": null,
-        "mm": 77,
-        "name": "Player 8",
-        "device": null
-      },
       "highlights": [
         {
           "date": "2026-12-13",
@@ -72,13 +65,6 @@ export const tipsnPreview={
       "aces": 0,
       "eagles": 5,
       "albatrosses": 0,
-      "closest": {
-        "date": "2026-12-13",
-        "hole": 9,
-        "mm": 467,
-        "name": "Player 7",
-        "device": "mobile"
-      },
       "highlights": [
         {
           "date": "2026-12-13",

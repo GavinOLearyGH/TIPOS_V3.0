@@ -19,7 +19,8 @@ await new Promise(resolve=>server.once('listening',resolve));
 const host='http://127.0.0.1:'+server.address().port;
 const packaged=process.env.TIP_CHROMIUM_PACKAGE?(await import(process.env.TIP_CHROMIUM_PACKAGE)).default:null;
 const browser=await chromium.launch({executablePath:packaged?await packaged.executablePath():undefined,headless:true,args:packaged?.args??['--enable-unsafe-swiftshader']});
-const page=await browser.newPage({viewport:{width:390,height:844},acceptDownloads:true});
+const context=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});
+const page=await context.newPage();
 const errors=[];page.on('pageerror',e=>errors.push(String(e)));
 try{
     await page.goto(host+'/daily-challenge/admin/#overview');
@@ -48,11 +49,38 @@ try{
     assert.equal(await page.locator('#leaderboards + #tipsn').count(),1);
     assert.match(await tipsn.locator('#tipsn-stats').innerText(),/Ace Attempts\s+720/);
     assert.equal(await tipsn.locator('tbody tr').count(),4,'The recent feed has posted results only');
-    assert.match(await tipsn.locator('#tipsn-closest').innerText(),/1\.5 ft/);
+    const watch=tipsn.getByRole('complementary',{name:'Pin Watch'});
+    assert.match(await watch.innerText(),/No posted shots yet/);
+    assert.match(await watch.locator('#pin-watch-mark').innerText(),/Yesterday’s mark to beat · Sample\s+4\.0 ft/);
+    const key=await page.evaluate(async()=>{
+        const {dayKey,aceKey}=await import('/daily-challenge/core/daily-client.mjs');
+        const day=dayKey(),yesterday=new Date(Date.parse(day+'T12:00:00Z')-86400000).toISOString().slice(0,10);
+        localStorage.setItem(aceKey(yesterday),JSON.stringify({name:'Yesterday Golfer',outcome:'in-play',status:'completed',hole:9,mm:1220,ace:false}));
+        localStorage.setItem(aceKey(day),JSON.stringify({name:null,outcome:'in-play',status:'completed',hole:6,mm:1,ace:false}));
+        window.dispatchEvent(new Event('focus'));
+        return aceKey(day);
+    });
+    assert.doesNotMatch(await watch.locator('#pin-watch-mark').innerText(),/Sample/);
+    assert.match(await watch.innerText(),/No posted shots yet/);
+    const second=await page.context().newPage();
+    await second.goto(host+'/daily-challenge/');
+    const post=(mm,ace)=>second.evaluate(({key,mm,ace})=>{
+        localStorage.setItem(key,JSON.stringify({name:'Today Golfer',outcome:'in-play',status:'completed',hole:6,mm,ace}));
+    },{key,mm,ace});
+    await post(750,false);
+    await watch.getByText('2.5 ft',{exact:true}).waitFor();
+    await post(467,false);
+    await watch.getByText('1.5 ft',{exact:true}).waitFor();
+    assert.match(await watch.innerText(),/inside yesterday’s mark/);
     await tipsn.getByRole('button',{name:'All Time'}).click();
     assert.match(await tipsn.locator('#tipsn-stats').innerText(),/Ace Attempts\s+1,731/);
-    assert.match(await tipsn.locator('#tipsn-closest').innerText(),/0\.3 ft/);
+    await watch.getByText('1.5 ft',{exact:true}).waitFor();
     assert.equal(await tipsn.locator('tbody tr').count(),5);
+    await post(0,true);
+    await watch.getByText('Ace today',{exact:true}).waitFor();
+    assert.match(await watch.locator('#pin-watch-mark').innerText(),/4\.0 ft/);
+    assert.equal(await tipsn.locator('tbody tr').count(),5);
+    await second.close();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390,'TIPSN should not overflow on mobile');
 
     for(const [kind,label,query,hole,score] of [
@@ -73,5 +101,5 @@ try{
         assert.equal(await dialog.isVisible(),false);
     }
     assert.deepEqual(errors,[]);
-    console.log('Mobile Overview sync, TIPSN period tabs, posted-only highlights, Closest Call, and three card downloads passed.');
+    console.log('Mobile Overview sync, TIPSN period tabs, posted-only highlights, a same-browser Pin Watch refresh through an ace, and three card downloads passed.');
 }finally{await browser.close();server.close();}

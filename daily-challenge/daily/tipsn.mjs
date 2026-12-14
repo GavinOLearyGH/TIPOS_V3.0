@@ -1,6 +1,8 @@
-import {playerLabel,closestResult} from '../ui/leaderboard.mjs?v=16-board';
+import {mountPinWatch} from './pin-watch.mjs?v=1';
+import {playerLabel} from '../ui/leaderboard.mjs?v=16-board';
 import {highlightLabels} from '../core/scoring-highlights.mjs';
 
+export const TIPSN_STORY_LIMIT=5;
 const metrics=[['attempts','Ace Attempts'],['aces','Aces'],['eagles','Eagles'],['albatrosses','Albatrosses']];
 const modes={ace:'Play 1',three:'Play 3',nine:'Play 9',eighteen:'Play 18'};
 const number=new Intl.NumberFormat('en-US');
@@ -40,7 +42,6 @@ function rowFor(entry){
 export function mountTIPSN(section,data){
     const $=id=>section.querySelector('#'+id);
     const filters=$('tipsn-period'),table=$('tipsn-table'),body=table.tBodies[0],stats=$('tipsn-stats');
-    const closest=$('tipsn-closest');
     const render=period=>{
         const info=data.periods[period];
         if(!info)return;
@@ -50,15 +51,11 @@ export function mountTIPSN(section,data){
             block.append(node('dt',label),node('dd',number.format(info[key])));
             return block;
         }));
-        body.replaceChildren(...info.highlights.map(rowFor));
-        table.hidden=!info.highlights.length;
-        $('tipsn-empty').hidden=info.highlights.length>0;
-        if(info.closest){
-            const miss=info.closest;
-            closest.replaceChildren(node('strong',miss.mm<15.24?'<0.1 ft':closestResult(miss),'tipsn-close-distance'),
-                playerLabel(miss),contextText(miss.date,'Play 1',miss.hole));
-        }else closest.replaceChildren(node('p','No posted Play 1 near misses in this period.','muted'));
-        $('tipsn-summary').textContent=(period==='0'?'All time':'Last 7 days')+' · '+number.format(info.highlights.length)+' recent highlights shown';
+        const stories=info.highlights.slice(0,TIPSN_STORY_LIMIT);
+        body.replaceChildren(...stories.map(rowFor));
+        table.hidden=!stories.length;
+        $('tipsn-empty').hidden=stories.length>0;
+        $('tipsn-summary').textContent=(period==='0'?'All time':'Last 7 days')+' · '+number.format(stories.length)+' recent highlights shown';
     };
     filters.addEventListener('click',event=>{
         const button=event.target.closest('button[data-period]');
@@ -72,6 +69,7 @@ export function mountTIPSN(section,data){
 const section=document.getElementById('tipsn');
 const previewHost=location.hostname.endsWith('.github.io')||['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 if(section&&previewHost){
-    const {tipsnPreview}=await import('./tipsn-preview.mjs?v=1');
+    const {tipsnPreview}=await import('./tipsn-preview.mjs?v=2');
     mountTIPSN(section,tipsnPreview);
+    mountPinWatch(document.getElementById('pin-watch'),{demo:new URLSearchParams(location.search).get('pinwatch')==='demo'});
 }
