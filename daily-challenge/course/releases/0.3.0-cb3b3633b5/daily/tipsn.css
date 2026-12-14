@@ -1,0 +1,28 @@
+#tgn{margin-top:32px}
+#tgn .eyebrow{margin:0 0 2px}
+#tgn .section-heading h2{margin:0}
+#tgn #tipsn-source{margin:0 0 12px}
+.tipsn-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 20px;padding-block:0}
+.tipsn-stats div{padding:14px 10px;min-width:0}
+.tipsn-stats div+div{border-inline-start:1px solid var(--line)}
+.tipsn-stats dt{font-size:13px;color:var(--muted)}
+.tipsn-stats dd{font-weight:700;font-size:clamp(1.12rem,4vw,1.65rem);margin:3px 0 0;font-variant-numeric:tabular-nums}
+#tgn h3{margin-top:0}
+.tipsn-context{display:block;font-size:.8rem;margin-top:.15rem}
+.tipsn-result{color:var(--ink)}
+.pin-watch-distance{display:block;color:var(--ink);font-size:1.6rem;margin:.25rem 0;font-variant-numeric:tabular-nums}
+.pin-watch{padding-inline-start:18px;border-inline-start:1px solid var(--line)}
+#pin-watch-mark{border-top:1px solid var(--line);padding-top:10px;margin:12px 0 0}
+#pin-watch-mark dd{margin-inline-start:0;font-variant-numeric:tabular-nums}
+#pin-watch-mark dd:first-of-type{font-weight:700;margin-top:.18rem}
+#pin-watch-demo .board-tabs{margin:4px 0}
+#pin-watch-demo button{font-size:.78rem}
+.tipsn-finish{margin-top:.25rem}
+.tipsn-sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+@media(max-width:650px){
+ .pin-watch{padding:15px 0 0;border-inline-start:0;border-top:1px solid var(--line)}
+ .tipsn-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tipsn-stats div:nth-child(3){border-inline-start:0}
+ .tipsn-stats div:nth-child(n+3){border-top:1px solid var(--line)}
+ .tipsn-context{font-size:.73rem}
+}

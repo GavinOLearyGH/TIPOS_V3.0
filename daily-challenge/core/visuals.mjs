@@ -2,7 +2,29 @@ import {ballRadius,cupRadius,clamp,mix} from './physics.mjs';
 
 const FOOT_METRES=.3048;
 const poleFadeOpacity=[.08,.24,.46,.70,.89];
-const flagCream=[1,.94,.79];
+const flagWhite=[1,1,.98], tipGreen=[.027,.34,.145];
+// The supplied TIP shield reduced to flat polygons for the flag mesh.
+const shield=[[.06,.06],[.20,.10],[.36,.11],[.50,.065],[.64,.11],[.80,.10],[.94,.06],
+    [.94,.58],[.89,.73],[.76,.86],[.50,1],[.24,.86],[.11,.73],[.06,.58]];
+
+export function puttingTargetOpacity(aim,cup,rim,groundGap){
+    if(groundGap<=cupRadius*1.18)return 0;
+    if(!aim||!cup||!rim)return 1;
+    const cupPixels=Math.hypot(rim.x-cup.x,rim.y-cup.y);
+    const separation=Math.hypot(aim.x-cup.x,aim.y-cup.y);
+    const clearAt=Math.max(3,cupPixels*.65);
+    return clamp((separation-clearAt)/(cupPixels+14-clearAt),0,1);
+}
+
+export function terrainBlocksCue(eye,point,ground){
+    const distance=Math.hypot(point.x-eye[0],point.z-eye[2]);
+    const count=Math.min(160,Math.max(2,Math.ceil(distance/2)));
+    for(let i=1;i<count;i++){
+        const t=i/count;
+        if(ground(mix(eye[0],point.x,t),mix(eye[2],point.z,t))>mix(eye[1],point.y,t)+.03)return true;
+    }
+    return false;
+}
 
 const goldTrailColor=[.98,.87,.52],orangeTrailColor=[1,.57,.20];
 
@@ -34,15 +56,23 @@ export function createVisuals({gl,uniform,draw,buffer,mobile,ground,surface,gree
         quad(mesh,[x-width,bottom,z],[x+width,bottom,z],[x+width,bottom+height,z],[x-width,bottom+height,z],shade);
         quad(mesh,[x,bottom,z-width],[x,bottom,z+width],[x,bottom+height,z+width],[x,bottom+height,z-width],shade);
     }
-    function pennant(mesh,x,z,base,right,{width=.75,top=1.94,bottom=1.38,tip=1.68,red=[1,.22,.13]}={}){
-        const hoistTop=[x,base+top,z],hoistBottom=[x,base+bottom,z];
-        const end=[x+right[0]*width,base+tip,z+right[2]*width];
-        // Subdivide the existing flat triangle; keep the silhouette identical.
-        const stripe=.22;
-        const stripeTop=hoistTop.map((v,i)=>mix(v,end[i],stripe));
-        const stripeBottom=hoistBottom.map((v,i)=>mix(v,end[i],stripe));
-        quad(mesh,hoistTop,hoistBottom,stripeBottom,stripeTop,flagCream);
-        triangle(mesh,stripeTop,stripeBottom,end,red);
+    function pennant(mesh,x,z,base,right,{width=.75,top=1.94,bottom=1.38,tip=1.68}={}){
+        const point=(u,v)=>[x+right[0]*width*u,base+v,z+right[2]*width*u];
+        triangle(mesh,point(0,top),point(0,bottom),point(1,tip),flagWhite);
+        // Keep the shield on the broad hoist, inside the original triangle.
+        // Move the detail slightly toward the camera to avoid depth fighting.
+        const badge=(u,v)=>{
+            const [px,py,pz]=point(.14+.31*u,1.82-.29*v);
+            return [px-.0015*right[2],py,pz+.0015*right[0]];
+        };
+        for(let i=0;i<shield.length;i++){
+            const [ax,ay]=shield[i],[bx,by]=shield[(i+1)%shield.length];
+            const length=Math.hypot(bx-ax,by-ay),dx=(ay-by)*.042/length,dy=(bx-ax)*.042/length;
+            quad(mesh,badge(ax-dx,ay-dy),badge(bx-dx,by-dy),badge(bx+dx,by+dy),badge(ax+dx,ay+dy),tipGreen);
+        }
+        // The tee inside the shield is a simple, solid green silhouette.
+        quad(mesh,badge(.35,.66),badge(.65,.66),badge(.55,.79),badge(.45,.79),tipGreen);
+        quad(mesh,badge(.455,.76),badge(.545,.76),badge(.532,.88),badge(.468,.88),tipGreen);
     }
     function greenLine(mesh,x,z,dx,dz,halfWidth,height,shade,elevation=ground){
         const size=Math.hypot(dx,dz),sideX=-dz/size*halfWidth,sideZ=dx/size*halfWidth;
@@ -113,7 +143,7 @@ export function createVisuals({gl,uniform,draw,buffer,mobile,ground,surface,gree
         }
         return puttingGrid;
     }
-    function drawFrame({pin,ball,ballGround=ground,aim,trail=[],orangeTrail=false,flying=false,right=[0,0,1],gridTick=null,readOpacity=null,gridRegion,puttingView=false}){
+    function drawFrame({pin,ball,ballGround=ground,aim,trail=[],orangeTrail=false,flying=false,right=[0,0,1],gridTick=null,readOpacity=null,gridRegion,puttingView=false,aimOpacity=1}){
         const moving=[],fade=[],base=pin?ground(pin.x,pin.z):0;
         function flagstick(height,width,color){
             const bottom=puttingView?FOOT_METRES:0;
@@ -156,7 +186,7 @@ export function createVisuals({gl,uniform,draw,buffer,mobile,ground,surface,gree
                 pennant(moving,pin.x,pin.z,base,right,{width:reading?.97:.75});
             }
         }
-        if(aim)disk(moving,aim.x,aim.y+.035,aim.z,aim.near?.095:.20,[.95,.79,.41]);
+        if(aim&&aimOpacity===1)disk(moving,aim.x,aim.y+.035,aim.z,aim.near?.095:.20,[.95,.79,.41]);
         if(ball.mode!=='holed'){
             const size=flying?.076:ball.mode==='drop'?ballRadius:reading?.085:.052;
             const y=ball.y+(ball.mode==='rest'?.023:0);
@@ -188,6 +218,16 @@ export function createVisuals({gl,uniform,draw,buffer,mobile,ground,surface,gree
             gl.uniform1f(uniform.opacity,1);
             gl.depthMask(true);
             gl.disable(gl.BLEND);
+        }
+        if(aim&&aimOpacity>0&&aimOpacity<1){
+            const cue=[];
+            disk(cue,aim.x,aim.y+.035,aim.z,.095,[.95,.79,.41]);
+            gl.bindBuffer(gl.ARRAY_BUFFER,mobile());
+            gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(cue),gl.DYNAMIC_DRAW);
+            gl.enable(gl.BLEND);gl.depthMask(false);
+            gl.uniform1f(uniform.opacity,aimOpacity);
+            draw({handle:mobile(),count:cue.length/6},0);
+            gl.uniform1f(uniform.opacity,1);gl.depthMask(true);gl.disable(gl.BLEND);
         }
         if(gridTick!==null&&readOpacity>0)drawGreenRead(gridTick,readOpacity);
     }

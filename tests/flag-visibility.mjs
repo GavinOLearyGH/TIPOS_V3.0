@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {createVisuals} from '../daily-challenge/core/visuals.mjs';
+import {createVisuals,puttingTargetOpacity,terrainBlocksCue} from '../daily-challenge/core/visuals.mjs';
 import {cupRadius} from '../daily-challenge/core/physics.mjs';
 
 let vertexData,opacity=1,depth=true,blending=false;
@@ -32,13 +32,27 @@ assert.ok(Math.abs(Math.max(...heights)-.3048)<1e-6);
 assert.equal(depth,true);assert.equal(blending,false);assert.equal(opacity,1);
 const greenRead=frame({readOpacity:1});
 assert.equal(greenRead.length,1,'A tee/flyover green read does not fade the pole by itself.');
-const redAndCream=[];
-pennant(redAndCream,0,0,0,[1,0,0]);
-const positions=redAndCream.filter((_,i)=>i%6<3);
+const flag=[];
+pennant(flag,0,0,0,[1,0,0]);
+assert.deepEqual(flag.slice(0,18),[0,1.94,0,1,1,.98,0,1.38,0,1,1,.98,.75,1.68,0,1,1,.98]);
+const positions=flag.filter((_,i)=>i%6<3);
 assert.equal(Math.max(...positions.filter((_,i)=>i%3===0)),.75);
 assert.equal(Math.max(...positions.filter((_,i)=>i%3===1)),1.94);
-assert.ok(redAndCream.some((value,i)=>i%6===4&&value===.94));
-assert.ok(redAndCream.some((value,i)=>i%6===4&&value===.22));
+assert.ok(flag.slice(18).every((value,i)=>i%6<3||value===[.027,.34,.145][i%6-3]));
+const cupScreen={x:100,y:140},rim={x:107,y:140};
+assert.equal(puttingTargetOpacity(cupScreen,cupScreen,rim,.14),0);
+assert.equal(puttingTargetOpacity({x:100,y:130},cupScreen,rim,.02),0);
+assert.equal(puttingTargetOpacity({x:125,y:140},cupScreen,rim,.5),1);
+const partial=puttingTargetOpacity({x:111,y:140},cupScreen,rim,.14);
+assert.ok(partial>0&&partial<1);
+const aim={x:0,y:0,z:0,near:true};
+assert.deepEqual(frame({puttingView:true,aim,aimOpacity:0}),putting);
+const faded=frame({puttingView:true,aim,aimOpacity:partial});
+assert.deepEqual(faded.slice(0,6),putting);
+assert.ok(faded[6].blending&&!faded[6].depth&&faded[6].opacity===partial);
+assert.equal(depth,true);assert.equal(blending,false);assert.equal(opacity,1);
+assert.equal(terrainBlocksCue([0,2,0],{x:20,y:1.7,z:0},()=>0),false);
+assert.equal(terrainBlocksCue([0,2,0],{x:20,y:1.7,z:0},x=>x>8&&x<12?3:0),true);
 const wicker=frame({pin:{...pin,marker:'wicker'},puttingView:true});
 assert.equal(wicker.length,6,'The wicker pole may fade, but its original basket stays.');
 assert.ok(wicker[0].vertices.length>putting[0].vertices.length);
@@ -49,4 +63,4 @@ for(const module of ['physics','round','competition','course']){
     const asset=await readFile(new URL('../daily-challenge/course/releases/'+release.buildId+'/core/'+module+'.mjs',import.meta.url));
     assert.deepEqual(asset,source);
 }
-console.log('Flag colors, unchanged flag silhouette and cup meshes, one-foot fade, wicker and renderer state passed.');
+console.log('TIP flag, unchanged cup, pole/marker fades, terrain cue visibility and renderer state passed.');

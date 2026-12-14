@@ -429,3 +429,9 @@ body:has(.stage:is(.is-expanded,.course-overview)) {overflow:hidden}
 
 .ace-name-field{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.45rem;font-size:.82rem;margin:.5rem 0}
 .ace-name-field input{max-width:100%;min-width:0;padding:.4rem .55rem}
+
+/* A short visual confirmation for Face pin, with the flag or cup left open. */
+#face-pin-pulse{position:absolute;width:36px;height:30px;pointer-events:none;transform:translate(-50%,-50%) scale(var(--pin-pulse-scale,1));filter:drop-shadow(0 1px 1px #18271c)}
+#face-pin-pulse::before,#face-pin-pulse::after{content:"";position:absolute;top:0;bottom:0;width:7px;border-block:2px solid #fff7dc}
+#face-pin-pulse::before{left:0;border-left:2px solid #fff7dc}
+#face-pin-pulse::after{right:0;border-right:2px solid #fff7dc}

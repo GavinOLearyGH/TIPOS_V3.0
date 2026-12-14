@@ -1,5 +1,5 @@
-import {ballRadius,clamp,ease} from './physics.mjs';
-import {createVisuals} from './visuals.mjs?v=33-flag-visibility';
+import {ballRadius,cupRadius,clamp,ease} from './physics.mjs';
+import {createVisuals,puttingTargetOpacity,terrainBlocksCue} from './visuals.mjs?v=34-tip-flag';
 import {geometryPath} from './geometry.mjs';
 import {skyAppearance,skyTexture,skyTextureSize} from './sky.mjs';
 import {sampleTerrain,meshTerrain,terrainVisible,terrainWallSeam} from './terrain-tiles.mjs';
@@ -517,7 +517,7 @@ export function createRenderer(canvas,course,atlas,view,weather){
             const flags=[];
             for(const flag of flagBases){
                 visuals.post(flags,flag.x,flag.z,flag.y,1.95,.026,[.91,.92,.82]);
-                visuals.pennant(flags,flag.x,flag.z,flag.y,right,{width:.78,bottom:1.40,red:[.85,.26,.19]});
+                visuals.pennant(flags,flag.x,flag.z,flag.y,right,{width:.78,bottom:1.40});
             }
             gl.bindBuffer(gl.ARRAY_BUFFER,mobile);
             gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(flags),gl.DYNAMIC_DRAW);
@@ -532,9 +532,17 @@ export function createRenderer(canvas,course,atlas,view,weather){
             gl.uniform1f(uniforms.opacity,1);gl.depthMask(true);gl.disable(gl.BLEND);
         }
         const visibleBall=ballPosition(ball);
+        let aimOpacity=1;
+        if(puttingView&&aim?.near&&pin){
+            const cup={...pin,y:course.ground(pin.x,pin.z)+.013};
+            const rim={...cup,x:cup.x+right[0]*cupRadius*1.18,z:cup.z+right[2]*cupRadius*1.18};
+            aimOpacity=puttingTargetOpacity(project({...aim,y:aim.y+.06}),project(cup),project(rim),
+                Math.hypot(aim.x-pin.x,aim.z-pin.z));
+        }
         visuals.drawFrame({pin,ball:visibleBall,aim,trail,orangeTrail,flying,right,
             ballGround:visibleBall===ball?undefined:terrainField.height,
-            gridTick:greenGrid?Math.floor(time/50):null,readOpacity,gridRegion,puttingView});
+            gridTick:greenGrid?Math.floor(time/50):null,readOpacity,gridRegion,puttingView,aimOpacity});
+        return aimOpacity;
     }
     function project(point){
         if(!camera)return null;
@@ -543,5 +551,9 @@ export function createRenderer(canvas,course,atlas,view,weather){
         return {x:(.5+camera.lens*.5*dot(d,camera.right)/depth/camera.ratio)*canvas.clientWidth,
             y:(.5-camera.lens*.5*dot(d,camera.up)/depth)*canvas.clientHeight};
     }
-    return {frame,project,ballPosition,setWeather};
+    function projectVisible(point){
+        const projected=project(point);
+        return projected&&!terrainBlocksCue(camera.eye,point,course.ground)?projected:null;
+    }
+    return {frame,project,projectVisible,ballPosition,setWeather};
 }

@@ -28,7 +28,7 @@ import {createRound,fullBag,canPlayShortShot,estimateShortCarry,texasWedgeLabel,
 import {chipProfile,chipTiming,chipTypes,chipUnavailable,isPerfectChip} from '../core/short-game.mjs';
 import {precipitationOverlay} from './precipitation.mjs';
 import {turfLabel,greenSurfaceLabel} from '../core/daily-weather.mjs';
-import {createRenderer,makeAtlas} from '../core/renderer.mjs?v=45-flag-visibility';
+import {createRenderer,makeAtlas} from '../core/renderer.mjs?v=46-tip-flag';
 import {clubs,ballRadius,stepTime,clamp,mix,ease,newBall,estimatePutt,estimateTexasWedge,greenSpeedLabel} from '../core/physics.mjs';
 
 const requested=new URLSearchParams(location.search);
@@ -672,6 +672,22 @@ function marker(id,point){
     element.hidden=!point||point.x<4||point.x>canvas.clientWidth-4||point.y<4||point.y>canvas.clientHeight-4;
     if(!element.hidden){element.style.left=point.x+'px';element.style.top=point.y+'px';}
 }
+let facePinPulse=null;
+const pinPulseReducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+function drawFacePinPulse(now,show,near){
+    const elapsed=facePinPulse?now-facePinPulse.start:Infinity;
+    if(!show||elapsed>=950){
+        facePinPulse=null;
+        marker('face-pin-pulse',null);
+        return;
+    }
+    const {x,z}=facePinPulse.target;
+    const height=facePinPulse.stone?facePinPulse.target.height:near?.013:facePinPulse.target.marker==='wicker'?1.91:1.68;
+    const pulse=$('face-pin-pulse'),progress=clamp(elapsed/950,0,1);
+    marker('face-pin-pulse',renderer.projectVisible({x,z,y:course.ground(x,z)+height}));
+    pulse.style.opacity=String(1-clamp((progress-.18)/.82,0,1));
+    pulse.style.setProperty('--pin-pulse-scale',pinPulseReducedMotion.matches?'1':String(1+.25*(1-progress)**2));
+}
 function cameraForBall(){
     const ball=round.state.ball,visible=renderer.ballPosition(ball),near=$('club').value==='Putter';
     const offset=visible.y-ball.y;
@@ -851,6 +867,7 @@ function frame(now){
     if(!renderer)return;
     if(tour?.overview){
         accumulator=0;
+        drawFacePinPulse(now,false);
         drawCourseOverview(now);
         animationId=requestAnimationFrame(frame);
         return;
@@ -878,9 +895,10 @@ function frame(now){
     const greenTarget=openTarget??holeTarget;
     const stone=teeMarker(),showAim=ready&&!drag&&!stone;
     const aimLength=drag?Math.max(1,(near?5:32)*charge**.82):near?Math.min(8,distance(ball,round.settings.pin)):28;
-    renderer.frame({eye,target,lens:desired.lens,ball,pin:round.settings.pin,heading,trail,orangeTrail,time:now,
-        aim:showAim?{x:ball.x+Math.cos(heading)*aimLength,z:ball.z+Math.sin(heading)*aimLength,
-            y:course.ground(ball.x+Math.cos(heading)*aimLength,ball.z+Math.sin(heading)*aimLength),near}:null,
+    const ahead=showAim?{x:ball.x+Math.cos(heading)*aimLength,z:ball.z+Math.sin(heading)*aimLength}:null;
+    if(ahead)ahead.y=course.ground(ahead.x,ahead.z);
+    const aimOpacity=renderer.frame({eye,target,lens:desired.lens,ball,pin:round.settings.pin,heading,trail,orangeTrail,time:now,
+        aim:ahead?{...ahead,near}:null,
         readOpacity:view?.readOpacity??null,
         greenGrid:view?.greenGrid??(ready&&greenTarget.canRead(ball,usingTexasWedge?texasWedgeRange:10)),
         gridRegion:greenTarget.gridRegion,flying:active(),drone:Boolean(tour?.drone),
@@ -890,14 +908,16 @@ function frame(now){
     if(tour?.greenRead)drawPuttingRead();
     const anchor=ready||(tour?.greenRead&&!tour.teeGreen)||view?.highlightBall?projectBall(ball):null;
     marker('ball-ring',anchor);
-    const ahead=showAim?{x:ball.x+Math.cos(heading)*aimLength,z:ball.z+Math.sin(heading)*aimLength}:null;
     // On a blind tee, mark the real landmark rather than projecting an
     // aiming ring onto the approach or exposing the cup behind the dune.
     const stoneInView=stone&&Math.cos(heading-bearing(ball,stone))>.976;
     const stoneCue=ready&&!drag&&stoneInView;
-    $('aim-ring').classList.toggle('stone-cue',Boolean(stoneCue));
+    const aimRing=$('aim-ring');
+    aimRing.classList.toggle('stone-cue',Boolean(stoneCue));
+    aimRing.style.opacity=near&&!stoneCue?String(aimOpacity):'';
     marker('aim-ring',stoneCue?renderer.project({...stone,y:course.ground(stone.x,stone.z)+stone.height}):
-        ahead?renderer.project({...ahead,y:course.ground(ahead.x,ahead.z)+.06}):null);
+        ahead&&aimOpacity>.02?renderer.project({...ahead,y:ahead.y+.06}):null);
+    drawFacePinPulse(now,ready&&!drag&&(!facePinPulse||facePinPulse.target===(stone??round.settings.pin)),near);
     drawShotPullGuide($,anchor,drag,renderer,drag?renderer.ballPosition(ball):ball,heading,Math.min(charge,1),near,canvas);
     updateWindDisplay();
     if(frameNumber++%5===0){updateHUD();drawMap();}
@@ -1002,7 +1022,13 @@ $('cross-target').onchange=()=>{
     $('status').textContent='Now targeting Hole '+number+'.';
     suggestClub();updateHUD();updatePower();
 };
-$('face-pin').onclick=()=>{if(!editable()||drag||turnDrag)return;heading=bearing(round.state.ball,teeMarker()??round.settings.pin);updatePower();updateHUD();};
+$('face-pin').onclick=()=>{
+    if(!editable()||drag||turnDrag)return;
+    const stone=teeMarker(),target=stone??round.settings.pin;
+    heading=bearing(round.state.ball,target);
+    facePinPulse={start:performance.now(),target,stone:Boolean(stone)};
+    updatePower();updateHUD();
+};
 $('club').onchange=$('short-shot').onchange=()=>{updateHUD();cancel();};
 function holeURL(number){
     if(officialSession)return officialURL(officialSession);
