@@ -21,7 +21,8 @@ export function customEventShots(rows){
         for(const item of Object.values(state.events??{})){
             const {event,shots,players}=item;
             const challenge=event.challenges?.[0];
-            const par=challenge?.holeId?standaloneHole(challenge.holeId)?.par:holeByNumber(challenge?.hole)?.par;
+            const springhaven=!challenge?.holeId||challenge.holeId==='springhaven-'+challenge.hole;
+            const par=springhaven?holeByNumber(challenge?.hole)?.par:standaloneHole(challenge.holeId)?.par;
             for(const [player,attempts] of Object.entries(shots??{}))for(const result of Object.values(attempts??{})){
                 if(result.session?.status!=='completed')continue;
                 const date=dayAt(result.acceptedMs??result.at)??result.session.day??event.day;

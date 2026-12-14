@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {classifyScore} from '../daily-challenge/core/scoring-highlights.mjs';
 import {buildHighlights,selectHighlights} from '../daily-challenge/admin/highlights-data.mjs';
 import {highlightsSnapshot} from '../daily-challenge/admin/highlights-snapshot.mjs';
+import {customEventShots,sharedTipmasShots} from '../daily-challenge/tools/scoring-highlights-store.mjs';
 import {achievementCardData} from '../daily-challenge/course/ace-card.mjs';
 
 for(const [par,strokes,penalties,card,flags] of [
@@ -41,4 +42,10 @@ assert.deepEqual([archived.attempts,archived.aces,archived.eagles,archived.albat
 assert.equal(selectHighlights(highlightsSnapshot,{period:0,mode:'event'}).attempts,6);
 assert.equal(selectHighlights(highlightsSnapshot,{period:0,mode:'retry'}).attempts,0);
 assert.ok(highlightsSnapshot.highlights.every(h=>h.name===null||/^Player \d+$/.test(h.name)));
+const custom=customEventShots([{state_json:{events:{event:{event:{name:'Custom',day,challenges:[{hole:6,holeId:'springhaven-6'}]},
+    shots:{player:{attempt:{session:{status:'completed',day}}}}}}}}]);
+assert.equal(custom[0].par,3);
+const split=sharedTipmasShots([1,0].map(tournament=>({tournament,accepted_ms:Date.parse(day+'T02:00Z'),
+    spec_json:{challenges:[{hole:7}]},result_json:{ace:false}})));
+assert.deepEqual(split.map(x=>[x.mode,x.date]),[['tournament','2026-12-13'],['retry','2026-12-13']]);
 console.log('Shared classification, export counts, replay coverage, overlap, scope and card details passed.');
