@@ -28,7 +28,7 @@ import {createRound,fullBag,canPlayShortShot,estimateShortCarry,texasWedgeLabel,
 import {chipProfile,chipTiming,chipTypes,chipUnavailable,isPerfectChip} from '../core/short-game.mjs';
 import {precipitationOverlay} from './precipitation.mjs';
 import {turfLabel,greenSurfaceLabel} from '../core/daily-weather.mjs';
-import {createRenderer,makeAtlas} from '../core/renderer.mjs?v=48-tipmas-flag';
+import {createRenderer,makeAtlas} from '../core/renderer.mjs?v=49-tipmas-hat';
 import {clubs,ballRadius,stepTime,clamp,mix,ease,newBall,estimatePutt,estimateTexasWedge,greenSpeedLabel} from '../core/physics.mjs';
 
 const requested=new URLSearchParams(location.search);

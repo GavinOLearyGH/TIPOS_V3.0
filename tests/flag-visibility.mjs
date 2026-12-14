@@ -53,13 +53,22 @@ const holidayOptions={...visualOptions,flagBrand:'tipmas'};
 const holidayVisuals=createVisuals(holidayOptions),holidayFlag=[];
 holidayVisuals.pennant(holidayFlag,0,0,0,[1,0,0]);
 assert.deepEqual(holidayFlag.slice(0,legacyFlag.length),legacyFlag,'TIPmas keeps the exact white cloth and TIP shield.');
-const holidayColors=[];
+const holidayColors=[],creamTrim=[];
 for(let i=legacyFlag.length;i<holidayFlag.length;i+=6){
     const [x,y]=holidayFlag.slice(i,i+2),u=x/.75;
     assert.ok(u>0&&u<1&&y>=1.38+(1.68-1.38)*u&&y<=1.94+(1.68-1.94)*u,'Hat stays inside the original flag.');
-    holidayColors.push(holidayFlag.slice(i+3,i+6).join(','));
+    const color=holidayFlag.slice(i+3,i+6).join(',');
+    holidayColors.push(color);
+    if(color==='1,0.95,0.82')creamTrim.push([x,y]);
 }
 assert.ok(holidayColors.includes('0.69,0.1,0.12')&&holidayColors.includes('1,0.95,0.82'),'TIPmas adds a red hat with cream trim.');
+const shieldRight=Math.max(...legacyFlag.filter((_,i)=>i>=18&&i%6===0));
+const rightPom=creamTrim.filter(([x])=>x>shieldRight);
+assert.ok(rightPom.length>0,'The cream pom extends past the right edge of the shield.');
+const leftBrim=creamTrim.filter(([x])=>x<.17);
+assert.ok(Math.min(...leftBrim.map(([,y])=>y))>Math.max(...rightPom.map(([,y])=>y)),
+    'The brim and cap descend toward the flag tip.');
+
 const cupScreen={x:100,y:140},rim={x:107,y:140};
 assert.equal(puttingTargetOpacity(cupScreen,cupScreen,rim,.14),0);
 assert.equal(puttingTargetOpacity({x:100,y:130},cupScreen,rim,.02),0);

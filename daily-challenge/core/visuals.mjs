@@ -157,23 +157,32 @@ export function createVisuals({gl,uniform,draw,buffer,mobile,ground,surface,gree
         quad(mesh,badge(.35,.66),badge(.65,.66),badge(.55,.79),badge(.45,.79),tipGreen);
         quad(mesh,badge(.455,.76),badge(.545,.76),badge(.532,.88),badge(.468,.88),tipGreen);
         if(flagBrand==='tipmas'){
-            // Folded red cap, cream brim and pom. Flat facets keep the small
-            // printed badge legible without changing the pennant silhouette.
+            // The brim crosses the right shoulder of the shield. The cap
+            // droops toward the fly, with its pom beyond the shield edge.
             const red=[.69,.10,.12],shade=[.48,.07,.09];
             const cream=[1,.95,.82],edge=[.51,.26,.19];
-            const hat=(u,v,depth=.0035)=>{
-                const [px,py,pz]=point(.095+.30*u,1.865-.153*v);
+            const hat=(u,y,depth=.0035)=>{
+                const [px,py,pz]=point(u,y);
                 return [px-depth*right[2],py,pz+depth*right[0]];
             };
-            quad(mesh,hat(.13,.69),hat(.34,.18),hat(.61,.035),hat(.77,.67),red);
-            quad(mesh,hat(.61,.035),hat(.86,.22),hat(.97,.49),hat(.77,.67),shade);
-            quad(mesh,hat(.09,.63,.0055),hat(.79,.63,.0055),hat(.83,.91,.0055),hat(.07,.91,.0055),edge);
-            quad(mesh,hat(.13,.69,.0075),hat(.75,.69,.0075),hat(.78,.85,.0075),hat(.12,.85,.0075),cream);
-            for(let i=0;i<8;i++){
-                const at=(j,r,depth)=>hat(.94+r*.11*Math.cos(j*Math.PI/4),.52+r*.17*Math.sin(j*Math.PI/4),depth);
-                triangle(mesh,hat(.94,.52,.0055),at(i,1,.0055),at(i+1,1,.0055),edge);
-                triangle(mesh,hat(.94,.52,.0075),at(i,.72,.0075),at(i+1,.72,.0075),cream);
-            }
+            const polygon=(coords,color,depth)=>{
+                const corners=coords.map(([u,y])=>hat(u,y,depth));
+                for(let i=1;i<corners.length-1;i++)triangle(mesh,corners[0],corners[i],corners[i+1],color);
+            };
+            polygon([[.207,1.802],[.244,1.828],[.291,1.854],[.332,1.852],
+                [.374,1.832],[.402,1.797],[.418,1.744]],red,.0035);
+            polygon([[.374,1.832],[.419,1.819],[.447,1.794],[.476,1.737],
+                [.431,1.73],[.398,1.779]],shade,.0045);
+            polygon([[.197,1.817],[.217,1.819],[.415,1.758],[.428,1.741],
+                [.408,1.710],[.387,1.71],[.188,1.774],[.179,1.792]],edge,.0055);
+            polygon([[.199,1.809],[.216,1.811],[.407,1.751],[.418,1.739],
+                [.402,1.719],[.387,1.719],[.198,1.78],[.188,1.792]],cream,.0075);
+            const pom=(scale)=>Array.from({length:8},(_,i)=>{
+                const a=i*Math.PI/4;
+                return [.473+scale*.038*Math.cos(a),1.726+scale*.029*Math.sin(a)];
+            });
+            polygon(pom(1),edge,.0055);
+            polygon(pom(.76),cream,.0075);
         }
     }
     function greenLine(mesh,x,z,dx,dz,halfWidth,height,shade,elevation=ground){
