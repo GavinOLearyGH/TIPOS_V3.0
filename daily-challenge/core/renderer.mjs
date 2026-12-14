@@ -1,5 +1,5 @@
 import {ballRadius,cupRadius,clamp,ease} from './physics.mjs';
-import {createVisuals,puttingTargetOpacity,terrainBlocksCue} from './visuals.mjs?v=34-tip-flag';
+import {createVisuals,puttingTargetOpacity,terrainBlocksCue} from './visuals.mjs?v=35-springhaven-flag';
 import {geometryPath} from './geometry.mjs';
 import {skyAppearance,skyTexture,skyTextureSize} from './sky.mjs';
 import {sampleTerrain,meshTerrain,terrainVisible,terrainWallSeam} from './terrain-tiles.mjs';
@@ -148,7 +148,7 @@ export function bunkerBallPosition(ball,course,renderHeight,scenic=false){
     return y===ball.y?ball:{...ball,y};
 }
 
-export function createRenderer(canvas,course,atlas,view,weather){
+export function createRenderer(canvas,course,atlas,view,weather,{flagBrand='springhaven'}={}){
     const gl=canvas.getContext('webgl',{antialias:true,alpha:false});
     if(!gl)throw Error('This browser could not start 3D graphics. Enable graphics acceleration and reload.');
     const b=view?.bounds??course.atlasBounds??course.bounds;
@@ -279,7 +279,7 @@ export function createRenderer(canvas,course,atlas,view,weather){
         scenicRelief&&Math.abs(renderGround(ball.x,ball.z)-course.ground(ball.x,ball.z))>.005);
     const visuals=createVisuals({gl,uniform:uniforms,draw,buffer:upload,mobile:()=>mobile,
         ground:course.ground,surface:course.surface,greenBounds:course.greenBounds??course.bounds,
-        gridGround:terrainField?.height,release:mesh=>gl.deleteBuffer(mesh.handle)});
+        gridGround:terrainField?.height,flagBrand,release:mesh=>gl.deleteBuffer(mesh.handle)});
     const {triangle,quad,disk,ellipsoid:sphere}=visuals;
     function box(mesh,x,y,z,w,h,d,color){
         const a=[x-w/2,y,z-d/2],b=[x+w/2,y,z-d/2],c=[x+w/2,y,z+d/2],e=[x-w/2,y,z+d/2];

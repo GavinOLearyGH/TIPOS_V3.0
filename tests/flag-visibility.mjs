@@ -9,9 +9,10 @@ const gl={ARRAY_BUFFER:0,DYNAMIC_DRAW:0,BLEND:7,bindBuffer(){},
     enable(){blending=true;},disable(){blending=false;},depthMask(value){depth=value;},
     uniform1f(_loc,value){opacity=value;},bufferData(_target,value){vertexData=value;}
 };
-const {drawFrame,pennant}=createVisuals({gl,uniform:{opacity:0},mobile:()=>({}),
+const visualOptions={gl,uniform:{opacity:0},mobile:()=>({}),
     draw(buffer){const start=buffer.first??0;calls.push({vertices:Array.from(vertexData.slice(start*6,(start+buffer.count)*6)),
-        opacity,depth,blending});},buffer(){},ground:()=>0,surface:()=> 'green'});
+        opacity,depth,blending});},buffer(){},ground:()=>0,surface:()=> 'green'};
+const {drawFrame,pennant}=createVisuals(visualOptions);
 const pin={x:0,z:0},ball={mode:'holed'};
 function frame(options={}){
     calls.length=0;
@@ -38,7 +39,16 @@ assert.deepEqual(flag.slice(0,18),[0,1.94,0,1,1,.98,0,1.38,0,1,1,.98,.75,1.68,0,
 const positions=flag.filter((_,i)=>i%6<3);
 assert.equal(Math.max(...positions.filter((_,i)=>i%3===0)),.75);
 assert.equal(Math.max(...positions.filter((_,i)=>i%3===1)),1.94);
-assert.ok(flag.slice(18).every((value,i)=>i%6<3||value===[.027,.34,.145][i%6-3]));
+const navy=[27/255,58/255,105/255];
+assert.ok(flag.length>18&&flag.slice(18).every((v,i)=>i%6<3||v===navy[i%6-3]));
+for(let i=18;i<flag.length;i+=6){
+    const [x,y]=flag.slice(i,i+2),u=x/.75;
+    assert.ok(u>0&&u<1&&y>=1.38+(1.68-1.38)*u&&y<=1.94+(1.68-1.94)*u);
+}
+const legacyFlag=[];
+createVisuals({...visualOptions,flagBrand:'tip'}).pennant(legacyFlag,0,0,0,[1,0,0]);
+assert.deepEqual(legacyFlag.slice(0,18),flag.slice(0,18));
+assert.ok(legacyFlag.slice(18).every((v,i)=>i%6<3||v===[.027,.34,.145][i%6-3]));
 const cupScreen={x:100,y:140},rim={x:107,y:140};
 assert.equal(puttingTargetOpacity(cupScreen,cupScreen,rim,.14),0);
 assert.equal(puttingTargetOpacity({x:100,y:130},cupScreen,rim,.02),0);
@@ -55,7 +65,8 @@ assert.equal(terrainBlocksCue([0,2,0],{x:20,y:1.7,z:0},()=>0),false);
 assert.equal(terrainBlocksCue([0,2,0],{x:20,y:1.7,z:0},x=>x>8&&x<12?3:0),true);
 const wicker=frame({pin:{...pin,marker:'wicker'},puttingView:true});
 assert.equal(wicker.length,6,'The wicker pole may fade, but its original basket stays.');
-assert.ok(wicker[0].vertices.length>putting[0].vertices.length);
+assert.notDeepEqual(wicker[0].vertices,putting[0].vertices);
+assert.deepEqual(wicker.slice(1).map(c=>c.opacity),chroma);
 assert.equal(cupRadius,.054);
 const release=JSON.parse(await readFile(new URL('../daily-challenge/course/release.json',import.meta.url)));
 for(const module of ['physics','round','competition','course']){
@@ -63,4 +74,4 @@ for(const module of ['physics','round','competition','course']){
     const asset=await readFile(new URL('../daily-challenge/course/releases/'+release.buildId+'/core/'+module+'.mjs',import.meta.url));
     assert.deepEqual(asset,source);
 }
-console.log('TIP flag, unchanged cup, pole/marker fades, terrain cue visibility and renderer state passed.');
+console.log('Springhaven flag, unchanged cup, pole/marker fades, terrain cue visibility and renderer state passed.');
