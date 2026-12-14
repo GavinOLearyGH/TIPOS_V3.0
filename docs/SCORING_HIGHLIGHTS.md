@@ -50,21 +50,21 @@ Preview smoke tests:
   `course/play.html?hole=2&scoreCardDemo=albatross` under the Daily
   Challenge path. Demo cards are labeled and never saved as results.
 
-## Overview and TIPSN preview
+## Overview and TGN preview
 
 The Overview reporting period now controls both the sample Overview metrics
 and the export-based Scoring Highlights panel. Both report relative to the
 export date in the preview. Today at a glance remains the operational view.
 All Time groups the activity chart into blocks rather than one bar per day.
 
-The Daily Challenge homepage's TIPSN preview defaults to Last 7 Days and
+The Daily Challenge homepage's TGN preview defaults to Last 7 Days and
 offers All Time. Its four totals include saved official play. The feed is
 limited to five posted results, one row per qualifying hole, with aliases
 and the original device type when known. Pin Watch follows today’s Eastern Play 1 board independently of the totals period.
 The static preview reads posted Play 1 results in the current browser and
 updates across tabs, on returning to the homepage, and on a 30-second check.
 Yesterday’s mark uses that browser’s previous posted result, with a labeled
-four-foot sample when there is none. Add `?pinwatch=demo#tipsn` to try a
+four-foot sample when there is none. Add `?pinwatch=demo#tgn` to try a
 closer shot or an ace without saving a score. An unposted round can
 contribute to an aggregate but cannot appear on the public feed.
 
@@ -73,3 +73,14 @@ anonymized display rows. It does not load the private dashboard or the
 attached database exports. Shot detail appears only when a finishing
 hole-out distance and club are available. The current posted examples
 have score context, not verified finishing-shot detail.
+
+## Leaderboard reactions preview
+
+Add `?reactions=demo#leaderboards` to the Daily Challenge homepage to try
+sample results on every mode for today and yesterday. Those rows are only
+rendered in the full leaderboard and cannot enter Pin Watch, the winners
+summary, TGN, or any scoring path. Saved local posted results can also
+receive reactions without the demo parameter. The Pages reaction state
+is browser-local and uses a separate key for each course, date, mode and
+result. The demo uses a separate namespace. It does not write to cPanel
+or share reaction totals between devices.

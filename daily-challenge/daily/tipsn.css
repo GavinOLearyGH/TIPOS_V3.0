@@ -1,13 +1,13 @@
-#tipsn{margin-top:32px}
-#tipsn .eyebrow{margin:0 0 2px}
-#tipsn .section-heading h2{margin:0}
-#tipsn #tipsn-source{margin:0 0 12px}
+#tgn{margin-top:32px}
+#tgn .eyebrow{margin:0 0 2px}
+#tgn .section-heading h2{margin:0}
+#tgn #tipsn-source{margin:0 0 12px}
 .tipsn-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 20px;padding-block:0}
 .tipsn-stats div{padding:14px 10px;min-width:0}
 .tipsn-stats div+div{border-inline-start:1px solid var(--line)}
 .tipsn-stats dt{font-size:13px;color:var(--muted)}
 .tipsn-stats dd{font-weight:700;font-size:clamp(1.12rem,4vw,1.65rem);margin:3px 0 0;font-variant-numeric:tabular-nums}
-#tipsn h3{margin-top:0}
+#tgn h3{margin-top:0}
 .tipsn-context{display:block;font-size:.8rem;margin-top:.15rem}
 .tipsn-result{color:var(--ink)}
 .pin-watch-distance{display:block;color:var(--ink);font-size:1.6rem;margin:.25rem 0;font-variant-numeric:tabular-nums}

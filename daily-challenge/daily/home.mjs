@@ -10,6 +10,9 @@ import {greenSurfaceLabel} from '../course/releases/0.3.0-abd30c3087/core/daily-
 import {greenSpeedLabel} from '../course/releases/0.3.0-abd30c3087/core/physics.mjs';
 import {recordedPlayDevice} from '../course/releases/0.3.0-abd30c3087/core/play-device.mjs';
 import {closestResult as nameOf,playerLabel,renderLeaderboard} from '../ui/leaderboard.mjs?v=16-board';
+import {resultReactionKey,readReaction} from './leaderboard-reaction-model.mjs?v=1';
+import {mountLeaderboardReactions} from './leaderboard-reactions.mjs?v=1';
+import {demoBoard} from './leaderboard-reaction-demo.mjs?v=1';
 
 
 applyClubTheme('springhaven');
@@ -23,6 +26,13 @@ if(localOnly()&&day>=officialChipStart){
  $('whats-new-chip-availability').textContent='Use them in Practice or in ranked Play 3, Play 9, and Play 18.';
 }
 const requestedBoard=params.get('board');
+const reactionsPreview=location.hostname.endsWith('.github.io')||['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+const reactionsDemo=reactionsPreview&&params.get('reactions')==='demo';
+const reactionsUI=reactionsPreview&&'showPopover' in HTMLElement.prototype?mountLeaderboardReactions():null;
+let boardPainted=null;
+function previewReaction(key){
+ try{return readReaction(localStorage,key);}catch{return null;}
+}
 let selected=types.includes(requestedBoard)?requestedBoard:'ace',boards={},sources={},refreshing=false,weather=null;
 let showAnnouncement=null;
 const renderAnnouncement=()=>showAnnouncement?.(location.hostname.endsWith('.github.io')||sources.eighteen==='shared'||sources.eighteen==='stale'||['localhost','127.0.0.1','[::1]'].includes(location.hostname));
@@ -125,12 +135,12 @@ function localRoundBoard(kind,date){
  const attempts=Number(Boolean(round?.revision>0||round?.status==='completed'));
  if(!round?.name||round.status!=='completed')return {day:date,attempts,leaders:[],distribution:[],total:0};
  const total=totalScore(round);
- return {day:date,attempts,leaders:[{name:round.name,total,tieValid:round.tieValid,tieMM:round.tieMM,device:round.device}],distribution:[{total,count:1}],total:1};
+ return {day:date,attempts,leaders:[{name:round.name,total,reactionId:round.id??'legacy-local',tieValid:round.tieValid,tieMM:round.tieMM,device:round.device}],distribution:[{total,count:1}],total:1};
 }
 function localBoards(date=day){
  const ace=read(aceKey(date))??read('irish-par-official:'+date),counts=[0,0,0,0,0];
  const aceRows=ace?.name&&ace.outcome==='in-play'?[ace]:[];for(const row of aceRows)counts[aceBand(row)]++;
- return {ace:{day:date,attempts:Number(Boolean(ace&&ace.status!=='in-progress')),leaders:aceRows,counts,total:aceRows.length},
+ return {ace:{day:date,attempts:Number(Boolean(ace&&ace.status!=='in-progress')),leaders:aceRows.map(row=>({...row,reactionId:row.id??'legacy-local'})),counts,total:aceRows.length},
   ...Object.fromEntries(Object.keys(roundModes).map(kind=>[kind,localRoundBoard(kind,date)]))};
 }
 function personal(){
@@ -190,11 +200,11 @@ function render(){
  $('board-date').textContent=displayDate(date);
  $('board-yesterday').setAttribute('aria-pressed',String(historical));
  $('board-today').setAttribute('aria-pressed',String(!historical));
- const board=historical?yesterdayBoards?.[selected]:boards[selected],par=roundModes[selected]?.par;
+ const board=reactionsDemo?demoBoard(selected,date,historical):(historical?yesterdayBoards?.[selected]:boards[selected]),par=roundModes[selected]?.par;
  const closingHole=selected==='ace'?null:tieHole(selected,date);
- const pending=historical?loadingYesterday&&!board:waitingForScores(selected);
- const unavailable=!historical&&sources[selected]==='unavailable'&&!board?.leaders?.length;
- $('board-source').textContent=pending?'':historical?(yesterdaySample?'Sample standings for this preview':loadingYesterday?'Loading yesterday’s standings…':
+ const pending=!reactionsDemo&&(historical?loadingYesterday&&!board:waitingForScores(selected));
+ const unavailable=!reactionsDemo&&!historical&&sources[selected]==='unavailable'&&!board?.leaders?.length;
+ $('board-source').textContent=reactionsDemo?'Sample standings · Reactions stay in this browser':pending?'':historical?(yesterdaySample?'Sample standings for this preview':loadingYesterday?'Loading yesterday’s standings…':
     !board?'Yesterday’s standings unavailable':localOnly()?'Local preview leaderboard · Saved on this browser':'Shared leaderboard · Yesterday’s official results'):sources[selected]==='shared'?'Shared leaderboard · Official first attempts':localOnly()?'Local preview leaderboard · Saved on this browser':sources[selected]==='stale'?'Showing last shared results · Refresh unavailable':unavailable?'Shared leaderboard unavailable':'Shared leaderboard unavailable · Showing this browser’s saved results';
  const posted=board?.total??0;
  if(Number.isInteger(board?.attempts)){
@@ -204,9 +214,21 @@ function render(){
  $('tie-rule').hidden=selected==='ace';$('tie-rule').textContent='Lowest total score wins. Ties use the first tee shot on Hole '+closingHole+'. Closer wins. Penalty shots rank behind in-play shots. Exact ties share rank.';
  const rows=rankBoard(selected,board?.leaders??[]);
  const columns=selected==='ace'?['Rank','Player','Result']:['Rank','Player','Strokes','Hole '+closingHole+' tee shot'];
- renderLeaderboard($('board-head'),$('board-rows'),columns,rows.map(row=>({
-  ...row,results:selected==='ace'?[nameOf(row)]:[scoreOf(row.total,par),tieOf(row)]
- })));
+ const entries=rows.map(row=>({...row,
+  key:reactionsUI?resultReactionKey({day:date,mode:selected,id:row.reactionId,demo:reactionsDemo}):null,
+  results:selected==='ace'?[nameOf(row)]:[scoreOf(row.total,par),tieOf(row)]
+ }));
+ const hasReactions=entries.some(row=>row.key);
+ const paintKey=JSON.stringify([date,selected,columns,entries.map(row=>[row.rank,row.name,row.device,row.results,row.key,row.reactionCount,previewReaction(row.key)])]);
+ if(boardPainted!==paintKey){
+  if(hasReactions)columns.push('React');
+  reactionsUI?.close();
+  renderLeaderboard($('board-head'),$('board-rows'),columns,entries.map(row=>({
+   ...row,results:hasReactions?[...row.results,reactionsUI.control({key:row.key,name:row.name,counts:row.reactionCount})]:row.results
+  })));
+  $('board-rows').closest('table').classList.toggle('reaction-board',hasReactions);
+  boardPainted=paintKey;
+ }
  $('board-empty').textContent=historical?(board?'No scores were posted yesterday.':loadingYesterday?'Loading standings…':'Standings unavailable for this challenge.'):pending?'Loading standings…':unavailable?'Standings unavailable for this challenge.':'No scores yet. Be the first on today’s leaderboard.';
  $('board-empty').hidden=rows.length>0;
  $('board-count').textContent=pending||unavailable?'':(board?.total??0)+((board?.total??0)===1?' player':' players')+' · Posted results';

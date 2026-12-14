@@ -44,9 +44,9 @@ try{
     assert.equal(await metric('Eagles'),'0');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390,'Overview should not overflow on mobile');
     await page.goto(host+'/daily-challenge/');
-    const tipsn=page.getByRole('region',{name:'TIPSN'});
+    const tipsn=page.getByRole('region',{name:'TGN'});
     await tipsn.waitFor();
-    assert.equal(await page.locator('#leaderboards + #tipsn').count(),1);
+    assert.equal(await page.locator('#leaderboards + #tgn').count(),1);
     assert.match(await tipsn.locator('#tipsn-stats').innerText(),/Ace Attempts\s+720/);
     assert.equal(await tipsn.locator('tbody tr').count(),4,'The recent feed has posted results only');
     const watch=tipsn.getByRole('complementary',{name:'Pin Watch'});
@@ -81,7 +81,42 @@ try{
     assert.match(await watch.locator('#pin-watch-mark').innerText(),/4\.0 ft/);
     assert.equal(await tipsn.locator('tbody tr').count(),5);
     await second.close();
-    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390,'TIPSN should not overflow on mobile');
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390,'TGN should not overflow on mobile');
+
+    await page.goto(host+'/daily-challenge/?reactions=demo&board=nine#leaderboards');
+    const board=page.locator('#leaderboards');
+    const openFor=name=>board.getByRole('button',{name:new RegExp('^React to '+name)});
+    const tray=page.locator('#leaderboard-reaction-tray');
+    const pick=label=>tray.getByRole('button',{name:label,exact:true});
+    await openFor('Morgan').waitFor();
+    assert.match(await openFor('Morgan').getAttribute('aria-label'),/Cap tipped 2/);
+    const boardScore=await board.locator('tbody tr').first().locator('td').nth(2).textContent();
+    await openFor('Morgan').click();
+    assert.equal(await tray.getByRole('button').count(),5);
+    assert.equal(await tray.getByRole('button').first().getAttribute('aria-label'),'Tip the Cap');
+    assert.equal(await tray.locator('button').first().locator('svg').count(),1);
+    await pick('Tip the Cap').click();
+    assert.match(await openFor('Morgan').getAttribute('aria-label'),/Cap tipped 3/);
+    await openFor('Morgan').click();
+    assert.equal(await pick('Tip the Cap').getAttribute('aria-pressed'),'true');
+    await pick('Save some for us').click();
+    assert.match(await openFor('Morgan').getAttribute('aria-label'),/Cap tipped 2.*Save some for us 1/);
+    await page.reload();
+    await openFor('Morgan').click();
+    assert.equal(await pick('Save some for us').getAttribute('aria-pressed'),'true');
+    await page.keyboard.press('Escape');
+    assert.equal(await tray.isVisible(),false);
+    await board.getByRole('button',{name:'Yesterday',exact:true}).click();
+    await openFor('Casey').click();
+    assert.equal(await pick('Save some for us').getAttribute('aria-pressed'),'false');
+    await pick('On fire').click();
+    await board.getByRole('button',{name:'Today',exact:true}).click();
+    await openFor('Morgan').click();
+    assert.equal(await pick('Save some for us').getAttribute('aria-pressed'),'true');
+    await pick('Save some for us').click();
+    assert.doesNotMatch(await openFor('Morgan').getAttribute('aria-label'),/Your reaction/);
+    assert.equal(await board.locator('tbody tr').first().locator('td').nth(2).textContent(),boardScore);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390,'Reaction controls should fit on phones');
 
     for(const [kind,label,query,hole,score] of [
         ['ace','Ace','aceCardDemo=1',6,/Hole in one/i],
@@ -101,5 +136,5 @@ try{
         assert.equal(await dialog.isVisible(),false);
     }
     assert.deepEqual(errors,[]);
-    console.log('Mobile Overview sync, TIPSN period tabs, posted-only highlights, a same-browser Pin Watch refresh through an ace, and three card downloads passed.');
+    console.log('Mobile Overview sync, TGN period tabs, posted-only highlights, Pin Watch, leaderboard reactions, and three card downloads passed.');
 }finally{await browser.close();server.close();}

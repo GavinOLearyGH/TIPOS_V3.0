@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import {reactions,resultReactionKey,readReaction,toggleReaction,reactionCounts} from '../daily-challenge/daily/leaderboard-reaction-model.mjs';
+const values=new Map(),storage={getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value),removeItem:key=>values.delete(key)};
+const row={day:'2026-12-14',mode:'nine',id:'round-1'};
+const key=resultReactionKey(row);
+assert.equal(reactions[0].label,'Tip the Cap');
+assert.equal(reactions.length,5);
+assert.equal(key,resultReactionKey({...row,name:'Renamed',rank:2}));
+for(const override of [{day:'2026-12-13'},{mode:'three'},{id:'round-2'},{demo:true}])
+    assert.notEqual(key,resultReactionKey({...row,...override}));
+assert.equal(resultReactionKey({...row,id:''}),null);
+assert.deepEqual(toggleReaction(storage,key,'cap'),{saved:true,value:'cap'});
+assert.deepEqual(reactionCounts({cap:2,fire:1},readReaction(storage,key)),[['cap',3],['fire',1]]);
+assert.deepEqual(toggleReaction(storage,key,'banter'),{saved:true,value:'banter'});
+assert.deepEqual(reactionCounts({cap:2,fire:1},readReaction(storage,key)),[['cap',2],['fire',1],['banter',1]]);
+assert.deepEqual(toggleReaction(storage,key,'banter'),{saved:true,value:null});
+assert.equal(readReaction(storage,key),null);
+assert.equal(readReaction(storage,resultReactionKey({...row,demo:true})),null);
+assert.deepEqual(toggleReaction(storage,key,'boo'),{saved:false,value:null});
+assert.equal(values.size,0);
+assert.equal(toggleReaction({getItem:()=>null,setItem:()=>{throw Error('blocked');}},key,'cap').saved,false);
+console.log('Five reactions; stable result scope; add, replace, remove, and blocked storage passed.');

@@ -66,7 +66,7 @@ export function mountTIPSN(section,data){
     section.hidden=false;
 }
 
-const section=document.getElementById('tipsn');
+const section=document.getElementById('tgn');
 const previewHost=location.hostname.endsWith('.github.io')||['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 if(section&&previewHost){
     const {tipsnPreview}=await import('./tipsn-preview.mjs?v=2');
