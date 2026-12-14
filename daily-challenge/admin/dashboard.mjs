@@ -1,3 +1,4 @@
+import {overviewRows,overviewChart} from './overview-period.mjs';
 import {MODES,HIDE_REASONS,EASTERN,easternDay,shiftDay,knownChanges,readState,presentEntry,rankedBoard,boardResults,scoreLabel,moderate} from './model.mjs?v=2';
 import {summarizePlayOne,summarizeHoles} from './performance.mjs?v=6-performance';
 
@@ -29,7 +30,9 @@ export function inspectTodaySetup(setup,today){
 export function mountDashboard(data,source=null){
     const {today}=data,yesterday=shiftDay(today,-1),live=Boolean(source);
     let {results}=data;
-    const {activity}=data;
+    const overviewData=data.overview??data,overviewToday=overviewData.today;
+    const {activity}=overviewData;
+    let bars=[];
     const views=live?['leaderboards']:['overview','leaderboards','daily-setup','homepage','results-recap'];
     if(live)for(const tab of document.querySelectorAll('[data-view]'))tab.hidden=tab.dataset.view!=='leaderboards';
     const storeKey='tip-admin-sample:v1';
@@ -39,7 +42,7 @@ export function mountDashboard(data,source=null){
     const calendar=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
     const fullCalendar=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
     const auditTime=new Intl.DateTimeFormat('en-US',{timeZone:EASTERN,month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-    let state=live?data.state:loadState(),period=7,selectedBar=today,detailId=null,action=null,returnFocus=null,timer;
+    let state=live?data.state:loadState(),period=7,selectedBar=overviewToday,detailId=null,action=null,returnFocus=null,timer;
     const dialog=$('result-dialog'),form=$('action-form');
     function loadState(){
         try{return readState(JSON.parse(localStorage.getItem(storeKey)),results);}
@@ -124,7 +127,7 @@ export function mountDashboard(data,source=null){
             Math.abs(rounded).toLocaleString('en-US',{minimumFractionDigits:digits,maximumFractionDigits:digits});
     }
     function playOnePerformance(){
-        const days=activity.slice(-period),hole=$('ace-performance-hole').value;
+        const days=overviewRows(activity,period),hole=$('ace-performance-hole').value;
         const stats=summarizePlayOne(days.flatMap(day=>day.aceAttempts),hole);
         $('ace-performance-empty').hidden=stats.shots!==0;
         const nearest=stats.closestNonAce!==null&&stats.closestNonAce<15.24?'<0.1 ft':formatFeet(stats.closestNonAce);
@@ -138,7 +141,7 @@ export function mountDashboard(data,source=null){
     }
     function holePerformance(){
         const mode=$('hole-performance-mode').value,sort=$('hole-performance-sort').value;
-        const rows=summarizeHoles(data.course,activity.slice(-period).flatMap(day=>day.rounds),mode,sort);
+        const rows=summarizeHoles(data.course,overviewRows(activity,period).flatMap(day=>day.rounds),mode,sort);
         $('hole-performance-rows').replaceChildren(...rows.map(row=>{
             const tr=node('tr'),heading=node('th','');
             heading.scope='row';
@@ -157,40 +160,48 @@ export function mountDashboard(data,source=null){
     }
     const dayStarts=row=>modes.reduce((total,mode)=>total+row.byMode[mode].starts,0);
     function overview(){
-        const rows=activity.slice(-period);
-        if(!rows.some(row=>row.date===selectedBar))selectedBar=rows.at(-1).date;
+        const rows=overviewRows(activity,period);
+        bars=overviewChart(rows,period);
+        if(!bars.some(row=>row.date===selectedBar))selectedBar=bars.at(-1).date;
         for(const button of $('period').querySelectorAll('button')){
             button.setAttribute('aria-pressed',button.dataset.days===String(period)?'true':'false');
         }
-        $('period-caption').textContent=(period===1?fmtDate(today,true):fmtDate(rows[0].date)+'–'+fmtDate(today,true))+' · Eastern time';
+        $('period-caption').textContent=(period===1?fmtDate(overviewToday,true):fmtDate(rows[0].date)+'–'+fmtDate(overviewToday,true))+' · Eastern time';
+        data.onOverviewPeriod?.(period);
         const funnel=summarizeFunnel(rows);
         $('participation').replaceChildren(...funnel.modes.map((totals,i)=>funnelRow(MODES[modes[i]].label,totals)));
         $('participation-total').replaceChildren(funnelRow('Total',funnel.all));
         $('scoring').replaceChildren(
             stat('Shots Hit',count.format(sum(rows,'shots')),'Play 1 and saved hole scores · excludes penalties','mini'),
             stat('Birdies',count.format(sum(rows,'birdies')),'Saved holes in multi-hole challenges','mini'));
-        const posted=results.filter(row=>row.date>=rows[0].date&&row.date<=today&&!row.eventId);
+        const posted=(data.overview?overviewData.results:results).filter(row=>row.date>=rows[0].date&&row.date<=overviewToday&&!row.eventId);
         $('overview-device')?.replaceChildren(...[['Phone or tablet','mobile'],['Computer','computer'],['Not recorded',null]]
             .map(([label,key])=>stat(label,count.format(posted.filter(row=>(row.device??null)===key).length),'Sample posted results','performance-metric')));
-        const chart=$('chart'),max=Math.max(10,Math.ceil(Math.max(...rows.map(dayStarts))/10)*10);
-        chart.style.setProperty('--bars',rows.length);
-        chart.replaceChildren(...rows.map(row=>{
+        const chart=$('chart');
+        const starts=bar=>bar.days.reduce((total,day)=>total+dayStarts(day),0);
+        const max=Math.max(10,Math.ceil(Math.max(...bars.map(starts))/10)*10);
+        chart.style.setProperty('--bars',bars.length);
+        chart.setAttribute('aria-label',period===0?'Challenge starts grouped across the full reporting period':'Challenge starts by day');
+        chart.replaceChildren(...bars.map(row=>{
             const b=node('button');b.type='button';b.dataset.date=row.date;
-            b.style.setProperty('--height',Math.max(3,100*dayStarts(row)/max)+'%');
-            b.setAttribute('aria-label',fmtDate(row.date)+', '+dayStarts(row)+' challenge starts');
+            b.style.setProperty('--height',Math.max(3,100*starts(row)/max)+'%');
+            b.setAttribute('aria-label',barLabel(row)+', '+starts(row)+' challenge starts');
             b.setAttribute('aria-pressed',row.date===selectedBar?'true':'false');
             return b;
         }));
-        const labels=period===1?[today]:[rows[0].date,rows[Math.floor(rows.length/2)].date,today];
+        const labels=period===1?[overviewToday]:[rows[0].date,rows[Math.floor(rows.length/2)].date,overviewToday];
         $('chart-axis').replaceChildren(...labels.map(day=>node('span','',fmtDate(day))));
         chartDetail();
         playOnePerformance();
         holePerformance();
     }
+    function barLabel(row){return row.date===row.end?fmtDate(row.date):fmtDate(row.date)+'–'+fmtDate(row.end);}
     function chartDetail(){
-        const row=activity.find(item=>item.date===selectedBar);
-        $('chart-detail').textContent=fmtDate(row.date)+' · '+dayStarts(row)+' starts · '+count.format(row.shots)+' shots · '+count.format(row.birdies)+' birdies';
-        for(const bar of $('chart').children)bar.setAttribute('aria-pressed',bar.dataset.date===selectedBar?'true':'false');
+        const bar=bars.find(item=>item.date===selectedBar);
+        if(!bar)return;
+        const starts=bar.days.reduce((total,day)=>total+dayStarts(day),0);
+        $('chart-detail').textContent=barLabel(bar)+' · '+starts+' starts · '+count.format(sum(bar.days,'shots'))+' shots · '+count.format(sum(bar.days,'birdies'))+' birdies';
+        for(const button of $('chart').children)button.setAttribute('aria-pressed',button.dataset.date===selectedBar?'true':'false');
     }
     if(!live){
         for(const {hole,par} of data.course)if(par===3)$('ace-performance-hole').add(option(hole,'Hole '+hole));

@@ -49,3 +49,23 @@ Preview smoke tests:
 - Card samples use `course/play.html?hole=2&scoreCardDemo=eagle` or
   `course/play.html?hole=2&scoreCardDemo=albatross` under the Daily
   Challenge path. Demo cards are labeled and never saved as results.
+
+## Overview and TIPSN preview
+
+The Overview reporting period now controls both the sample Overview metrics
+and the export-based Scoring Highlights panel. Both report relative to the
+export date in the preview. Today at a glance remains the operational view.
+All Time groups the activity chart into blocks rather than one bar per day.
+
+The Daily Challenge homepage's TIPSN preview defaults to Last 7 Days and
+offers All Time. Its four totals include saved official play. The feed is
+limited to five posted results, one row per qualifying hole, with aliases
+and the original device type when known. Closest Call uses a posted,
+in-play Play 1 result with a nonzero distance. An unposted round can
+contribute to an aggregate but cannot appear on the public feed.
+
+The public preview contains only two aggregate snapshots plus limited,
+anonymized display rows. It does not load the private dashboard or the
+attached database exports. Shot detail appears only when a finishing
+hole-out distance and club are available. The current posted examples
+have score context, not verified finishing-shot detail.

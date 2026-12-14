@@ -26,7 +26,11 @@ try{
     const section=page.locator('#scoring-highlights');
     await section.getByRole('heading',{name:'Scoring highlights'}).waitFor();
     const metric=label=>section.locator('.performance-metric').filter({has:page.getByText(label,{exact:true})}).locator('strong').textContent();
+    assert.equal(await metric('Ace attempts'),'720');assert.equal(await metric('Eagles'),'5');
+    const period=page.getByRole('group',{name:'Overview reporting period'});
+    await period.getByRole('button',{name:'All Time'}).click();
     assert.equal(await metric('Ace attempts'),'1,731');assert.equal(await metric('Eagles'),'8');
+    assert.equal(await page.locator('#chart button').count(),5);
     assert.equal(await section.locator('tbody tr').count(),8);
     assert.match(await section.getByRole('status').innerText(),/62 confirmed.*8 ambiguous/);
     await section.getByLabel('Play type').selectOption('event');
@@ -35,9 +39,22 @@ try{
     assert.equal(await metric('Par-3 ace rate'),'—');
     await section.getByLabel('Play type').selectOption('eighteen');
     assert.equal(await metric('Eagles'),'1');
-    await section.getByLabel('Period').selectOption('1');
+    await period.getByRole('button',{name:'Today',exact:true}).click();
     assert.equal(await metric('Eagles'),'0');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390,'Overview should not overflow on mobile');
+    await page.goto(host+'/daily-challenge/');
+    const tipsn=page.getByRole('region',{name:'TIPSN'});
+    await tipsn.waitFor();
+    assert.equal(await page.locator('#leaderboards + #tipsn').count(),1);
+    assert.match(await tipsn.locator('#tipsn-stats').innerText(),/Ace Attempts\s+720/);
+    assert.equal(await tipsn.locator('tbody tr').count(),4,'The recent feed has posted results only');
+    assert.match(await tipsn.locator('#tipsn-closest').innerText(),/1\.5 ft/);
+    await tipsn.getByRole('button',{name:'All Time'}).click();
+    assert.match(await tipsn.locator('#tipsn-stats').innerText(),/Ace Attempts\s+1,731/);
+    assert.match(await tipsn.locator('#tipsn-closest').innerText(),/0\.3 ft/);
+    assert.equal(await tipsn.locator('tbody tr').count(),5);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390,'TIPSN should not overflow on mobile');
+
     for(const [kind,label,query,hole,score] of [
         ['ace','Ace','aceCardDemo=1',6,/Hole in one/i],
         ['eagle','Eagle','scoreCardDemo=eagle',2,/3 on a Par 5/i],
@@ -56,5 +73,5 @@ try{
         assert.equal(await dialog.isVisible(),false);
     }
     assert.deepEqual(errors,[]);
-    console.log('Mobile Overview: eight rows, scoped totals, coverage, period filter. Three card popups rendered, named, downloaded, dismissed, and not persisted as real results.');
+    console.log('Mobile Overview sync, TIPSN period tabs, posted-only highlights, Closest Call, and three card downloads passed.');
 }finally{await browser.close();server.close();}

@@ -12,7 +12,7 @@ const node=(tag,text,cls)=>{
     return el;
 };
 
-export function mountHighlights(root,data,{snapshot=false}={}){
+export function mountHighlights(root,data,{snapshot=false,sharedPeriod=false}={}){
     if(!root)return;
     const mode=node('select'),period=node('select'),modeWrap=node('label','Play type'),periodWrap=node('label','Period');
     const heading=node('h3','Scoring highlights');
@@ -22,7 +22,9 @@ export function mountHighlights(root,data,{snapshot=false}={}){
     for(const [value,label] of [[1,'Today'],[7,'Last 7 days'],[30,'Last 30 days'],[0,'All time']])
         period.add(new Option(label,value,false,value===0));
     modeWrap.append(mode);periodWrap.append(period);
-    const filters=node('div',undefined,'filters highlight-filters');filters.append(modeWrap,periodWrap);
+    const filters=node('div',undefined,'filters highlight-filters');filters.append(modeWrap);
+    if(!sharedPeriod)filters.append(periodWrap);
+    if(sharedPeriod)period.value='7';
     const header=node('div',undefined,'card-head performance-head');
     const title=node('div');title.append(node('p','Aces and low scores','eyebrow'),heading);header.append(title,filters);
     const context=node('p',snapshot?'Export snapshot through '+pretty(data.through)+' Eastern · Player names anonymized.':'Saved results · Eastern time','footnote');
@@ -68,4 +70,5 @@ export function mountHighlights(root,data,{snapshot=false}={}){
     }
     mode.onchange=period.onchange=render;
     render();
+    return {setPeriod(value){period.value=String(value);render();}};
 }
