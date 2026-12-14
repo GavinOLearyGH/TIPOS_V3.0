@@ -49,6 +49,17 @@ const legacyFlag=[];
 createVisuals({...visualOptions,flagBrand:'tip'}).pennant(legacyFlag,0,0,0,[1,0,0]);
 assert.deepEqual(legacyFlag.slice(0,18),flag.slice(0,18));
 assert.ok(legacyFlag.slice(18).every((v,i)=>i%6<3||v===[.027,.34,.145][i%6-3]));
+const holidayOptions={...visualOptions,flagBrand:'tipmas'};
+const holidayVisuals=createVisuals(holidayOptions),holidayFlag=[];
+holidayVisuals.pennant(holidayFlag,0,0,0,[1,0,0]);
+assert.deepEqual(holidayFlag.slice(0,legacyFlag.length),legacyFlag,'TIPmas keeps the exact white cloth and TIP shield.');
+const holidayColors=[];
+for(let i=legacyFlag.length;i<holidayFlag.length;i+=6){
+    const [x,y]=holidayFlag.slice(i,i+2),u=x/.75;
+    assert.ok(u>0&&u<1&&y>=1.38+(1.68-1.38)*u&&y<=1.94+(1.68-1.94)*u,'Hat stays inside the original flag.');
+    holidayColors.push(holidayFlag.slice(i+3,i+6).join(','));
+}
+assert.ok(holidayColors.includes('0.69,0.1,0.12')&&holidayColors.includes('1,0.95,0.82'),'TIPmas adds a red hat with cream trim.');
 const cupScreen={x:100,y:140},rim={x:107,y:140};
 assert.equal(puttingTargetOpacity(cupScreen,cupScreen,rim,.14),0);
 assert.equal(puttingTargetOpacity({x:100,y:130},cupScreen,rim,.02),0);
@@ -67,6 +78,10 @@ const wicker=frame({pin:{...pin,marker:'wicker'},puttingView:true});
 assert.equal(wicker.length,6,'The wicker pole may fade, but its original basket stays.');
 assert.notDeepEqual(wicker[0].vertices,putting[0].vertices);
 assert.deepEqual(wicker.slice(1).map(c=>c.opacity),chroma);
+calls.length=0;
+holidayVisuals.drawFrame({pin:{...pin,marker:'wicker'},ball,puttingView:true});
+assert.deepEqual(calls,wicker,'TIPmas leaves the wicker basket and its pole fade untouched.');
+
 assert.equal(cupRadius,.054);
 const release=JSON.parse(await readFile(new URL('../daily-challenge/course/release.json',import.meta.url)));
 for(const module of ['physics','round','competition','course']){
@@ -74,4 +89,4 @@ for(const module of ['physics','round','competition','course']){
     const asset=await readFile(new URL('../daily-challenge/course/releases/'+release.buildId+'/core/'+module+'.mjs',import.meta.url));
     assert.deepEqual(asset,source);
 }
-console.log('Springhaven flag, unchanged cup, pole/marker fades, terrain cue visibility and renderer state passed.');
+console.log('Springhaven and TIPmas flags, unchanged cup, pole/marker fades, terrain cue visibility and renderer state passed.');

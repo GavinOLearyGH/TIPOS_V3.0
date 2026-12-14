@@ -1,5 +1,5 @@
 import {ballRadius,cupRadius,clamp,ease} from './physics.mjs';
-import {createVisuals,puttingTargetOpacity,terrainBlocksCue} from './visuals.mjs?v=35-springhaven-flag';
+import {createVisuals,puttingTargetOpacity,terrainBlocksCue} from './visuals.mjs?v=36-tipmas-flag';
 import {geometryPath} from './geometry.mjs';
 import {skyAppearance,skyTexture,skyTextureSize} from './sky.mjs';
 import {sampleTerrain,meshTerrain,terrainVisible,terrainWallSeam} from './terrain-tiles.mjs';

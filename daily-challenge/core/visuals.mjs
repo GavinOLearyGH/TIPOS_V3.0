@@ -3,7 +3,7 @@ import {ballRadius,cupRadius,clamp,mix} from './physics.mjs';
 const FOOT_METRES=.3048;
 const poleFadeOpacity=[.08,.24,.46,.70,.89];
 const flagWhite=[1,1,.98], tipGreen=[.027,.34,.145], springhavenNavy=[27/255,58/255,105/255];
-// Keep the TIP shield for non-Springhaven event venues.
+// Use the TIP shield on non-Springhaven venues, with seasonal trim for TIPmas.
 const shield=[[.06,.06],[.20,.10],[.36,.11],[.50,.065],[.64,.11],[.80,.10],[.94,.06],
     [.94,.58],[.89,.73],[.76,.86],[.50,1],[.24,.86],[.11,.73],[.06,.58]];
 
@@ -156,6 +156,25 @@ export function createVisuals({gl,uniform,draw,buffer,mobile,ground,surface,gree
         // The tee inside the shield is a simple, solid green silhouette.
         quad(mesh,badge(.35,.66),badge(.65,.66),badge(.55,.79),badge(.45,.79),tipGreen);
         quad(mesh,badge(.455,.76),badge(.545,.76),badge(.532,.88),badge(.468,.88),tipGreen);
+        if(flagBrand==='tipmas'){
+            // Folded red cap, cream brim and pom. Flat facets keep the small
+            // printed badge legible without changing the pennant silhouette.
+            const red=[.69,.10,.12],shade=[.48,.07,.09];
+            const cream=[1,.95,.82],edge=[.51,.26,.19];
+            const hat=(u,v,depth=.0035)=>{
+                const [px,py,pz]=point(.095+.30*u,1.865-.153*v);
+                return [px-depth*right[2],py,pz+depth*right[0]];
+            };
+            quad(mesh,hat(.13,.69),hat(.34,.18),hat(.61,.035),hat(.77,.67),red);
+            quad(mesh,hat(.61,.035),hat(.86,.22),hat(.97,.49),hat(.77,.67),shade);
+            quad(mesh,hat(.09,.63,.0055),hat(.79,.63,.0055),hat(.83,.91,.0055),hat(.07,.91,.0055),edge);
+            quad(mesh,hat(.13,.69,.0075),hat(.75,.69,.0075),hat(.78,.85,.0075),hat(.12,.85,.0075),cream);
+            for(let i=0;i<8;i++){
+                const at=(j,r,depth)=>hat(.94+r*.11*Math.cos(j*Math.PI/4),.52+r*.17*Math.sin(j*Math.PI/4),depth);
+                triangle(mesh,hat(.94,.52,.0055),at(i,1,.0055),at(i+1,1,.0055),edge);
+                triangle(mesh,hat(.94,.52,.0075),at(i,.72,.0075),at(i+1,.72,.0075),cream);
+            }
+        }
     }
     function greenLine(mesh,x,z,dx,dz,halfWidth,height,shade,elevation=ground){
         const size=Math.hypot(dx,dz),sideX=-dz/size*halfWidth,sideZ=dx/size*halfWidth;

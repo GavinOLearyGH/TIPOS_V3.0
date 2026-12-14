@@ -28,7 +28,7 @@ import {createRound,fullBag,canPlayShortShot,estimateShortCarry,texasWedgeLabel,
 import {chipProfile,chipTiming,chipTypes,chipUnavailable,isPerfectChip} from '../core/short-game.mjs';
 import {precipitationOverlay} from './precipitation.mjs';
 import {turfLabel,greenSurfaceLabel} from '../core/daily-weather.mjs';
-import {createRenderer,makeAtlas} from '../core/renderer.mjs?v=47-springhaven-flag';
+import {createRenderer,makeAtlas} from '../core/renderer.mjs?v=48-tipmas-flag';
 import {clubs,ballRadius,stepTime,clamp,mix,ease,newBall,estimatePutt,estimateTexasWedge,greenSpeedLabel} from '../core/physics.mjs';
 
 const requested=new URLSearchParams(location.search);
@@ -1299,7 +1299,7 @@ canvas.addEventListener('webglcontextlost',event=>{
     $('render-error').hidden=false;$('render-error').textContent='3D graphics paused. Reload this page to restart the hole.';
 });
 try{
-    renderer=createRenderer(canvas,course,atlas,view,dailyWeather,{flagBrand:standalone?'tip':'springhaven'});
+    renderer=createRenderer(canvas,course,atlas,view,dailyWeather,{flagBrand:eventPlay?.tipmas?'tipmas':standalone?'tip':'springhaven'});
     startRound();
     // Native fullscreen ends at document navigation. Carry the expanded viewport into the next hole.
     if(requested.get('expanded')==='1'){
