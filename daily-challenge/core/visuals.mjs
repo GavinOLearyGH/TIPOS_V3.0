@@ -1,5 +1,9 @@
 import {ballRadius,cupRadius,clamp,mix} from './physics.mjs';
 
+const FOOT_METRES=.3048;
+const poleFadeOpacity=[.08,.24,.46,.70,.89];
+const flagCream=[1,.94,.79];
+
 const goldTrailColor=[.98,.87,.52],orangeTrailColor=[1,.57,.20];
 
 // Canonical Hole 6 ball, cup, flag, putting grid and flyover green read.
@@ -29,6 +33,16 @@ export function createVisuals({gl,uniform,draw,buffer,mobile,ground,surface,gree
     function post(mesh,x,z,bottom,height,width,shade){
         quad(mesh,[x-width,bottom,z],[x+width,bottom,z],[x+width,bottom+height,z],[x-width,bottom+height,z],shade);
         quad(mesh,[x,bottom,z-width],[x,bottom,z+width],[x,bottom+height,z+width],[x,bottom+height,z-width],shade);
+    }
+    function pennant(mesh,x,z,base,right,{width=.75,top=1.94,bottom=1.38,tip=1.68,red=[1,.22,.13]}={}){
+        const hoistTop=[x,base+top,z],hoistBottom=[x,base+bottom,z];
+        const end=[x+right[0]*width,base+tip,z+right[2]*width];
+        // Subdivide the existing flat triangle; keep the silhouette identical.
+        const stripe=.22;
+        const stripeTop=hoistTop.map((v,i)=>mix(v,end[i],stripe));
+        const stripeBottom=hoistBottom.map((v,i)=>mix(v,end[i],stripe));
+        quad(mesh,hoistTop,hoistBottom,stripeBottom,stripeTop,flagCream);
+        triangle(mesh,stripeTop,stripeBottom,end,red);
     }
     function greenLine(mesh,x,z,dx,dz,halfWidth,height,shade,elevation=ground){
         const size=Math.hypot(dx,dz),sideX=-dz/size*halfWidth,sideZ=dx/size*halfWidth;
@@ -99,8 +113,15 @@ export function createVisuals({gl,uniform,draw,buffer,mobile,ground,surface,gree
         }
         return puttingGrid;
     }
-    function drawFrame({pin,ball,ballGround=ground,aim,trail=[],orangeTrail=false,flying=false,right=[0,0,1],gridTick=null,readOpacity=null,gridRegion}){
-        const moving=[],base=pin?ground(pin.x,pin.z):0;
+    function drawFrame({pin,ball,ballGround=ground,aim,trail=[],orangeTrail=false,flying=false,right=[0,0,1],gridTick=null,readOpacity=null,gridRegion,puttingView=false}){
+        const moving=[],fade=[],base=pin?ground(pin.x,pin.z):0;
+        function flagstick(height,width,color){
+            const bottom=puttingView?FOOT_METRES:0;
+            post(moving,pin.x,pin.z,base+bottom,height-bottom,width,color);
+            if(!puttingView)return;
+            const band=FOOT_METRES/poleFadeOpacity.length;
+            for(let i=0;i<poleFadeOpacity.length;i++)post(fade,pin.x,pin.z,base+i*band,band,width,color);
+        }
         if(gridTick!==null&&readOpacity===null){
             const grid=getPuttingGrid(gridRegion);
             draw(grid.mesh,0);
@@ -117,7 +138,7 @@ export function createVisuals({gl,uniform,draw,buffer,mobile,ground,surface,gree
             disk(moving,pin.x,base+.010,pin.z,visibleCup*1.18,[.79,.84,.65]);
             disk(moving,pin.x,base+.013,pin.z,visibleCup,[.025,.035,.023]);
             if(pin.marker==='wicker'){
-                post(moving,pin.x,pin.z,base,1.85,reading?.029:.022,[.95,.94,.87]);
+                flagstick(1.85,reading?.029:.022,[.95,.94,.87]);
                 ellipsoid(moving,pin.x,base+1.91,pin.z,.136,.187,.136,[1,.47,.095],12,6);
                 // The shallow lower rim and alternating weave stay legible
                 // close up without changing the size of the distant target.
@@ -131,10 +152,8 @@ export function createVisuals({gl,uniform,draw,buffer,mobile,ground,surface,gree
                     }
                 }
             }else{
-                post(moving,pin.x,pin.z,base,1.95,reading?.029:.021,[1,1,.91]);
-                const flagWidth=reading?.97:.75;
-                triangle(moving,[pin.x,base+1.94,pin.z],[pin.x,base+1.38,pin.z],
-                    [pin.x+right[0]*flagWidth,base+1.68,pin.z+right[2]*flagWidth],[1,.22,.13]);
+                flagstick(1.95,reading?.029:.021,[1,1,.91]);
+                pennant(moving,pin.x,pin.z,base,right,{width:reading?.97:.75});
             }
         }
         if(aim)disk(moving,aim.x,aim.y+.035,aim.z,aim.near?.095:.20,[.95,.79,.41]);
@@ -155,7 +174,22 @@ export function createVisuals({gl,uniform,draw,buffer,mobile,ground,surface,gree
         gl.bindBuffer(gl.ARRAY_BUFFER,mobile());
         gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(moving),gl.DYNAMIC_DRAW);
         draw({handle:mobile(),count:moving.length/6},0);
+        if(fade.length){
+            // Blend the lower foot after opaque geometry, without covering the cup's depth.
+            const count=fade.length/6/poleFadeOpacity.length;
+            gl.bindBuffer(gl.ARRAY_BUFFER,mobile());
+            gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(fade),gl.DYNAMIC_DRAW);
+            gl.enable(gl.BLEND);
+            gl.depthMask(false);
+            for(const [index,opacity] of poleFadeOpacity.entries()){
+                gl.uniform1f(uniform.opacity,opacity);
+                draw({handle:mobile(),first:index*count,count},0);
+            }
+            gl.uniform1f(uniform.opacity,1);
+            gl.depthMask(true);
+            gl.disable(gl.BLEND);
+        }
         if(gridTick!==null&&readOpacity>0)drawGreenRead(gridTick,readOpacity);
     }
-    return {triangle,quad,disk,ellipsoid,post,drawFrame};
+    return {triangle,quad,disk,ellipsoid,post,pennant,drawFrame};
 }

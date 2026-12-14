@@ -1,5 +1,5 @@
 import {ballRadius,clamp,ease} from './physics.mjs';
-import {createVisuals} from './visuals.mjs?v=32-merion';
+import {createVisuals} from './visuals.mjs?v=33-flag-visibility';
 import {geometryPath} from './geometry.mjs';
 import {skyAppearance,skyTexture,skyTextureSize} from './sky.mjs';
 import {sampleTerrain,meshTerrain,terrainVisible,terrainWallSeam} from './terrain-tiles.mjs';
@@ -482,9 +482,9 @@ export function createRenderer(canvas,course,atlas,view,weather){
         if(buffer.elements){
             gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,buffer.elements);
             gl.drawElements(gl.TRIANGLES,buffer.count,gl.UNSIGNED_SHORT,0);
-        }else gl.drawArrays(gl.TRIANGLES,0,buffer.count);
+        }else gl.drawArrays(gl.TRIANGLES,buffer.first??0,buffer.count);
     }
-    function frame({eye,target,lens=1,ball,pin,aim,trail=[],orangeTrail=false,greenGrid=false,gridRegion,time=0,flying=false,readOpacity=null,selectedTarget=null,drone=false,overviewFar=0,overviewCenter,overviewRadius}){
+    function frame({eye,target,lens=1,ball,pin,aim,trail=[],orangeTrail=false,greenGrid=false,gridRegion,time=0,flying=false,readOpacity=null,selectedTarget=null,drone=false,overviewFar=0,overviewCenter,overviewRadius,puttingView=false}){
         const ratio=Math.min(devicePixelRatio||1,1.5);
         const width=Math.max(1,Math.round(canvas.clientWidth*ratio)),height=Math.max(1,Math.round(canvas.clientHeight*ratio));
         if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
@@ -517,8 +517,7 @@ export function createRenderer(canvas,course,atlas,view,weather){
             const flags=[];
             for(const flag of flagBases){
                 visuals.post(flags,flag.x,flag.z,flag.y,1.95,.026,[.91,.92,.82]);
-                triangle(flags,[flag.x,flag.y+1.94,flag.z],[flag.x,flag.y+1.40,flag.z],
-                    [flag.x+right[0]*.78,flag.y+1.68,flag.z+right[2]*.78],[.85,.26,.19]);
+                visuals.pennant(flags,flag.x,flag.z,flag.y,right,{width:.78,bottom:1.40,red:[.85,.26,.19]});
             }
             gl.bindBuffer(gl.ARRAY_BUFFER,mobile);
             gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(flags),gl.DYNAMIC_DRAW);
@@ -535,7 +534,7 @@ export function createRenderer(canvas,course,atlas,view,weather){
         const visibleBall=ballPosition(ball);
         visuals.drawFrame({pin,ball:visibleBall,aim,trail,orangeTrail,flying,right,
             ballGround:visibleBall===ball?undefined:terrainField.height,
-            gridTick:greenGrid?Math.floor(time/50):null,readOpacity,gridRegion});
+            gridTick:greenGrid?Math.floor(time/50):null,readOpacity,gridRegion,puttingView});
     }
     function project(point){
         if(!camera)return null;
