@@ -426,3 +426,6 @@ body:has(.stage:is(.is-expanded,.course-overview)) {overflow:hidden}
 /* Par-3 tee tools share the minimap rail without covering the pull area. */
 #tee-green-view{grid-column:3;grid-row:2;margin-top:4px;font-weight:700}
 #tee-green-view[hidden]{display:none}
+
+.ace-name-field{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.45rem;font-size:.82rem;margin:.5rem 0}
+.ace-name-field input{max-width:100%;min-width:0;padding:.4rem .55rem}

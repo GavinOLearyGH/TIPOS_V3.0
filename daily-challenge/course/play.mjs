@@ -1,4 +1,5 @@
-import {aceCardData,setupAceCard} from './ace-card.mjs?v=3-tipmas';
+import {achievementCardData,setupAceCard} from './ace-card.mjs?v=4-highlights';
+import {classifyScore} from '../core/scoring-highlights.mjs';
 import {attachGameFullscreen,fitExpandedPull} from './game-fullscreen.mjs';
 import {attachShotHUD,patchmanDistances,patchmanShotDetail} from './patchman-hud.mjs';
 import {caddieMessage} from './caddie.mjs';
@@ -121,6 +122,7 @@ const aceCards=setupAceCard({dialog:aceDialog,canvas:$('ace-card-image'),preview
     ...(eventMode?{cardStorage:'tip-event-ace:'+eventPlay.id+(eventPlay.preview?':preview':''),home:eventPlay.returnURL().href}:{home:appRoot().href}),
     focusFallback:()=>$('complete').open?$('result-ace-card'):canvas});
 const demoAce=previewSite&&!officialSession&&!isCrossCountry&&course.number===6&&requested.get('aceCardDemo')==='1';
+const demoAchievement=previewSite&&!officialSession&&!isCrossCountry&&course.par===5&&['eagle','albatross'].includes(requested.get('scoreCardDemo'))?requested.get('scoreCardDemo'):null;
 const overviewLayer=$('course-overview-ui'),closeOverviewButton=$('close-overview');
 const overviewNeedle=$('overview-needle');
 const overviewLandmarks=$('overview-landmarks');
@@ -578,11 +580,12 @@ function captureAceArt(){
         return art;
     }catch{return null;}
 }
-function awardAce(last,strokes,penalties,cardMode,day){
+function awardAchievement(last,strokes,penalties,cardMode,day){
     if(isCrossCountry)return false;
-    const card=aceCardData({last,strokes,penalties,pin:round.settings.pin,hole:course.number,par:course.par,
+    const card=achievementCardData({last,strokes,penalties,pin:round.settings.pin,hole:course.number,par:course.par,
         mode:cardMode,day,courseLabel:standalone?definition.cardLabel:undefined,event:eventMode?eventData.event.name:null,wind:last?.metrics?.wind===null?round.settings.wind:null});
     if(!card)return false;
+    if(!eventMode)card.name=officialSession?.name||read('springhaven-player-name')||'';
     if(eventMode){card.name=eventData.name??'';card.eventAttempt=eventPlay.attempt;card.eventRehearsal=eventPlay.rehearsal;}
     aceCards.award(card,captureAceArt());
     return true;
@@ -604,7 +607,7 @@ function finishShot(){
     if(round.state.complete){
         const relative=round.state.strokes-course.par;
         const isAce=!isCrossCountry&&round.state.strokes===1&&round.state.penalties===0&&last?.outcome==='holed';
-        const score=isAce?'Hole in one!':openPlay?'Target holed':relative===0?'Par':relative===-1?'Birdie':relative===-2?'Eagle':
+        const score=isAce?'Hole in one!':openPlay?'Target holed':relative===0?'Par':relative===-1?'Birdie':relative===-2?'Eagle':relative===-3?'Albatross':
             (relative>0?'+':'')+relative+' to par';
         $('complete-title').textContent=score;
         $('complete-detail').textContent=round.state.strokes+' strokes'+
@@ -627,7 +630,7 @@ function finishShot(){
         }
         tidyPracticeResult(! $('next-hole').hidden,Boolean(series&&seriesScore(series).complete));
         $('complete').showModal();(! $('next-hole').hidden?$('next-hole'):series&&seriesScore(series).complete?$('series-replay'):$('replay')).focus({preventScroll:true});
-        if(isAce)awardAce(last,1,0,'practice',dayKey());
+        if(!eventMode&&last?.outcome==='holed')awardAchievement(last,round.state.strokes,round.state.penalties,'practice',dayKey());
     }else{
         const penalty=['out','water'].includes(last.outcome);
         $('status').textContent=penalty?'Replay from the previous position.':
@@ -1205,10 +1208,10 @@ async function finishOfficialShot(){
         if(next.hole!==course.number||next.status==='completed'){
             const scored=next.kind==='ace'?(next.ace?{strokes:1,penalties:0}:null):next.results.at(-1);
             round.state.complete=true;showOfficialDialog();
-            if(scored?.strokes===1&&scored.penalties===0){
+            if(scored&&classifyScore({par:course.par,...scored})&&!eventPlay?.practice){
                 // An accepted retry after a reload can advance to the next hole without local shot history.
-                const last=history.at(-1)??(preShot.strokes===0?{from:preShot.ball,outcome:'holed',metrics:{club:shot.club}}:null);
-                awardAce(last,1,0,eventPlay?.preview?'practice':next.kind,next.day);
+                const last=history.at(-1)??{from:preShot.ball,outcome:'holed',metrics:{club:shot.club}};
+                awardAchievement(last,scored.strokes,scored.penalties,eventPlay?.preview?'practice':next.kind,next.day);
             }
             $('status').textContent=eventMode?(eventPlay.preview?'Preview shot complete.':'Event shot saved.'):next.status==='completed'?(next.kind==='ace'?'Official shot complete · Streak kept.':'Official round complete · Streak kept.'):'Hole complete · Saved. Continue when ready.';
         }else{
@@ -1272,14 +1275,16 @@ try{
         if(officialSession.status==='completed'){
             showOfficialDialog();
             if(eventMode&&!eventPlay.preview&&officialSession.ace&&!aceCards.hasAttempt(eventPlay.attempt))
-                awardAce(officialSession.state.history.at(-1),1,0,'ace',officialSession.day);
+                awardAchievement(officialSession.state.history.at(-1),1,0,'ace',officialSession.day);
         }else if(pendingShot)finishOfficialShot();
     }
-    if(demoAce){
+    if(demoAce||demoAchievement){
         const tee=course.tees.find(item=>item.id===$('tee').value)??course.tees[0];
-        const shot={from:{x:tee.x,z:tee.z},outcome:'holed',metrics:{club:'7 Iron',wind:round.settings.wind}};
-        const card=aceCardData({last:shot,strokes:1,penalties:0,pin:round.settings.pin,hole:course.number,
-            par:course.par,mode:'practice',day:dayKey(),wind:round.settings.wind,event:'Sample Ace Card'});
+        const pin=round.settings.pin, teeGap=Math.hypot(tee.x-pin.x,tee.z-pin.z);
+        const scale=demoAchievement&&teeGap>0?127*.9144/teeGap:1;
+        const shot={from:{x:pin.x+(tee.x-pin.x)*scale,z:pin.z+(tee.z-pin.z)*scale},outcome:'holed',metrics:{club:'7 Iron',wind:round.settings.wind}};
+        const card=achievementCardData({last:shot,strokes:demoAchievement==='eagle'?3:demoAchievement==='albatross'?2:1,penalties:0,pin:round.settings.pin,hole:course.number,
+            par:course.par,mode:'practice',day:dayKey(),wind:round.settings.wind,event:'Sample '+(demoAchievement??'ace')+' card'});
         if(card)aceCards.award({...card,demo:true},captureAceArt());
     }
     animationId=requestAnimationFrame(frame);

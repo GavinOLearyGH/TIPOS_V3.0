@@ -172,3 +172,9 @@ details{margin:8px 0 0;border-top:1px solid var(--line);padding-top:7px;font-siz
 .recap-editor textarea:disabled{background:#f5f7f9}
 @media(max-width:740px){.recap-grid{grid-template-columns:1fr}}
 @media(max-width:600px){.nav-inner nav{grid-template-columns:repeat(4,minmax(0,1fr))}.recap-filters{grid-template-columns:1fr}}
+
+.highlight-filters{display:flex;gap:.75rem;flex-wrap:wrap}
+.highlight-filters label{display:grid;gap:.3rem;min-width:8rem}
+.highlight-scroll{overflow-x:auto}
+#scoring-highlights h4{margin:1rem 0 .5rem}
+#scoring-highlights .compact{min-width:33rem}

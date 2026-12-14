@@ -1,3 +1,5 @@
+import {mountHighlights} from './highlights-panel.mjs?v=1';
+import {highlightsSnapshot} from './highlights-snapshot.mjs?v=1';
 import {mountDashboard} from './dashboard.mjs?v=9-homepage-tab';
 import {makeSample} from './sample-data.mjs?v=8-recap';
 import {easternDay} from './model.mjs?v=2';
@@ -16,6 +18,7 @@ if(isPreview){
     catch{/* The dashboard still works if the optional pin data is unavailable. */}
     const setup=data?alignSampleSetup(sample,data.days):sample.setup;
     mountDashboard({...sample,buildId,setup});
+    mountHighlights(document.getElementById('scoring-highlights'),highlightsSnapshot,{snapshot:true});
     mountWhatsNewAdmin(document.getElementById('whats-new-admin'));
     mountHomeNotice(document.getElementById('homepage-notice-admin'));
     const panel=document.getElementById('daily-pin-sheet');
