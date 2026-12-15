@@ -184,3 +184,8 @@
 /* Keep the initial conditions row in place while its source text loads. */
 #conditions-source {min-height:1em;}
 #today-conditions time {min-height:1.4em;}
+
+#leaderboard-results:has(> aside[hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+}

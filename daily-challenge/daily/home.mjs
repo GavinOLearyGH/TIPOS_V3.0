@@ -213,7 +213,8 @@ function render(){
  $('board-empty').textContent=historical?(board?'No scores were posted yesterday.':loadingYesterday?'Loading standings…':'Standings unavailable for this challenge.'):pending?'Loading standings…':unavailable?'Standings unavailable for this challenge.':'No scores yet. Be the first on today’s leaderboard.';
  $('board-empty').hidden=rows.length>0;
  $('board-count').textContent=pending||unavailable?'':(board?.total??0)+((board?.total??0)===1?' player':' players')+' · Posted results';
- $('distribution').hidden=pending||unavailable;
+ $('board-distribution').hidden=pending||unavailable||posted===0;
+ if($('board-distribution').hidden)return;
  const bands=selected==='ace'?['Ace','Inside 3 ft','3–under 10 ft','10–under 25 ft','25 ft or more']:['Under par','Even par','+1 to +3','+4 to +6','+7 or more'];
  const counts=selected==='ace'?(board?.counts??[0,0,0,0,0]):[0,0,0,0,0];
  if(selected!=='ace')for(const row of board?.distribution??[])counts[row.total<par?0:row.total===par?1:row.total<=par+3?2:row.total<=par+6?3:4]+=row.count;
