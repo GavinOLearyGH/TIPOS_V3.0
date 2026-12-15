@@ -30,14 +30,14 @@ export function mountHighlights(root,data,{snapshot=false,sharedPeriod=false}={}
     const context=node('p',snapshot?'Export snapshot through '+pretty(data.through)+' Eastern · Player names anonymized.':'Saved results · Eastern time','footnote');
     const metrics=node('div',undefined,'performance-metrics');
     const coverage=node('p',undefined,'footnote');coverage.setAttribute('role','status');
-    const recent=node('h4','Recent highlights');recent.id='recent-highlights-title';
+    const recent=node('h4','Saved Scoring Results');recent.id='saved-scoring-results-title';
     const table=node('table',undefined,'compact');table.setAttribute('aria-labelledby',recent.id);
     const head=table.createTHead().insertRow();
     for(const key of ['Date','Player','Play type','Hole','Score']){
         const th=node('th',key);th.scope='col';head.append(th);
     }
     const body=table.createTBody(),scroll=node('div',undefined,'highlight-scroll');
-    scroll.tabIndex=0;scroll.setAttribute('role','region');scroll.setAttribute('aria-label','Recent scoring highlights');
+    scroll.tabIndex=0;scroll.setAttribute('role','region');scroll.setAttribute('aria-label','Saved Scoring Results');
     scroll.append(table);
     const empty=node('p','No saved highlights in this selection.','footnote');
     root.replaceChildren(header,context,metrics,coverage,recent,scroll,empty);

@@ -178,3 +178,12 @@ details{margin:8px 0 0;border-top:1px solid var(--line);padding-top:7px;font-siz
 .highlight-scroll{overflow-x:auto}
 #scoring-highlights h4{margin:1rem 0 .5rem}
 #scoring-highlights .compact{min-width:33rem}
+
+#admin-tgn-filters {
+    max-width: 100%;
+    flex-wrap: wrap;
+    gap: .25rem;
+}
+#admin-tgn .tipsn-context {
+    color: var(--slate);
+}

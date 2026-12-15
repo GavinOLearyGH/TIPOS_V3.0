@@ -160,6 +160,34 @@ try{
     assert.equal(await tipsn.locator('.tgn-event-news').count(),3);
     assert.match(await tipsn.locator('#tipsn-stats').innerText(),/Aces\s+0/);
 
+    await page.goto(host+'/daily-challenge/admin/?tgn=demo#overview');
+    const adminNews=page.getByRole('article',{name:'TGN Feed'});
+    await adminNews.getByRole('button',{name:'All Stories',exact:true}).waitFor();
+    const overviewPeriod=page.getByRole('group',{name:'Overview reporting period'});
+    await overviewPeriod.getByRole('button',{name:'Today',exact:true}).click();
+    await page.getByRole('heading',{name:'Saved Scoring Results',exact:true}).waitFor();
+    const publicPage=await context.newPage();
+    await publicPage.goto(host+'/daily-challenge/?tgn=demo#tgn');
+    await publicPage.locator('#tipsn-feed > li').first().waitFor();
+    const markup=rows=>rows.evaluateAll(elements=>elements.map(row=>row.outerHTML));
+    const playerRows=await markup(publicPage.locator('#tipsn-feed > li'));
+    const adminRows=adminNews.locator('.tgn-story');
+    assert.deepEqual(await markup(adminRows),playerRows);
+    await adminNews.getByRole('button',{name:'Daily Challenge',exact:true}).click();
+    assert.deepEqual(await markup(adminRows),playerRows.filter(row=>!row.includes('tgn-event-news')));
+    const adminRound=adminRows.filter({hasText:'Round of the Day'});
+    await adminRound.locator('summary').press('Enter');
+    assert.deepEqual(await adminRound.locator('caption').allTextContents(),['Front nine','Back nine']);
+    await adminNews.getByRole('button',{name:'Events',exact:true}).click();
+    assert.deepEqual(await markup(adminRows),playerRows.filter(row=>row.includes('tgn-event-news')));
+    await adminRows.first().locator('summary').press('Enter');
+    assert.match(await adminRows.first().getByRole('link',{name:'View event'}).getAttribute('href'),/daily-challenge\/events\/series\.html/);
+    await overviewPeriod.getByRole('button',{name:'Last 30 days',exact:true}).click();
+    assert.equal(await adminNews.getByRole('button',{name:'Events',exact:true}).getAttribute('aria-pressed'),'true');
+    await adminNews.getByRole('button',{name:'All Stories',exact:true}).click();
+    assert.ok(await adminRows.count()>8);
+    await publicPage.close();
+
     for(const [kind,label,query,hole,score] of [
         ['ace','Ace','aceCardDemo=1',6,/Hole in one/i],
         ['eagle','Eagle','scoreCardDemo=eagle',2,/3 on a Par 5/i],

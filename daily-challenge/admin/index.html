@@ -6,7 +6,8 @@
     <meta name="robots" content="noindex,nofollow">
     <meta name="theme-color" content="#152746">
     <title>Daily Challenge Admin · The Irish Par</title>
-    <link rel="stylesheet" href="./style.css?v=16-highlights">
+    <link rel="stylesheet" href="./style.css?v=17-tgn">
+    <link rel="stylesheet" href="../daily/tipsn.css?v=10">
     <link rel="stylesheet" href="./pin-sheet/panel.css?v=1">
     <link rel="stylesheet" href="../daily/home-notice.css?v=1"><link rel="stylesheet" href="./home-notice.css?v=4-homepage-message">
 </head>
@@ -84,6 +85,19 @@
                 <p id="funnel-note" class="footnote">Sample official challenge entries. Posted counts include scores that were later hidden.</p>
             </article>
             <article class="card performance-card" id="scoring-highlights"></article>
+            <article class="card performance-card" id="admin-tgn" aria-labelledby="admin-tgn-title">
+                <div class="card-head performance-head">
+                    <h3 id="admin-tgn-title">TGN Feed</h3>
+                    <div class="segmented" id="admin-tgn-filters" role="group" aria-label="Filter TGN stories">
+                        <button type="button" data-stories="all" aria-pressed="true">All Stories</button>
+                        <button type="button" data-stories="daily" aria-pressed="false">Daily Challenge</button>
+                        <button type="button" data-stories="events" aria-pressed="false">Events</button>
+                    </div>
+                </div>
+                <p class="footnote" id="admin-tgn-source"></p>
+                <ol class="tgn-feed" id="admin-tgn-stories" aria-labelledby="admin-tgn-title" hidden></ol>
+                <p class="footnote" id="admin-tgn-empty" role="status">Loading TGN Feed…</p>
+            </article>
 
             <article class="card performance-card" aria-labelledby="ace-performance-heading">
                 <div class="card-head performance-head">
@@ -359,6 +373,6 @@
         </div>
     </form>
 </dialog>
-<script type="module" src="./admin.mjs?v=17-overview-period"></script>
+<script type="module" src="./admin.mjs?v=18-admin-tgn"></script>
 </body>
 </html>

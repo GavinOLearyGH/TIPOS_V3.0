@@ -1,8 +1,10 @@
-import {mountHighlights} from './highlights-panel.mjs?v=2';
+import {mountHighlights} from './highlights-panel.mjs?v=3';
 import {highlightsSnapshot} from './highlights-snapshot.mjs?v=1';
 import {mountDashboard} from './dashboard.mjs?v=10-overview-period';
 import {makeSample} from './sample-data.mjs?v=8-recap';
 import {easternDay} from './model.mjs?v=2';
+import {mountAdminTGN} from './tgn-feed.mjs?v=1';
+import {loadTGNPreview} from '../daily/tgn-preview-source.mjs?v=1';
 import {buildId} from '../core/build-info.mjs';
 import {mountPinSheet} from './pin-sheet/panel.mjs?v=1';
 import {alignSampleSetup,readRehearsal,rehearsalPracticeURL} from './pin-sheet/pages.mjs?v=1';
@@ -20,7 +22,17 @@ if(isPreview){
     const setup=data?alignSampleSetup(sample,data.days):sample.setup;
     const overview=highlightOverviewSample();
     const highlights=mountHighlights(document.getElementById('scoring-highlights'),highlightsSnapshot,{snapshot:true,sharedPeriod:true});
-    mountDashboard({...sample,buildId,setup,overview,onOverviewPeriod:highlights.setPeriod});
+    let tgn;
+    try{
+        const news=await loadTGNPreview(new URLSearchParams(location.search).get('tgn'));
+        tgn=mountAdminTGN(document.getElementById('admin-tgn'),news);
+    }catch{
+        document.getElementById('admin-tgn-empty').textContent='TGN Feed is temporarily unavailable.';
+    }
+    mountDashboard({...sample,buildId,setup,overview,onOverviewPeriod(value){
+        highlights.setPeriod(value);
+        tgn?.setPeriod(value);
+    }});
     mountWhatsNewAdmin(document.getElementById('whats-new-admin'));
     mountHomeNotice(document.getElementById('homepage-notice-admin'));
     const panel=document.getElementById('daily-pin-sheet');
