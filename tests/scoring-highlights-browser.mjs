@@ -112,13 +112,15 @@ try{
     assert.equal(await board.getByRole('columnheader',{name:'React',exact:true}).count(),0);
 
     await page.goto(host+'/daily-challenge/?tgn=demo#tgn');
-    await tipsn.getByText('Today demo · Sample stories and totals',{exact:true}).waitFor();
-    const sampleStory=tipsn.locator('#tipsn-feed > li').filter({hasText:'Sample Adam'});
+    await tipsn.getByText('Today demo · Includes a verified replay',{exact:true}).waitFor();
+    const sampleStory=tipsn.locator('#tipsn-feed > li').filter({hasText:'Replay example'});
     const sampleDetails=sampleStory.locator('details');
     assert.equal(await sampleDetails.getAttribute('open'),null);
     await sampleStory.locator('summary').press('Enter');
-    assert.match(await sampleDetails.innerText(),/95 yds.*Pitching Wedge/s);
-    assert.match(await sampleDetails.innerText(),/10 mph headwind/);
+    assert.match(await sampleDetails.innerText(),/19\.4 ft.*Putter/s);
+    assert.match(await sampleStory.innerText(),/Play 3 · No\. 12/);
+    assert.match(await sampleStory.innerText(),/3 on a par 5/);
+    assert.equal(await sampleStory.locator('.tgn-details-icon').count(),1);
     const albatross=tipsn.locator('#tipsn-feed > li').filter({hasText:'Sample Taylor'});
     await albatross.locator('.tgn-details-icon').click();
     assert.match(await albatross.locator('.tgn-shot-details').innerText(),/218 yds.*3 Wood/s);

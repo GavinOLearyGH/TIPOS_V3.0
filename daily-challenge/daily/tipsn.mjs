@@ -99,14 +99,14 @@ export function mountTIPSN(section,data,{sample=null}={}){
         const isSample=period==='1'&&sample;
         const info=isSample?sample.totals:data.periods[period];
         if(!info)return;
-        $('tipsn-source').textContent=isSample?'Today demo · Sample stories and totals':source;
+        $('tipsn-source').textContent=isSample?'Today demo · Includes a verified replay':source;
         for(const button of filters.querySelectorAll('button'))button.setAttribute('aria-pressed',button.dataset.period===period);
         stats.replaceChildren(...metrics.map(([key,label])=>{
             const block=node('div');
             block.append(node('dt',label),node('dd',Number.isFinite(info[key])?number.format(info[key]):'—'));
             return block;
         }));
-        const stories=selectTGNStories(isSample?sample.stories:data.stories,{through:data.through,period:Number(period)});
+        const stories=selectTGNStories(isSample?sample.stories:data.stories,{through:isSample?sample.through:data.through,period:Number(period)});
         feed.replaceChildren(...stories.map(rowFor));
         feed.hidden=!stories.length;
         $('tipsn-empty').hidden=stories.length>0;
@@ -125,7 +125,7 @@ const section=document.getElementById('tgn');
 const previewHost=location.hostname.endsWith('.github.io')||['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 if(section&&previewHost){
     const params=new URLSearchParams(location.search);
-    const {tipsnPreview,todayStoryDemo}=await import('./tipsn-preview.mjs?v=6');
-    mountTIPSN(section,tipsnPreview,{sample:params.get('tgn')==='demo'?todayStoryDemo(tipsnPreview.through):null});
+    const {tipsnPreview,todayStoryDemo}=await import('./tipsn-preview.mjs?v=7');
+    mountTIPSN(section,tipsnPreview,{sample:params.get('tgn')==='demo'?todayStoryDemo():null});
     mountPinWatch(document.getElementById('pin-watch'),{demo:params.get('pinwatch')==='demo'});
 }

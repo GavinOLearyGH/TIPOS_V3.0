@@ -46,9 +46,8 @@ function hatTricks(scoredHoles){
     return streaks;
 }
 
-// The stored history belongs to the document's current/final hole.
-// Other hole scores still establish primary highlights or birdie streaks.
-export function storiesForRound(mode,doc){
+// An earlier hole has shot details only when the saved round was verified by replay.
+export function storiesForRound(mode,doc,{replayedFinishes}={}){
     const finish=verifiedFinish(doc.state?.history);
     if(mode==='ace'){
         if(doc.ace!==true&&doc.ace!==1)return [];
@@ -68,7 +67,8 @@ export function storiesForRound(mode,doc){
     const stories=[];
     for(const {hole,par,strokes,penalties} of scores){
         const score=classifyScore({par,strokes,penalties});
-        const shot=hole===doc.hole?finish:null;
+        const replayed=replayedFinishes?.get(hole);
+        const shot=hole===doc.hole?finish:replayed?verifiedFinish([replayed]):null;
         if(score)stories.push({kind:score.card,hole,par,strokes,...(shot&&{finish:shot})});
         else if(shot?.great)stories.push({kind:shot.putt?'putt':'hole-out',hole,par,strokes,finish:shot});
     }

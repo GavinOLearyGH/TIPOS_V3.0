@@ -87,7 +87,14 @@ export const tipsnPreview={
       "date": "2026-12-12",
       "mode": "three",
       "device": "mobile",
-      "name": "Player 4"
+      "name": "Player 4",
+      "finish": {
+        "putt": true,
+        "distance": 8.97446335026648,
+        "unit": "ft",
+        "club": "Putter",
+        "great": false
+      }
     },
     {
       "kind": "eagle",
@@ -97,7 +104,14 @@ export const tipsnPreview={
       "date": "2026-12-12",
       "mode": "three",
       "device": "mobile",
-      "name": "Player 5"
+      "name": "Player 5",
+      "finish": {
+        "putt": true,
+        "distance": 7.339279166036316,
+        "unit": "ft",
+        "club": "Putter",
+        "great": false
+      }
     },
     {
       "kind": "eagle",
@@ -583,14 +597,17 @@ export const tipsnPreview={
   ]
 };
 
-// Fictional stories for the opt-in Today demo. The archived filters use the export.
-export function todayStoryDemo(date){
+// The Today demo includes sample stories and one verified, anonymized replay. The archived filters use the export.
+export function todayStoryDemo(){
+    const date='2026-12-15';
     const entry=(name,mode,story)=>({name:'Sample '+name,date,mode,...story});
     return {
+        through:date,
         totals:{shots:480,attempts:45,birdies:22,aces:1,eagles:2,albatrosses:1},
         stories:[
             entry('Casey','three',{kind:'ace',hole:6,par:3,strokes:1,finish:{distance:162,unit:'yds',club:'6 Iron',wind:{mph:9,direction:'crosswind'}}}),
-            entry('Adam','eighteen',{kind:'eagle',hole:12,par:5,strokes:3,finish:{distance:95,unit:'yds',club:'Pitching Wedge',wind:{mph:10,direction:'headwind'}}}),
+            {name:'Replay example',date,mode:'three',kind:'eagle',hole:12,par:5,strokes:3,
+                finish:{distance:19.4,unit:'ft',club:'Putter'}},
             entry('Taylor','three',{kind:'albatross',hole:2,par:5,strokes:2,finish:{distance:218,unit:'yds',club:'3 Wood'}}),
             entry('Alex','nine',{kind:'putt',hole:7,par:4,strokes:4,finish:{distance:38.2,unit:'ft',club:'Putter'}}),
             entry('Morgan','three',{kind:'hole-out',hole:4,par:4,strokes:3,finish:{distance:48,unit:'yds',club:'Sand Wedge'}}),
