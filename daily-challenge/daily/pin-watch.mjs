@@ -58,13 +58,13 @@ export function mountPinWatch(root,{readShots=previewPostedShots,today=()=>easte
         lastKey=key;
         const date=node('time',calendar.format(dateValue(day)));
         date.dateTime=day;
-        const meta=node('span','Play 1 · ','tipsn-context muted');
+        const meta=node('span',undefined,'tipsn-context muted');
         meta.append(date);
         if(Number.isInteger(leader?.hole))meta.append(' · No. '+leader.hole);
         if(leader){
             leaderArea.replaceChildren(node('p',leader.ace?'Ace today':'Today’s closest','eyebrow'),
                 node('strong',score(leader),'pin-watch-distance'),playerNames(leaders),meta);
-        }else leaderArea.replaceChildren(node('p','Today','eyebrow'),node('strong','No tee shots posted today yet'),meta);
+        }else leaderArea.replaceChildren(node('strong','No tee shots posted today yet'),meta);
         const markDate=node('time',calendar.format(dateValue(yesterday)));
         markDate.dateTime=yesterday;
         const label=previous.length?(mark.ace?'Yesterday’s mark to match':'Yesterday’s mark to beat'):'Yesterday’s mark to beat · Sample';

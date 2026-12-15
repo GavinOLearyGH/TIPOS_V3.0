@@ -1,4 +1,4 @@
-import {mountPinWatch} from './pin-watch.mjs?v=2';
+import {mountPinWatch} from './pin-watch.mjs?v=3';
 import {playerLabel} from '../ui/leaderboard.mjs?v=16-board';
 import {highlightLabels} from '../core/scoring-highlights.mjs';
 

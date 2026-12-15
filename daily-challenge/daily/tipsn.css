@@ -1,33 +1,165 @@
-#tgn{margin-top:32px}
-#tgn .eyebrow{margin:0 0 2px}
-#tgn .section-heading h2{margin:0}
-#tgn #tipsn-source{margin:0 0 12px}
-.tipsn-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin:0 0 20px;padding-block:0}
-.tipsn-stats div{padding:14px 10px;min-width:0}
-.tipsn-stats div+div{border-inline-start:1px solid var(--line)}
-.tipsn-stats dt{font-size:13px;color:var(--muted)}
-.tipsn-stats dd{font-weight:700;font-size:clamp(1.12rem,4vw,1.65rem);margin:3px 0 0;font-variant-numeric:tabular-nums}
-#tgn h3{margin-top:0}
-.tipsn-context{display:block;font-size:.8rem;margin-top:.15rem}
-.tipsn-result{color:var(--ink)}
-.pin-watch-distance{display:block;color:var(--ink);font-size:1.6rem;margin:.25rem 0;font-variant-numeric:tabular-nums}
-.pin-watch{padding-inline-start:18px;border-inline-start:1px solid var(--line)}
-#pin-watch-mark{border-top:1px solid var(--line);padding-top:10px;margin:12px 0 0}
-#pin-watch-mark dd{margin-inline-start:0;font-variant-numeric:tabular-nums}
-#pin-watch-mark dd:first-of-type{font-weight:700;margin-top:.18rem}
-#pin-watch-demo .board-tabs{margin:4px 0}
-#pin-watch-demo button{font-size:.78rem}
-.tipsn-finish{margin-top:.25rem}
-.tipsn-sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
-@media(min-width:651px) and (max-width:860px){
- .tipsn-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
- .tipsn-stats div:nth-child(4){border-inline-start:0}
- .tipsn-stats div:nth-child(n+4){border-top:1px solid var(--line)}
+#tgn {
+    margin-top: 32px;
 }
-@media(max-width:650px){
- .pin-watch{padding:15px 0 0;border-inline-start:0;border-top:1px solid var(--line)}
- .tipsn-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
- .tipsn-stats div:nth-child(odd){border-inline-start:0}
- .tipsn-stats div:nth-child(n+3){border-top:1px solid var(--line)}
- .tipsn-context{font-size:.73rem}
+#tgn .eyebrow {
+    margin: 0 0 2px;
+}
+#tgn .section-heading h2 {
+    margin: 0;
+}
+#tgn #tipsn-source {
+    margin: 0 0 14px;
+}
+.tipsn-stats {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    margin: 0 0 20px;
+    border-block: 1px solid var(--line);
+    background: color-mix(in srgb, var(--ink) 4%, var(--panel));
+}
+.tipsn-stats div {
+    padding: 12px 10px;
+    min-width: 0;
+}
+.tipsn-stats div + div {
+    border-inline-start: 1px solid var(--line);
+}
+.tipsn-stats dt {
+    font-size: 13px;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+.tipsn-stats dd {
+    font-size: clamp(1.12rem, 4vw, 1.65rem);
+    font-weight: 700;
+    margin: 3px 0 0;
+    font-variant-numeric: tabular-nums;
+}
+.tgn-sections {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    grid-template-areas: "highlights pin";
+    gap: 22px;
+}
+.tgn-highlights {
+    grid-area: highlights;
+}
+.pin-watch {
+    grid-area: pin;
+    min-width: 0;
+    padding-inline-start: 22px;
+    border-inline-start: 1px solid var(--line);
+}
+#tgn h3 {
+    margin: 0 0 .55rem;
+}
+.tgn-pin-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 .6rem;
+    margin-bottom: .6rem;
+}
+#tgn .tgn-pin-heading h3 {
+    margin-bottom: 0;
+}
+.tgn-pin-period {
+    color: var(--muted);
+    font-size: .75rem;
+    white-space: nowrap;
+}
+.tipsn-context {
+    display: block;
+    font-size: .8rem;
+    margin-top: .15rem;
+}
+.tipsn-result {
+    color: var(--ink);
+}
+.pin-watch-distance {
+    display: block;
+    color: var(--ink);
+    font-size: 1.6rem;
+    margin: .25rem 0;
+    font-variant-numeric: tabular-nums;
+}
+#pin-watch-mark {
+    border-top: 1px solid var(--line);
+    padding-top: 10px;
+    margin: 12px 0 0;
+}
+#pin-watch-mark dd {
+    margin-inline-start: 0;
+    font-variant-numeric: tabular-nums;
+}
+#pin-watch-mark dd:first-of-type {
+    font-weight: 700;
+    margin-top: .18rem;
+}
+#pin-watch-demo .board-tabs {
+    margin: 4px 0;
+}
+#pin-watch-demo button {
+    font-size: .78rem;
+}
+.tipsn-finish {
+    margin-top: .25rem;
+}
+.tipsn-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+}
+@media (min-width: 651px) and (max-width: 860px) {
+    .tipsn-stats {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .tipsn-stats div:nth-child(4) {
+        border-inline-start: 0;
+    }
+    .tipsn-stats div:nth-child(n+4) {
+        border-top: 1px solid var(--line);
+    }
+}
+@media (max-width: 650px) {
+    #tipsn-period {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 4px;
+    }
+    #tipsn-period button {
+        min-width: 0;
+        padding-inline: 4px;
+        line-height: 1.2;
+        white-space: normal;
+    }
+    .tgn-sections {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "pin" "highlights";
+        gap: 16px;
+    }
+    .tgn-highlights {
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+    }
+    .pin-watch {
+        padding-inline-start: 0;
+        border-inline-start: 0;
+    }
+    .tipsn-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        margin-bottom: 16px;
+    }
+    .tipsn-stats div:nth-child(odd) {
+        border-inline-start: 0;
+    }
+    .tipsn-stats div:nth-child(n+3) {
+        border-top: 1px solid var(--line);
+    }
+    .tipsn-context {
+        font-size: .73rem;
+    }
 }
