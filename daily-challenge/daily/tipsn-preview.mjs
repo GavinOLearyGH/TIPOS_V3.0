@@ -65,7 +65,24 @@ export const tipsnPreview={
       "date": "2026-12-13",
       "mode": "eighteen",
       "device": "computer",
-      "name": "Player 3"
+      "name": "Player 3",
+      "birdies": [
+        {
+          "hole": 1,
+          "strokes": 3,
+          "par": 4
+        },
+        {
+          "hole": 2,
+          "strokes": 4,
+          "par": 5
+        },
+        {
+          "hole": 3,
+          "strokes": 2,
+          "par": 3
+        }
+      ]
     },
     {
       "kind": "hat-trick",
@@ -77,7 +94,24 @@ export const tipsnPreview={
       "date": "2026-12-13",
       "mode": "eighteen",
       "device": "computer",
-      "name": "Player 3"
+      "name": "Player 3",
+      "birdies": [
+        {
+          "hole": 8,
+          "strokes": 4,
+          "par": 5
+        },
+        {
+          "hole": 9,
+          "strokes": 2,
+          "par": 3
+        },
+        {
+          "hole": 10,
+          "strokes": 3,
+          "par": 4
+        }
+      ]
     },
     {
       "kind": "eagle",
@@ -133,7 +167,24 @@ export const tipsnPreview={
       "date": "2026-12-12",
       "mode": "three",
       "device": "mobile",
-      "name": "Player 7"
+      "name": "Player 7",
+      "birdies": [
+        {
+          "hole": 17,
+          "strokes": 3,
+          "par": 4
+        },
+        {
+          "hole": 2,
+          "strokes": 4,
+          "par": 5
+        },
+        {
+          "hole": 6,
+          "strokes": 2,
+          "par": 3
+        }
+      ]
     },
     {
       "kind": "hat-trick",
@@ -145,7 +196,24 @@ export const tipsnPreview={
       "date": "2026-12-11",
       "mode": "eighteen",
       "device": "mobile",
-      "name": "Player 7"
+      "name": "Player 7",
+      "birdies": [
+        {
+          "hole": 15,
+          "strokes": 3,
+          "par": 4
+        },
+        {
+          "hole": 16,
+          "strokes": 2,
+          "par": 3
+        },
+        {
+          "hole": 17,
+          "strokes": 3,
+          "par": 4
+        }
+      ]
     },
     {
       "kind": "putt",
@@ -191,7 +259,24 @@ export const tipsnPreview={
       "date": "2026-12-11",
       "mode": "eighteen",
       "device": "mobile",
-      "name": "Player 8"
+      "name": "Player 8",
+      "birdies": [
+        {
+          "hole": 16,
+          "strokes": 2,
+          "par": 3
+        },
+        {
+          "hole": 17,
+          "strokes": 3,
+          "par": 4
+        },
+        {
+          "hole": 18,
+          "strokes": 3,
+          "par": 4
+        }
+      ]
     },
     {
       "kind": "hat-trick",
@@ -203,7 +288,24 @@ export const tipsnPreview={
       "date": "2026-12-10",
       "mode": "eighteen",
       "device": "mobile",
-      "name": "Player 6"
+      "name": "Player 6",
+      "birdies": [
+        {
+          "hole": 1,
+          "strokes": 3,
+          "par": 4
+        },
+        {
+          "hole": 2,
+          "strokes": 4,
+          "par": 5
+        },
+        {
+          "hole": 3,
+          "strokes": 2,
+          "par": 3
+        }
+      ]
     },
     {
       "kind": "hat-trick",
@@ -215,7 +317,24 @@ export const tipsnPreview={
       "date": "2026-12-10",
       "mode": "eighteen",
       "device": "mobile",
-      "name": "Player 9"
+      "name": "Player 9",
+      "birdies": [
+        {
+          "hole": 7,
+          "strokes": 3,
+          "par": 4
+        },
+        {
+          "hole": 8,
+          "strokes": 4,
+          "par": 5
+        },
+        {
+          "hole": 9,
+          "strokes": 2,
+          "par": 3
+        }
+      ]
     },
     {
       "kind": "hat-trick",
@@ -227,7 +346,24 @@ export const tipsnPreview={
       "date": "2026-12-10",
       "mode": "nine",
       "device": "mobile",
-      "name": "Player 6"
+      "name": "Player 6",
+      "birdies": [
+        {
+          "hole": 5,
+          "strokes": 3,
+          "par": 4
+        },
+        {
+          "hole": 6,
+          "strokes": 2,
+          "par": 3
+        },
+        {
+          "hole": 7,
+          "strokes": 3,
+          "par": 4
+        }
+      ]
     },
     {
       "kind": "hat-trick",
@@ -239,7 +375,24 @@ export const tipsnPreview={
       "date": "2026-12-10",
       "mode": "eighteen",
       "device": "computer",
-      "name": "Player 3"
+      "name": "Player 3",
+      "birdies": [
+        {
+          "hole": 3,
+          "strokes": 2,
+          "par": 3
+        },
+        {
+          "hole": 4,
+          "strokes": 3,
+          "par": 4
+        },
+        {
+          "hole": 5,
+          "strokes": 3,
+          "par": 4
+        }
+      ]
     },
     {
       "kind": "hat-trick",
@@ -251,7 +404,24 @@ export const tipsnPreview={
       "date": "2026-12-10",
       "mode": "eighteen",
       "device": "computer",
-      "name": "Player 3"
+      "name": "Player 3",
+      "birdies": [
+        {
+          "hole": 8,
+          "strokes": 4,
+          "par": 5
+        },
+        {
+          "hole": 9,
+          "strokes": 2,
+          "par": 3
+        },
+        {
+          "hole": 10,
+          "strokes": 3,
+          "par": 4
+        }
+      ]
     },
     {
       "kind": "hat-trick",
@@ -263,7 +433,24 @@ export const tipsnPreview={
       "date": "2026-12-10",
       "mode": "eighteen",
       "device": "computer",
-      "name": "Player 3"
+      "name": "Player 3",
+      "birdies": [
+        {
+          "hole": 16,
+          "strokes": 2,
+          "par": 3
+        },
+        {
+          "hole": 17,
+          "strokes": 3,
+          "par": 4
+        },
+        {
+          "hole": 18,
+          "strokes": 3,
+          "par": 4
+        }
+      ]
     },
     {
       "kind": "hat-trick",
@@ -275,7 +462,24 @@ export const tipsnPreview={
       "date": "2026-12-10",
       "mode": "nine",
       "device": "mobile",
-      "name": "Player 7"
+      "name": "Player 7",
+      "birdies": [
+        {
+          "hole": 7,
+          "strokes": 3,
+          "par": 4
+        },
+        {
+          "hole": 8,
+          "strokes": 4,
+          "par": 5
+        },
+        {
+          "hole": 9,
+          "strokes": 2,
+          "par": 3
+        }
+      ]
     },
     {
       "kind": "hat-trick",
@@ -289,7 +493,34 @@ export const tipsnPreview={
       "date": "2026-12-10",
       "mode": "nine",
       "device": "computer",
-      "name": "Player 3"
+      "name": "Player 3",
+      "birdies": [
+        {
+          "hole": 1,
+          "strokes": 3,
+          "par": 4
+        },
+        {
+          "hole": 2,
+          "strokes": 4,
+          "par": 5
+        },
+        {
+          "hole": 3,
+          "strokes": 2,
+          "par": 3
+        },
+        {
+          "hole": 4,
+          "strokes": 3,
+          "par": 4
+        },
+        {
+          "hole": 5,
+          "strokes": 3,
+          "par": 4
+        }
+      ]
     },
     {
       "kind": "hat-trick",
@@ -302,7 +533,29 @@ export const tipsnPreview={
       "date": "2026-12-09",
       "mode": "nine",
       "device": "computer",
-      "name": "Player 3"
+      "name": "Player 3",
+      "birdies": [
+        {
+          "hole": 6,
+          "strokes": 2,
+          "par": 3
+        },
+        {
+          "hole": 7,
+          "strokes": 3,
+          "par": 4
+        },
+        {
+          "hole": 8,
+          "strokes": 4,
+          "par": 5
+        },
+        {
+          "hole": 9,
+          "strokes": 2,
+          "par": 3
+        }
+      ]
     },
     {
       "kind": "hat-trick",
@@ -315,7 +568,29 @@ export const tipsnPreview={
       "date": "2026-12-08",
       "mode": "eighteen",
       "device": "computer",
-      "name": "Player 3"
+      "name": "Player 3",
+      "birdies": [
+        {
+          "hole": 15,
+          "strokes": 3,
+          "par": 4
+        },
+        {
+          "hole": 16,
+          "strokes": 2,
+          "par": 3
+        },
+        {
+          "hole": 17,
+          "strokes": 3,
+          "par": 4
+        },
+        {
+          "hole": 18,
+          "strokes": 3,
+          "par": 4
+        }
+      ]
     },
     {
       "kind": "putt",
@@ -345,7 +620,29 @@ export const tipsnPreview={
       "date": "2026-12-08",
       "mode": "nine",
       "device": "mobile",
-      "name": "Player 2"
+      "name": "Player 2",
+      "birdies": [
+        {
+          "hole": 1,
+          "strokes": 3,
+          "par": 4
+        },
+        {
+          "hole": 2,
+          "strokes": 4,
+          "par": 5
+        },
+        {
+          "hole": 3,
+          "strokes": 2,
+          "par": 3
+        },
+        {
+          "hole": 4,
+          "strokes": 3,
+          "par": 4
+        }
+      ]
     },
     {
       "kind": "hat-trick",
@@ -357,7 +654,24 @@ export const tipsnPreview={
       "date": "2026-12-08",
       "mode": "eighteen",
       "device": "mobile",
-      "name": "Player 10"
+      "name": "Player 10",
+      "birdies": [
+        {
+          "hole": 6,
+          "strokes": 2,
+          "par": 3
+        },
+        {
+          "hole": 7,
+          "strokes": 3,
+          "par": 4
+        },
+        {
+          "hole": 8,
+          "strokes": 4,
+          "par": 5
+        }
+      ]
     },
     {
       "kind": "putt",
@@ -385,7 +699,24 @@ export const tipsnPreview={
       ],
       "date": "2026-12-05",
       "mode": "nine",
-      "name": "Player 3"
+      "name": "Player 3",
+      "birdies": [
+        {
+          "hole": 7,
+          "strokes": 3,
+          "par": 4
+        },
+        {
+          "hole": 8,
+          "strokes": 4,
+          "par": 5
+        },
+        {
+          "hole": 9,
+          "strokes": 2,
+          "par": 3
+        }
+      ]
     },
     {
       "kind": "hat-trick",
@@ -397,7 +728,29 @@ export const tipsnPreview={
       ],
       "date": "2026-12-04",
       "mode": "nine",
-      "name": "Player 7"
+      "name": "Player 7",
+      "birdies": [
+        {
+          "hole": 1,
+          "strokes": 3,
+          "par": 4
+        },
+        {
+          "hole": 2,
+          "strokes": 4,
+          "par": 5
+        },
+        {
+          "hole": 3,
+          "strokes": 2,
+          "par": 3
+        },
+        {
+          "hole": 4,
+          "strokes": 3,
+          "par": 4
+        }
+      ]
     },
     {
       "kind": "hat-trick",
@@ -408,7 +761,24 @@ export const tipsnPreview={
       ],
       "date": "2026-12-03",
       "mode": "nine",
-      "name": "Player 9"
+      "name": "Player 9",
+      "birdies": [
+        {
+          "hole": 3,
+          "strokes": 2,
+          "par": 3
+        },
+        {
+          "hole": 4,
+          "strokes": 3,
+          "par": 4
+        },
+        {
+          "hole": 5,
+          "strokes": 3,
+          "par": 4
+        }
+      ]
     },
     {
       "kind": "eagle",
@@ -437,7 +807,24 @@ export const tipsnPreview={
       ],
       "date": "2026-12-02",
       "mode": "nine",
-      "name": "Player 11"
+      "name": "Player 11",
+      "birdies": [
+        {
+          "hole": 7,
+          "strokes": 3,
+          "par": 4
+        },
+        {
+          "hole": 8,
+          "strokes": 4,
+          "par": 5
+        },
+        {
+          "hole": 9,
+          "strokes": 2,
+          "par": 3
+        }
+      ]
     },
     {
       "kind": "eagle",
@@ -457,7 +844,24 @@ export const tipsnPreview={
       ],
       "date": "2026-12-01",
       "mode": "three",
-      "name": "Player 3"
+      "name": "Player 3",
+      "birdies": [
+        {
+          "hole": 5,
+          "strokes": 3,
+          "par": 4
+        },
+        {
+          "hole": 8,
+          "strokes": 4,
+          "par": 5
+        },
+        {
+          "hole": 9,
+          "strokes": 2,
+          "par": 3
+        }
+      ]
     },
     {
       "kind": "hat-trick",
@@ -468,7 +872,24 @@ export const tipsnPreview={
       ],
       "date": "2026-11-29",
       "mode": "three",
-      "name": "Player 3"
+      "name": "Player 3",
+      "birdies": [
+        {
+          "hole": 1,
+          "strokes": 3,
+          "par": 4
+        },
+        {
+          "hole": 8,
+          "strokes": 4,
+          "par": 5
+        },
+        {
+          "hole": 6,
+          "strokes": 2,
+          "par": 3
+        }
+      ]
     },
     {
       "kind": "putt",
@@ -495,7 +916,24 @@ export const tipsnPreview={
       ],
       "date": "2026-11-29",
       "mode": "nine",
-      "name": "Player 13"
+      "name": "Player 13",
+      "birdies": [
+        {
+          "hole": 1,
+          "strokes": 3,
+          "par": 4
+        },
+        {
+          "hole": 2,
+          "strokes": 4,
+          "par": 5
+        },
+        {
+          "hole": 3,
+          "strokes": 2,
+          "par": 3
+        }
+      ]
     },
     {
       "kind": "hat-trick",
@@ -506,7 +944,24 @@ export const tipsnPreview={
       ],
       "date": "2026-11-29",
       "mode": "three",
-      "name": "Player 13"
+      "name": "Player 13",
+      "birdies": [
+        {
+          "hole": 1,
+          "strokes": 3,
+          "par": 4
+        },
+        {
+          "hole": 8,
+          "strokes": 4,
+          "par": 5
+        },
+        {
+          "hole": 6,
+          "strokes": 2,
+          "par": 3
+        }
+      ]
     },
     {
       "kind": "hat-trick",
@@ -517,7 +972,24 @@ export const tipsnPreview={
       ],
       "date": "2026-11-28",
       "mode": "nine",
-      "name": "Player 7"
+      "name": "Player 7",
+      "birdies": [
+        {
+          "hole": 2,
+          "strokes": 4,
+          "par": 5
+        },
+        {
+          "hole": 3,
+          "strokes": 2,
+          "par": 3
+        },
+        {
+          "hole": 4,
+          "strokes": 3,
+          "par": 4
+        }
+      ]
     },
     {
       "kind": "putt",
@@ -592,7 +1064,24 @@ export const tipsnPreview={
       ],
       "date": "2026-11-22",
       "mode": "three",
-      "name": "Player 7"
+      "name": "Player 7",
+      "birdies": [
+        {
+          "hole": 1,
+          "strokes": 3,
+          "par": 4
+        },
+        {
+          "hole": 2,
+          "strokes": 4,
+          "par": 5
+        },
+        {
+          "hole": 3,
+          "strokes": 2,
+          "par": 3
+        }
+      ]
     }
   ]
 };
@@ -611,7 +1100,8 @@ export function todayStoryDemo(){
             entry('Taylor','three',{kind:'albatross',hole:2,par:5,strokes:2,finish:{distance:218,unit:'yds',club:'3 Wood'}}),
             entry('Alex','nine',{kind:'putt',hole:7,par:4,strokes:4,finish:{distance:38.2,unit:'ft',club:'Putter'}}),
             entry('Morgan','three',{kind:'hole-out',hole:4,par:4,strokes:3,finish:{distance:48,unit:'yds',club:'Sand Wedge'}}),
-            entry('Jordan','nine',{kind:'hat-trick',holes:[7,8,9]})
+            entry('Jordan','nine',{kind:'hat-trick',holes:[7,8,9],
+                birdies:[{"hole":7,"strokes":3,"par":4},{"hole":8,"strokes":4,"par":5},{"hole":9,"strokes":2,"par":3}]})
         ]
     };
 }

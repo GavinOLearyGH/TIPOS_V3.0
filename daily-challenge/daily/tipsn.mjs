@@ -1,7 +1,7 @@
 import {mountPinWatch} from './pin-watch.mjs?v=3';
 import {playerLabel} from '../ui/leaderboard.mjs?v=16-board';
 import {highlightLabels} from '../core/scoring-highlights.mjs';
-import {selectTGNStories} from './tgn-stories.mjs';
+import {selectTGNStories} from './tgn-stories.mjs?v=2';
 
 const metrics=[['shots','Shots taken'],['attempts','Ace Attempts'],['birdies','Birdies'],
     ['aces','Aces'],['eagles','Eagles'],['albatrosses','Albatrosses']];
@@ -41,6 +41,8 @@ function resultLabel(story){
     if(story.kind==='putt')return 'Holed a '+distanceText(story.finish)+' putt';
     return 'Holed out from '+distanceText(story.finish);
 }
+const hasDetails=story=>Boolean(story.finish||story.birdies?.length);
+
 function storyHeader(story){
     const header=node('span',undefined,'tgn-story-head');
     const player=node('span');
@@ -54,22 +56,30 @@ function storyHeader(story){
         result.append(node('span',story.strokes+' on a par '+story.par,'tipsn-context muted'));
     }
     header.append(player);
-    if(story.finish){
+    if(hasDetails(story)){
         header.classList.add('tgn-story-with-details');
         const info=node('span',undefined,'tgn-details-icon');
         const glyph=node('span',undefined,'tgn-details-chevron');
         glyph.setAttribute('aria-hidden','true');
-        info.append(glyph,node('span','Shot details','tipsn-sr'));
+        const detailsLabel=story.kind==='hat-trick'?'Birdies by hole':'Shot details';
+        info.append(glyph,node('span',detailsLabel,'tipsn-sr'));
         header.append(info);
     }
     header.append(result);
     return header;
 }
-function storyDetails(shot){
-    const details=node('div',undefined,'tgn-shot-details');
-    const facts=node('dl');
+function shotFacts(shot){
     const values=[['Distance to cup',distanceText(shot)],['Club',shot.club]];
     if(shot.wind)values.push(['Wind at release',shot.wind.mph+' mph '+shot.wind.direction+' along the target line']);
+    return values;
+}
+
+function storyDetails(story){
+    const details=node('div',undefined,'tgn-shot-details');
+    const facts=node('dl');
+    const values=story.birdies?.length
+        ?story.birdies.map(({hole,strokes,par})=>['No. '+hole,strokes+' on a par '+par])
+        :shotFacts(story.finish);
     for(const [label,value] of values){
         const fact=node('div');
         fact.append(node('dt',label),node('dd',value));
@@ -81,11 +91,11 @@ function storyDetails(shot){
 function rowFor(story){
     const row=node('li',undefined,'tgn-story');
     const headline=storyHeader(story);
-    if(story.finish){
+    if(hasDetails(story)){
         const details=node('details');
         const summary=node('summary');
         summary.append(headline);
-        details.append(summary,storyDetails(story.finish));
+        details.append(summary,storyDetails(story));
         row.append(details);
     }else row.append(headline);
     return row;
@@ -125,7 +135,7 @@ const section=document.getElementById('tgn');
 const previewHost=location.hostname.endsWith('.github.io')||['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 if(section&&previewHost){
     const params=new URLSearchParams(location.search);
-    const {tipsnPreview,todayStoryDemo}=await import('./tipsn-preview.mjs?v=7');
+    const {tipsnPreview,todayStoryDemo}=await import('./tipsn-preview.mjs?v=8');
     mountTIPSN(section,tipsnPreview,{sample:params.get('tgn')==='demo'?todayStoryDemo():null});
     mountPinWatch(document.getElementById('pin-watch'),{demo:params.get('pinwatch')==='demo'});
 }

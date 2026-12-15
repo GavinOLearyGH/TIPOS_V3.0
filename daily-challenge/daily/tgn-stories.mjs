@@ -39,7 +39,7 @@ function hatTricks(scoredHoles){
         run=[];
     }
     for(const score of scoredHoles){
-        if(score.strokes===score.par-1)run.push(score.hole);
+        if(score.strokes===score.par-1)run.push({hole:score.hole,strokes:score.strokes,par:score.par});
         else closeRun();
     }
     closeRun();
@@ -72,7 +72,7 @@ export function storiesForRound(mode,doc,{replayedFinishes}={}){
         if(score)stories.push({kind:score.card,hole,par,strokes,...(shot&&{finish:shot})});
         else if(shot?.great)stories.push({kind:shot.putt?'putt':'hole-out',hole,par,strokes,finish:shot});
     }
-    for(const holes of hatTricks(scores))stories.push({kind:'hat-trick',holes});
+    for(const birdies of hatTricks(scores))stories.push({kind:'hat-trick',holes:birdies.map(({hole})=>hole),birdies});
     return stories;
 }
 
