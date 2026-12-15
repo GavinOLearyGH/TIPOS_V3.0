@@ -57,7 +57,7 @@ function storyHeader(story){
     if(story.finish){
         header.classList.add('tgn-story-with-details');
         const info=node('span',undefined,'tgn-details-icon');
-        const glyph=node('span','i');
+        const glyph=node('span',undefined,'tgn-details-chevron');
         glyph.setAttribute('aria-hidden','true');
         info.append(glyph,node('span','Shot details','tipsn-sr'));
         header.append(info);
@@ -125,7 +125,7 @@ const section=document.getElementById('tgn');
 const previewHost=location.hostname.endsWith('.github.io')||['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 if(section&&previewHost){
     const params=new URLSearchParams(location.search);
-    const {tipsnPreview,todayStoryDemo}=await import('./tipsn-preview.mjs?v=5');
+    const {tipsnPreview,todayStoryDemo}=await import('./tipsn-preview.mjs?v=6');
     mountTIPSN(section,tipsnPreview,{sample:params.get('tgn')==='demo'?todayStoryDemo(tipsnPreview.through):null});
     mountPinWatch(document.getElementById('pin-watch'),{demo:params.get('pinwatch')==='demo'});
 }
