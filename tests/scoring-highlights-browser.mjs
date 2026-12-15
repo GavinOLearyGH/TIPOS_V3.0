@@ -119,6 +119,10 @@ try{
     await sampleStory.locator('summary').press('Enter');
     assert.match(await sampleDetails.innerText(),/95 yds.*Pitching Wedge/s);
     assert.match(await sampleDetails.innerText(),/10 mph headwind/);
+    const albatross=tipsn.locator('#tipsn-feed > li').filter({hasText:'Sample Taylor'});
+    await albatross.locator('.tgn-details-icon').click();
+    assert.match(await albatross.locator('.tgn-shot-details').innerText(),/218 yds.*5 Wood/s);
+    assert.equal(await tipsn.locator('#tipsn-feed > li').filter({hasText:'Sample Jordan'}).locator('.tgn-details-icon').count(),0);
     assert.equal(await tipsn.locator('#tipsn-feed > li').count(),6);
     await tipsn.getByRole('button',{name:'Last 7 Days',exact:true}).click();
     assert.equal(await sampleStory.count(),0);

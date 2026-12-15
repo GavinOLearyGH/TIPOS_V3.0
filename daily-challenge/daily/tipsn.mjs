@@ -53,7 +53,16 @@ function storyHeader(story){
     if(Number.isInteger(story.par)&&Number.isInteger(story.strokes)){
         result.append(node('span',story.strokes+' on a par '+story.par,'tipsn-context muted'));
     }
-    header.append(player,result);
+    header.append(player);
+    if(story.finish){
+        header.classList.add('tgn-story-with-details');
+        const info=node('span',undefined,'tgn-details-icon');
+        const glyph=node('span','i');
+        glyph.setAttribute('aria-hidden','true');
+        info.append(glyph,node('span','Shot details','tipsn-sr'));
+        header.append(info);
+    }
+    header.append(result);
     return header;
 }
 function storyDetails(shot){
@@ -75,7 +84,7 @@ function rowFor(story){
     if(story.finish){
         const details=node('details');
         const summary=node('summary');
-        summary.append(headline,node('span','Shot details','tgn-details-label'));
+        summary.append(headline);
         details.append(summary,storyDetails(story.finish));
         row.append(details);
     }else row.append(headline);
@@ -116,7 +125,7 @@ const section=document.getElementById('tgn');
 const previewHost=location.hostname.endsWith('.github.io')||['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 if(section&&previewHost){
     const params=new URLSearchParams(location.search);
-    const {tipsnPreview,todayStoryDemo}=await import('./tipsn-preview.mjs?v=4');
+    const {tipsnPreview,todayStoryDemo}=await import('./tipsn-preview.mjs?v=5');
     mountTIPSN(section,tipsnPreview,{sample:params.get('tgn')==='demo'?todayStoryDemo(tipsnPreview.through):null});
     mountPinWatch(document.getElementById('pin-watch'),{demo:params.get('pinwatch')==='demo'});
 }

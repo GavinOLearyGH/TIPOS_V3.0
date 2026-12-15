@@ -591,7 +591,7 @@ export function todayStoryDemo(date){
         stories:[
             entry('Casey','three',{kind:'ace',hole:6,par:3,strokes:1,finish:{distance:162,unit:'yds',club:'6 Iron',wind:{mph:9,direction:'crosswind'}}}),
             entry('Adam','eighteen',{kind:'eagle',hole:12,par:5,strokes:3,finish:{distance:95,unit:'yds',club:'Pitching Wedge',wind:{mph:10,direction:'headwind'}}}),
-            entry('Taylor','three',{kind:'albatross',hole:2,par:5,strokes:2}),
+            entry('Taylor','three',{kind:'albatross',hole:2,par:5,strokes:2,finish:{distance:218,unit:'yds',club:'5 Wood'}}),
             entry('Alex','nine',{kind:'putt',hole:7,par:4,strokes:4,finish:{distance:38.2,unit:'ft',club:'Putter'}}),
             entry('Morgan','three',{kind:'hole-out',hole:4,par:4,strokes:3,finish:{distance:48,unit:'yds',club:'Sand Wedge'}}),
             entry('Jordan','nine',{kind:'hat-trick',holes:[7,8,9]})
