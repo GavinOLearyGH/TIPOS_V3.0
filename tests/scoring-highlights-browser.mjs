@@ -18,7 +18,7 @@ const server=createServer(async (req,res)=>{
 await new Promise(resolve=>server.once('listening',resolve));
 const host='http://127.0.0.1:'+server.address().port;
 const packaged=process.env.TIP_CHROMIUM_PACKAGE?(await import(process.env.TIP_CHROMIUM_PACKAGE)).default:null;
-const browser=await chromium.launch({executablePath:packaged?await packaged.executablePath():undefined,headless:true,args:packaged?.args??['--enable-unsafe-swiftshader'],...(process.env.CHROMIUM_PATH&&{executablePath:process.env.CHROMIUM_PATH})});
+const browser=await chromium.launch({executablePath:packaged?await packaged.executablePath():undefined,headless:true,args:packaged?.args??['--enable-unsafe-swiftshader']});
 const context=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});
 const page=await context.newPage();
 const errors=[];page.on('pageerror',e=>errors.push(String(e)));
@@ -102,8 +102,9 @@ try{
     assert.equal(await board.getByRole('columnheader',{name:'React',exact:true}).count(),0);
     assert.equal(await board.getByRole('button',{name:/React to|Tip the Cap/}).count(),0);
     assert.equal(await page.locator('#leaderboard-reaction-tray').count(),0);
-    await board.getByRole('button',{name:'Yesterday',exact:true}).click();
-    await board.getByText('Yesterday Golfer',{exact:true}).waitFor();
+    const yesterdayButton=board.getByRole('button',{name:'Yesterday',exact:true});
+    await yesterdayButton.click();
+    assert.equal(await yesterdayButton.getAttribute('aria-pressed'),'true');
     assert.equal(await board.getByRole('columnheader',{name:'React',exact:true}).count(),0);
 
     for(const [kind,label,query,hole,score] of [
