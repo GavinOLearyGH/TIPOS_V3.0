@@ -3,7 +3,7 @@ import {holeByNumber} from '../daily-challenge/course/catalog.mjs';
 import {roundOfDay} from '../daily-challenge/tools/tgn-round-of-day.mjs';
 import {tipmasNews} from '../daily-challenge/daily/tgn-tipmas-news.mjs';
 import {previewRounds} from '../daily-challenge/daily/tgn-rounds-preview.mjs';
-import {tipmasRehearsalFeed} from '../daily-challenge/daily/tgn-crossover-preview.mjs';
+import {tipmasRehearsalFeed,eventRehearsalFeed} from '../daily-challenge/daily/tgn-crossover-preview.mjs';
 
 const day='2026-12-15';
 function round(mode,name,birdies,bogeys=0,tieMM=100){
@@ -37,16 +37,22 @@ for(const story of previewRounds){
 assert.equal(new Set(previewRounds.map(row=>row.date)).size,previewRounds.length);
 const event={through:day,opens:'2026-12-25',closes:'2027-01-06',series:'series',
     announcement:{date:day,series:'coming-soon'}};
-assert.deepEqual(tipmasNews(event).map(row=>row.name),['TIPmas opens December 25']);
-assert.deepEqual(tipmasNews({...event,through:event.opens}).map(row=>row.name),['The 12 Days of TIPmas are open']);
+assert.deepEqual(tipmasNews(event).map(row=>[row.name,row.result,row.summary]),[['12 Days of TIPmas','Coming Soon','Opens Dec 25']]);
+assert.deepEqual(tipmasNews({...event,through:event.opens}).map(row=>row.result),['Now Open']);
 const rehearsal=tipmasRehearsalFeed();
 assert.equal(rehearsal.stories.length,3);
-const ace=rehearsal.stories.find(row=>row.destination.day===3);
-assert.equal(ace.name,'First tournament ace on Day 3');
-assert.equal(ace.destination.view,'board');
+const ace=rehearsal.stories.find(row=>row.link.day===3);
+assert.equal(ace.name,'Sample Casey');
+assert.equal(ace.achievement,'ace');
+assert.equal(ace.text,'First tournament ace.');
+assert.equal(ace.link.view,'board');
 assert.ok(rehearsal.stories.every(row=>!row.text.includes('Sample Sam')));
-assert.equal(rehearsal.stories.at(-1).destination.view,'tournament');
+assert.equal(rehearsal.stories.at(-1).link.view,'tournament');
 assert.equal(tipmasNews({...event,through:'2027-01-05',finalResult:{final:true,overall:[{rank:1,scored:12,name:'Winner'}]}})
-    .some(row=>row.destination.view==='tournament'),false);
+    .some(row=>row.link.view==='tournament'),false);
 assert.equal(rehearsal.periods[1].aces,0,'Event aces stay separate from the Daily Challenge totals');
+const second=eventRehearsalFeed().stories.filter(row=>row.link.event);
+assert.deepEqual(second.map(row=>row.result),['Now Open','Closest to the pin','Final Results']);
+assert.equal(second[1].context,'Springhaven No. 6 Hole-in-One Challenge');
+assert.equal(second[2].summary,'Sample Morgan');
 console.log('Round eligibility, mode priority, tiebreak, archive scorecards and TIPmas milestones passed.');

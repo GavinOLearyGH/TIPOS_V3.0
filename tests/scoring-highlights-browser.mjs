@@ -49,7 +49,7 @@ try{
     assert.equal(await page.locator('#leaderboards + #tgn').count(),1);
     const tgnToday=tipsn.getByRole('button',{name:'Today',exact:true});
     assert.equal(await tgnToday.getAttribute('aria-pressed'),'true');
-    const dailyStories=tipsn.locator('#tipsn-feed > li:not(.tgn-tipmas-news)');
+    const dailyStories=tipsn.locator('#tipsn-feed > li:not(.tgn-event-news)');
     assert.equal(await dailyStories.count(),0);
     await tipsn.getByRole('button',{name:'Last 7 Days',exact:true}).click();
     assert.match(await tipsn.locator('#tipsn-stats').innerText(),/Ace Attempts\s+720/);
@@ -131,22 +131,33 @@ try{
     const round=tipsn.locator('#tipsn-feed > li').filter({hasText:'Round of the Day'});
     await round.locator('summary').press('Enter');
     assert.match(await round.innerText(),/67 \(−3\) · Bogey-free/);
-    assert.equal(await round.locator('.tgn-round-scorecard dt').count(),18);
-    assert.match(await tipsn.getByRole('link',{name:'View TIPmas',exact:true}).getAttribute('href'),/events\/series\.html\?series=/);
+    const tables=round.locator('.tgn-round-scorecard table');
+    assert.equal(await tables.count(),2);
+    assert.deepEqual(await tables.locator('caption').allTextContents(),['Front nine','Back nine']);
+    assert.deepEqual(await tables.first().locator('thead th').allTextContents(),['Hole','1','2','3','4','5','6','7','8','9','Out']);
+    assert.equal(await tables.locator('.tgn-score-under').count(),3);
+    assert.match(await round.locator('.tgn-scorecard-total').innerText(),/Total 67 · Par 70/);
+    const coming=tipsn.locator('.tgn-event-news').filter({hasText:'Coming Soon'});
+    await coming.locator('summary').press('Enter');
+    assert.match(await coming.getByRole('link',{name:'View event',exact:true}).getAttribute('href'),/events\/series\.html\?series=/);
     assert.equal(await tipsn.locator('#tipsn-feed > li').count(),8);
     await tipsn.getByRole('button',{name:'Last 7 Days',exact:true}).click();
     assert.equal(await sampleStory.count(),0);
 
     await page.goto(host+'/daily-challenge/?tgn=tipmas#tgn');
     await tipsn.getByText('TIPmas rehearsal · Sample event results',{exact:true}).waitFor();
+    await tipsn.locator('.tgn-event-news').filter({hasText:'Final Results'}).locator('summary').press('Enter');
     assert.match(await tipsn.getByRole('link',{name:'View final standings'}).getAttribute('href'),/view=tournament/);
     await tipsn.getByRole('button',{name:'Last 7 Days',exact:true}).click();
     const aceLink=tipsn.getByRole('link',{name:'View Day 3 leaderboard'});
     assert.equal(await aceLink.count(),0);
     await tipsn.getByRole('button',{name:'All Time'}).click();
+    const aceStory=tipsn.locator('.tgn-event-news').filter({hasText:'Day 3'});
+    assert.equal(await aceStory.locator('[data-achievement="ace"]').textContent(),'Ace');
+    await aceStory.locator('summary').press('Enter');
     assert.match(await aceLink.getAttribute('href'),/view=board&day=3/);
     assert.equal(await tipsn.getByText('Sample Sam',{exact:false}).count(),0);
-    assert.equal(await tipsn.locator('.tgn-tipmas-news').count(),3);
+    assert.equal(await tipsn.locator('.tgn-event-news').count(),3);
     assert.match(await tipsn.locator('#tipsn-stats').innerText(),/Aces\s+0/);
 
     for(const [kind,label,query,hole,score] of [

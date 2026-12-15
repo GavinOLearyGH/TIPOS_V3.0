@@ -1,4 +1,5 @@
-import {tipmasNews} from './tgn-tipmas-news.mjs?v=1';
+import {tipmasNews} from './tgn-tipmas-news.mjs?v=2';
+import {eventNews} from './tgn-event-news.mjs?v=1';
 import {holeByNumber} from '../course/catalog.mjs';
 import {localTime} from '../events/time.mjs';
 
@@ -37,4 +38,19 @@ export function tipmasRehearsalFeed(){
             finalResult:{final:true,overall:[{name:'Sample Casey',rank:1,scored:12}]}
         })
     };
+}
+
+
+export function eventRehearsalFeed(){
+    const tipmas=tipmasRehearsalFeed();
+    const day='2027-01-02';
+    const event='evt-'+'6'.padStart(36,'0');
+    const stories=eventNews({through:tipmas.through,eventName:'Springhaven No. 6 Hole-in-One Challenge',
+        opens:day,closes:day,destination:{event},openingText:'One day on Springhaven’s sixth hole.',
+        highlights:[{date:day,name:'Sample Morgan',official:true,result:'Closest to the pin',
+            summary:'1.8 ft',text:'A posted tee shot in the one-day challenge.',link:{event,view:'board'}}],
+        finalResult:{final:true,winners:['Sample Morgan'],link:{event,view:'board'}}
+    });
+    return {...tipmas,source:'Event rehearsal · Sample event results',
+        stories:[...tipmas.stories,...stories].sort((a,b)=>b.date.localeCompare(a.date))};
 }

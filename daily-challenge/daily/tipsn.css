@@ -264,29 +264,60 @@
     }
 }
 
-.tgn-round-scorecard dl {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(3.6rem, 1fr));
+.tgn-scorecard-scroll {
+    overflow-x: auto;
+}
+.tgn-scorecard-scroll + .tgn-scorecard-scroll {
+    margin-top: .6rem;
+}
+.tgn-round-scorecard table {
+    width: 100%;
+    min-width: 13.6rem;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: .72rem;
+    font-variant-numeric: tabular-nums;
+}
+.tgn-round-scorecard caption {
+    text-align: start;
+    font-weight: 700;
+    padding-bottom: .2rem;
+}
+.tgn-round-scorecard td,
+.tgn-round-scorecard th {
+    padding: .2rem 0;
+    text-align: center;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--line);
+}
+.tgn-round-scorecard tr > :first-child {
+    width: 2.55rem;
+    text-align: start;
+}
+.tgn-round-scorecard tr > :last-child {
+    width: 1.9rem;
+    font-weight: 700;
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 .tgn-round-scorecard p {
     margin: .5rem 0 .25rem;
     font-weight: 700;
 }
-.tgn-tipmas-heading {
-    display: flex;
-    align-items: baseline;
-    gap: .5rem;
-    margin-bottom: .3rem;
+.tgn-scorecard-total {
+    text-align: end;
 }
-.tgn-tipmas-label {
-    padding: .1rem .42rem;
-    border-radius: .3rem;
-    background: #183c2c;
-    color: #f2d290;
-    font-size: .75rem;
-    font-weight: 700;
+.tgn-score-under,
+.tgn-score-over {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1rem;
+    height: 1rem;
+    outline: 1px solid currentColor;
 }
-.tgn-tipmas-news > a {
+.tgn-score-under {
+    border-radius: 50%;
+}
+.tgn-event-link {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
