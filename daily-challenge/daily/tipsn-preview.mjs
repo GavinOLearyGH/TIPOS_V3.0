@@ -1,9 +1,11 @@
-// Aggregated official play and a limited, anonymized set of posted results. No raw attempts or IDs.
+// Official-play totals and anonymized posted results for the Pages preview.
 export const tipsnPreview={
   "through": "2026-12-14",
   "periods": {
     "0": {
+      "shots": 18867,
       "attempts": 1731,
+      "birdies": 669,
       "aces": 0,
       "eagles": 8,
       "albatrosses": 0,
@@ -60,8 +62,19 @@ export const tipsnPreview={
         }
       ]
     },
+    "1": {
+      "shots": 415,
+      "attempts": 38,
+      "birdies": 13,
+      "aces": 0,
+      "eagles": 0,
+      "albatrosses": 0,
+      "highlights": []
+    },
     "7": {
+      "shots": 8617,
       "attempts": 720,
+      "birdies": 385,
       "aces": 0,
       "eagles": 5,
       "albatrosses": 0,

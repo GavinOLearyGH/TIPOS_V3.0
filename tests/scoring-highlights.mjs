@@ -37,6 +37,8 @@ assert.equal(all.highlights.length,4,'Overlapping classifications appear only on
 assert.equal(selectHighlights(data,{mode:'tournament'}).rate,0);
 assert.equal(selectHighlights(data,{mode:'retry'}).rate,1);
 assert.equal(selectHighlights(data,{mode:'event'}).rate,null);
+assert.equal(all.shots,7);
+assert.equal(all.birdies,0);
 const archived=selectHighlights(highlightsSnapshot,{period:0});
 assert.deepEqual([archived.attempts,archived.aces,archived.eagles,archived.albatrosses,archived.withoutReplay,archived.ambiguous],[1731,0,8,0,62,8]);
 assert.equal(selectHighlights(highlightsSnapshot,{period:0,mode:'event'}).attempts,6);

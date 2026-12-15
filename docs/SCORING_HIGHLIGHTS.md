@@ -57,30 +57,14 @@ and the export-based Scoring Highlights panel. Both report relative to the
 export date in the preview. Today at a glance remains the operational view.
 All Time groups the activity chart into blocks rather than one bar per day.
 
-The Daily Challenge homepage's TGN preview defaults to Last 7 Days and
-offers All Time. Its four totals include saved official play. The feed is
-limited to five posted results, one row per qualifying hole, with aliases
-and the original device type when known. Pin Watch follows today’s Eastern Play 1 board independently of the totals period.
-The static preview reads posted Play 1 results in the current browser and
-updates across tabs, on returning to the homepage, and on a 30-second check.
-Yesterday’s mark uses that browser’s previous posted result, with a labeled
-four-foot sample when there is none. Add `?pinwatch=demo#tgn` to try a
-closer shot or an ace without saving a score. An unposted round can
-contribute to an aggregate but cannot appear on the public feed.
+TIP Golf News (TGN) defaults to Last 7 Days and also offers Today and
+All Time. The preview periods end on the export date. Shots taken counts
+stored official shots, including confirmed legacy Play 1 results. Birdies
+counts saved hole scores one stroke under par. The feed shows up to five
+posted results with anonymized names, hole, mode or event, and score.
 
-The public preview contains only two aggregate snapshots plus limited,
-anonymized display rows. It does not load the private dashboard or the
-attached database exports. Shot detail appears only when a finishing
-hole-out distance and club are available. The current posted examples
-have score context, not verified finishing-shot detail.
-
-## Leaderboard reactions preview
-
-Add `?reactions=demo#leaderboards` to the Daily Challenge homepage to try
-sample results on every mode for today and yesterday. Those rows are only
-rendered in the full leaderboard and cannot enter Pin Watch, the winners
-summary, TGN, or any scoring path. Saved local posted results can also
-receive reactions without the demo parameter. The Pages reaction state
-is browser-local and uses a separate key for each course, date, mode and
-result. The demo uses a separate namespace. It does not write to cPanel
-or share reaction totals between devices.
+Pin Watch follows today’s Eastern Play 1 board independently of the TGN
+filter. The preview uses posted results saved in the current browser.
+Yesterday’s mark shows the player's name and remains visible when today
+has no posted tee shots. A labeled sample covers a browser with no result
+from yesterday. Add `?pinwatch=demo#tgn` to preview a closer shot or an ace.

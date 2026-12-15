@@ -16,7 +16,7 @@
         const requested=new URLSearchParams(globalThis.location?.search).get('theme');
         if(requested==='springhaven'||requested==='irish-par')globalThis.sessionStorage.setItem(choiceKey,requested);
     }catch{}
-})();})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>The Irish Par · Daily Challenge</title><meta name="description" content="Take one tee shot on a rotating par 3, play a rotating three-hole round, or play nine or all 18 at Springhaven."><meta name="theme-color" content="#1c3a69"><link rel="stylesheet" href="./daily/style.css?v=66-homepage-loading"><link rel="stylesheet" href="./daily/home-notice.css?v=1"><link rel="stylesheet" href="./ui/leaderboard.css?v=16-board"><link rel="stylesheet" href="./daily/tipsn.css?v=3"><link rel="stylesheet" href="./daily/leaderboard-reactions.css?v=1"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./install-icons/icon-180.png"><meta name="apple-mobile-web-app-title" content="Irish Par Golf"></head>
+})();})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>The Irish Par · Daily Challenge</title><meta name="description" content="Take one tee shot on a rotating par 3, play a rotating three-hole round, or play nine or all 18 at Springhaven."><meta name="theme-color" content="#1c3a69"><link rel="stylesheet" href="./daily/style.css?v=66-homepage-loading"><link rel="stylesheet" href="./daily/home-notice.css?v=1"><link rel="stylesheet" href="./ui/leaderboard.css?v=16-board"><link rel="stylesheet" href="./daily/tipsn.css?v=4"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./install-icons/icon-180.png"><meta name="apple-mobile-web-app-title" content="Irish Par Golf"></head>
 <body><main class="daily-home">
 <header class="daily-header">
     <div><div class="brand">The Irish Par</div><h1>Daily Challenge</h1></div>
@@ -139,8 +139,9 @@
 <section id="tgn" aria-labelledby="tipsn-title" hidden>
     <span id="tipsn" aria-hidden="true"></span>
     <div class="section-heading">
-        <div><p class="eyebrow">TIP GOLF NETWORK</p><h2 id="tipsn-title">TGN</h2></div>
+        <div><p class="eyebrow">TIP GOLF NEWS</p><h2 id="tipsn-title">TGN</h2></div>
         <div class="board-tabs" id="tipsn-period" role="group" aria-label="TGN reporting period">
+            <button type="button" data-period="1" aria-pressed="false">Today</button>
             <button type="button" data-period="7" aria-pressed="true">Last 7 Days</button>
             <button type="button" data-period="0" aria-pressed="false">All Time</button>
         </div>
@@ -173,11 +174,10 @@
             </div>
         </aside>
     </div>
-    <p class="muted">Ace attempts count par-3 tee shots. Totals include saved official play. Only posted results appear in the feed.</p>
 </section>
 <footer class="build-line daily-footer">
     <p>Thank you for playing The Irish Par Daily Challenge.</p>
     <p>Contact me at <a href="https://www.theirishpar.com/">Website</a> / <a href="https://www.instagram.com/theirishpar/">Instagram</a></p>
 </footer>
 <p class="build-line daily-footer" id="build-version"></p>
-</main><script type="module" src="./daily/home.mjs?v=72-tipmas-flag"></script><script type="module" async src="./daily/home-notice.mjs?v=2"></script><script type="module" src="./daily/tipsn.mjs?v=3"></script></body></html>
+</main><script type="module" src="./daily/home.mjs?v=73-tgn-news"></script><script type="module" async src="./daily/home-notice.mjs?v=2"></script><script type="module" src="./daily/tipsn.mjs?v=4"></script></body></html>

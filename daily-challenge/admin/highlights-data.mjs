@@ -16,7 +16,7 @@ export function buildHighlights({rounds={},legacyAttempts=[],legacyScores=[],eve
     const buckets=new Map(),highlights=[];
     function bucket(date,mode){
         const key=date+'|'+mode;
-        if(!buckets.has(key))buckets.set(key,{date,mode,attempts:0,rateAces:0,withoutReplay:0,ambiguous:0,missing:0,aces:0,eagles:0,albatrosses:0});
+        if(!buckets.has(key))buckets.set(key,{date,mode,shots:0,birdies:0,attempts:0,rateAces:0,withoutReplay:0,ambiguous:0,missing:0,aces:0,eagles:0,albatrosses:0});
         return buckets.get(key);
     }
     function score(row){
@@ -28,6 +28,7 @@ export function buildHighlights({rounds={},legacyAttempts=[],legacyScores=[],eve
     }
     function single({date,mode,name,hole,par,result,event,withoutReplay=false}){
         const b=bucket(date,mode);
+        b.shots++;
         if(par===3){b.attempts++;b.rateAces+=Number(result.ace===true||result.ace===1);b.withoutReplay+=Number(withoutReplay);}
         if(!Number.isInteger(par))b.missing++;
         if(result.ace===true||result.ace===1)score({date,mode,name,hole,par,strokes:1,penalties:0,event});
@@ -39,12 +40,15 @@ export function buildHighlights({rounds={},legacyAttempts=[],legacyScores=[],eve
             if(r.status!=='completed')continue;
             single({date,mode,name:r.name,hole:d.hole,par:parFor(d.hole),result:d,withoutReplay:shots.length===0});continue;
         }
-        const observed=new Set(shots.filter(s=>Number.isInteger(s?.hole)).map(s=>s.hole));
+        const recorded=shots.filter(shot=>Number.isInteger(shot?.hole));
+        if(recorded.length)bucket(date,mode).shots+=recorded.length;
+        const observed=new Set(recorded.map(shot=>shot.hole));
         const done=new Set();
         for(const h of d.results??[]){
             if(done.has(h.hole))continue;
             done.add(h.hole);
             const par=parFor(h.hole);
+            if(h.strokes===par-1)bucket(date,mode).birdies++;
             if(par===3&&!observed.has(h.hole)){bucket(date,mode).missing++;}
             if(h.strokes===1&&h.penalties===0&&par===3&&observed.has(h.hole))bucket(date,mode).rateAces++;
             score({date,mode,name:r.name,hole:h.hole,par,strokes:h.strokes,penalties:h.penalties});
@@ -73,8 +77,8 @@ export function buildHighlights({rounds={},legacyAttempts=[],legacyScores=[],eve
 export function selectHighlights(data,{through=data.through,period=7,mode='daily'}={}){
     const from=period===0?'0000-00-00':new Date(Date.parse(through+'T00:00Z')-(period-1)*86400000).toISOString().slice(0,10);
     const matches=r=>r.date>=from&&r.date<=through&&(mode==='all'||(mode==='daily'?dailyModes.includes(r.mode):mode===r.mode));
-    const rows=data.days.filter(matches),totals={attempts:0,rateAces:0,withoutReplay:0,ambiguous:0,missing:0,aces:0,eagles:0,albatrosses:0};
-    for(const row of rows)for(const key of Object.keys(totals))totals[key]+=row[key];
+    const rows=data.days.filter(matches),totals={shots:0,birdies:0,attempts:0,rateAces:0,withoutReplay:0,ambiguous:0,missing:0,aces:0,eagles:0,albatrosses:0};
+    for(const row of rows)for(const key of Object.keys(totals))totals[key]+=row[key]??0;
     return {...totals,rate:totals.attempts?totals.rateAces/totals.attempts:null,
         first:rows.find(r=>r.attempts)?.date??null,last:rows.findLast(r=>r.attempts)?.date??null,
         highlights:data.highlights.filter(matches)};

@@ -2,7 +2,8 @@ import {playerLabel} from '../ui/leaderboard.mjs?v=16-board';
 
 const eastern=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'});
 const calendar=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
-const demoMark=1219.2; // Four feet. Used only when the browser preview has no posted mark from yesterday.
+// Sample target for the Pages preview until a result is saved in this browser.
+const demoMark={name:'Sample Golfer',mm:1219.2,ace:false};
 const dateValue=day=>new Date(day+'T12:00:00Z');
 const yesterdayOf=day=>new Date(Date.parse(day+'T12:00:00Z')-86400000).toISOString().slice(0,10);
 const node=(tag,text,cls)=>{
@@ -32,6 +33,15 @@ export function previewPostedShots(day,storage){
     }catch{return [];}
 }
 
+function playerNames(entries){
+    const names=node('span');
+    for(const [index,entry] of entries.entries()){
+        if(index)names.append(' & ');
+        names.append(playerLabel(entry));
+    }
+    return names;
+}
+
 export function mountPinWatch(root,{readShots=previewPostedShots,today=()=>eastern.format(new Date()),demo=false}={}){
     const leaderArea=root.querySelector('#pin-watch-today');
     const markArea=root.querySelector('#pin-watch-mark');
@@ -42,7 +52,7 @@ export function mountPinWatch(root,{readShots=previewPostedShots,today=()=>easte
         const day=today(),yesterday=yesterdayOf(day);
         const leaders=leadingShots(demoShot?[demoShot]:readShots(day));
         const previous=leadingShots(readShots(yesterday));
-        const leader=leaders[0],mark=previous[0]??{mm:demoMark,ace:false};
+        const leader=leaders[0],mark=previous[0]??demoMark;
         const key=JSON.stringify([day,leaders,previous,demoShot!==null]);
         if(key===lastKey)return;
         lastKey=key;
@@ -52,18 +62,15 @@ export function mountPinWatch(root,{readShots=previewPostedShots,today=()=>easte
         meta.append(date);
         if(Number.isInteger(leader?.hole))meta.append(' · No. '+leader.hole);
         if(leader){
-            const names=node('span');
-            for(const [index,entry] of leaders.entries()){
-                if(index)names.append(' & ');
-                names.append(playerLabel(entry));
-            }
             leaderArea.replaceChildren(node('p',leader.ace?'Ace today':'Today’s closest','eyebrow'),
-                node('strong',score(leader),'pin-watch-distance'),names,meta);
-        }else leaderArea.replaceChildren(node('p','Today','eyebrow'),node('strong','No posted shots yet'),meta);
+                node('strong',score(leader),'pin-watch-distance'),playerNames(leaders),meta);
+        }else leaderArea.replaceChildren(node('p','Today','eyebrow'),node('strong','No tee shots posted today yet'),meta);
         const markDate=node('time',calendar.format(dateValue(yesterday)));
         markDate.dateTime=yesterday;
         const label=previous.length?(mark.ace?'Yesterday’s mark to match':'Yesterday’s mark to beat'):'Yesterday’s mark to beat · Sample';
-        markArea.replaceChildren(node('dt',label,'muted'),node('dd',score(mark)),
+        const markResult=node('dd');
+        markResult.append(score(mark),' · ',playerNames(previous.length?previous:[mark]));
+        markArea.replaceChildren(node('dt',label,'muted'),markResult,
             node('dd',undefined,'tipsn-context muted'));
         markArea.lastElementChild.append(markDate);
         if(previous.length&&Number.isInteger(mark.hole))markArea.lastElementChild.append(' · No. '+mark.hole);

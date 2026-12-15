@@ -18,7 +18,7 @@ const server=createServer(async (req,res)=>{
 await new Promise(resolve=>server.once('listening',resolve));
 const host='http://127.0.0.1:'+server.address().port;
 const packaged=process.env.TIP_CHROMIUM_PACKAGE?(await import(process.env.TIP_CHROMIUM_PACKAGE)).default:null;
-const browser=await chromium.launch({executablePath:packaged?await packaged.executablePath():undefined,headless:true,args:packaged?.args??['--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({executablePath:packaged?await packaged.executablePath():undefined,headless:true,args:packaged?.args??['--enable-unsafe-swiftshader'],...(process.env.CHROMIUM_PATH&&{executablePath:process.env.CHROMIUM_PATH})});
 const context=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true});
 const page=await context.newPage();
 const errors=[];page.on('pageerror',e=>errors.push(String(e)));
@@ -48,9 +48,13 @@ try{
     await tipsn.waitFor();
     assert.equal(await page.locator('#leaderboards + #tgn').count(),1);
     assert.match(await tipsn.locator('#tipsn-stats').innerText(),/Ace Attempts\s+720/);
+    assert.match(await tipsn.innerText(),/TIP GOLF NEWS/);
+    assert.match(await tipsn.locator('#tipsn-stats').innerText(),/Shots taken\s+8,617/);
+    assert.match(await tipsn.locator('#tipsn-stats').innerText(),/Birdies\s+385/);
+    assert.doesNotMatch(await tipsn.innerText(),/Ace attempts count par-3 tee shots/);
     assert.equal(await tipsn.locator('tbody tr').count(),4,'The recent feed has posted results only');
     const watch=tipsn.getByRole('complementary',{name:'Pin Watch'});
-    assert.match(await watch.innerText(),/No posted shots yet/);
+    assert.match(await watch.innerText(),/No tee shots posted today yet/);
     assert.match(await watch.locator('#pin-watch-mark').innerText(),/Yesterday’s mark to beat · Sample\s+4\.0 ft/);
     const key=await page.evaluate(async()=>{
         const {dayKey,aceKey}=await import('/daily-challenge/core/daily-client.mjs');
@@ -61,7 +65,14 @@ try{
         return aceKey(day);
     });
     assert.doesNotMatch(await watch.locator('#pin-watch-mark').innerText(),/Sample/);
-    assert.match(await watch.innerText(),/No posted shots yet/);
+    await tipsn.getByRole('button',{name:'Today',exact:true}).click();
+    assert.match(await tipsn.locator('#tipsn-stats').innerText(),/Shots taken\s+415/);
+    assert.match(await tipsn.locator('#tipsn-stats').innerText(),/Ace Attempts\s+38/);
+    assert.match(await tipsn.locator('#tipsn-stats').innerText(),/Birdies\s+13/);
+    assert.equal(await tipsn.locator('tbody tr').count(),0);
+    assert.equal(await tipsn.locator('#tipsn-empty').isVisible(),true);
+    assert.match(await watch.locator('#pin-watch-mark').innerText(),/4\.0 ft · Yesterday Golfer/);
+    assert.match(await watch.innerText(),/No tee shots posted today yet/);
     const second=await page.context().newPage();
     await second.goto(host+'/daily-challenge/');
     const post=(mm,ace)=>second.evaluate(({key,mm,ace})=>{
@@ -74,6 +85,8 @@ try{
     assert.match(await watch.innerText(),/inside yesterday’s mark/);
     await tipsn.getByRole('button',{name:'All Time'}).click();
     assert.match(await tipsn.locator('#tipsn-stats').innerText(),/Ace Attempts\s+1,731/);
+    assert.match(await tipsn.locator('#tipsn-stats').innerText(),/Shots taken\s+18,867/);
+    assert.match(await tipsn.locator('#tipsn-stats').innerText(),/Birdies\s+669/);
     await watch.getByText('1.5 ft',{exact:true}).waitFor();
     assert.equal(await tipsn.locator('tbody tr').count(),5);
     await post(0,true);
@@ -83,40 +96,15 @@ try{
     await second.close();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390,'TGN should not overflow on mobile');
 
-    await page.goto(host+'/daily-challenge/?reactions=demo&board=nine#leaderboards');
+    await page.goto(host+'/daily-challenge/?reactions=demo#leaderboards');
     const board=page.locator('#leaderboards');
-    const openFor=name=>board.getByRole('button',{name:new RegExp('^React to '+name)});
-    const tray=page.locator('#leaderboard-reaction-tray');
-    const pick=label=>tray.getByRole('button',{name:label,exact:true});
-    await openFor('Morgan').waitFor();
-    assert.match(await openFor('Morgan').getAttribute('aria-label'),/Cap tipped 2/);
-    const boardScore=await board.locator('tbody tr').first().locator('td').nth(2).textContent();
-    await openFor('Morgan').click();
-    assert.equal(await tray.getByRole('button').count(),5);
-    assert.equal(await tray.getByRole('button').first().getAttribute('aria-label'),'Tip the Cap');
-    assert.equal(await tray.locator('button').first().locator('svg').count(),1);
-    await pick('Tip the Cap').click();
-    assert.match(await openFor('Morgan').getAttribute('aria-label'),/Cap tipped 3/);
-    await openFor('Morgan').click();
-    assert.equal(await pick('Tip the Cap').getAttribute('aria-pressed'),'true');
-    await pick('Save some for us').click();
-    assert.match(await openFor('Morgan').getAttribute('aria-label'),/Cap tipped 2.*Save some for us 1/);
-    await page.reload();
-    await openFor('Morgan').click();
-    assert.equal(await pick('Save some for us').getAttribute('aria-pressed'),'true');
-    await page.keyboard.press('Escape');
-    assert.equal(await tray.isVisible(),false);
+    await board.getByText('Today Golfer',{exact:true}).waitFor();
+    assert.equal(await board.getByRole('columnheader',{name:'React',exact:true}).count(),0);
+    assert.equal(await board.getByRole('button',{name:/React to|Tip the Cap/}).count(),0);
+    assert.equal(await page.locator('#leaderboard-reaction-tray').count(),0);
     await board.getByRole('button',{name:'Yesterday',exact:true}).click();
-    await openFor('Casey').click();
-    assert.equal(await pick('Save some for us').getAttribute('aria-pressed'),'false');
-    await pick('On fire').click();
-    await board.getByRole('button',{name:'Today',exact:true}).click();
-    await openFor('Morgan').click();
-    assert.equal(await pick('Save some for us').getAttribute('aria-pressed'),'true');
-    await pick('Save some for us').click();
-    assert.doesNotMatch(await openFor('Morgan').getAttribute('aria-label'),/Your reaction/);
-    assert.equal(await board.locator('tbody tr').first().locator('td').nth(2).textContent(),boardScore);
-    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390,'Reaction controls should fit on phones');
+    await board.getByText('Yesterday Golfer',{exact:true}).waitFor();
+    assert.equal(await board.getByRole('columnheader',{name:'React',exact:true}).count(),0);
 
     for(const [kind,label,query,hole,score] of [
         ['ace','Ace','aceCardDemo=1',6,/Hole in one/i],
@@ -136,5 +124,5 @@ try{
         assert.equal(await dialog.isVisible(),false);
     }
     assert.deepEqual(errors,[]);
-    console.log('Mobile Overview sync, TGN period tabs, posted-only highlights, Pin Watch, leaderboard reactions, and three card downloads passed.');
+    console.log('Mobile Overview sync, TGN period tabs, posted-only highlights, Pin Watch, leaderboard cleanup, and three card downloads passed.');
 }finally{await browser.close();server.close();}
