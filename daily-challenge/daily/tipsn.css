@@ -263,3 +263,32 @@
         font-size: .73rem;
     }
 }
+
+.tgn-round-scorecard dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(3.6rem, 1fr));
+}
+.tgn-round-scorecard p {
+    margin: .5rem 0 .25rem;
+    font-weight: 700;
+}
+.tgn-tipmas-heading {
+    display: flex;
+    align-items: baseline;
+    gap: .5rem;
+    margin-bottom: .3rem;
+}
+.tgn-tipmas-label {
+    padding: .1rem .42rem;
+    border-radius: .3rem;
+    background: #183c2c;
+    color: #f2d290;
+    font-size: .75rem;
+    font-weight: 700;
+}
+.tgn-tipmas-news > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: .82rem;
+}

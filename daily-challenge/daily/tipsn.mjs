@@ -35,24 +35,37 @@ function contextText(story){
 function distanceText(shot){
     return (shot.unit==='ft'?shot.distance.toFixed(1):Math.round(shot.distance))+' '+shot.unit;
 }
+const relativeScore=(strokes,par)=>strokes===par?'E':strokes<par?'−'+(par-strokes):'+'+(strokes-par);
 function resultLabel(story){
+    if(story.kind==='round-of-day')return 'Round of the Day';
     if(highlightLabels[story.kind])return highlightLabels[story.kind];
     if(story.kind==='hat-trick')return story.holes.length===3?'Birdie Hat Trick':story.holes.length+' straight birdies';
     if(story.kind==='putt')return 'Holed a '+distanceText(story.finish)+' putt';
     return 'Holed out from '+distanceText(story.finish);
 }
-const hasDetails=story=>Boolean(story.finish||story.birdies?.length);
+const hasDetails=story=>Boolean(story.finish||story.birdies?.length||story.leaders?.length);
 
 function storyHeader(story){
     const header=node('span',undefined,'tgn-story-head');
     const player=node('span');
-    player.append(playerLabel(story),contextText(story));
+    const players=story.leaders??[story];
+    players.forEach((leader,index)=>{
+        if(index)player.append(' & ');
+        player.append(playerLabel(leader));
+    });
+    const context=contextText(story);
+    if(story.provisional)context.append(' · So far');
+    player.append(context);
     const result=node('span',undefined,'tgn-story-result');
     const badge=highlightLabels[story.kind];
     const title=node('strong',resultLabel(story),badge?'tgn-badge':'tgn-story-title');
     if(badge)title.dataset.achievement=story.kind;
     result.append(title);
-    if(Number.isInteger(story.par)&&Number.isInteger(story.strokes)){
+    if(story.kind==='round-of-day'){
+        const score=story.strokes+' ('+relativeScore(story.strokes,story.par)+')';
+        const clean=story.leaders.every(row=>row.bogeyFree)?' · Bogey-free':'';
+        result.append(node('span',score+clean,'tipsn-context muted'));
+    }else if(Number.isInteger(story.par)&&Number.isInteger(story.strokes)){
         result.append(node('span',story.strokes+' on a par '+story.par,'tipsn-context muted'));
     }
     header.append(player);
@@ -61,7 +74,8 @@ function storyHeader(story){
         const info=node('span',undefined,'tgn-details-icon');
         const glyph=node('span',undefined,'tgn-details-chevron');
         glyph.setAttribute('aria-hidden','true');
-        const detailsLabel=story.kind==='hat-trick'?'Birdies by hole':'Shot details';
+        const detailsLabel=story.kind==='hat-trick'?'Birdies by hole':
+            story.kind==='round-of-day'?'View scorecard':'Shot details';
         info.append(glyph,node('span',detailsLabel,'tipsn-sr'));
         header.append(info);
     }
@@ -74,22 +88,54 @@ function shotFacts(shot){
     return values;
 }
 
-function storyDetails(story){
-    const details=node('div',undefined,'tgn-shot-details');
+function factsList(values){
     const facts=node('dl');
-    const values=story.birdies?.length
-        ?story.birdies.map(({hole,strokes,par})=>['No. '+hole,strokes+' on a par '+par])
-        :shotFacts(story.finish);
     for(const [label,value] of values){
         const fact=node('div');
         fact.append(node('dt',label),node('dd',value));
         facts.append(fact);
     }
-    details.append(facts);
+    return facts;
+}
+
+function storyDetails(story){
+    const details=node('div',undefined,'tgn-shot-details');
+    if(story.kind==='round-of-day'){
+        details.classList.add('tgn-round-scorecard');
+        for(const leader of story.leaders){
+            const scorecard=leader.scorecard.map(({hole,strokes,par})=>['No. '+hole,strokes+' ('+relativeScore(strokes,par)+')']);
+            if(story.leaders.length>1)details.append(node('p',leader.name));
+            details.append(factsList(scorecard));
+        }
+        return details;
+    }
+    const values=story.birdies?.length
+        ?story.birdies.map(({hole,strokes,par})=>['No. '+hole,strokes+' on a par '+par])
+        :shotFacts(story.finish);
+    details.append(factsList(values));
     return details;
 }
+
+function tipmasRow(row,story){
+    const heading=node('div',undefined,'tgn-tipmas-heading');
+    heading.append(node('span','TIPmas','tgn-tipmas-label'),contextText(story));
+    const title=node('strong',story.name,'tgn-story-title');
+    const url=new URL('events/series.html',document.baseURI);
+    const {series,view,day}=story.destination;
+    url.searchParams.set('series',series);
+    if(view)url.searchParams.set('view',view);
+    if(day)url.searchParams.set('day',day);
+    const label=view==='tournament'?'View final standings':day?'View Day '+day+' leaderboard':'View TIPmas';
+    const link=node('a',label);
+    link.href=url;
+    row.classList.add('tgn-tipmas-news');
+    row.append(heading,title,node('p',story.text,'tipsn-context muted'),link);
+    return row;
+}
+
 function rowFor(story){
     const row=node('li',undefined,'tgn-story');
+    if(story.kind==='tipmas-news')return tipmasRow(row,story);
     const headline=storyHeader(story);
     if(hasDetails(story)){
         const details=node('details');
@@ -104,7 +150,7 @@ function rowFor(story){
 export function mountTIPSN(section,data,{sample=null}={}){
     const $=id=>section.querySelector('#'+id);
     const filters=$('tipsn-period'),feed=$('tipsn-feed'),stats=$('tipsn-stats');
-    const source='Daily Challenge · Preview through '+longDate.format(dateValue(data.through))+' Eastern · Player names anonymized';
+    const source=data.source??'Daily Challenge · Preview through '+longDate.format(dateValue(data.through))+' Eastern · Player names anonymized';
     const render=period=>{
         const isSample=period==='1'&&sample;
         const info=isSample?sample.totals:data.periods[period];
@@ -116,7 +162,13 @@ export function mountTIPSN(section,data,{sample=null}={}){
             block.append(node('dt',label),node('dd',Number.isFinite(info[key])?number.format(info[key]):'—'));
             return block;
         }));
-        const stories=selectTGNStories(isSample?sample.stories:data.stories,{through:isSample?sample.through:data.through,period:Number(period)});
+        const input=isSample?sample.stories:data.stories;
+        const through=isSample?sample.through:data.through;
+        const stories=selectTGNStories(input,{through,period:Number(period)});
+        if(!isSample&&data.eventNews){
+            const events=selectTGNStories(data.eventNews.stories,{through:data.eventNews.through,period:Number(period)});
+            stories.push(...events);
+        }
         feed.replaceChildren(...stories.map(rowFor));
         feed.hidden=!stories.length;
         $('tipsn-empty').hidden=stories.length>0;
@@ -136,6 +188,13 @@ const previewHost=location.hostname.endsWith('.github.io')||['localhost','127.0.
 if(section&&previewHost){
     const params=new URLSearchParams(location.search);
     const {tipsnPreview,todayStoryDemo}=await import('./tipsn-preview.mjs?v=8');
-    mountTIPSN(section,tipsnPreview,{sample:params.get('tgn')==='demo'?todayStoryDemo():null});
+    const {previewRounds}=await import('./tgn-rounds-preview.mjs?v=1');
+    const {crossoverDemo,scheduledTipmasPreview,tipmasRehearsalFeed}=await import('./tgn-crossover-preview.mjs?v=1');
+    const stories=[...previewRounds,...tipsnPreview.stories].sort((a,b)=>b.date.localeCompare(a.date));
+    const demo=params.get('tgn');
+    const preview=demo==='tipmas'?tipmasRehearsalFeed():{...tipsnPreview,stories,eventNews:scheduledTipmasPreview()};
+    const sample=demo==='demo'?todayStoryDemo():null;
+    if(sample)sample.stories.push(...crossoverDemo(sample.through));
+    mountTIPSN(section,preview,{sample});
     mountPinWatch(document.getElementById('pin-watch'),{demo:params.get('pinwatch')==='demo'});
 }
