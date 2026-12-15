@@ -73,9 +73,6 @@
     font-size: .8rem;
     margin-top: .15rem;
 }
-.tipsn-result {
-    color: var(--ink);
-}
 .pin-watch-distance {
     display: block;
     color: var(--ink);
@@ -102,8 +99,100 @@
 #pin-watch-demo button {
     font-size: .78rem;
 }
-.tipsn-finish {
-    margin-top: .25rem;
+.tgn-feed {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.tgn-story {
+    padding: .75rem 0;
+    border-bottom: 1px solid var(--line);
+}
+.tgn-story-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: .55rem;
+    align-items: start;
+    overflow-wrap: anywhere;
+}
+.tgn-story-result {
+    text-align: right;
+}
+.tgn-badge {
+    display: inline-block;
+    padding: .16rem .5rem;
+    border-radius: 4px;
+    font-size: .76rem;
+    line-height: 1.35;
+    font-weight: 700;
+}
+.tgn-badge[data-achievement="ace"] {
+    color: #f2d290;
+    background: #183c2c;
+}
+.tgn-badge[data-achievement="eagle"] {
+    color: #b9e5f8;
+    background: #213d55;
+}
+.tgn-badge[data-achievement="albatross"] {
+    color: #e2c8ff;
+    background: #32264e;
+}
+.tgn-story-title {
+    font-size: .9rem;
+}
+.tgn-story summary {
+    position: relative;
+    list-style: none;
+    cursor: pointer;
+    min-height: 44px;
+}
+.tgn-story summary::-webkit-details-marker {
+    display: none;
+}
+.tgn-story summary:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+}
+.tgn-details-label {
+    display: inline-block;
+    margin-top: .35rem;
+    color: var(--muted);
+    font-size: .78rem;
+    text-decoration: underline;
+    text-underline-offset: .15em;
+}
+.tgn-details-label::after {
+    content: "";
+    display: inline-block;
+    width: .42em;
+    height: .42em;
+    margin-inline-start: .6em;
+    border: solid currentColor;
+    border-width: 0 1px 1px 0;
+    transform: translateY(-.16em) rotate(45deg);
+}
+.tgn-story details[open] .tgn-details-label::after {
+    transform: translateY(.04em) rotate(225deg);
+}
+.tgn-shot-details {
+    padding: .65rem .75rem;
+    margin-top: .5rem;
+    background: color-mix(in srgb, var(--ink) 4%, var(--panel));
+}
+.tgn-shot-details dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1.1rem;
+    margin: 0;
+    font-size: .8rem;
+}
+.tgn-shot-details dt {
+    color: var(--muted);
+}
+.tgn-shot-details dd {
+    margin: 0;
+    font-weight: 600;
 }
 .tipsn-sr {
     position: absolute;

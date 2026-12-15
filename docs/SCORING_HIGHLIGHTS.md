@@ -57,11 +57,15 @@ and the export-based Scoring Highlights panel. Both report relative to the
 export date in the preview. Today at a glance remains the operational view.
 All Time groups the activity chart into blocks rather than one bar per day.
 
-TIP Golf News (TGN) defaults to Last 7 Days and also offers Today and
-All Time. The preview periods end on the export date. Shots taken counts
-stored official shots, including confirmed legacy Play 1 results. Birdies
-counts saved hole scores one stroke under par. The feed shows up to five
-posted results with anonymized names, hole, mode or event, and score.
+TIP Golf News (TGN) defaults to Today, with Last 7 Days and All Time for
+catching up. Preview periods end on the export date. The feed includes
+posted aces, eagles and albatrosses, verified made putts of at least 20 ft
+from the green, verified non-putter hole-outs of at least 20 yards, and
+stretches of three or more consecutive birdies in playing order. A primary
+score and a great shot on the same hole appear together as one story.
+Shot details open inline when the recorded finish belongs to that hole.
+Open `?tgn=demo#tgn` for a labeled sample Today edition with all story
+types represented. Other periods continue to use anonymized export data.
 
 Pin Watch follows today’s Eastern Play 1 board independently of the TGN
 filter. The preview uses posted results saved in the current browser.

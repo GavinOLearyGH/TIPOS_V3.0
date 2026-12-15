@@ -47,12 +47,16 @@ try{
     const tipsn=page.getByRole('region',{name:'TGN'});
     await tipsn.waitFor();
     assert.equal(await page.locator('#leaderboards + #tgn').count(),1);
+    const tgnToday=tipsn.getByRole('button',{name:'Today',exact:true});
+    assert.equal(await tgnToday.getAttribute('aria-pressed'),'true');
+    assert.equal(await tipsn.locator('#tipsn-empty').innerText(),'No posted highlights today yet.');
+    await tipsn.getByRole('button',{name:'Last 7 Days',exact:true}).click();
     assert.match(await tipsn.locator('#tipsn-stats').innerText(),/Ace Attempts\s+720/);
     assert.match(await tipsn.innerText(),/TIP GOLF NEWS/);
     assert.match(await tipsn.locator('#tipsn-stats').innerText(),/Shots taken\s+8,617/);
     assert.match(await tipsn.locator('#tipsn-stats').innerText(),/Birdies\s+385/);
     assert.doesNotMatch(await tipsn.innerText(),/Ace attempts count par-3 tee shots/);
-    assert.equal(await tipsn.locator('tbody tr').count(),4,'The recent feed has posted results only');
+    assert.equal(await tipsn.locator('#tipsn-feed > li').count(),26,'The recent feed includes the archive’s posted qualifying stories');
     const watch=tipsn.getByRole('complementary',{name:'Pin Watch'});
     assert.match(await watch.innerText(),/No tee shots posted today yet/);
     assert.match(await watch.locator('#pin-watch-mark').innerText(),/Yesterday’s mark to beat · Sample\s+4\.0 ft/);
@@ -69,7 +73,7 @@ try{
     assert.match(await tipsn.locator('#tipsn-stats').innerText(),/Shots taken\s+415/);
     assert.match(await tipsn.locator('#tipsn-stats').innerText(),/Ace Attempts\s+38/);
     assert.match(await tipsn.locator('#tipsn-stats').innerText(),/Birdies\s+13/);
-    assert.equal(await tipsn.locator('tbody tr').count(),0);
+    assert.equal(await tipsn.locator('#tipsn-feed > li').count(),0);
     assert.equal(await tipsn.locator('#tipsn-empty').isVisible(),true);
     assert.match(await watch.locator('#pin-watch-mark').innerText(),/4\.0 ft · Yesterday Golfer/);
     assert.match(await watch.innerText(),/No tee shots posted today yet/);
@@ -88,11 +92,11 @@ try{
     assert.match(await tipsn.locator('#tipsn-stats').innerText(),/Shots taken\s+18,867/);
     assert.match(await tipsn.locator('#tipsn-stats').innerText(),/Birdies\s+669/);
     await watch.getByText('1.5 ft',{exact:true}).waitFor();
-    assert.equal(await tipsn.locator('tbody tr').count(),5);
+    assert.equal(await tipsn.locator('#tipsn-feed > li').count(),44);
     await post(0,true);
     await watch.getByText('Ace today',{exact:true}).waitFor();
     assert.match(await watch.locator('#pin-watch-mark').innerText(),/4\.0 ft/);
-    assert.equal(await tipsn.locator('tbody tr').count(),5);
+    assert.equal(await tipsn.locator('#tipsn-feed > li').count(),44);
     await second.close();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390,'TGN should not overflow on mobile');
 
@@ -106,6 +110,18 @@ try{
     await yesterdayButton.click();
     assert.equal(await yesterdayButton.getAttribute('aria-pressed'),'true');
     assert.equal(await board.getByRole('columnheader',{name:'React',exact:true}).count(),0);
+
+    await page.goto(host+'/daily-challenge/?tgn=demo#tgn');
+    await tipsn.getByText('Today demo · Sample stories and totals',{exact:true}).waitFor();
+    const sampleStory=tipsn.locator('#tipsn-feed > li').filter({hasText:'Sample Adam'});
+    const sampleDetails=sampleStory.locator('details');
+    assert.equal(await sampleDetails.getAttribute('open'),null);
+    await sampleStory.locator('summary').press('Enter');
+    assert.match(await sampleDetails.innerText(),/95 yds.*Pitching Wedge/s);
+    assert.match(await sampleDetails.innerText(),/10 mph headwind/);
+    assert.equal(await tipsn.locator('#tipsn-feed > li').count(),6);
+    await tipsn.getByRole('button',{name:'Last 7 Days',exact:true}).click();
+    assert.equal(await sampleStory.count(),0);
 
     for(const [kind,label,query,hole,score] of [
         ['ace','Ace','aceCardDemo=1',6,/Hole in one/i],
