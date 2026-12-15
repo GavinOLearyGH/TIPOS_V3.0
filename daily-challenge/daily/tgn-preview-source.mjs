@@ -2,9 +2,9 @@ import {selectTGNStories} from './tgn-stories.mjs?v=2';
 
 export async function loadTGNPreview(demo){
     const [{tipsnPreview,todayStoryDemo},{previewRounds},crossover]=await Promise.all([
-        import('./tipsn-preview.mjs?v=8'),
+        import('./tipsn-preview.mjs?v=9'),
         import('./tgn-rounds-preview.mjs?v=1'),
-        import('./tgn-crossover-preview.mjs?v=2')
+        import('./tgn-crossover-preview.mjs?v=3')
     ]);
     const stories=[...previewRounds,...tipsnPreview.stories].sort((a,b)=>b.date.localeCompare(a.date));
     const data=demo==='events'?crossover.eventRehearsalFeed():demo==='tipmas'?crossover.tipmasRehearsalFeed():
@@ -22,4 +22,8 @@ export function previewStories(data,period,sample){
         stories.push(...events);
     }
     return stories;
+}
+
+export function previewTotals(data,period,sample){
+    return period===1&&sample?sample.totals:data.periods[period];
 }

@@ -25,6 +25,14 @@ export const tipsnPreview={
       "aces": 0,
       "eagles": 5,
       "albatrosses": 0
+    },
+    "30": {
+      "shots": 18867,
+      "attempts": 1731,
+      "birdies": 669,
+      "aces": 0,
+      "eagles": 8,
+      "albatrosses": 0
     }
   },
   "stories": [

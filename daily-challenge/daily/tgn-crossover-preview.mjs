@@ -29,7 +29,7 @@ export function tipmasRehearsalFeed(){
     const totals={shots:0,attempts:0,birdies:0,aces:0,eagles:0,albatrosses:0};
     return {
         through,source:'TIPmas rehearsal · Sample event results',
-        periods:{0:totals,1:totals,7:totals},
+        periods:{0:totals,1:totals,7:totals,30:totals},
         stories:tipmasNews({...schedule,through,
             officialShots:[
                 {date:'2026-12-26',day:2,name:'Sample Sam',acceptedAt:Date.parse('2026-12-26T19:00Z'),official:false,ace:true},

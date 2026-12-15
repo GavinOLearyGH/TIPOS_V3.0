@@ -187,3 +187,11 @@ details{margin:8px 0 0;border-top:1px solid var(--line);padding-top:7px;font-siz
 #admin-tgn .tipsn-context {
     color: var(--slate);
 }
+
+#admin-tgn {
+    --panel: var(--paper);
+    --muted: var(--slate);
+}
+#admin-tgn-source {
+    margin: .35rem 0 .7rem;
+}
