@@ -7,6 +7,7 @@ import {holeByNumber,playableHoles} from '../course/catalog.mjs';
 import {roundHoles,roundTee,roundTieHole,roundModes} from './series.mjs';
 import {isDriverOverdrive} from './execution.mjs';
 import {chipProfile} from './short-game.mjs';
+import {dailyPracticeCup} from './practice-pin.mjs';
 export const competitionVersion='three-v1';
 const courses=new Map();
 const rotationStart='2026-11-24';
@@ -78,7 +79,10 @@ export function dailyAceHole(day){
 }
 function scheduledRound(number,setup,tick=0,gameplay={}){
  if(!courses.has(number))courses.set(number,createConnectedCourse(number));
- return createRound(courses.get(number),{tee:roundTee(setup.tee,number),greenSpeed:Number(setup.speed),windProfile:setup,windTick:tick,dailyWeather:setup.weather,...gameplay});
+ const course=courses.get(number);
+ const pin=dailyPracticeCup(course,setup,setup.previewPinDay);
+ const playingCourse=pin?{...course,pins:[...course.pins,pin]}:course;
+ return createRound(playingCourse,{tee:roundTee(setup.tee,number),pin:pin?.id,greenSpeed:Number(setup.speed),windProfile:setup,windTick:tick,dailyWeather:setup.weather,...gameplay});
 }
 const formatter=new Intl.DateTimeFormat('en',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'});
 export function dayKey(now=new Date()){
@@ -131,10 +135,12 @@ function validOfficialShotType(session,shotType=''){
  if(session.kind==='ace')return false;
  return competitionAllowsChipShots(session)?Boolean(chipProfile(shotType)):shotType==='run'||shotType==='soft';
 }
-export function newCompetition(day,build,id,kind='three',weather){
- if(kind==='ace')return newAceCompetition(day,build,id,weather);
+export function newCompetition(day,build,id,kind='three',weather,pinSheet){
+ if(kind==='ace')return newAceCompetition(day,build,id,weather,pinSheet);
  if(!Object.hasOwn(roundModes,kind))throw Error('Unknown competition');
- const setup=dailySetup(day,kind,weather),holes=dailyLineup(day,kind),hole=holes[0],round=scheduledRound(hole,setup);
+ const setup=dailySetup(day,kind,weather),holes=dailyLineup(day,kind),hole=holes[0];
+ if(pinSheet?.day===day)Object.assign(setup,{pinSheet,previewPinDay:day});
+ const round=scheduledRound(hole,setup);
  return {kind,version:versionFor(kind),day,build,id,setup,...dailyRules(day,kind),holes,hole,state:copy(round.state),results:[],shots:[],revision:0,status:'in-progress',tieValid:false,tieMM:null};
 }
 export function totalScore(session){return session.results.reduce((sum,row)=>sum+row.strokes,0)+(session.status==='completed'?0:session.state.strokes);}
@@ -184,8 +190,12 @@ export function dailyAceSetup(day,weather){
   withWeather({speed:speed===.8?'.8':String(speed),windModel,windAngle:String(dir*45),mph:String(mph),windSeed:'ace-v2:'+day},day,weather);
  return {...placement,...conditions};
 }
-function newAceCompetition(day,build,id,weather){
+function newAceCompetition(day,build,id,weather,pinSheet){
  const hole=dailyAceHole(day),setup=dailyAceSetup(day,weather);
+ if(pinSheet?.day===day){
+  const cup=dailyPracticeCup(createConnectedCourse(hole),{pinSheet},day);
+  if(cup)Object.assign(setup,{pinSheet,cup:{x:cup.x,z:cup.z,name:cup.name}});
+ }
  const session={kind:'ace',version:'ace-v2',day,build,id,setup,...dailyRules(day,'ace'),hole,results:[],shots:[],revision:0,status:'in-progress',tieValid:false,tieMM:null};
  session.state=copy(aceRound(hole,setup).state);return session;
 }

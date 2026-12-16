@@ -38,7 +38,10 @@ const stored=new Map([['irish-par-theme','irish-par']]);
 globalThis.sessionStorage={getItem:key=>stored.get(key)??null,setItem:(key,value)=>stored.set(key,value)};
 globalThis.localStorage={getItem:()=>null,setItem(){}};
 const day=dayKey();
-globalThis.fetch=async()=>Response.json({day,sky:'rain',temperature:61,mph:9,gust:16,from:225,recentPrecipMm:12,source:'NWS'});
+const pins=Object.fromEntries(Array.from({length:18},(_,index)=>[index+1,{id:'sample',label:'Sample',x:1,z:1}]));
+globalThis.fetch=async url=>String(url).includes('/pins/')
+    ?Response.json({day,id:'springhaven-pins-v1:'+day,pins})
+    :Response.json({day,sky:'rain',temperature:61,mph:9,gust:16,from:225,recentPrecipMm:12,source:'NWS'});
 await import('../daily-challenge/course/home.mjs');
 for(let i=0;i<50&&!element('practice-summary').textContent.includes('9 mph');i++){
     await new Promise(resolve=>setTimeout(resolve,10));
@@ -55,6 +58,7 @@ assert.equal(link().get('theme'),'springhaven');
 assert.equal(link().get('conditions'),day);
 assert.equal(link().has('pin'),false,'Choose a Hole defaults to the daily cup');
 const pin=cards[0].querySelector('.practice-pin');
+assert.equal(pin.options[0].text,'Today’s pin');
 pin.value=pin.options[1].value;
 pin.onchange();
 assert.equal(link().get('pin'),pin.value,'An explicitly selected practice cup stays in the link');

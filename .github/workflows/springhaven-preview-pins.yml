@@ -1,0 +1,38 @@
+name: Publish Springhaven preview pins
+
+on:
+  schedule:
+    - cron: '19 0,1,8 * * *'
+      timezone: America/New_York
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: springhaven-preview-pins
+  cancel-in-progress: false
+
+jobs:
+  pins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Mirror the public daily pin sheet for Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          node daily-challenge/tools/preview-pin-sheet.mjs > pins.json
+          day=$(jq -r .day pins.json)
+          path="repos/$GH_REPO/contents/pins/$day.json"
+          if gh api "$path?ref=springhaven-weather" --silent; then
+            echo "Pin sheet already published for $day."
+            exit 0
+          fi
+          gh api --method PUT "$path" --silent -f branch=springhaven-weather \
+            -f message="Publish the $day Springhaven pin sheet for Pages" -f content="$(base64 -w 0 pins.json)"

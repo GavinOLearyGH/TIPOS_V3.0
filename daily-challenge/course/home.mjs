@@ -80,7 +80,10 @@ for(const hole of courseCatalog){
         play.href=links.player+'?'+query;
     }
     select.onchange=pin.onchange=updateLink;
-    updateLinks.push(updateLink);
+    updateLinks.push(()=>{
+        if(todaySetup)pin.options[0].textContent=todaySetup.pinSheet?.pins?.[hole.number]?'Today’s pin':'Course default pin';
+        updateLink();
+    });
     updateLink();
     const svg=document.createElementNS(ns,'svg'),b=hole.bounds,k=hole.plan.metresPerUnit;
     svg.setAttribute('viewBox',[b.minX/k,b.minZ/k,(b.maxX-b.minX)/k,(b.maxZ-b.minZ)/k].join(' '));

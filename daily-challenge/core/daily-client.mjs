@@ -49,11 +49,30 @@ function validPracticeSetup(setup){
      Number.isFinite(Number(setup.windAngle))&&Number.isFinite(Number(setup.mph))&&
      typeof setup.windSeed==='string'&&setup.windSeed);
 }
+const previewPinRequests=new Map();
+async function previewPinSheet(day){
+ if(!location.hostname.endsWith('.github.io'))return null;
+ if(!previewPinRequests.has(day)){
+  const request=(async()=>{
+   const url='https://raw.githubusercontent.com/GavinOLearyGH/TIPOS_V3.0/springhaven-weather/pins/'+day+'.json';
+   const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(5000)});
+   if(!response.ok)return null;
+   const sheet=await response.json();
+   if(sheet?.day!==day||sheet.id!=='springhaven-pins-v1:'+day||
+      !Array.from({length:18},(_,index)=>sheet.pins?.[index+1]).every(pin=>
+       typeof pin?.id==='string'&&typeof pin.label==='string'&&Number.isFinite(pin.x)&&Number.isFinite(pin.z)))return null;
+   return sheet;
+  })().catch(()=>null);
+  previewPinRequests.set(day,request);
+ }
+ return previewPinRequests.get(day);
+}
 export async function practiceConditions(day=dayKey()){
  if(localOnly()){
   const saved=read(eighteenKey(day))?.setup;
   if(validPracticeSetup(saved)&&saved.pinSheet?.day===day)return saved;
-  return dailyConditions(day,await challengeWeather(day));
+  const [weather,pinSheet]=await Promise.all([challengeWeather(day).catch(()=>null),previewPinSheet(day)]);
+  return {...dailyConditions(day,weather),...(pinSheet&&{pinSheet})};
  }
  const key='irish-par-practice-setup-v2:'+day,saved=read(key);
  if(validPracticeSetup(saved)&&saved.pinSheet?.day===day)return saved;
@@ -83,7 +102,8 @@ async function request(action,data={},kind='three'){
 export async function startOfficial(kind='three'){
  const day=dayKey(),key=challengeKey(kind,day);let session=read(key);
  if(localOnly()){if(!session){const old=kind==='ace'?read('irish-par-official:'+day):null;
- session=newCompetition(day,buildId,randomId(),kind,old?null:await challengeWeather(day));
+ const [weather,pinSheet]=old?[null,null]:await Promise.all([challengeWeather(day),previewPinSheet(day)]);
+ session=newCompetition(day,buildId,randomId(),kind,weather,pinSheet);
  if(old)session={...session,...old,kind:'ace',legacy:true,status:'completed',state:{...session.state,complete:true}};
  write(key,session);}}
  else{session=await request('start',{day,build:buildId,id:session?.id??randomId()},kind);write(key,session);}

@@ -301,10 +301,15 @@ if(officialSession){
 async function practiceAceConditions(day){
     if(savedAcePractice?.setup)return savedAcePractice.setup;
     if(legacyAcePractice)return dailyAceSetup(day);
-    if(!localOnly()){
-        const board=await fetchDailyBoard('ace',day).catch(()=>null);
-        if(board?.holes?.[0]===course.number&&board.setup)return board.setup;
+    if(localOnly()){
+        const conditions=await practiceConditions(day).catch(()=>null);
+        const setup=dailyAceSetup(day,conditions?.weather);
+        const cup=dailyPracticeCup(course,conditions,day);
+        if(cup)setup.cup={x:cup.x,z:cup.z,name:cup.name};
+        return setup;
     }
+    const board=await fetchDailyBoard('ace',day).catch(()=>null);
+    if(board?.holes?.[0]===course.number&&board.setup)return board.setup;
     return dailyAceSetup(day,await challengeWeather(day).catch(()=>null));
 }
 const practiceAceSetup=practiceAceDay?await practiceAceConditions(practiceAceDay):null;
@@ -316,9 +321,11 @@ const conditionsDay=canInheritToday?
 const dailyPracticeDay=hasCustomConditions?null:conditionsDay;
 const needsDailyPin=conditionsDay&&!isCrossCountry&&!requested.has('pin');
 let practiceFallback=false;
-const dailySetupSnapshot=dailyPracticeDay||needsDailyPin?await practiceConditions(conditionsDay).catch(()=>{
+const needsSeriesSheet=series?.practiceDay&&!series.setup.pinSheet;
+const practiceSheetDay=needsSeriesSheet?series.practiceDay:conditionsDay;
+const dailySetupSnapshot=dailyPracticeDay||needsDailyPin||needsSeriesSheet?await practiceConditions(practiceSheetDay).catch(()=>{
     practiceFallback=true;
-    return dailyConditions(conditionsDay);
+    return dailyConditions(practiceSheetDay);
 }):null;
 const dailyPracticeSetup=dailyPracticeDay?dailySetupSnapshot:null;
 if(dailyPracticeSetup){
@@ -326,7 +333,7 @@ if(dailyPracticeSetup){
     $('green-speed').value=String(Number(dailyPracticeSetup.speed)).replace(/^0\./,'.');
 }
 const rotatingPracticeCup=!officialSession&&!practiceAceDay&&!isCrossCountry&&!flagPuttPreview
-    ?dailyPracticeCup(course,series?.setup??dailySetupSnapshot,series?.practiceDay??conditionsDay):null;
+    ?dailyPracticeCup(course,series?.setup?.pinSheet?series.setup:dailySetupSnapshot,series?.practiceDay??conditionsDay):null;
 if(rotatingPracticeCup){
     course.pins=[...course.pins,rotatingPracticeCup];
     $('pin').add(new Option('Daily pin · '+rotatingPracticeCup.name,rotatingPracticeCup.id));
@@ -334,7 +341,7 @@ if(rotatingPracticeCup){
 }
 function practiceAim(point,pin){
     const target=course.aimTarget(point,pin);
-    if(pin.id!==rotatingPracticeCup?.id)return target;
+    if(pin.id!==rotatingPracticeCup?.id&&pin.id!=='sheet-'+officialSession?.setup.pinSheet?.pins?.[course.number]?.id)return target;
     // Keep designed layup directions. Replace aiming at the original cup.
     return distance(point,pin)<=65||distance(target,course.pins[0])<.01?pin:target;
 }

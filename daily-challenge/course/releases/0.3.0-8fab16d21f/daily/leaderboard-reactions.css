@@ -1,0 +1,20 @@
+.reaction-board thead th:last-child{font-size:.75em}
+.reaction-board :is(th,td):nth-last-child(2){text-align:right}
+.reaction-board :is(th,td):last-child{width:1%;min-width:44px;white-space:normal}
+.reaction-board td:last-child{padding-block:3px}
+.reaction-trigger{display:inline-flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:2px;min-height:44px;min-width:44px;max-width:8rem;padding:3px;border:1px solid transparent;background:transparent;color:var(--ink);font:inherit}
+.reaction-trigger:is(:hover,:focus-visible,[aria-expanded=true]){border-color:var(--line)}
+.reaction-placeholder{display:grid;place-items:center;width:24px;height:24px;margin:auto;color:var(--muted);font-size:18px}
+.reaction-chip{display:inline-flex;align-items:center;gap:2px;white-space:nowrap;padding:1px 4px;border:1px solid var(--line);border-radius:999px;font-size:.75rem;line-height:1.3}
+.reaction-chip.reaction-mine{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 18%,transparent)}
+.reaction-cap{width:1.15em;height:1.15em;vertical-align:middle;flex:none}
+.reaction-cap-crown{fill:#215741;stroke:#a9cead;stroke-width:.8}
+.reaction-cap-brim,.reaction-cap-mark{fill:#dfba63;stroke:#583e12;stroke-width:.5;stroke-linejoin:round}
+.reaction-tray{position:fixed;inset:auto;margin:0;max-width:calc(100vw - 16px);box-sizing:border-box;border:1px solid var(--line);border-radius:15px;background:var(--panel);color:var(--ink);box-shadow:0 6px 26px #0006;padding:7px}
+.reaction-heading{font-size:.78rem;margin:1px 5px 5px;color:var(--muted);overflow-wrap:anywhere}
+.reaction-options{display:grid;grid-template-columns:repeat(5,minmax(44px,1fr));gap:3px}
+.reaction-options button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;padding:3px;border:1px solid transparent;background:transparent;color:var(--ink);border-radius:9px;font-size:10px;white-space:nowrap}
+.reaction-options button[aria-pressed=true]{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 18%,transparent)}
+.reaction-options button :is(.reaction-cap,.reaction-emoji){font-size:20px;line-height:1.2}
+.reaction-status{font-size:.78rem;margin:3px 5px 0}
+.reaction-status:empty{display:none}
