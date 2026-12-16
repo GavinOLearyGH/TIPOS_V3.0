@@ -26,8 +26,8 @@ function sampleCard(holes,total,seed){
     for(const row of card)row.penalties=Number(row.strokes>course[row.hole-1].par&&noise(seed+19*row.hole,0,13)===0);
     return card;
 }
-export function makeSample(today){
-    const days=Array.from({length:30},(_,i)=>shiftDay(today,i-29));
+export function makeSample(today,{dayCount=30}={}){
+    const days=Array.from({length:dayCount},(_,i)=>shiftDay(today,i+1-dayCount));
     const results=[],attempts=[];
     const activity=days.map(date=>{
         const i=dateSeed(date);

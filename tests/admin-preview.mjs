@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {MODES,easternDay,shiftDay,startState,rankedBoard,boardResults,presentEntry,moderate,readState,scoreLabel} from '../daily-challenge/admin/model.mjs';
 import {makeSample} from '../daily-challenge/admin/sample-data.mjs';
 import {playerHistory} from '../daily-challenge/admin/player-history.mjs';
+import {postingFollowUp} from '../daily-challenge/admin/posting-follow-up.mjs';
 import {inspectTodaySetup,summarizeFunnel} from '../daily-challenge/admin/dashboard.mjs';
 import {summarizePlayOne,summarizeHoles,summarizeRoundPerformance} from '../daily-challenge/admin/performance.mjs';
 import {playableHoles} from '../daily-challenge/course/catalog.mjs';
@@ -11,6 +12,27 @@ const date='2026-12-06',yesterday=shiftDay(date,-1),when=new Date('2026-12-06T19
 assert.equal(easternDay(new Date('2026-12-07T04:59:00Z')),date);
 assert.equal(easternDay(new Date('2026-12-07T05:01:00Z')),'2026-12-07');
 const {results,activity,setup,course,attempts}=makeSample(date);
+const postingDay='2026-12-16',postingStart='2026-11-16',postingEnd='2026-12-15';
+const postingRows=(id,eligible,posted)=>Array.from({length:eligible},(_,index)=>({
+    browserId:id,date:index===0?postingStart:postingEnd,mode:'three',complete:true,posted:index<posted
+}));
+const eligibleAce={browserId:'minimum',date:postingEnd,mode:'ace',complete:true,outcome:'in-play'};
+const posting=postingFollowUp([
+    ...postingRows('minimum',4,1),eligibleAce,
+    {...eligibleAce,outcome:'water'},{...eligibleAce,outcome:'out',posted:true},
+    {...eligibleAce,mode:'three',complete:false},
+    {...eligibleAce,mode:'nine',eventId:'sample'},{...eligibleAce,mode:'nine',practice:true},
+    {...eligibleAce,date:postingDay,posted:true},{...eligibleAce,date:'2026-11-15'},
+    {...postingRows('largest gap',1,1)[0],hidden:true},...postingRows('largest gap',9,1),
+    ...postingRows('too few',4,0),...postingRows('all posted',5,5)
+],postingDay);
+assert.equal(posting.from,postingStart);
+assert.equal(posting.through,postingEnd);
+assert.deepEqual(posting.rows,[
+    {id:'largest gap',eligible:10,posted:2,unposted:8,rate:.2},
+    {id:'minimum',eligible:5,posted:1,unposted:4,rate:.2}
+]);
+assert.equal(postingFollowUp(Array.from({length:15},(_,index)=>postingRows('player '+index,5,1)).flat(),postingDay).rows.length,10);
 const browserRows=attempts.filter(row=>row.browserId==='DEMO-01');
 const history=playerHistory(attempts,'DEMO-01',date,startState());
 assert.equal(history.rows.length,browserRows.length);

@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex,nofollow">
     <meta name="theme-color" content="#152746">
     <title>Daily Challenge Admin · The Irish Par</title>
-    <link rel="stylesheet" href="./style.css?v=21-round-performance">
+    <link rel="stylesheet" href="./style.css?v=22-posting-follow-up">
     <link rel="stylesheet" href="../daily/tipsn.css?v=10">
     <link rel="stylesheet" href="./pin-sheet/panel.css?v=1">
     <link rel="stylesheet" href="../daily/home-notice.css?v=1"><link rel="stylesheet" href="./home-notice.css?v=4-homepage-message">
@@ -78,11 +78,29 @@
                 </div>
                 <div class="table-wrap">
                     <table class="compact funnel-table" aria-label="Challenge scoring by mode" aria-describedby="funnel-note">
-                        <thead><tr><th scope="col">Mode</th><th scope="col">Started</th><th scope="col">Finished</th><th scope="col">Posted</th></tr></thead>
+                        <thead><tr><th scope="col">Mode</th><th scope="col">Attempts</th><th scope="col">Completed</th><th scope="col">Posted</th></tr></thead>
                         <tbody id="participation"></tbody><tfoot id="participation-total"></tfoot>
                     </table>
                 </div>
                 <p id="funnel-note" class="footnote">Sample official challenge entries. Posted counts include scores that were later hidden.</p>
+            </article>
+            <article class="card posting-card" aria-labelledby="posting-title">
+                <div class="card-head funnel-head">
+                    <h3 id="posting-title">Posting Follow-up</h3>
+                    <span class="tag neutral">Last 30 completed days</span>
+                </div>
+                <p id="posting-range" class="subtle"></p>
+                <div class="table-wrap" id="posting-table" hidden>
+                    <table class="compact posting-table" aria-labelledby="posting-title" aria-describedby="posting-note">
+                        <thead><tr>
+                            <th scope="col">Player</th><th scope="col">Eligible<br>completions</th>
+                            <th scope="col">Posted</th><th scope="col">Posting<br>rate</th>
+                        </tr></thead>
+                        <tbody id="posting-rows"></tbody>
+                    </table>
+                </div>
+                <p id="posting-empty" class="empty" hidden>No Player IDs meet the follow-up criteria in this window.</p>
+                <p id="posting-note" class="footnote">Up to 10 Player IDs with the lowest posting rates and at least five eligible completions. Play 1 shots that finish out of play or in water are excluded. Posted results still count if they were later hidden.</p>
             </article>
             <article class="card performance-card" id="admin-tgn" aria-labelledby="admin-tgn-title">
                 <h3 id="admin-tgn-numbers-title">Challenge by the Numbers</h3>
@@ -271,6 +289,7 @@
                     <div class="card-head">
                         <div><h3 id="recap-highlights-title">TGN Highlights</h3><p class="subtle">Choose the stories to include in your draft.</p></div>
                         <p class="subtle" id="recap-highlight-count" aria-live="polite"></p>
+                        <p class="subtle" id="recap-highlight-source" hidden></p>
                     </div>
                     <ol class="tgn-feed" id="recap-highlight-list" aria-labelledby="recap-highlights-title"></ol>
                     <p class="subtle" id="recap-highlight-empty" hidden>No Daily Challenge highlights in this period.</p>
@@ -450,6 +469,6 @@
         </div>
     </form>
 </dialog>
-<script type="module" src="./admin.mjs?v=22-round-performance"></script>
+<script type="module" src="./admin.mjs?v=23-posting-follow-up"></script>
 </body>
 </html>

@@ -1,5 +1,6 @@
 import {overviewRows,overviewChart} from './overview-period.mjs';
 import {mountPlayerHistory} from './player-history.mjs?v=2';
+import {postingFollowUp} from './posting-follow-up.mjs?v=1';
 import {recapStoryLine,tgnStoryRow} from '../daily/tgn-story-view.mjs?v=2';
 import {MODES,HIDE_REASONS,EASTERN,easternDay,shiftDay,knownChanges,readState,presentEntry,rankedBoard,boardResults,scoreLabel,moderate} from './model.mjs?v=2';
 import {summarizePlayOne,summarizeHoles,summarizeRoundPerformance} from './performance.mjs?v=7-round-performance';
@@ -117,7 +118,7 @@ export function mountDashboard(data,source=null){
             if(gap>0)cell.append(node('span','funnel-gap',count.format(gap)+' '+qualifier));
             return cell;
         }
-        row.append(heading,stage(starts),stage(finished,notFinished,'not finished'),stage(posted,notPosted,'not posted'));
+        row.append(heading,stage(starts),stage(finished,notFinished,'not completed'),stage(posted,notPosted,'not posted'));
         return row;
     }
     const formatRate=value=>value===null?'—':percent.format(value);
@@ -265,8 +266,8 @@ export function mountDashboard(data,source=null){
     }
 
     const recapScope=$('recap-scope'),recapPeriod=$('recap-period'),draft=$('recap-draft');
-    const recapPeriods=[['1','Today'],['7','Last 7 days'],['30','Last 30 days']];
-    let currentRecap=null,weeklyPeriod='7',recapStories=[];
+    const recapPeriods=[['yesterday','Yesterday'],['1','Today'],['7','Last 7 days'],['30','Last 30 days']];
+    let currentRecap=null,weeklyPeriod='yesterday',recapStories=[];
     const highlightPageSize=8;
     const selectedStories=new Set();
     function updateHighlightCount(){
@@ -295,23 +296,26 @@ export function mountDashboard(data,source=null){
         $('recap-highlights-more').hidden=list.children.length>=recapStories.length;
         return list.children[start];
     }
-    function renderRecapHighlights(period,report){
+    function renderRecapHighlights(report){
         const panel=$('recap-highlights');
         if(!panel)return;
         panel.hidden=Boolean(report.event);
         selectedStories.clear();
         updateHighlightCount();
-        recapStories=report.event?[]:(data.recapPreview?.stories(period)??[])
+        recapStories=report.event?[]:(data.recapPreview?.stories??[])
             .filter(story=>story.date>=report.from&&story.date<=report.through);
+        const demoDay=data.recapPreview?.demoDay,source=$('recap-highlight-source');
+        source.hidden=!recapStories.some(story=>story.date===demoDay);
+        source.textContent=source.hidden?'':'Includes sample TGN highlights for '+fmtDate(demoDay,true)+'.';
         $('recap-highlight-empty').hidden=recapStories.length>0;
         $('recap-highlight-list').replaceChildren();
         appendRecapHighlights();
     }
     function renderRecap(){
         if(live||!recapScope)return;
-        const period=Number(weeklyPeriod);
-        const reportData=recapScope.value==='daily'&&data.recapPreview?data.recapPreview.data(period):data;
-        currentRecap=summarizeRecap({...reportData,results:reportData===data?results:reportData.results},state,recapScope.value,period);
+        const oneDayBack=recapScope.value==='daily'&&weeklyPeriod==='yesterday';
+        const period=weeklyPeriod==='yesterday'?1:Number(weeklyPeriod);
+        currentRecap=summarizeRecap({...data,results,today:oneDayBack?yesterday:today},state,recapScope.value,period);
         const report=currentRecap,event=report.event;
         recapPeriod.replaceChildren(...(event?[['full','Full event run']]:recapPeriods)
             .map(([value,label])=>option(value,label)));
@@ -352,8 +356,9 @@ export function mountDashboard(data,source=null){
             $('recap-leading-scores').replaceChildren(...rounds.map(round=>node('li','',
                 round.label+' · '+relative(round.toPar)+' · '+[...new Set(round.entries.map(entry=>entry.displayName))].join(', '))));
         }
-        renderRecapHighlights(period,report);
+        renderRecapHighlights(report);
         $('recap-build').disabled=!buildRecap(report)&&!recapStories.length;
+        if($('recap-build').disabled)$('recap-status').textContent='No completed results or highlights for this period.';
     }
     function resetRecapDraft(message){
         draft.value='';
@@ -367,7 +372,8 @@ export function mountDashboard(data,source=null){
         for(const event of data.events??[])recapScope.add(option(event.id,event.title));
         const changeReport=()=>{
             renderRecap();
-            resetRecapDraft('Report changed. Build a recap for this selection.');
+            resetRecapDraft($('recap-build').disabled?'No completed results or highlights for this period.':
+                'Report changed. Build a recap for this selection.');
         };
         recapScope.onchange=changeReport;
         recapPeriod.onchange=()=>{weeklyPeriod=recapPeriod.value;changeReport();};
@@ -417,6 +423,40 @@ export function mountDashboard(data,source=null){
     const history=!live&&data.attempts&&$('player-history')?mountPlayerHistory(data.attempts,today,{
         lookupState:()=>state,refreshAudit:audit,formatDate:fmtDate,formatTime:date=>auditTime.format(date),deviceLabel,node,fact
     }):null;
+    const posting=history?postingFollowUp(data.attempts,today):null;
+    function renderPostingFollowUp(){
+        if(!posting)return;
+        $('posting-range').textContent=fmtDate(posting.from,true)+' – '+fmtDate(posting.through,true)+' · Eastern time';
+        $('posting-table').hidden=!posting.rows.length;
+        $('posting-empty').hidden=posting.rows.length>0;
+        const names=new Map();
+        for(const row of results){
+            const prior=names.get(row.browserId);
+            if(!prior||row.publishedAt>prior.publishedAt)names.set(row.browserId,row);
+        }
+        $('posting-rows').replaceChildren(...posting.rows.map(entry=>{
+            const row=node('tr'),player=names.get(entry.id),cell=node('th');
+            const link=node('a','',player?presentEntry(state,player).displayName:'Name not posted');
+            const url=new URL(location.href);
+            url.searchParams.set('player',entry.id);
+            url.hash='leaderboards';
+            link.href=url.href;
+            link.dataset.postingPlayer=entry.id;
+            link.setAttribute('aria-label','Open Player History for '+link.textContent+' · '+entry.id);
+            cell.scope='row';
+            cell.append(link,node('span','posting-id',entry.id));
+            row.append(cell,td(count.format(entry.eligible)),td(count.format(entry.posted)),td(formatRate(entry.rate),'posting-rate'));
+            return row;
+        }));
+    }
+    if(posting)$('posting-rows').onclick=event=>{
+        const link=event.target.closest('[data-posting-player]');
+        if(!link||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+        event.preventDefault();
+        location.hash='leaderboards';
+        navigate();
+        history.open(link.dataset.postingPlayer);
+    };
     function scoreRow(entry,rank){
         const row=node('tr');row.dataset.hidden=String(entry.hidden);
         row.setAttribute('role','row');
@@ -481,6 +521,7 @@ export function mountDashboard(data,source=null){
     }
     function refreshResults(){
         boards();
+        renderPostingFollowUp();
         publicSummary(today,'public-today');
         publicSummary(yesterday,'public-yesterday');
         audit();
@@ -664,4 +705,6 @@ export function mountDashboard(data,source=null){
     refreshResults();
     navigate();
     $('app').hidden=false;
+    const requestedPlayer=new URLSearchParams(location.search).get('player');
+    if(history&&requestedPlayer&&selectedView()==='leaderboards')history.open(requestedPlayer);
 }
