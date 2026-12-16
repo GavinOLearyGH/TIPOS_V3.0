@@ -1,7 +1,7 @@
 export const displayNameLimit=18;
 
 // Preserve spaces between pasted words, including words copied across lines.
-export const singleLineName=value=>value.replace(/[\t\n\v\f\r\p{Z}]+/gu,' ');
+export const singleLineName=value=>value.replace(/[\n\r\p{Z}]+/gu,' ');
 
 export function normalizeDisplayName(value){
     const line=typeof value==='string'?singleLineName(value):'';
