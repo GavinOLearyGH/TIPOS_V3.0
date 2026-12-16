@@ -225,3 +225,21 @@ details{margin:8px 0 0;border-top:1px solid var(--line);padding-top:7px;font-siz
     .player-history-list li{grid-template-columns:minmax(5.25rem,.9fr) minmax(0,1fr) minmax(0,.9fr)}
     .player-history-list .subtle{font-size:.75rem}
 }
+
+.admin-course{margin-top:5px;color:#e0e8f4;font-size:.85rem}
+.player-history-actions{display:flex;gap:8px;flex-wrap:wrap}
+.recap-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
+.recap-highlights .card-head{flex-wrap:wrap}
+@media(min-width:741px){
+    .recap-grid:has(.recap-highlights:not([hidden])){grid-template-areas:"summary draft" "highlights draft"}
+    .recap-grid:has(.recap-highlights:not([hidden])) .recap-summary-card{grid-area:summary}
+    .recap-grid:has(.recap-highlights:not([hidden])) .recap-highlights{grid-area:highlights}
+    .recap-grid:has(.recap-highlights:not([hidden])) .recap-draft-card{grid-area:draft;position:sticky;top:12px}
+}
+.recap-leading-scores{list-style:none;margin:0;padding:0;font-size:.83rem}
+.recap-leading-scores li{border-bottom:1px solid var(--line);padding:6px 0;overflow-wrap:anywhere}
+.recap-highlight-entry{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:7px}
+.recap-highlight-entry>label{display:flex;align-items:center;justify-content:center;min-width:32px;min-height:44px;cursor:pointer}
+.recap-highlight-entry input{width:17px;height:17px;min-height:0;accent-color:var(--navy)}
+@media(max-width:740px){.recap-grid{grid-template-columns:minmax(0,1fr)}}
+#recap-highlights-more{margin-top:8px}

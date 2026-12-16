@@ -50,7 +50,7 @@ export function mountHomeNotice(panel){
  }
  function persist(next,message){
   try{writeNotice(localStorage,next);saved=next;status();say(message);}
-  catch{say('This browser could not save the notice. Check that browser storage is enabled.');}
+  catch{say('This browser could not save the event card. Check that browser storage is enabled.');}
  }
  form.oninput=render;
  f.previewPhase.onchange=render;
@@ -66,11 +66,11 @@ export function mountHomeNotice(panel){
   try{
    const data=draft(),published=build(data);
    if(published.end!==null&&published.end<=Date.now())throw Error('Choose a Hide at time in the future, or clear it.');
-   persist({draft:data,published},noticeState(published,Date.now())==='Scheduled'?'Notice scheduled for this browser.':'Notice published in this browser.');
+   persist({draft:data,published},noticeState(published,Date.now())==='Scheduled'?'Event card scheduled for this browser.':'Event card published in this browser.');
   }catch(err){say(err.message);}
  };
  el('home-notice-save').onclick=()=>persist({...saved,draft:draft()},'Draft saved. The homepage version did not change.');
- el('home-notice-hide').onclick=()=>persist({draft:draft(),published:null},'Notice hidden from this browser’s homepage.');
+ el('home-notice-hide').onclick=()=>persist({draft:draft(),published:null},'Event card hidden from this browser’s homepage.');
  el('home-notice-preset').onclick=()=>{load(noticeDefaults());render();say('TIPmas template loaded into the editor. It is not published.');};
  el('home-notice-open').href=base.href;
  window.addEventListener('storage',e=>{if(e.key===noticeKey||e.key===null){saved=readNotice(localStorage);status();}});

@@ -30,7 +30,7 @@ function distanceText(shot){
     return (shot.unit==='ft'?shot.distance.toFixed(1):Math.round(shot.distance))+' '+shot.unit;
 }
 const relativeScore=(strokes,par)=>strokes===par?'E':strokes<par?'−'+(par-strokes):'+'+(strokes-par);
-function resultLabel(story){
+export function resultLabel(story){
     if(story.kind==='event-news')return story.result;
     if(story.kind==='round-of-day')return 'Round of the Day';
     if(highlightLabels[story.kind])return highlightLabels[story.kind];
@@ -38,6 +38,13 @@ function resultLabel(story){
     if(story.kind==='putt')return 'Holed a '+distanceText(story.finish)+' putt';
     return 'Holed out from '+distanceText(story.finish);
 }
+export function recapStoryLine(story){
+    const players=(story.leaders??[story]).map(player=>player.name).join(' & ');
+    const context=[shortDate.format(dateValue(story.date)),modes[story.mode],holeContext(story)].filter(Boolean).join(' · ');
+    const score=story.kind==='round-of-day'?' · '+story.strokes+' ('+relativeScore(story.strokes,story.par)+')':'';
+    return players+' — '+resultLabel(story)+score+' ('+context+')';
+}
+
 const hasDetails=story=>Boolean(story.finish||story.birdies?.length||story.leaders?.length||story.link);
 
 function storyHeader(story){

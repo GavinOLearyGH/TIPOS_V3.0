@@ -1,5 +1,6 @@
 import {overviewRows,overviewChart} from './overview-period.mjs';
-import {mountPlayerHistory} from './player-history.mjs?v=1';
+import {mountPlayerHistory} from './player-history.mjs?v=2';
+import {recapStoryLine,tgnStoryRow} from '../daily/tgn-story-view.mjs?v=2';
 import {MODES,HIDE_REASONS,EASTERN,easternDay,shiftDay,knownChanges,readState,presentEntry,rankedBoard,boardResults,scoreLabel,moderate} from './model.mjs?v=2';
 import {summarizePlayOne,summarizeHoles} from './performance.mjs?v=6-performance';
 
@@ -221,10 +222,52 @@ export function mountDashboard(data,source=null){
 
     const recapScope=$('recap-scope'),recapPeriod=$('recap-period'),draft=$('recap-draft');
     const recapPeriods=[['1','Today'],['7','Last 7 days'],['30','Last 30 days']];
-    let currentRecap=null,weeklyPeriod='7';
+    let currentRecap=null,weeklyPeriod='7',recapStories=[];
+    const highlightPageSize=8;
+    const selectedStories=new Set();
+    function updateHighlightCount(){
+        if($('recap-highlight-count'))$('recap-highlight-count').textContent=selectedStories.size+' selected';
+    }
+    function appendRecapHighlights(){
+        const list=$('recap-highlight-list'),start=list.children.length;
+        list.append(...recapStories.slice(start,start+highlightPageSize).map((story,offset)=>{
+            const index=start+offset;
+            const row=tgnStoryRow(story),content=node('div');
+            content.append(...row.childNodes);
+            const label=node('label'),input=node('input');
+            input.type='checkbox';
+            input.setAttribute('aria-label','Include '+recapStoryLine(story));
+            input.onchange=()=>{
+                if(input.checked)selectedStories.add(index);
+                else selectedStories.delete(index);
+                updateHighlightCount();
+                if(draft.value.trim())$('recap-status').textContent='Highlight selection updated. Build Recap to apply it to the draft.';
+            };
+            label.append(input);
+            row.classList.add('recap-highlight-entry');
+            row.append(label,content);
+            return row;
+        }));
+        $('recap-highlights-more').hidden=list.children.length>=recapStories.length;
+        return list.children[start];
+    }
+    function renderRecapHighlights(period,report){
+        const panel=$('recap-highlights');
+        if(!panel)return;
+        panel.hidden=Boolean(report.event);
+        selectedStories.clear();
+        updateHighlightCount();
+        recapStories=report.event?[]:(data.recapPreview?.stories(period)??[])
+            .filter(story=>story.date>=report.from&&story.date<=report.through);
+        $('recap-highlight-empty').hidden=recapStories.length>0;
+        $('recap-highlight-list').replaceChildren();
+        appendRecapHighlights();
+    }
     function renderRecap(){
         if(live||!recapScope)return;
-        currentRecap=summarizeRecap({...data,results},state,recapScope.value,Number(weeklyPeriod));
+        const period=Number(weeklyPeriod);
+        const reportData=recapScope.value==='daily'&&data.recapPreview?data.recapPreview.data(period):data;
+        currentRecap=summarizeRecap({...reportData,results:reportData===data?results:reportData.results},state,recapScope.value,period);
         const report=currentRecap,event=report.event;
         recapPeriod.replaceChildren(...(event?[['full','Full event run']]:recapPeriods)
             .map(([value,label])=>option(value,label)));
@@ -258,7 +301,15 @@ export function mountDashboard(data,source=null){
         $('recap-summary-note').textContent=event?
             'Practice, regular Play 1 and shots outside the event window do not qualify. Aces are 0 ft for first-shot distance. Water and out of play have no measured distance.':
             'Play 1 entries are attempts. An unfinished Play 18 round may still be saved. The recap names only visible leaderboard results.';
-        $('recap-build').disabled=!buildRecap(report);
+        const leaders=$('recap-leaders');
+        if(leaders){
+            const rounds=report.lowRounds??[];
+            leaders.hidden=!rounds.length;
+            $('recap-leading-scores').replaceChildren(...rounds.map(round=>node('li','',
+                round.label+' · '+relative(round.toPar)+' · '+[...new Set(round.entries.map(entry=>entry.displayName))].join(', '))));
+        }
+        renderRecapHighlights(period,report);
+        $('recap-build').disabled=!buildRecap(report)&&!recapStories.length;
     }
     function resetRecapDraft(message){
         draft.value='';
@@ -267,6 +318,8 @@ export function mountDashboard(data,source=null){
         $('recap-status').textContent=message;
     }
     if(!live&&recapScope){
+        const more=$('recap-highlights-more');
+        if(more)more.onclick=()=>appendRecapHighlights()?.querySelector('input').focus();
         for(const event of data.events??[])recapScope.add(option(event.id,event.title));
         const changeReport=()=>{
             renderRecap();
@@ -276,8 +329,13 @@ export function mountDashboard(data,source=null){
         recapPeriod.onchange=()=>{weeklyPeriod=recapPeriod.value;changeReport();};
         $('recap-build').onclick=()=>{
             const recap=buildRecap(currentRecap);
-            if(!recap)return;
-            draft.value=recap;
+            const highlights=recapStories.filter((_,index)=>selectedStories.has(index)).map(story=>'• '+recapStoryLine(story));
+            if(!recap&&!highlights.length){
+                $('recap-status').textContent='Choose a highlight to build a draft.';
+                return;
+            }
+            const intro=recap??'Springhaven Daily Challenge Recap\n'+currentRecap.dateLabel;
+            draft.value=highlights.length?intro+'\n\nHighlights\n'+highlights.join('\n'):intro;
             draft.disabled=false;
             $('recap-copy').disabled=false;
             $('recap-status').textContent='Draft ready to edit or copy. Copy adds a sample-data label.';
@@ -405,7 +463,7 @@ export function mountDashboard(data,source=null){
     $('board-name').oninput=boards;
     $('board-rows').onclick=event=>{
         const player=event.target.closest('[data-player-history]');
-        if(player){history.open(player.dataset.playerHistory);return;}
+        if(player){history.open(player.dataset.playerHistory,player);return;}
         const button=event.target.closest('[data-entry]');
         if(button){returnFocus=button.id;openResult(button.dataset.entry);}
     };
@@ -477,9 +535,10 @@ export function mountDashboard(data,source=null){
             const link=$('detail-player-history');
             link.hidden=false;
             link.onclick=()=>{
+                const trigger=$(returnFocus);
                 returnFocus='player-history-name';
                 dialog.close();
-                history.open(row.browserId);
+                history.open(row.browserId,trigger);
             };
         }
         $('related-rows').replaceChildren(...related.map(item=>{

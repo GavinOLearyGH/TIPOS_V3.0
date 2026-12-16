@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex,nofollow">
     <meta name="theme-color" content="#152746">
     <title>Daily Challenge Admin · The Irish Par</title>
-    <link rel="stylesheet" href="./style.css?v=19-player-history">
+    <link rel="stylesheet" href="./style.css?v=20-club-workspace">
     <link rel="stylesheet" href="../daily/tipsn.css?v=10">
     <link rel="stylesheet" href="./pin-sheet/panel.css?v=1">
     <link rel="stylesheet" href="../daily/home-notice.css?v=1"><link rel="stylesheet" href="./home-notice.css?v=4-homepage-message">
@@ -15,7 +15,7 @@
 <a class="skip-link" href="#main">Skip to the dashboard</a>
 <header class="top">
     <div class="shell header-inner">
-        <div><p class="brand">THE IRISH PAR <span> / </span> SPRINGHAVEN</p><h1>Daily Challenge Admin</h1></div>
+        <div><p class="brand">THE IRISH PAR</p><h1>Daily Challenge Admin</h1><p class="admin-course">The Springhaven Club</p></div>
         <span class="preview-badge"><span aria-hidden="true"></span> Sample-data preview</span>
     </div>
 </header>
@@ -27,7 +27,7 @@
             <nav aria-label="Admin dashboard">
                 <a href="#homepage" data-view="homepage">Homepage</a>
                 <a href="#daily-setup" data-view="daily-setup">Daily Setup</a>
-                <a href="#overview" data-view="overview" aria-current="page">Overview</a>
+                <a href="#overview" data-view="overview" aria-current="page">Challenge Data</a>
                 <a href="#leaderboards" data-view="leaderboards">Leaderboards</a>
                 <a href="#results-recap" data-view="results-recap">Results &amp; Recap</a>
                 <a href="../events/admin.html">Events</a>
@@ -39,8 +39,8 @@
         <p id="notice" class="notice" role="status" hidden></p>
         <section id="view-overview" data-panel aria-labelledby="overview-title">
             <div class="section-head">
-                <div><p class="eyebrow">Daily operations</p><h2 id="overview-title">Game overview</h2><p class="subtle" id="period-caption"></p></div>
-                <div class="segmented" id="period" role="group" aria-label="Overview reporting period">
+                <div><p class="eyebrow">Daily operations</p><h2 id="overview-title">Challenge Data</h2><p class="subtle" id="period-caption"></p></div>
+                <div class="segmented" id="period" role="group" aria-label="Challenge Data reporting period">
                     <button type="button" data-days="1" aria-pressed="false">Today</button>
                     <button type="button" data-days="7" aria-pressed="true">Last 7 days</button>
                     <button type="button" data-days="30" aria-pressed="false">Last 30 days</button>
@@ -157,6 +157,7 @@
                         <div class="player-profile-actions">
                             <span id="player-block-state" class="tag"></span>
                             <button id="player-block-toggle" class="button" type="button"></button>
+                            <button id="player-history-close" class="button secondary" type="button">Close Player History</button>
                         </div>
                     </div>
                     <p id="player-aliases" class="subtle"></p>
@@ -174,12 +175,15 @@
                     <dl id="player-history-stats" class="facts player-history-stats"></dl>
                     <h4>Attempt timeline</h4>
                     <ol id="player-history-list" class="player-history-list" aria-label="Attempts, newest first"></ol>
-                    <button type="button" id="player-history-more" class="button secondary" hidden>Show more attempts</button>
+                    <div class="player-history-actions">
+                        <button type="button" id="player-history-more" class="button secondary" hidden>Show more attempts</button>
+                        <button type="button" id="player-history-review" class="button secondary">Back to Score Review</button>
+                    </div>
                 </div>
             </article>
             <div class="moderation-grid">
                 <article class="card review-card" aria-labelledby="scores-heading">
-                    <div class="card-head"><div><p class="eyebrow">Published results</p><h3 id="scores-heading">Score review</h3></div><span id="board-count" class="count"></span></div>
+                    <div class="card-head"><div><p class="eyebrow">Published results</p><h3 id="scores-heading" tabindex="-1">Score review</h3></div><span id="board-count" class="count"></span></div>
                     <form class="filters" id="board-filters">
                         <label>Challenge date
                             <span class="date-field">
@@ -227,7 +231,7 @@
                 <p class="footnote" id="recap-range"></p>
             </div>
             <div class="recap-grid">
-                <article class="card" aria-labelledby="recap-summary-title">
+                <article class="card recap-summary-card" aria-labelledby="recap-summary-title">
                     <p class="eyebrow">Organizer only</p><h3 id="recap-summary-title">Results summary</h3>
                     <div class="performance-metrics recap-metrics" id="recap-metrics"></div>
                     <div class="table-wrap" id="recap-mode-table">
@@ -236,9 +240,22 @@
                             <tbody id="recap-mode-rows"></tbody>
                         </table>
                     </div>
+                    <div id="recap-leaders" hidden>
+                        <h4>Best posted rounds</h4>
+                        <ul id="recap-leading-scores" class="recap-leading-scores"></ul>
+                    </div>
                     <p class="footnote" id="recap-summary-note"></p>
                 </article>
-                <article class="card" aria-labelledby="recap-draft-title">
+                <section class="card recap-highlights" id="recap-highlights" aria-labelledby="recap-highlights-title" hidden>
+                    <div class="card-head">
+                        <div><h3 id="recap-highlights-title">TGN Highlights</h3><p class="subtle">Choose the stories to include in your draft.</p></div>
+                        <p class="subtle" id="recap-highlight-count" aria-live="polite"></p>
+                    </div>
+                    <ol class="tgn-feed" id="recap-highlight-list" aria-labelledby="recap-highlights-title"></ol>
+                    <p class="subtle" id="recap-highlight-empty" hidden>No Daily Challenge highlights in this period.</p>
+                    <button type="button" class="button secondary" id="recap-highlights-more" hidden>Show more highlights</button>
+                </section>
+                <article class="card recap-draft-card" aria-labelledby="recap-draft-title">
                     <p class="eyebrow">Ready for your edits</p><h3 id="recap-draft-title">Player-facing recap</h3>
                     <p class="subtle">Build a draft, add your own message, then copy it. Nothing is sent automatically.</p>
                     <div class="recap-actions">
@@ -302,50 +319,13 @@
         <section id="view-homepage" data-panel aria-labelledby="homepage-title" hidden>
             <div class="section-head">
                 <div><p class="eyebrow">Player homepage</p><h2 id="homepage-title">Homepage</h2>
-                <p class="subtle">Manage the Homepage Notice and Homepage Message independently. Changes stay in this Pages browser.</p></div>
+                <p class="subtle">Post a message for players or feature an event on the homepage. Changes stay in this Pages browser.</p></div>
             </div>
             <div class="homepage-editors">
-                <section class="card" id="homepage-notice-admin" aria-labelledby="home-notice-title">
-                    <div class="card-head">
-                        <div><p class="eyebrow">Homepage</p><h3 id="home-notice-title">Homepage Notice</h3>
-                        <p class="subtle">Pages rehearsal · Changes are visible only in this browser. All display times are Eastern.</p></div>
-                        <span class="tag neutral" id="home-notice-state">Off</span>
-                    </div>
-                    <p class="subtle" id="home-notice-published">Nothing is published.</p>
-                    <div class="home-notice-editor">
-                        <form id="home-notice-form">
-                            <div class="home-notice-fields">
-                                <label>Template<select name="theme"><option value="tipmas">TIPmas crest and snow</option><option value="classic">Classic · no animation</option></select></label>
-                                <label>Small label<input name="label" maxlength="28" placeholder="Optional"></label>
-                                <label>Headline<input name="title" maxlength="75" required></label>
-                                <label>Message<input name="message" maxlength="140" placeholder="Optional"></label>
-                                <label>Show from (ET)<input name="showFrom" type="datetime-local"><small>Leave blank to show immediately.</small></label>
-                                <label>Hide at (ET)<input name="hideAt" type="datetime-local"><small>Leave blank for no expiry.</small></label>
-                                <label>Destination<select name="destination"><option value="none">No button</option><option value="tipmas">12 Days of TIPmas · Pages player preview</option><option value="link">Enter a link</option></select></label>
-                                <label id="home-notice-link-field" hidden>Link URL<input name="url" inputmode="url" placeholder="https://… or /path"></label>
-                                <label>Button label<input name="button" maxlength="28"></label>
-                                <label>Button label when play opens<input name="buttonOpen" maxlength="28" placeholder="Optional"></label>
-                                <label class="home-notice-check"><input name="countdown" type="checkbox"> Show the event countdown and open status</label>
-                            </div>
-                            <div class="home-notice-actions">
-                                <button class="button secondary" id="home-notice-preset" type="button">Load TIPmas template</button>
-                                <button class="button secondary" id="home-notice-save" type="button">Save draft</button>
-                                <button class="button primary" type="submit">Publish / schedule</button>
-                                <button class="button secondary" id="home-notice-hide" type="button">Hide notice</button>
-                            </div>
-                            <p class="subtle" id="home-notice-feedback" role="status"></p>
-                        </form>
-                        <div class="home-notice-review">
-                            <label>Preview as<select name="previewPhase" form="home-notice-form"><option value="now">Current time</option><option value="before">Before event opens</option><option value="open">While event is open</option><option value="after">After event closes</option></select></label>
-                            <div id="home-notice-preview"></div>
-                            <a class="button secondary action" id="home-notice-open" target="_blank" rel="noopener">Open Pages homepage</a>
-                        </div>
-                    </div>
-                </section>
                 <section class="card" id="whats-new-admin" aria-labelledby="whats-new-admin-title">
                     <div class="card-head">
                         <div><p class="eyebrow">Player communications</p><h3 id="whats-new-admin-title">Homepage Message</h3>
-                        <p class="subtle">Pages rehearsal · An update in this browser only, separate from Homepage Notice.</p></div>
+                        <p class="subtle">Share club announcements and challenge updates.</p></div>
                         <span class="tag neutral" id="whats-new-publish-state">Built-in update</span>
                     </div>
                     <p class="subtle" id="whats-new-status-detail"></p>
@@ -377,6 +357,43 @@
                             </div>
                             <a class="button secondary action" id="whats-new-open" target="_blank" rel="noopener">Open Pages homepage</a>
                         </section>
+                    </div>
+                </section>
+                <section class="card" id="homepage-notice-admin" aria-labelledby="home-notice-title">
+                    <div class="card-head">
+                        <div><p class="eyebrow">Homepage</p><h3 id="home-notice-title">Event Card</h3>
+                        <p class="subtle">Feature an upcoming or open event. All display times are Eastern.</p></div>
+                        <span class="tag neutral" id="home-notice-state">Off</span>
+                    </div>
+                    <p class="subtle" id="home-notice-published">Nothing is published.</p>
+                    <div class="home-notice-editor">
+                        <form id="home-notice-form">
+                            <div class="home-notice-fields">
+                                <label>Template<select name="theme"><option value="tipmas">TIPmas crest and snow</option><option value="classic">Classic · no animation</option></select></label>
+                                <label>Small label<input name="label" maxlength="28" placeholder="Optional"></label>
+                                <label>Headline<input name="title" maxlength="75" required></label>
+                                <label>Message<input name="message" maxlength="140" placeholder="Optional"></label>
+                                <label>Show from (ET)<input name="showFrom" type="datetime-local"><small>Leave blank to show immediately.</small></label>
+                                <label>Hide at (ET)<input name="hideAt" type="datetime-local"><small>Leave blank for no expiry.</small></label>
+                                <label>Destination<select name="destination"><option value="none">No button</option><option value="tipmas">12 Days of TIPmas · Pages player preview</option><option value="link">Enter a link</option></select></label>
+                                <label id="home-notice-link-field" hidden>Link URL<input name="url" inputmode="url" placeholder="https://… or /path"></label>
+                                <label>Button label<input name="button" maxlength="28"></label>
+                                <label>Button label when play opens<input name="buttonOpen" maxlength="28" placeholder="Optional"></label>
+                                <label class="home-notice-check"><input name="countdown" type="checkbox"> Show the event countdown and open status</label>
+                            </div>
+                            <div class="home-notice-actions">
+                                <button class="button secondary" id="home-notice-preset" type="button">Load TIPmas template</button>
+                                <button class="button secondary" id="home-notice-save" type="button">Save draft</button>
+                                <button class="button primary" type="submit">Publish / schedule</button>
+                                <button class="button secondary" id="home-notice-hide" type="button">Hide event card</button>
+                            </div>
+                            <p class="subtle" id="home-notice-feedback" role="status"></p>
+                        </form>
+                        <div class="home-notice-review">
+                            <label>Preview as<select name="previewPhase" form="home-notice-form"><option value="now">Current time</option><option value="before">Before event opens</option><option value="open">While event is open</option><option value="after">After event closes</option></select></label>
+                            <div id="home-notice-preview"></div>
+                            <a class="button secondary action" id="home-notice-open" target="_blank" rel="noopener">Open Pages homepage</a>
+                        </div>
                     </div>
                 </section>
             </div>
@@ -412,6 +429,6 @@
         </div>
     </form>
 </dialog>
-<script type="module" src="./admin.mjs?v=20-player-history"></script>
+<script type="module" src="./admin.mjs?v=21-club-workspace"></script>
 </body>
 </html>

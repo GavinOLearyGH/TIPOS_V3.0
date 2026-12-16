@@ -35,7 +35,7 @@ export function mountPlayerHistory(attempts,today,{lookupState,refreshAudit,form
     const $=id=>document.getElementById(id),knownIds=new Set(attempts.map(row=>row.browserId));
     const lookup=$('player-lookup-id'),toggle=$('player-block-toggle'),form=$('player-block-form');
     const reason=$('player-block-reason'),heading=$('player-history-name'),status=$('player-lookup-status');
-    let selected=null,visible=pageSize,events=readEvents();
+    let selected=null,visible=pageSize,events=readEvents(),returnTarget=null;
     function readEvents(){
         try{
             const stored=JSON.parse(localStorage.getItem(storageKey));
@@ -86,7 +86,15 @@ export function mountPlayerHistory(attempts,today,{lookupState,refreshAudit,form
         }));
         $('player-history-more').hidden=profile.rows.length<=visible;
     }
-    function open(value){
+    function close(target){
+        closeForm();
+        selected=null;
+        $('player-profile').hidden=true;
+        status.textContent='';
+        (target?.isConnected?target:lookup).focus();
+        returnTarget=null;
+    }
+    function open(value,trigger=lookup){
         const id=value.trim().toUpperCase();
         closeForm();
         if(!knownIds.has(id)){
@@ -97,6 +105,7 @@ export function mountPlayerHistory(attempts,today,{lookupState,refreshAudit,form
         }
         lookup.value=id;
         selected=id;
+        returnTarget=trigger;
         visible=pageSize;
         status.textContent='';
         $('player-profile').hidden=false;
@@ -104,7 +113,9 @@ export function mountPlayerHistory(attempts,today,{lookupState,refreshAudit,form
         heading.focus();
     }
     $('player-lookup').onsubmit=event=>{event.preventDefault();open(lookup.value);};
-    $('player-try-sample').onclick=()=>open('DEMO-01');
+    $('player-try-sample').onclick=event=>open('DEMO-01',event.currentTarget);
+    $('player-history-close').onclick=()=>close(returnTarget);
+    $('player-history-review').onclick=()=>close($('scores-heading'));
     $('player-history-more').onclick=()=>{
         const next=visible;
         const list=$('player-history-list');

@@ -22,7 +22,7 @@ try{
  }
  await home.goto(base);await admin.goto(base+'admin/?rehearsal=1#homepage');
  const panel=admin.locator('#homepage-notice-admin'),slot=home.locator('#homepage-notice-slot');
- await panel.getByRole('heading',{name:'Homepage Notice'}).waitFor();
+ await panel.getByRole('heading',{name:'Event Card'}).waitFor();
  const nav=admin.getByRole('navigation',{name:'Admin dashboard'});
  const homepage=nav.getByRole('link',{name:'Homepage',exact:true});
  const dailySetup=nav.getByRole('link',{name:'Daily Setup',exact:true});
@@ -36,7 +36,7 @@ try{
  assert.equal(await admin.locator('#whats-new-admin').isVisible(),false);
  assert.match(admin.url(),/#daily-setup$/);
  await admin.goBack();
- await panel.getByRole('heading',{name:'Homepage Notice'}).waitFor();
+ await panel.getByRole('heading',{name:'Event Card'}).waitFor();
  assert.equal(await homepage.getAttribute('aria-current'),'page');
  assert.equal(await panel.getByLabel('Headline').inputValue(),'Unsaved navigation check');
  assert.ok(await admin.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -53,7 +53,8 @@ try{
  await panel.getByLabel('Headline').fill('Springhaven holiday challenge');
  await panel.getByRole('button',{name:'Save draft'}).click();
  assert.equal(await slot.isVisible(),false);
- await admin.reload();assert.equal(await panel.getByLabel('Headline').inputValue(),'Springhaven holiday challenge');
+ await admin.reload();
+ await admin.waitForFunction(()=>document.querySelector('#home-notice-form [name="title"]').value==='Springhaven holiday challenge');
  await panel.getByRole('button',{name:'Publish / schedule'}).click();
  await slot.getByRole('heading',{name:'Springhaven holiday challenge'}).waitFor();
  assert.match(await slot.getByRole('link',{name:'View TIPmas'}).getAttribute('href'),/\/events\/series.html\?series=ser-/);
@@ -61,14 +62,14 @@ try{
  await panel.getByLabel('Headline').fill('Changed draft only');
  await panel.getByRole('button',{name:'Save draft'}).click();
  await slot.getByRole('heading',{name:'Springhaven holiday challenge'}).waitFor();
- await panel.getByRole('button',{name:'Hide notice'}).click();await slot.waitFor({state:'hidden'});
+ await panel.getByRole('button',{name:'Hide event card'}).click();await slot.waitFor({state:'hidden'});
  await panel.getByLabel('Template').selectOption('classic');
  await panel.getByLabel('Headline').fill('Scheduled course notice');
  await panel.getByLabel('Destination').selectOption('none');
  await panel.getByLabel('Show from (ET)').fill('2026-12-12T12:01');
  await panel.getByLabel('Hide at (ET)').fill('2026-12-12T12:02');
  await panel.getByRole('button',{name:'Publish / schedule'}).click();
- await panel.getByText('Notice scheduled for this browser.',{exact:true}).waitFor();
+ await panel.getByText('Event card scheduled for this browser.',{exact:true}).waitFor();
  assert.equal(await slot.isVisible(),false);
  await home.clock.runFor(61000);await slot.getByRole('heading',{name:'Scheduled course notice'}).waitFor();
  assert.equal(await slot.getByRole('link').count(),0);assert.equal(await slot.locator('img').count(),0);
@@ -92,7 +93,7 @@ try{
  await panel.getByRole('button',{name:'Publish / schedule'}).click();
  await slot.getByRole('heading',{name:'Play today’s test event'}).waitFor();
  assert.match(await slot.getByRole('link',{name:'Play event'}).getAttribute('href'),new RegExp('event='+rehearsal.id));
- await panel.getByRole('button',{name:'Hide notice'}).click();await slot.waitFor({state:'hidden'});
+ await panel.getByRole('button',{name:'Hide event card'}).click();await slot.waitFor({state:'hidden'});
  assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
  console.log('PASS Homepage Notice draft, same-browser publish/hide, scheduled start and expiry, original crest and countdown, classic notice, and isolated browser storage.');
 }finally{await browser.close();server.close();await once(server,'close');}
