@@ -275,3 +275,30 @@ details{margin:8px 0 0;border-top:1px solid var(--line);padding-top:7px;font-siz
     .posting-table :is(th,td):first-child{padding-left:0}
     .posting-table :is(th,td):last-child{padding-right:0}
 }
+
+.hole-catalog-controls{display:flex;align-items:end;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.hole-catalog-controls .segmented button{min-width:88px}
+.hole-catalog-controls label{display:block;min-width:min(100%,16rem);color:var(--slate);font-size:.74rem;font-weight:700}
+.hole-catalog-rows{list-style:none;margin:8px 0 0;padding:0}
+.hole-catalog-rows li{padding:0}
+.hole-catalog-rows details{border-top:1px solid var(--line);margin:0;padding:0}
+.hole-catalog-rows summary{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.8fr) minmax(0,1.2fr) 14px;align-items:center;gap:10px;min-height:56px;padding:9px 0;list-style:none;overflow-wrap:anywhere}
+.hole-catalog-rows summary::-webkit-details-marker{display:none}
+.hole-catalog-rows summary::after{content:"";width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);justify-self:center}
+.hole-catalog-rows details[open] summary::after{transform:rotate(225deg)}
+.catalog-hole-title span,.catalog-hole-score span{display:block}
+.catalog-hole-uses{color:var(--slate)}
+.catalog-tees{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 12px}
+.catalog-tees div{background:#f5f7f9;border-radius:7px;padding:6px 9px}
+.catalog-tees dt{color:var(--slate);font-size:.73rem}
+.catalog-tees dd{margin:2px 0 0;font-size:.85rem;font-weight:700}
+@media(min-width:601px){.nav-inner nav{flex-wrap:wrap;column-gap:18px}}
+@media(max-width:600px){
+    .hole-catalog-controls label{width:100%}
+    .hole-catalog-controls select{font-size:16px}
+    .hole-catalog-rows summary{grid-template-columns:minmax(0,1fr) minmax(0,.8fr) 14px;gap:3px 7px}
+    .catalog-hole-title{grid-column:1;grid-row:1}
+    .catalog-hole-score{grid-column:2;grid-row:1}
+    .catalog-hole-uses{grid-column:1/3;grid-row:2;font-size:.74rem}
+    .hole-catalog-rows summary::after{grid-column:3;grid-row:1/3}
+}

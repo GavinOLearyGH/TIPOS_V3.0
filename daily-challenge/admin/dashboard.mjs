@@ -36,7 +36,7 @@ export function mountDashboard(data,source=null){
     const overviewData=data.overview??data,overviewToday=overviewData.today;
     const {activity}=overviewData;
     let bars=[],performanceMode='ace';
-    const views=live?['leaderboards']:['overview','leaderboards','daily-setup','homepage','results-recap'];
+    const views=live?['leaderboards']:['overview','leaderboards','daily-setup','homepage','results-recap','hole-catalog'];
     if(live)for(const tab of document.querySelectorAll('[data-view]'))tab.hidden=tab.dataset.view!=='leaderboards';
     const storeKey='tip-admin-sample:v1';
     const modes=modeKeys;

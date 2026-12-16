@@ -4,6 +4,7 @@ import {MODES,easternDay,shiftDay,startState,rankedBoard,boardResults,presentEnt
 import {makeSample} from '../daily-challenge/admin/sample-data.mjs';
 import {playerHistory} from '../daily-challenge/admin/player-history.mjs';
 import {postingFollowUp} from '../daily-challenge/admin/posting-follow-up.mjs';
+import {makeHoleInventory} from '../daily-challenge/admin/hole-catalog.mjs';
 import {inspectTodaySetup,summarizeFunnel} from '../daily-challenge/admin/dashboard.mjs';
 import {summarizePlayOne,summarizeHoles,summarizeRoundPerformance} from '../daily-challenge/admin/performance.mjs';
 import {playableHoles} from '../daily-challenge/course/catalog.mjs';
@@ -12,6 +13,17 @@ const date='2026-12-06',yesterday=shiftDay(date,-1),when=new Date('2026-12-06T19
 assert.equal(easternDay(new Date('2026-12-07T04:59:00Z')),date);
 assert.equal(easternDay(new Date('2026-12-07T05:01:00Z')),'2026-12-07');
 const {results,activity,setup,course,attempts}=makeSample(date);
+const catalog=makeHoleInventory('sample',makeSample(date).events);
+assert.equal(catalog.holes.length,30);
+assert.equal(new Set(catalog.holes.map(hole=>hole.id)).size,30);
+assert.equal(catalog.courses.length,13);
+const springhaven=catalog.holes.filter(hole=>hole.course==='The Springhaven Club');
+assert.equal(springhaven.length,18);
+assert.equal(springhaven.reduce((total,hole)=>total+hole.par,0),70);
+assert.deepEqual(catalog.events[0].holes.map(hole=>hole.day),Array.from({length:12},(_,i)=>i+1));
+assert.deepEqual(catalog.events[1].holes,[{id:'springhaven-6'}]);
+assert.deepEqual(springhaven[5].tees.map(tee=>tee.yards),[179,162,125,112]);
+assert.deepEqual(springhaven[5].uses,['Daily Challenge',catalog.events[1].title]);
 const postingDay='2026-12-16',postingStart='2026-11-16',postingEnd='2026-12-15';
 const postingRows=(id,eligible,posted)=>Array.from({length:eligible},(_,index)=>({
     browserId:id,date:index===0?postingStart:postingEnd,mode:'three',complete:true,posted:index<posted

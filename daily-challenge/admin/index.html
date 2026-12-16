@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex,nofollow">
     <meta name="theme-color" content="#152746">
     <title>Daily Challenge Admin · The Irish Par</title>
-    <link rel="stylesheet" href="./style.css?v=22-posting-follow-up">
+    <link rel="stylesheet" href="./style.css?v=23-hole-catalog">
     <link rel="stylesheet" href="../daily/tipsn.css?v=10">
     <link rel="stylesheet" href="./pin-sheet/panel.css?v=1">
     <link rel="stylesheet" href="../daily/home-notice.css?v=1"><link rel="stylesheet" href="./home-notice.css?v=4-homepage-message">
@@ -31,12 +31,35 @@
                 <a href="#leaderboards" data-view="leaderboards">Leaderboards</a>
                 <a href="#results-recap" data-view="results-recap">Results &amp; Recap</a>
                 <a href="../events/admin.html">Events</a>
+                <a href="#hole-catalog" data-view="hole-catalog">Hole Catalog</a>
             </nav>
             <span class="local-label">Changes stay in this browser</span>
         </div>
     </div>
     <main class="shell" id="main" tabindex="-1">
         <p id="notice" class="notice" role="status" hidden></p>
+        <section id="view-hole-catalog" data-panel aria-labelledby="hole-catalog-title" hidden>
+            <div class="section-head">
+                <div>
+                    <h2 id="hole-catalog-title">Hole Catalog</h2>
+                    <p id="hole-catalog-count" class="subtle"></p>
+                </div>
+            </div>
+            <article class="card hole-catalog-card">
+                <div class="hole-catalog-controls">
+                    <div id="hole-catalog-view" class="segmented" role="group" aria-label="Browse hole catalog">
+                        <button type="button" data-catalog-view="course" aria-pressed="true">By Course</button>
+                        <button type="button" data-catalog-view="event" aria-pressed="false">By Event</button>
+                    </div>
+                    <label><span id="hole-catalog-filter-label">Course</span>
+                        <select id="hole-catalog-filter"></select>
+                    </label>
+                </div>
+                <h3 id="hole-catalog-list-title" class="sr-only">Holes</h3>
+                <p id="hole-catalog-visible" class="subtle" role="status"></p>
+                <ul id="hole-catalog-rows" class="hole-catalog-rows" aria-labelledby="hole-catalog-list-title"></ul>
+            </article>
+        </section>
         <section id="view-overview" data-panel aria-labelledby="overview-title">
             <div class="section-head">
                 <div><p class="eyebrow">Daily operations</p><h2 id="overview-title">Challenge Data</h2><p class="subtle" id="period-caption"></p></div>
@@ -469,6 +492,6 @@
         </div>
     </form>
 </dialog>
-<script type="module" src="./admin.mjs?v=23-posting-follow-up"></script>
+<script type="module" src="./admin.mjs?v=24-hole-catalog"></script>
 </body>
 </html>

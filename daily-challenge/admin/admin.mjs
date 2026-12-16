@@ -1,4 +1,5 @@
-import {mountDashboard} from './dashboard.mjs?v=14-posting-follow-up';
+import {mountDashboard} from './dashboard.mjs?v=15-hole-catalog';
+import {makeHoleInventory,mountHoleCatalog} from './hole-catalog.mjs?v=1';
 import {makeSample} from './sample-data.mjs?v=10-completed-days';
 import {easternDay} from './model.mjs?v=2';
 import {mountAdminTGN} from './tgn-feed.mjs?v=2';
@@ -33,6 +34,7 @@ if(isPreview){
     mountDashboard({...sample,buildId,setup,overview,recapPreview,onOverviewPeriod(value){
         tgn?.setPeriod(value);
     }});
+    mountHoleCatalog(document.getElementById('view-hole-catalog'),makeHoleInventory(buildId,sample.events));
     mountWhatsNewAdmin(document.getElementById('whats-new-admin'));
     mountHomeNotice(document.getElementById('homepage-notice-admin'));
     const panel=document.getElementById('daily-pin-sheet');
