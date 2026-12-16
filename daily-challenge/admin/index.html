@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex,nofollow">
     <meta name="theme-color" content="#152746">
     <title>Daily Challenge Admin · The Irish Par</title>
-    <link rel="stylesheet" href="./style.css?v=18-tgn-numbers">
+    <link rel="stylesheet" href="./style.css?v=19-player-history">
     <link rel="stylesheet" href="../daily/tipsn.css?v=10">
     <link rel="stylesheet" href="./pin-sheet/panel.css?v=1">
     <link rel="stylesheet" href="../daily/home-notice.css?v=1"><link rel="stylesheet" href="./home-notice.css?v=4-homepage-message">
@@ -137,9 +137,46 @@
         <section id="view-leaderboards" data-panel aria-labelledby="boards-title" hidden>
             <div class="section-head">
                 <div><p class="eyebrow">Review &amp; moderation</p><h2 id="boards-title">Leaderboards</h2>
-                <p class="subtle">Hide a posted result without touching the original round.</p></div>
+                <p class="subtle">Review posted results and look up activity by Player ID.</p></div>
                 <span class="tag neutral">Browser-only changes</span>
             </div>
+            <article class="card player-history" id="player-history" aria-labelledby="player-history-title" hidden>
+                <div class="card-head"><h3 id="player-history-title">Player History</h3><span class="tag neutral">Sample data</span></div>
+                <form id="player-lookup" class="player-lookup">
+                    <label>Player ID<input id="player-lookup-id" type="search" placeholder="DEMO-01" autocomplete="off" spellcheck="false" required></label>
+                    <button class="button primary" type="submit">Find player</button>
+                    <button class="button secondary" id="player-try-sample" type="button">Try DEMO-01</button>
+                </form>
+                <p id="player-lookup-status" class="subtle" role="status"></p>
+                <div id="player-profile" hidden>
+                    <div class="player-profile-head">
+                        <div>
+                            <h4 id="player-history-name" tabindex="-1"></h4>
+                            <p id="player-profile-id" class="subtle"></p>
+                        </div>
+                        <div class="player-profile-actions">
+                            <span id="player-block-state" class="tag"></span>
+                            <button id="player-block-toggle" class="button" type="button"></button>
+                        </div>
+                    </div>
+                    <p id="player-aliases" class="subtle"></p>
+                    <p id="player-block-note" class="inline-note" hidden></p>
+                    <form id="player-block-form" hidden>
+                        <h4 id="player-block-title"></h4>
+                        <p id="player-block-effect" class="subtle"></p>
+                        <label>Reason<input id="player-block-reason" maxlength="120" required></label>
+                        <p id="player-block-error" class="error" role="alert" hidden></p>
+                        <div class="dialog-actions">
+                            <button id="player-block-cancel" class="button secondary" type="button">Cancel</button>
+                            <button id="player-block-confirm" class="button" type="submit"></button>
+                        </div>
+                    </form>
+                    <dl id="player-history-stats" class="facts player-history-stats"></dl>
+                    <h4>Attempt timeline</h4>
+                    <ol id="player-history-list" class="player-history-list" aria-label="Attempts, newest first"></ol>
+                    <button type="button" id="player-history-more" class="button secondary" hidden>Show more attempts</button>
+                </div>
+            </article>
             <div class="moderation-grid">
                 <article class="card review-card" aria-labelledby="scores-heading">
                     <div class="card-head"><div><p class="eyebrow">Published results</p><h3 id="scores-heading">Score review</h3></div><span id="board-count" class="count"></span></div>
@@ -352,6 +389,7 @@
     <p id="detail-id" class="subtle"></p>
     <dl id="detail-facts" class="facts"></dl>
     <p id="detail-hidden" class="inline-note" hidden></p>
+    <button type="button" id="detail-player-history" class="button secondary" hidden>View Player History</button>
     <details id="related">
         <summary>Other results from this sample browser</summary>
         <ul id="related-rows"></ul>
@@ -374,6 +412,6 @@
         </div>
     </form>
 </dialog>
-<script type="module" src="./admin.mjs?v=19-admin-tgn"></script>
+<script type="module" src="./admin.mjs?v=20-player-history"></script>
 </body>
 </html>

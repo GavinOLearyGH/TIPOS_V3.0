@@ -1,4 +1,5 @@
 import {overviewRows,overviewChart} from './overview-period.mjs';
+import {mountPlayerHistory} from './player-history.mjs?v=1';
 import {MODES,HIDE_REASONS,EASTERN,easternDay,shiftDay,knownChanges,readState,presentEntry,rankedBoard,boardResults,scoreLabel,moderate} from './model.mjs?v=2';
 import {summarizePlayOne,summarizeHoles} from './performance.mjs?v=6-performance';
 
@@ -311,12 +312,20 @@ export function mountDashboard(data,source=null){
     for(const mode of modes)$('board-mode').add(option(mode,MODES[mode].label));
     const td=(value,className)=>node('td',className,value);
     const deviceLabel=device=>device==='mobile'?'Phone or tablet':device==='computer'?'Computer':'Not recorded';
+    const history=!live&&data.attempts&&$('player-history')?mountPlayerHistory(data.attempts,today,{
+        lookupState:()=>state,refreshAudit:audit,formatDate:fmtDate,formatTime:date=>auditTime.format(date),deviceLabel,node,fact
+    }):null;
     function scoreRow(entry,rank){
         const row=node('tr');row.dataset.hidden=String(entry.hidden);
         row.setAttribute('role','row');
         const player=td(undefined,'score-player');
         const meta=node('span','player-meta',deviceLabel(entry.device));
-        meta.append(node('span','player-id',' · '+entry.browserId));
+        if(history){
+            const historyButton=node('button','player-history-link',entry.browserId);
+            historyButton.type='button';historyButton.dataset.playerHistory=entry.browserId;
+            historyButton.setAttribute('aria-label','Player History for '+entry.browserId);
+            meta.append(historyButton);
+        }else meta.append(node('span','player-id',' · '+entry.browserId));
         player.append(node('span','player-name',entry.displayName),meta);
         const status=td(undefined,'score-status');
         status.append(node('span','tag '+(entry.hidden?'hidden-tag':'visible-tag'),entry.hidden?'Hidden':'Visible'));
@@ -351,17 +360,19 @@ export function mountDashboard(data,source=null){
             return line;
         }));
     }
-    const actions={hide:'Hidden',restore:'Restored',rename:'Name edited'};
+    const actions={hide:'Hidden',restore:'Restored',rename:'Name edited',block:'Player blocked',unblock:'Player unblocked'};
     function audit(){
         const feed=$('audit-log');
-        if(!state.audit.length){feed.replaceChildren(node('p','empty',(live?'No moderation changes yet.':'No changes yet. Try reviewing a sample result.')));return;}
+        const events=history?[...history.events(),...state.audit].sort((a,b)=>b.at.localeCompare(a.at)):state.audit;
+        if(!events.length){feed.replaceChildren(node('p','empty',(live?'No moderation changes yet.':'No changes yet. Try reviewing a sample result.')));return;}
         const list=node('ul','audit');
-        for(const event of state.audit.slice(0,8)){
+        for(const event of events.slice(0,8)){
             const row=node('li');
             row.append(node('strong','',actions[event.action]+' · '+event.displayName),
                 node('small','',event.reason),
-                node('small','',(event.actor??'Preview admin')+' · '+auditTime.format(new Date(event.at))+' ET',
-                    node('small','',event.mode&&event.date?MODES[event.mode].label+' · '+fmtDate(event.date,true):'')));
+                node('small','',(event.actor??'Preview admin')+' · '+auditTime.format(new Date(event.at))+' ET'));
+            if(event.browserId)row.append(node('small','',event.browserId));
+            else if(event.mode&&event.date)row.append(node('small','',MODES[event.mode].label+' · '+fmtDate(event.date,true)));
             list.append(row);
         }
         feed.replaceChildren(list);
@@ -371,6 +382,7 @@ export function mountDashboard(data,source=null){
         publicSummary(today,'public-today');
         publicSummary(yesterday,'public-yesterday');
         audit();
+        history?.render();
     }
     $('board-filters').onsubmit=event=>event.preventDefault();
     for(const id of ['board-mode','board-status','board-device'])$(id).onchange=boards;
@@ -392,6 +404,8 @@ export function mountDashboard(data,source=null){
     boardDate.onchange=()=>{syncBoardDate();loadBoard();};
     $('board-name').oninput=boards;
     $('board-rows').onclick=event=>{
+        const player=event.target.closest('[data-player-history]');
+        if(player){history.open(player.dataset.playerHistory);return;}
         const button=event.target.closest('[data-entry]');
         if(button){returnFocus=button.id;openResult(button.dataset.entry);}
     };
@@ -458,7 +472,16 @@ export function mountDashboard(data,source=null){
         $('restore-button').hidden=!row.hidden;
         const related=results.filter(item=>item.browserId===row.browserId&&item.id!==id).slice(-5).reverse();
         $('related').open=false;
-        $('related').hidden=related.length===0;
+        $('related').hidden=Boolean(history)||related.length===0;
+        if(history){
+            const link=$('detail-player-history');
+            link.hidden=false;
+            link.onclick=()=>{
+                returnFocus='player-history-name';
+                dialog.close();
+                history.open(row.browserId);
+            };
+        }
         $('related-rows').replaceChildren(...related.map(item=>{
             const view=presentEntry(state,item);
             const li=node('li','',fmtDate(view.date)+' · '+MODES[view.mode].label+' · '+scoreLabel(view)+(view.hidden?' · Hidden':''));

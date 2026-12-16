@@ -1,5 +1,5 @@
-import {mountDashboard} from './dashboard.mjs?v=10-overview-period';
-import {makeSample} from './sample-data.mjs?v=8-recap';
+import {mountDashboard} from './dashboard.mjs?v=11-player-history';
+import {makeSample} from './sample-data.mjs?v=9-player-history';
 import {easternDay} from './model.mjs?v=2';
 import {mountAdminTGN} from './tgn-feed.mjs?v=2';
 import {loadTGNPreview} from '../daily/tgn-preview-source.mjs?v=2';

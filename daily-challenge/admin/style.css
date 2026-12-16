@@ -195,3 +195,33 @@ details{margin:8px 0 0;border-top:1px solid var(--line);padding-top:7px;font-siz
 #admin-tgn-source {
     margin: .35rem 0 .7rem;
 }
+
+.player-history{margin-bottom:15px;scroll-margin-top:16px}
+.player-lookup{display:flex;flex-wrap:wrap;align-items:end;gap:8px}
+.player-lookup label{flex:1 1 13rem;max-width:24rem}
+.player-history [role=status]:not(:empty){margin-top:9px}
+#player-profile{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.player-profile-head,.player-profile-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.player-profile-head{justify-content:space-between;margin-bottom:6px}
+#player-history-name{margin:0 0 3px;color:var(--ink);font-size:1.15rem;overflow-wrap:anywhere}
+#player-profile-id,#player-aliases{overflow-wrap:anywhere}
+.player-profile-actions{justify-content:flex-end}
+#player-block-note,#player-block-form{margin-top:10px}
+#player-block-form{background:#f5f7f9;border-radius:7px;padding:10px}
+#player-block-form h4{margin:0 0 4px;color:var(--ink)}
+#player-block-form label{margin-top:8px}
+.player-history-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.player-history-list{padding:0;margin:0 0 10px;list-style:none}
+.player-history-list li{display:grid;grid-template-columns:minmax(6rem,.7fr) minmax(0,1fr) minmax(0,.8fr);gap:8px;padding:9px 0;border-top:1px solid var(--line);font-size:.83rem}
+.player-history-list :is(time,strong,.subtle){display:block;overflow-wrap:anywhere}
+.player-attempt-result{text-align:right}
+.player-history-link{display:block;min-height:28px;max-width:100%;padding:0;border:0;background:transparent;color:var(--ink);font-size:inherit;text-decoration:underline;overflow-wrap:anywhere;white-space:normal;text-align:left}
+#detail-player-history{margin-top:8px}
+@media(max-width:560px){
+    .player-lookup label{flex-basis:100%;max-width:none}
+    .player-lookup input,#player-block-reason{font-size:16px}
+    .player-history-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .player-history-link{min-height:32px}
+    .player-history-list li{grid-template-columns:minmax(5.25rem,.9fr) minmax(0,1fr) minmax(0,.9fr)}
+    .player-history-list .subtle{font-size:.75rem}
+}

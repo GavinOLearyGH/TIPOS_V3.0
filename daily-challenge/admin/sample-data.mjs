@@ -28,7 +28,7 @@ function sampleCard(holes,total,seed){
 }
 export function makeSample(today){
     const days=Array.from({length:30},(_,i)=>shiftDay(today,i-29));
-    const results=[];
+    const results=[],attempts=[];
     const activity=days.map(date=>{
         const i=dateSeed(date);
         const byMode={},aceAttempts=[],rounds=[];
@@ -37,27 +37,33 @@ export function makeSample(today){
             const finished=posted+noise(i*11+m,1,5),starts=finished+noise(i*7+m,2,9);
             byMode[mode]={starts,finished,posted};
             const holes=lineupFor(date,mode);
-            for(let k=0;k<(mode==='ace'?finished:starts);k++){
-                const j=(i*5+k+m*2)%names.length,browserId='DEMO-'+String(j+1).padStart(2,'0');
+            for(let k=0;k<starts;k++){
+                const j=(i*5+k+m*2)%names.length;
+                const browserId='DEMO-'+String(k<names.length?j+1:k+1).padStart(2,'0');
+                const complete=k<finished,isPosted=k<posted;
+                const aliases=['Fairway Fox','F. Fox','Fox'];
+                const name=isPosted?(browserId==='DEMO-01'?aliases[(i+m)%aliases.length]:names[j]):null;
+                const device=browserId==='DEMO-01'?['mobile','mobile','computer',null][(i+m)%4]:j%5===0?null:j%3===1?'computer':'mobile';
+                const id=date+'-'+mode+'-'+k;
                 const scoreSeed=i*91+m*22+k*9;
                 const strokes=mode==='ace'?1:MODES[mode].par+noise(scoreSeed,-2,mode==='eighteen'?15:9);
-                let distanceMm=null,penalties=0;
-                if(mode==='ace'){
-                    const outcome=k<posted?'in-play':['water','out','in-play'][noise(scoreSeed+5,0,2)];
+                let distanceMm=null,penalties=0,outcome=null;
+                if(mode==='ace'&&complete){
+                    outcome=isPosted?'in-play':['water','out','in-play'][noise(scoreSeed+5,0,2)];
                     const ace=k===0&&i%6===5;
                     if(outcome==='in-play')distanceMm=ace?0:noise(scoreSeed,720,24000);
                     aceAttempts.push({hole:holes[0],outcome,ace,distanceMm,posted:k<posted});
-                }else{
-                    const complete=k<finished;
+                }else if(mode!=='ace'){
                     const card=sampleCard(holes,strokes,scoreSeed).slice(0,complete?holes.length:noise(scoreSeed+83,0,holes.length-1));
                     penalties=card.reduce((sum,row)=>sum+row.penalties,0);
                     rounds.push({mode,complete,card});
                 }
-                if(k>=posted)continue;
+                attempts.push({id,date,mode,name,browserId,device,complete,posted:isPosted,distanceMm,strokes,outcome});
+                if(!isPosted)continue;
                 results.push(Object.freeze({
-                    id:date+'-'+mode+'-'+k,date,mode,name:names[j],browserId,distanceMm,strokes,
+                    id,date,mode,name,browserId,distanceMm,strokes,
                     tieMm:mode!=='ace'?(k%7===3?null:noise(scoreSeed+12,2060,14860)):null,
-                    device:j%5===0?null:j%3===1?'computer':'mobile',publishedAt:time(date,8+k,(i+k*7)%60),
+                    device,publishedAt:time(date,8+k,(i+k*7)%60),
                     holes,penalties
                 }));
             }
@@ -77,7 +83,7 @@ export function makeSample(today){
             note:'Example of a missing snapshot. Generated conditions would apply only if the day opens without a forecast.'}
     ].map(record=>({...record,build:'Sample build',lineup:Object.fromEntries(modeKeys.map(mode=>
         [mode,lineupFor(record.date,mode)]))}));
-    return {today,days,activity,results:Object.freeze(results),setup,course,...sampleEvent(today)};
+    return {today,days,activity,attempts,results:Object.freeze(results),setup,course,...sampleEvent(today)};
 }
 
 // A separate, completed Eastern-day fixture. Same-hole activity elsewhere must not qualify.
