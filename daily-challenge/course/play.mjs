@@ -7,7 +7,9 @@ import {applyClubTheme} from '../core/club-theme.mjs';
 import {drawWindIndicator,drawStrikeMeter,drawShotMap,updatePowerRail} from '../core/shot-hud.mjs';
 import {recommendClub,clubLie} from '../core/club-lie.mjs';
 import {gameLinks} from '../core/navigation.mjs';
-import {dayKey,read,write,startOfficial,submitOfficialShot,publishThree,officialURL,appRoot,totalScore,practiceConditions,challengeWeather,localOnly} from '../core/daily-client.mjs';
+import {dailyPracticeCup} from '../core/practice-pin.mjs';
+import {displayNameLimit,singleLineName} from '../core/display-name.mjs';
+import {dayKey,read,write,startOfficial,submitOfficialShot,publishThree,officialURL,appRoot,totalScore,practiceConditions,challengeWeather,localOnly,fetchDailyBoard} from '../core/daily-client.mjs';
 import {playDevice} from '../core/play-device.mjs';
 import {challengeShare} from '../core/challenge-share.mjs';
 import {restoreCompetitionRound,dailyAceHole,dailyAceSetup,dailyConditions,competitionAllowsOverdrive,competitionAllowsChipShots} from '../core/competition.mjs?v=12-tipmas';
@@ -296,20 +298,45 @@ if(officialSession){
         else pendingShot=pending.shot;
     }
 }
-const practiceAceSetup=practiceAceDay?(savedAcePractice?.setup??dailyAceSetup(practiceAceDay,await challengeWeather(practiceAceDay).catch(()=>null))):null;
+async function practiceAceConditions(day){
+    if(savedAcePractice?.setup)return savedAcePractice.setup;
+    if(legacyAcePractice)return dailyAceSetup(day);
+    if(!localOnly()){
+        const board=await fetchDailyBoard('ace',day).catch(()=>null);
+        if(board?.holes?.[0]===course.number&&board.setup)return board.setup;
+    }
+    return dailyAceSetup(day,await challengeWeather(day).catch(()=>null));
+}
+const practiceAceSetup=practiceAceDay?await practiceAceConditions(practiceAceDay):null;
 const sessionConditionDay=requested.get('conditions');
 const hasCustomConditions=['windAngle','wind','mph','speed','weather','windSeed'].some(key=>requested.has(key));
-const canInheritToday=!officialSession&&!series&&!practiceAceDay&&!hasCustomConditions&&!flagPuttPreview;
-const dailyPracticeDay=canInheritToday?
+const canInheritToday=!officialSession&&!series&&!practiceAceDay&&!flagPuttPreview;
+const conditionsDay=canInheritToday?
     (/^\d{4}-\d{2}-\d{2}$/.test(sessionConditionDay??'')&&Number.isFinite(Date.parse(sessionConditionDay))?sessionConditionDay:dayKey()):null;
+const dailyPracticeDay=hasCustomConditions?null:conditionsDay;
+const needsDailyPin=conditionsDay&&!isCrossCountry&&!requested.has('pin');
 let practiceFallback=false;
-const dailyPracticeSetup=dailyPracticeDay?await practiceConditions(dailyPracticeDay).catch(()=>{
+const dailySetupSnapshot=dailyPracticeDay||needsDailyPin?await practiceConditions(conditionsDay).catch(()=>{
     practiceFallback=true;
-    return dailyConditions(dailyPracticeDay);
+    return dailyConditions(conditionsDay);
 }):null;
+const dailyPracticeSetup=dailyPracticeDay?dailySetupSnapshot:null;
 if(dailyPracticeSetup){
     weatherSetup=windSetup(dailyPracticeSetup);setWindAngle(weatherSetup.windAngle);$('wind-speed').value=weatherSetup.mph;
     $('green-speed').value=String(Number(dailyPracticeSetup.speed)).replace(/^0\./,'.');
+}
+const rotatingPracticeCup=!officialSession&&!practiceAceDay&&!isCrossCountry&&!flagPuttPreview
+    ?dailyPracticeCup(course,series?.setup??dailySetupSnapshot,series?.practiceDay??conditionsDay):null;
+if(rotatingPracticeCup){
+    course.pins=[...course.pins,rotatingPracticeCup];
+    $('pin').add(new Option('Daily pin · '+rotatingPracticeCup.name,rotatingPracticeCup.id));
+    if(!course.pins.some(pin=>pin.id===requested.get('pin')))$('pin').value=rotatingPracticeCup.id;
+}
+function practiceAim(point,pin){
+    const target=course.aimTarget(point,pin);
+    if(pin.id!==rotatingPracticeCup?.id)return target;
+    // Keep designed layup directions. Replace aiming at the original cup.
+    return distance(point,pin)<=65||distance(target,course.pins[0])<.01?pin:target;
 }
 const previewSky=requested.get('weather');
 const weatherPreview=!officialSession&&!series&&!practiceAceDay&&!isCrossCountry&&
@@ -534,7 +561,7 @@ function startRound(){
     const turf=turfLabel(dailyWeather);
     if(turf)$('setup-label').textContent+=' · '+turf;
     if(dailyPracticeDay)$('setup-label').textContent+=' · '+(practiceFallback?'Practice fallback':'Today’s Conditions');
-    heading=bearing(round.state.ball,teeMarker()??course.aimTarget(round.state.ball,round.settings.pin));
+    heading=bearing(round.state.ball,teeMarker()??practiceAim(round.state.ball,round.settings.pin));
     trail=[];mapTrail=[];orangeTrail=false;eye=null;target=null;accumulator=0;
     showLastShot(round.state.history.at(-1),round.state.history.length,Boolean(officialSession));
     suggestClub();updateHUD();updatePower();drawMap();
@@ -608,7 +635,7 @@ function finishShot(){
     if(officialSession&&!playingOut){finishOfficialShot();return;}
     const ball=round.state.ball,last=round.state.history.at(-1);
     showLastShot(last,round.state.history.length);
-    heading=bearing(ball,teeMarker()??course.aimTarget(ball,round.settings.pin));
+    heading=bearing(ball,teeMarker()??practiceAim(ball,round.settings.pin));
     trail=[];eye=null;target=null;
     if(playingOut&&round.state.complete){
         playOutFinished=true;
@@ -1036,13 +1063,13 @@ function holeURL(number){
     const namedTee={back:'1896',middle:'rawlins',forward:'butler'}[currentTee]??currentTee;
     const tee=number===course.number?currentTee:roundTee(namedTee,number);
     const query=new URLSearchParams({hole:number,tee,windTick:round?.state.windTick??holeWindTick,build:buildId});
-    if(dailyPracticeDay)query.set('conditions',dailyPracticeDay);
-    else{
+    if(conditionsDay)query.set('conditions',conditionsDay);
+    if(!dailyPracticeDay){
         for(const [key,value] of Object.entries(windSetup({...weatherSetup,windAngle:$('wind').value,mph:$('wind-speed').value})))query.set(key,value);
         query.set('speed',$('green-speed').value);
         if(weatherPreview)query.set('weather',weatherPreview.sky);
     }
-    if(number===course.number)query.set('pin',$('pin').value);
+    if(number===course.number&&$('pin').value!==rotatingPracticeCup?.id)query.set('pin',$('pin').value);
     if(series)query.set('series',series.id);
     return links.player+'?'+query;
 }
@@ -1193,7 +1220,7 @@ if(eventMode){
         playingOut=true;round=bonus;
         $('review-official').hidden=true;
         closeChipPicker();chipSelection='';chipNotice='';cancel();
-        heading=bearing(round.state.ball,teeMarker()??course.aimTarget(round.state.ball,round.settings.pin));
+        heading=bearing(round.state.ball,teeMarker()??practiceAim(round.state.ball,round.settings.pin));
         trail=[];mapTrail=[];orangeTrail=false;eye=null;target=null;accumulator=0;
         $('status').textContent='Play out the hole · Your TIPmas tee shot is already saved.';
         $('complete').close();
@@ -1256,7 +1283,7 @@ async function finishOfficialShot(){
             }
             $('status').textContent=eventMode?(eventPlay.preview?'Preview shot complete.':'Event shot saved.'):next.status==='completed'?(next.kind==='ace'?'Official shot complete · Streak kept.':'Official round complete · Streak kept.'):'Hole complete · Saved. Continue when ready.';
         }else{
-            round=restoreCompetitionRound(next,standalone?course:undefined);heading=bearing(round.state.ball,teeMarker()??course.aimTarget(round.state.ball,round.settings.pin));
+            round=restoreCompetitionRound(next,standalone?course:undefined);heading=bearing(round.state.ball,teeMarker()??practiceAim(round.state.ball,round.settings.pin));
             trail=[];eye=null;target=null;suggestClub();$('status').textContent='Official shot saved. Ready for your next shot.';
         }
     }catch(error){$('status').textContent=error.message+' Retry saving before continuing.';$('retry-official').hidden=false;}
@@ -1288,6 +1315,16 @@ $('share-challenge').onclick=async()=>{
     }
 };
 $('retry-official').onclick=finishOfficialShot;$('review-official').onclick=showOfficialDialog;
+$('official-name-limit').textContent='Up to '+displayNameLimit+' characters.';
+$('official-name').addEventListener('paste',event=>{
+    const pasted=event.clipboardData?.getData('text/plain');
+    if(!pasted)return;
+    const line=singleLineName(pasted);
+    if(line===pasted)return;
+    event.preventDefault();
+    const input=event.currentTarget;
+    input.setRangeText(line,input.selectionStart,input.selectionEnd,'end');
+});
 $('publish-official').onclick=async()=>{
     $('publish-official').disabled=true;
     try{officialSession=await publishThree(officialSession,$('official-name').value);write('springhaven-player-name',officialSession.name);showOfficialDialog();}

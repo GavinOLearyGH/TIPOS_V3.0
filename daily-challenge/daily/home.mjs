@@ -1,14 +1,14 @@
-import {applyClubTheme} from '../course/releases/0.3.0-6fc5ab57a8/core/club-theme.mjs';
-import {dailyAceHole,dailyAceSetup,dailySetup,dailyLineup,rankedThree,officialChipStart} from '../course/releases/0.3.0-6fc5ab57a8/core/competition.mjs';
-import {buildId} from '../course/releases/0.3.0-6fc5ab57a8/core/build-info.mjs';
-import {dayKey,read,write,challengeKey,aceKey,startOfficial,officialURL,localOnly,fetchDailyBoard,totalScore,streak,challengeWeather} from '../course/releases/0.3.0-6fc5ab57a8/core/daily-client.mjs';
-import {newSeries,roundHoles,roundModes,roundTee,roundTieHole} from '../course/releases/0.3.0-6fc5ab57a8/core/series.mjs';
-import {readChallengeInvite,describeChallenge} from '../course/releases/0.3.0-6fc5ab57a8/core/challenge-share.mjs';
-import {weatherSummary} from '../course/releases/0.3.0-6fc5ab57a8/core/daily-weather.mjs';
-import {refreshParentWorker} from '../course/releases/0.3.0-6fc5ab57a8/core/updates.mjs';
-import {greenSurfaceLabel} from '../course/releases/0.3.0-6fc5ab57a8/core/daily-weather.mjs';
-import {greenSpeedLabel} from '../course/releases/0.3.0-6fc5ab57a8/core/physics.mjs';
-import {recordedPlayDevice} from '../course/releases/0.3.0-6fc5ab57a8/core/play-device.mjs';
+import {applyClubTheme} from '../course/releases/0.3.0-7efbcc3481/core/club-theme.mjs';
+import {dailyAceHole,dailyAceSetup,dailySetup,dailyLineup,rankedThree,officialChipStart} from '../course/releases/0.3.0-7efbcc3481/core/competition.mjs';
+import {buildId} from '../course/releases/0.3.0-7efbcc3481/core/build-info.mjs';
+import {dayKey,read,write,challengeKey,aceKey,startOfficial,officialURL,localOnly,fetchDailyBoard,totalScore,streak,challengeWeather} from '../course/releases/0.3.0-7efbcc3481/core/daily-client.mjs';
+import {newSeries,roundHoles,roundModes,roundTee,roundTieHole} from '../course/releases/0.3.0-7efbcc3481/core/series.mjs';
+import {readChallengeInvite,describeChallenge} from '../course/releases/0.3.0-7efbcc3481/core/challenge-share.mjs';
+import {weatherSummary} from '../course/releases/0.3.0-7efbcc3481/core/daily-weather.mjs';
+import {refreshParentWorker} from '../course/releases/0.3.0-7efbcc3481/core/updates.mjs';
+import {greenSurfaceLabel} from '../course/releases/0.3.0-7efbcc3481/core/daily-weather.mjs';
+import {greenSpeedLabel} from '../course/releases/0.3.0-7efbcc3481/core/physics.mjs';
+import {recordedPlayDevice} from '../course/releases/0.3.0-7efbcc3481/core/play-device.mjs';
 import {closestResult as nameOf,playerLabel,renderLeaderboard} from '../ui/leaderboard.mjs?v=16-board';
 
 applyClubTheme('springhaven');

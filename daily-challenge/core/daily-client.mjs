@@ -5,6 +5,7 @@ import {loadPreviewWeather,validDailyWeather} from './daily-weather.mjs';
 import {roundModes} from './series.mjs';
 import {buildId} from './build-info.mjs';
 import {recordedPlayDevice} from './play-device.mjs';
+import {normalizeDisplayName} from './display-name.mjs';
 export {dayKey,totalScore};
 export const aceKey=day=>'irish-par-ace:'+day;
 export const threeKey=day=>'irish-par-three:'+day;
@@ -49,13 +50,17 @@ function validPracticeSetup(setup){
      typeof setup.windSeed==='string'&&setup.windSeed);
 }
 export async function practiceConditions(day=dayKey()){
- if(localOnly())return dailyConditions(day,await challengeWeather(day));
- const key='irish-par-practice-weather:'+day,saved=read(key);
- if(validPracticeSetup(saved))return saved;
+ if(localOnly()){
+  const saved=read(eighteenKey(day))?.setup;
+  if(validPracticeSetup(saved)&&saved.pinSheet?.day===day)return saved;
+  return dailyConditions(day,await challengeWeather(day));
+ }
+ const key='irish-par-practice-setup-v2:'+day,saved=read(key);
+ if(validPracticeSetup(saved)&&saved.pinSheet?.day===day)return saved;
  const {setup}=await fetchDailyBoard('eighteen',day);
  if(!validPracticeSetup(setup))throw Error('Official playing conditions unavailable');
  const {tee,pin,cup,...conditions}=setup;
- try{write(key,conditions);}catch{/* Continue without browser storage. */}
+ if(conditions.pinSheet?.day===day){try{write(key,conditions);}catch{/* Continue without browser storage. */}}
  return conditions;
 }
 export async function fetchDailyBoard(kind,day=dayKey()){
@@ -93,10 +98,11 @@ export async function submitOfficialShot(session,{device,...shot}){
  write(sessionKey(session),next);return next;
 }
 export async function publishThree(session,name){
- name=name.trim().replace(/\s+/g,' ');if(!name||name.length>28)throw Error('Enter a name of up to 28 characters');
  if(session.day!==dayKey())throw Error('This daily challenge has closed');
  if(session.status!=='completed')throw Error('Complete '+(roundModes[session.kind]?'all '+roundModes[session.kind].holeCount+' holes':'your official shot')+' first');
- const next=localOnly()?{...session,name:session.name||name}:await request('publish',{day:session.day,id:session.id,name},session.kind);
+ if(session.name)return session;
+ name=normalizeDisplayName(name);
+ const next=localOnly()?{...session,name}:await request('publish',{day:session.day,id:session.id,name},session.kind);
  write(sessionKey(next),next);return next;
 }
 export function officialURL(session){const url=new URL('course/releases/'+session.build+'/course/play.html',appRoot());url.searchParams.set(session.kind==='ace'?'ace':'official',session.day);if(session.kind==='nine'||session.kind==='eighteen')url.searchParams.set('mode',session.kind);url.searchParams.set('hole',session.hole);return themedURL(url).href;}

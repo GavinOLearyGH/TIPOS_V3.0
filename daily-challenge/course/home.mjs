@@ -65,11 +65,12 @@ for(const hole of courseCatalog){
     for(const tee of hole.tees)select.add(new Option(tee.name+' · '+tee.yards+' yd',tee.id));
     play.textContent='Play Hole '+hole.number;
     pin.setAttribute('aria-label','Pin for Hole '+hole.number);
+    pin.add(new Option('Today’s pin',''));
     const pins=hole.pins??createConnectedCourse(hole.number).pins;
     for(const position of pins)pin.add(new Option(position.name??position.id.replace(/([A-Z])/g,' $1'),position.id));
-    pin.closest('label').hidden=pins.length===1;
     function updateLink(){
-        const query=new URLSearchParams({hole:hole.number,tee:select.value,pin:pin.value,theme,build:buildId});
+        const query=new URLSearchParams({hole:hole.number,tee:select.value,theme,build:buildId});
+        if(pin.value)query.set('pin',pin.value);
         if(mode.value==='custom'){
             query.set('windAngle',String(courseWindAngle(Number(wind.value))));
             query.set('mph',String(windMph()));

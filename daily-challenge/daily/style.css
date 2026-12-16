@@ -189,3 +189,16 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
 }
+
+
+#leaderboard-results th {
+    overflow-wrap: normal;
+}
+#leaderboard-results :is(th, td):first-child,
+#leaderboard-results :is(th, td):nth-child(3):not(:last-child) {
+    width: 1%;
+    white-space: nowrap;
+}
+#leaderboard-results td:last-child {
+    white-space: nowrap;
+}

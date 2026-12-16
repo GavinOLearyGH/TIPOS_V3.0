@@ -53,6 +53,13 @@ assert.equal(overviewLink.searchParams.get('theme'),'springhaven','The Drone Vie
 const link=()=>new URL(cards[0].querySelector('.play-hole').href).searchParams;
 assert.equal(link().get('theme'),'springhaven');
 assert.equal(link().get('conditions'),day);
+assert.equal(link().has('pin'),false,'Choose a Hole defaults to the daily cup');
+const pin=cards[0].querySelector('.practice-pin');
+pin.value=pin.options[1].value;
+pin.onchange();
+assert.equal(link().get('pin'),pin.value,'An explicitly selected practice cup stays in the link');
+pin.value='';
+pin.onchange();
 assert.equal(link().has('mph'),false,'Today’s Conditions stays linked to the full daily setup, not rounded controls');
 
 element('practice-condition-mode').value='custom';
