@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex,nofollow">
     <meta name="theme-color" content="#152746">
     <title>Daily Challenge Admin · The Irish Par</title>
-    <link rel="stylesheet" href="./style.css?v=20-club-workspace">
+    <link rel="stylesheet" href="./style.css?v=21-round-performance">
     <link rel="stylesheet" href="../daily/tipsn.css?v=10">
     <link rel="stylesheet" href="./pin-sheet/panel.css?v=1">
     <link rel="stylesheet" href="../daily/home-notice.css?v=1"><link rel="stylesheet" href="./home-notice.css?v=4-homepage-message">
@@ -100,14 +100,35 @@
                 <p class="footnote" id="admin-tgn-empty" role="status">Loading TGN Feed…</p>
             </article>
 
-            <article class="card performance-card" aria-labelledby="ace-performance-heading">
+            <article class="card performance-card" aria-labelledby="game-performance-heading">
                 <div class="card-head performance-head">
-                    <div><p class="eyebrow">Game performance</p><h3 id="ace-performance-heading">Play 1 · Closest to the pin</h3></div>
-                    <label>Par 3<select id="ace-performance-hole"><option value="all">All par 3s</option></select></label>
+                    <h3 id="game-performance-heading">Game Performance</h3>
+                    <div class="segmented performance-modes" id="game-performance-mode" role="group" aria-label="Game performance mode">
+                        <button type="button" data-mode="ace" aria-pressed="true">Play 1</button>
+                        <button type="button" data-mode="three" aria-pressed="false">Play 3</button>
+                        <button type="button" data-mode="nine" aria-pressed="false">Play 9</button>
+                        <button type="button" data-mode="eighteen" aria-pressed="false">Play 18</button>
+                    </div>
                 </div>
-                <p class="performance-empty" id="ace-performance-empty" role="status" hidden>No completed Play 1 shots on this hole in the selected period.</p>
-                <div class="performance-metrics" id="ace-performance-metrics"></div>
-                <p class="footnote">Includes completed shots that were never posted. Aces count as 0 ft. Water and out of play count as attempts but not as measured distances.</p>
+                <section id="ace-performance-panel" aria-labelledby="ace-performance-heading">
+                    <div class="card-head performance-head">
+                        <h4 id="ace-performance-heading">Play 1 · Closest to the pin</h4>
+                        <label>Par 3<select id="ace-performance-hole"><option value="all">All par 3s</option></select></label>
+                    </div>
+                    <p class="performance-empty" id="ace-performance-empty" role="status" hidden>No completed Play 1 shots on this hole in the selected period.</p>
+                    <div class="performance-metrics" id="ace-performance-metrics"></div>
+                    <p class="footnote">Includes completed shots that were never posted. Aces count as 0 ft. Water and out of play count as attempts but not as measured distances.</p>
+                </section>
+                <section id="round-performance-panel" aria-labelledby="round-performance-heading" hidden>
+                    <h4 id="round-performance-heading" aria-live="polite"></h4>
+                    <div class="performance-metrics" id="round-performance-metrics"></div>
+                    <p class="performance-empty" id="round-performance-empty" role="status" hidden></p>
+                    <section class="round-performance-distribution" id="round-performance-distribution" aria-labelledby="round-distribution-heading" hidden>
+                        <h5 id="round-distribution-heading">Score distribution</h5>
+                        <ul id="round-performance-bands"></ul>
+                    </section>
+                    <p class="footnote" id="round-performance-note"></p>
+                </section>
             </article>
             <article class="card performance-card" aria-labelledby="hole-performance-heading">
                 <div class="card-head performance-head">
@@ -429,6 +450,6 @@
         </div>
     </form>
 </dialog>
-<script type="module" src="./admin.mjs?v=21-club-workspace"></script>
+<script type="module" src="./admin.mjs?v=22-round-performance"></script>
 </body>
 </html>

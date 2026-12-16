@@ -4,7 +4,7 @@ import {MODES,easternDay,shiftDay,startState,rankedBoard,boardResults,presentEnt
 import {makeSample} from '../daily-challenge/admin/sample-data.mjs';
 import {playerHistory} from '../daily-challenge/admin/player-history.mjs';
 import {inspectTodaySetup,summarizeFunnel} from '../daily-challenge/admin/dashboard.mjs';
-import {summarizePlayOne,summarizeHoles} from '../daily-challenge/admin/performance.mjs';
+import {summarizePlayOne,summarizeHoles,summarizeRoundPerformance} from '../daily-challenge/admin/performance.mjs';
 import {playableHoles} from '../daily-challenge/course/catalog.mjs';
 
 const date='2026-12-06',yesterday=shiftDay(date,-1),when=new Date('2026-12-06T19:22:00Z');
@@ -44,6 +44,31 @@ const testRounds=[
     {mode:'three',complete:false,card:[{hole:1,strokes:5,penalties:1}]},
     {mode:'nine',complete:false,card:[{hole:1,strokes:4,penalties:0}]}
 ];
+const onPar=(holes,extra=0)=>holes.map((hole,index)=>({
+    hole,strokes:course[hole-1].par+(index===0?extra:0)
+}));
+const shortLineup=[1,3,4],longLineup=[2,5,8];
+const roundPerformance=summarizeRoundPerformance(course,[
+    ...[-1,0,2,5,7].map((extra,index)=>({mode:'three',complete:true,
+        card:onPar(index%2?shortLineup:longLineup,extra)})),
+    {mode:'three',complete:false,card:onPar(shortLineup,11)},
+    {mode:'three',complete:true,card:onPar([1,1,3],20)},
+    {mode:'three',complete:true,card:onPar([1,2])},
+    {mode:'three',complete:true,eventId:'sample-event',card:onPar(shortLineup)},
+    {mode:'nine',complete:true,card:onPar(Array.from({length:9},(_,index)=>index+1))}
+],'three');
+assert.equal(roundPerformance.completed,7);
+assert.equal(roundPerformance.scored,5);
+assert.equal(roundPerformance.averageToPar,2.6,'Play 3 uses the par of each individual lineup');
+assert.equal(roundPerformance.parOrBetter,2);
+assert.deepEqual(roundPerformance.distribution.map(row=>row.count),[1,1,1,1,1]);
+assert.equal(summarizeRoundPerformance(course,[],'nine').averageToPar,null);
+for(const mode of ['three','nine','eighteen']){
+    const window=activity.slice(-7);
+    const stats=summarizeRoundPerformance(course,window.flatMap(day=>day.rounds),mode);
+    assert.equal(stats.completed,window.reduce((total,day)=>total+day.byMode[mode].finished,0));
+    assert.equal(stats.scored,stats.completed);
+}
 const sortedHoles=summarizeHoles(course,testRounds,'three','average');
 assert.equal(sortedHoles.length,18);
 assert.deepEqual(sortedHoles.map(row=>row.hole).slice(0,3),[6,1,2]);

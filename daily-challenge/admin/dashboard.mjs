@@ -2,7 +2,7 @@ import {overviewRows,overviewChart} from './overview-period.mjs';
 import {mountPlayerHistory} from './player-history.mjs?v=2';
 import {recapStoryLine,tgnStoryRow} from '../daily/tgn-story-view.mjs?v=2';
 import {MODES,HIDE_REASONS,EASTERN,easternDay,shiftDay,knownChanges,readState,presentEntry,rankedBoard,boardResults,scoreLabel,moderate} from './model.mjs?v=2';
-import {summarizePlayOne,summarizeHoles} from './performance.mjs?v=6-performance';
+import {summarizePlayOne,summarizeHoles,summarizeRoundPerformance} from './performance.mjs?v=7-round-performance';
 
 import {summarizeRecap,buildRecap,feet} from './recap.mjs?v=8-recap';
 
@@ -34,7 +34,7 @@ export function mountDashboard(data,source=null){
     let {results}=data;
     const overviewData=data.overview??data,overviewToday=overviewData.today;
     const {activity}=overviewData;
-    let bars=[];
+    let bars=[],performanceMode='ace';
     const views=live?['leaderboards']:['overview','leaderboards','daily-setup','homepage','results-recap'];
     if(live)for(const tab of document.querySelectorAll('[data-view]'))tab.hidden=tab.dataset.view!=='leaderboards';
     const storeKey='tip-admin-sample:v1';
@@ -141,6 +141,40 @@ export function mountDashboard(data,source=null){
             stat('Closest non-ace',nearest,'Best miss','performance-metric'),
             stat('Water or out',formatRate(stats.outRate),count.format(stats.water)+' water · '+count.format(stats.out)+' out','performance-metric'));
     }
+    function gamePerformance(){
+        const playOne=performanceMode==='ace';
+        $('ace-performance-panel').hidden=!playOne;
+        $('round-performance-panel').hidden=playOne;
+        if(playOne){
+            playOnePerformance();
+            return;
+        }
+        const rounds=overviewRows(activity,period).flatMap(day=>day.rounds);
+        const stats=summarizeRoundPerformance(data.course,rounds,performanceMode);
+        $('round-performance-heading').textContent=MODES[performanceMode].label+' · Round scoring';
+        const qualifier=stats.scored===stats.completed?'In the selected period':count.format(stats.scored)+' with full scorecards';
+        $('round-performance-metrics').replaceChildren(
+            stat('Completed rounds',count.format(stats.completed),qualifier,'performance-metric'),
+            stat('Average vs par',relative(stats.averageToPar,2),'Strokes per round','performance-metric'),
+            stat('Par or better',formatRate(stats.scored?stats.parOrBetter/stats.scored:null),
+                count.format(stats.parOrBetter)+' of '+count.format(stats.scored)+' scored rounds','performance-metric'));
+        $('round-performance-empty').hidden=stats.scored>0;
+        $('round-performance-empty').textContent=stats.completed?
+            'No complete scorecards are available for this mode in the selected period.':
+            'No completed rounds for this mode in the selected period.';
+        $('round-performance-distribution').hidden=!stats.scored;
+        $('round-performance-bands').replaceChildren(...stats.distribution.map(({label,count:total})=>{
+            const row=node('li'),bar=node('meter');
+            bar.max=Math.max(1,stats.scored);
+            bar.value=total;
+            bar.setAttribute('aria-label',label);
+            row.append(node('span','',label),bar,node('span','round-band-count',count.format(total)));
+            return row;
+        }));
+        $('round-performance-note').textContent=performanceMode==='three'?
+            'Uses the par of the holes played in each completed scorecard, including rounds that were never posted.':
+            'Uses completed scorecards, including rounds that were never posted.';
+    }
     function holePerformance(){
         const mode=$('hole-performance-mode').value,sort=$('hole-performance-sort').value;
         const rows=summarizeHoles(data.course,overviewRows(activity,period).flatMap(day=>day.rounds),mode,sort);
@@ -194,7 +228,7 @@ export function mountDashboard(data,source=null){
         const labels=period===1?[overviewToday]:[rows[0].date,rows[Math.floor(rows.length/2)].date,overviewToday];
         $('chart-axis').replaceChildren(...labels.map(day=>node('span','',fmtDate(day))));
         chartDetail();
-        playOnePerformance();
+        gamePerformance();
         holePerformance();
     }
     function barLabel(row){return row.date===row.end?fmtDate(row.date):fmtDate(row.date)+'–'+fmtDate(row.end);}
@@ -208,6 +242,16 @@ export function mountDashboard(data,source=null){
     if(!live){
         for(const {hole,par} of data.course)if(par===3)$('ace-performance-hole').add(option(hole,'Hole '+hole));
         $('ace-performance-hole').onchange=playOnePerformance;
+        const modeSwitch=$('game-performance-mode');
+        modeSwitch.onclick=event=>{
+            const button=event.target.closest('button[data-mode]');
+            if(!button||button.dataset.mode===performanceMode)return;
+            performanceMode=button.dataset.mode;
+            for(const choice of modeSwitch.querySelectorAll('button')){
+                choice.setAttribute('aria-pressed',String(choice===button));
+            }
+            gamePerformance();
+        };
         $('hole-performance-mode').onchange=holePerformance;
         $('hole-performance-sort').onchange=holePerformance;
         $('period').onclick=event=>{

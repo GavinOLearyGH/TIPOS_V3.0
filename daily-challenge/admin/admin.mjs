@@ -1,4 +1,4 @@
-import {mountDashboard} from './dashboard.mjs?v=12-club-workspace';
+import {mountDashboard} from './dashboard.mjs?v=13-round-performance';
 import {makeSample} from './sample-data.mjs?v=9-player-history';
 import {easternDay} from './model.mjs?v=2';
 import {mountAdminTGN} from './tgn-feed.mjs?v=2';

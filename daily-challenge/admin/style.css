@@ -243,3 +243,19 @@ details{margin:8px 0 0;border-top:1px solid var(--line);padding-top:7px;font-siz
 .recap-highlight-entry input{width:17px;height:17px;min-height:0;accent-color:var(--navy)}
 @media(max-width:740px){.recap-grid{grid-template-columns:minmax(0,1fr)}}
 #recap-highlights-more{margin-top:8px}
+
+.performance-modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));min-width:min(19rem,100%)}
+.performance-modes button{white-space:nowrap}
+#ace-performance-heading,#round-performance-heading{margin:0;color:var(--ink)}
+#round-performance-heading{margin-bottom:8px}
+#round-performance-empty{margin:9px 0 0}
+.round-performance-distribution{max-width:38rem;margin-top:13px}
+.round-performance-distribution h5{margin:0 0 7px;font-size:.83rem}
+.round-performance-distribution ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.round-performance-distribution li{display:grid;grid-template-columns:6rem minmax(0,1fr) 2.75rem;align-items:center;gap:8px;color:var(--slate);font-size:.8rem}
+.round-performance-distribution meter{width:100%;height:10px;appearance:none;background:none;border:0}
+.round-performance-distribution meter::-webkit-meter-bar{border:0;border-radius:6px;background:#e5ebef}
+.round-performance-distribution meter::-webkit-meter-optimum-value{border-radius:6px;background:#2b557e}
+.round-performance-distribution meter::-moz-meter-bar{border-radius:6px;background:#2b557e}
+.round-band-count{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:560px){.performance-modes{width:100%}}
