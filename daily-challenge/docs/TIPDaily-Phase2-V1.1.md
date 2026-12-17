@@ -1,0 +1,10 @@
+# TIPDaily — Phase 2 mobile homepage and shortcuts
+
+Baseline f7bf7dbbf27688ab7634d29cc5106000e9519a51 (user-approved Phase 1). Preview only. Mobile rule identical to Phase 1 (<=650px and coarse-pointer phone landscape). No changes to shared header/crest/manifest, legacy main markup, game build, scoring, backend, Admin, TGN engine, event publication, TIPmas or other products. No new network calls, storage keys or service worker. The desktop layout is unmodified and the mobile enhancement is reversible on resize.
+
+- Five home-only fixed bottom shortcuts (Play, Standings, TGN, Events, Practice). They scroll/focus actual sections; no new page routes or duplicated data. Reserve measured safe-area-aware bottom space; nav wraps at large text.
+- Existing published event slot moves above Play; if no event is published only an explicitly selected Events shortcut reveals a truthful empty state. No automatic TIPmas publication. TGN unavailable fallback only on selection.
+- Cards reflow to two columns where space allows and one at small widths/large text; title, par/lineup, personal official status, and actual Play/Resume/Review actions stay prominent. Existing setup, rules, warm-up/replay and leader details are disclosed, never deleted. Original handlers/IDs and hidden states are retained. Restoring desktop moves the originals back.
+- Compact shared playing conditions; keep all source information, retain Today/Yesterday winner overview and full board. Homepage message remains dismissible and expandable; first-time guide still appears before play. Existing practice and TGN sections retained.
+
+Phase 2 validation supersedes the Phase 1 snapshot guard on main (Phase 1 workflow remains available on its dedicated branch). Source and Chromium suites cover original Phase 1 header and desktop parity plus the Phase 2 mobile states and a locally seeded event rehearsal and round state fixture. Tests never post to the live API. No cPanel deployment package. Prior to production: compare live files, test physical phone/safe areas and PWA plus live-equivalent adapters, preserve established event schedules, and obtain separate approval.

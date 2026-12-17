@@ -1,0 +1,37 @@
+name: TIPDaily Phase 2 validation
+on:
+  push:
+    branches: [main, tipdaily-v1.1-phase2]
+    paths:
+      - 'daily-challenge/index.html'
+      - 'daily-challenge/manifest.webmanifest'
+      - 'daily-challenge/daily/tipdaily-*.js'
+      - 'daily-challenge/daily/tipdaily-*.css'
+      - 'daily-challenge/daily/tip-shell-v1.1.css'
+      - 'daily-challenge/identity/**'
+      - 'tests/tipdaily-phase2*'
+      - '.github/workflows/tipdaily-phase2-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node tests/tipdaily-phase2-source.mjs
+      - run: npm install --no-package-lock --no-audit --no-fund --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --config tests/tipdaily-phase2.playwright.config.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tipdaily-phase2-browser-evidence
+          path: test-results/
+          retention-days: 14

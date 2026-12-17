@@ -1,0 +1,142 @@
+import {test,expect} from '@playwright/test';
+import {execFileSync} from 'node:child_process';
+const base='f7bf7dbbf27688ab7634d29cc5106000e9519a51',preview='https://gavinolearygh.github.io/TIPOS_V3.0/daily-challenge/';
+const baseline=execFileSync('git',['show',base+':daily-challenge/index.html'],{encoding:'utf8'});
+async function attach(page,request,legacy=false){
+ await page.route('**/*',async route=>{
+  const url=new URL(route.request().url());
+  if(url.origin!=='https://gavinolearygh.github.io'||!url.pathname.startsWith('/TIPOS_V3.0/')){await route.abort();return;}
+  const path=url.pathname.slice('/TIPOS_V3.0/'.length);
+  if(legacy&&path==='daily-challenge/'){await route.fulfill({status:200,contentType:'text/html',body:baseline});return;}
+  const response=await request.get('http://127.0.0.1:4173/'+path+url.search);await route.fulfill({response});
+ });
+}
+async function ready(page){
+ await expect(page.locator('#build-version')).toContainText('0.3.0-8fab16d21f');
+ await expect(page.locator('#streak-count')).not.toBeEmpty();
+ await expect(page.locator('#conditions-summary')).not.toContainText(/Loading/);
+ await expect(page.locator('#tgn')).toBeVisible();
+}
+const returning=()=>{localStorage.setItem('irish-par-hub-guide','true');localStorage.setItem('irish-par-home-install-dismissed','true');};
+async function phone(browser,request,width,height,{first=false}={}){
+ const context=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:'block'});
+ const page=await context.newPage();if(!first)await page.addInitScript(returning);
+ await attach(page,request);await page.goto(preview);await ready(page);return {context,page};
+}
+for(const [width,height] of [[320,568],[375,667],[390,844],[430,932],[390,600],[667,375]]){
+ test('mobile compact hub '+width+'x'+height,async({browser,request},info)=>{
+  const {context,page}=await phone(browser,request,width,height);
+  const nav=page.getByRole('navigation',{name:'TIPDaily sections'}),row=page.locator('.tip-app-header__row');
+  await expect(nav).toBeVisible();await expect(nav.getByRole('link')).toHaveCount(5);
+  expect(Math.abs((await row.boundingBox()).height-64)).toBeLessThanOrEqual(1);
+  const bounds=await nav.boundingBox();expect(bounds.x).toBeGreaterThanOrEqual(0);expect(bounds.x+bounds.width).toBeLessThanOrEqual(width+1);expect(bounds.y+bounds.height).toBeGreaterThanOrEqual(height-1);
+  const links=await nav.getByRole('link').all();
+  for(const link of links){const b=await link.boundingBox();expect(b.width).toBeGreaterThanOrEqual(48);expect(b.height).toBeGreaterThanOrEqual(48);}
+  await expect(page.locator('.challenge-card')).toHaveCount(4);
+  const cols=await page.locator('.challenge-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+  expect(cols).toBe(width===320?1:2);
+  for(const key of ['ace','three','nine','eighteen']){await expect(page.locator('#play-'+key)).toBeVisible();await expect(page.locator('#tipdaily-'+key+'-details')).toBeHidden();}
+  expect(await page.locator('#tipdaily-play').evaluate(el=>el.getBoundingClientRect().top)).toBeLessThan(await page.locator('.winners-card').evaluate(el=>el.getBoundingClientRect().top));
+  await expect(page.locator('#tipdaily-events')).toBeHidden();
+  await page.screenshot({path:info.outputPath('mobile-home.png'),fullPage:true});
+  await nav.getByRole('link',{name:'Play',exact:true}).click();await expect(page.locator('#tipdaily-play')).toBeInViewport();
+  await context.close();
+ });
+}
+test('navigation, all card detail actions, update, and guidance remain available',async({browser,request},info)=>{
+ const {context,page}=await phone(browser,request,390,844);
+ const nav=page.getByRole('navigation',{name:'TIPDaily sections'});
+ for(const [label,target] of [['Play','#tipdaily-play'],['Standings','#leaderboards-title'],['TGN','#tipsn-title'],['Events','#tipdaily-events'],['Practice','#practice-title']]){
+  await nav.getByRole('link',{name:label,exact:true}).click();await expect(page.locator(target)).toBeInViewport();await expect(page.locator(target)).toBeFocused();
+  await expect(nav.getByRole('link',{name:label,exact:true})).toHaveAttribute('aria-current','location');
+ }
+ await expect(page.locator('#tipdaily-events')).toContainText('No event card is currently displayed');
+ await expect(page.locator('#homepage-notice-slot')).toBeHidden();
+ await nav.getByRole('link',{name:'Play',exact:true}).click();
+ for(const [mode,n] of [['ace',1],['three',3],['nine',9],['eighteen',18]]){
+  const button=page.getByRole('button',{name:'Details for Play '+n,exact:true});
+  await button.click();await expect(page.locator('#tipdaily-'+mode+'-details')).toBeVisible();
+  await expect(page.locator('#tipdaily-'+mode+'-details .rule')).toBeVisible();
+  await expect(page.locator('#'+mode+'-setup')).toBeVisible();
+  await expect(page.locator('#warmup-'+mode)).toBeVisible();
+  await expect(page.locator('#'+mode+'-leader')).toBeVisible();
+  await page.getByRole('button',{name:'Hide details for Play '+n,exact:true}).click();
+  await expect(page.locator('#tipdaily-'+mode+'-details')).toBeHidden();
+ }
+ await expect(page.locator('#whats-new')).toBeVisible();
+ await page.getByRole('button',{name:'Read update'}).click();await expect(page.locator('#tipdaily-update-details ul')).toBeVisible();
+ await page.getByRole('button',{name:'Hide update'}).click();await expect(page.locator('#tipdaily-update-details')).toBeHidden();
+ await nav.getByRole('link',{name:'Standings',exact:true}).click();
+ await page.locator('#tab-nine').click();await expect(page.locator('#tab-nine')).toHaveAttribute('aria-pressed','true');
+ await page.locator('#board-yesterday').click();await expect(page.locator('#board-yesterday')).toHaveAttribute('aria-pressed','true');
+ await nav.getByRole('link',{name:'TGN',exact:true}).click();
+ await page.locator('#tipsn-period button[data-period="7"]').click();await expect(page.locator('#tipsn-period button[data-period="7"]')).toHaveAttribute('aria-pressed','true');
+ await nav.getByRole('link',{name:'Practice',exact:true}).click();
+ for(const sel of ['#practice-selection','.practice-options a[href="./course/range.html"]','#practice-cross-country'])await expect(page.locator(sel)).toBeVisible();
+ await page.locator('#how-play').click();await expect(page.locator('#guide')).toBeVisible();
+ await page.locator('#dismiss-guide').click();await expect(page.locator('#guide')).toBeHidden();
+ await page.screenshot({path:info.outputPath('practice-and-shortcuts.png'),fullPage:true});
+ await context.close();
+});
+test('published TIPmas fixture remains above challenges; CTA and timed states unchanged',async({browser,request},info)=>{
+ const {context,page}=await phone(browser,request,390,844);
+ await page.evaluate(()=>{
+  const key='tip-homepage-notice-preview:v1',now=Date.now();
+  const published={title:'12 Days of TIPmas',label:'',message:'Twelve par 3s. Chase an ace.',button:'View TIPmas',buttonOpen:'Play TIPmas',tipmas:true,theme:'tipmas',url:'events/series.html?series=ser-000000000000000000000000000000002912',start:null,end:null,schedule:{opens:now+86400000,closes:now+86400000*12}};
+  localStorage.setItem(key,JSON.stringify({published}));window.dispatchEvent(new StorageEvent('storage',{key}));
+ });
+ const card=page.locator('#homepage-notice-slot .tipmas-promo');
+ await expect(card).toBeVisible();await expect(card).toContainText('Coming Soon');await expect(card.getByRole('link',{name:'View TIPmas'})).toHaveAttribute('href',preview+'events/series.html?series=ser-000000000000000000000000000000002912');
+ expect((await card.boundingBox()).y).toBeLessThan((await page.locator('#tipdaily-play').boundingBox()).y);
+ await page.screenshot({path:info.outputPath('published-tipmas.png'),fullPage:true});
+ await page.evaluate(()=>{const key='tip-homepage-notice-preview:v1',state=JSON.parse(localStorage.getItem(key)),now=Date.now();state.published.schedule.opens=now-1000;localStorage.setItem(key,JSON.stringify(state));window.dispatchEvent(new StorageEvent('storage',{key}));});
+ await expect(card).toContainText('Now open');await expect(card.getByRole('link',{name:'Play TIPmas'})).toBeVisible();
+ await page.evaluate(()=>{const key='tip-homepage-notice-preview:v1';localStorage.removeItem(key);window.dispatchEvent(new StorageEvent('storage',{key}));});
+ await expect(page.locator('#tipdaily-events')).toBeHidden();
+ await context.close();
+});
+test('existing saved resume and review states stay prominent without changing data',async({browser,request})=>{
+ const {context,page}=await phone(browser,request,390,844);
+ await page.evaluate(async()=>{
+  const {dayKey,newCompetition}=await import('./course/releases/0.3.0-8fab16d21f/core/competition.mjs');
+  const day=dayKey(),build='0.3.0-8fab16d21f';
+  const three=newCompetition(day,build,'phase2test-three','three',null,null);
+  const nine=newCompetition(day,build,'phase2test-nine','nine',null,null);
+  nine.status='completed';nine.results=nine.holes.map(hole=>({hole,strokes:4}));
+  localStorage.setItem('irish-par-three:'+day,JSON.stringify(three));localStorage.setItem('irish-par-nine:'+day,JSON.stringify(nine));
+ });
+ await page.reload();await ready(page);
+ await expect(page.locator('#play-three')).toHaveText('Resume Play 3');
+ await expect(page.locator('#three-state')).toContainText('Round in progress');
+ await expect(page.locator('#play-nine')).toHaveText('Review today’s result');
+ await expect(page.locator('#nine-state')).toContainText('Official result');
+ await page.getByRole('button',{name:'Details for Play 9'}).click();
+ await expect(page.locator('#practice-nine')).toBeVisible();await expect(page.locator('#warmup-nine')).toBeHidden();
+ await context.close();
+});
+for(const [width,height] of [[768,1024],[1363,936]]){
+ test('desktop Phase 1 layout preserved '+width+'x'+height,async({browser,request},info)=>{
+  const measure=async legacy=>{
+   const c=await browser.newContext({viewport:{width,height},serviceWorkers:'block'});
+   const p=await c.newPage();await p.addInitScript(returning);await attach(p,request,legacy);await p.goto(preview);await ready(p);
+   await expect(p.getByRole('navigation',{name:'TIPDaily sections'})).toHaveCount(0);
+   const out={};for(const sel of ['.daily-home','.daily-header','#streak','#today-conditions','.winners-card','.challenge-grid','.challenge-card','#practice-title','#leaderboards-title','#tipsn-title'])out[sel]=await p.locator(sel).first().boundingBox();
+   await p.screenshot({path:info.outputPath(legacy?'desktop-before.png':'desktop-after.png'),fullPage:true});await c.close();return out;
+  };
+  expect(await measure(false)).toEqual(await measure(true));
+ });
+}
+test('resize returns original desktop DOM and no duplicate controls; 200% text wraps',async({page,request})=>{
+ await page.addInitScript(returning);await attach(page,request);await page.setViewportSize({width:390,height:844});await page.goto(preview);await ready(page);
+ await expect(page.getByRole('navigation',{name:'TIPDaily sections'})).toBeVisible();
+ await page.getByRole('button',{name:'Details for Play 3'}).click();await page.setViewportSize({width:1363,height:936});
+ await expect(page.getByRole('navigation',{name:'TIPDaily sections'})).toHaveCount(0);await expect(page.locator('#three-setup')).toBeVisible();await expect(page.locator('#warmup-three')).toBeVisible();
+ await expect(page.locator('#homepage-notice-slot')).toBeHidden();expect(await page.locator('#homepage-notice-slot').evaluate(e=>e.parentElement.classList.contains('daily-home'))).toBe(true);
+ await page.setViewportSize({width:320,height:568});
+ await expect(page.getByRole('navigation',{name:'TIPDaily sections'})).toBeVisible();
+ await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+ const nav=page.getByRole('navigation',{name:'TIPDaily sections'});const reflow=await nav.evaluate(e=>({client:e.clientWidth,scroll:e.scrollWidth}));
+ expect(reflow.scroll).toBeLessThanOrEqual(reflow.client+1);
+ expect(await page.locator('.challenge-grid').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length)).toBe(1);
+ const ids=await page.locator('[id]').evaluateAll(all=>all.map(e=>e.id));expect(new Set(ids).size).toBe(ids.length);
+});

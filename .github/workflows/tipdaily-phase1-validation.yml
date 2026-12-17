@@ -1,7 +1,7 @@
 name: TIPDaily Phase 1 validation
 on:
   push:
-    branches: [main, tipdaily-v1.1-phase1]
+    branches: [tipdaily-v1.1-phase1]
     paths:
       - 'daily-challenge/index.html'
       - 'daily-challenge/manifest.webmanifest'
