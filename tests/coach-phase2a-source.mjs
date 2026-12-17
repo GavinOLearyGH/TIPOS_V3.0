@@ -169,3 +169,18 @@ const runTests=function(files,fileExists){
 const passed=runTests(files,path=>existsSync(new URL('../'+path,import.meta.url)));
 console.log(passed.map(label=>'PASS '+label).join('\n'));
 console.log(passed.length+' checks passed');
+
+ // The unchanged live URL is the no-script and non-Pages fallback; Pages gets the test build only.
+ {
+  const code=files['index.html'].match(/<script data-tip-preview-navigation>([\s\S]*?)<\/script>/)[1];
+  const live='https://www.theirishpar.com/DailyChallenge/',preview='https://gavinolearygh.github.io/TIPOS_V3.0/daily-challenge/';
+  for(const [hostname,expected] of [['gavinolearygh.github.io',preview],['www.theirishpar.com',live],['theirishpar.com',live],['localhost',live],['gavinolearygh.github.io.example.net',live]]){
+   const link={href:live,setAttribute(key,value){if(key!=='href')throw Error(key);this.href=value;}};
+   new Function('location','document',code)({hostname},{querySelector:selector=>{
+     if(selector!=='#tip-product-navigation a[data-tip-external][href="'+live+'"]')throw Error(selector);
+     return link;
+   }});
+   if(link.href!==expected)throw Error('Incorrect TIPDaily navigation for '+hostname);
+  }
+  console.log('PASS TIPDaily Pages-only preview link and production fallback');
+ }
