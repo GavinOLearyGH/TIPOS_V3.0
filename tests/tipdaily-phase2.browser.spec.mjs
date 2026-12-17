@@ -16,6 +16,8 @@ async function ready(page){
  await expect(page.locator('#streak-count')).not.toBeEmpty();
  await expect(page.locator('#conditions-summary')).not.toContainText(/Loading/);
  await expect(page.locator('#tgn')).toBeVisible();
+ await expect(page.locator('#whats-new')).toBeVisible();
+ await expect(page.locator('#winners-list')).toHaveAttribute('aria-busy','false');
 }
 const returning=()=>{localStorage.setItem('irish-par-hub-guide','true');localStorage.setItem('irish-par-home-install-dismissed','true');};
 async function phone(browser,request,width,height,{first=false}={}){

@@ -14,7 +14,7 @@ async function attach(page,request,legacy=false){
    await route.fulfill({response});
  });
 }
-async function ready(page){await expect(page.locator('#build-version')).toContainText('0.3.0-8fab16d21f');await expect(page.locator('#streak-count')).not.toBeEmpty();}
+async function ready(page){await expect(page.locator('#build-version')).toContainText('0.3.0-8fab16d21f');await expect(page.locator('#streak-count')).not.toBeEmpty();await expect(page.locator('#conditions-summary')).not.toContainText(/Loading/);await expect(page.locator('#tgn')).toBeVisible();await expect(page.locator('#whats-new')).toBeVisible();await expect(page.locator('#winners-list')).toHaveAttribute('aria-busy','false');}
 const sizes=[[320,568],[375,667],[390,844],[430,932],[390,600],[667,375]];
 for(const [width,height] of sizes){
  test('mobile '+width+'x'+height+' V1.1 header and menu',async({browser,request},testInfo)=>{
