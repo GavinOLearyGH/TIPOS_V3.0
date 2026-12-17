@@ -121,10 +121,10 @@
 @media (max-width:650px), (max-width:960px) and (max-height:600px) and (orientation:landscape) and (pointer:coarse) {
   .daily-home.tipdaily-mobile-home {padding-bottom:calc(28px + var(--tipdaily-nav-height,68px))}
   .tipdaily-mobile-home .conditions-card {
-    grid-template-columns:minmax(0,1fr) minmax(0,auto);
+    grid-template-columns:minmax(0,1fr) minmax(0,.85fr);
     column-gap:10px;row-gap:5px;padding:12px 14px;
   }
-  .tipdaily-mobile-home .conditions-card h2 {grid-row:1;grid-column:1;font-size:.9375rem;align-self:center}
+  .tipdaily-mobile-home .conditions-card h2 {grid-row:1;grid-column:1;font-size:.9375rem;align-self:center;overflow-wrap:anywhere}
   .tipdaily-mobile-home .conditions-card time {
     grid-row:1;grid-column:2;justify-self:end;align-self:center;
     max-width:12rem;text-align:end;font-size:.75rem;min-height:0;overflow-wrap:anywhere;

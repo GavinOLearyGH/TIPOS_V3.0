@@ -137,6 +137,19 @@
       });
     }
     select('play');
+    // Let the legacy link select its own board day and keep its existing #leaderboards URL.
+    // Native fragment navigation can reset the synchronous focus from home.mjs, so restore
+    // heading focus after the default action, on mobile only.
+    const fullStandings=$('jump-standings'),focusFullStandings=event=>{
+      if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+      requestAnimationFrame(()=>{
+        if(!active)return;
+        selectedUntil=performance.now()+600;select('standings');
+        $('leaderboards-title').focus({preventScroll:true});
+      });
+    };
+    fullStandings.addEventListener('click',focusFullStandings);
+    undo.push(()=>fullStandings.removeEventListener('click',focusFullStandings));
     // Last actual visible section is highlighted as the user scrolls; never changes routes.
     const monitor=()=>{
       raf=0;
