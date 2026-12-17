@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-club-theme="springhaven"><head><script>(()=>{const key="irish-par-theme",choiceKey="irish-par-theme-choice";function clubTheme(){
+<html lang="en" data-club-theme="springhaven" data-tip-design-version="1.1.0"><head><script>(()=>{const key="irish-par-theme",choiceKey="irish-par-theme-choice";function clubTheme(){
     const requested=new URLSearchParams(globalThis.location?.search).get('theme');
     if(requested==='springhaven'||requested==='irish-par')return requested;
     try{
@@ -16,8 +16,48 @@
         const requested=new URLSearchParams(globalThis.location?.search).get('theme');
         if(requested==='springhaven'||requested==='irish-par')globalThis.sessionStorage.setItem(choiceKey,requested);
     }catch{}
-})();})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>The Irish Par · Daily Challenge</title><meta name="description" content="Take one tee shot on a rotating par 3, play a rotating three-hole round, or play nine or all 18 at Springhaven."><meta name="theme-color" content="#1c3a69"><link rel="stylesheet" href="./daily/style.css?v=68-leaderboard-width"><link rel="stylesheet" href="./daily/home-notice.css?v=1"><link rel="stylesheet" href="./ui/leaderboard.css?v=16-board"><link rel="stylesheet" href="./daily/tipsn.css?v=10"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./install-icons/icon-180.png"><meta name="apple-mobile-web-app-title" content="Irish Par Golf"></head>
-<body><main class="daily-home">
+})();})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>TIPDaily — Daily Challenge | The Irish Par</title><meta name="description" content="Take one tee shot on a rotating par 3, play a rotating three-hole round, or play nine or all 18 at Springhaven."><meta name="theme-color" content="#1c3a69"><link rel="stylesheet" href="./daily/style.css?v=68-leaderboard-width"><link rel="stylesheet" href="./daily/home-notice.css?v=1"><link rel="stylesheet" href="./ui/leaderboard.css?v=16-board"><link rel="stylesheet" href="./daily/tipsn.css?v=10"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./identity/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="./identity/favicon-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="./identity/favicon-48.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./identity/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="TIPDaily">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Irish Par">
+<meta property="og:title" content="TIPDaily — Daily Challenge | The Irish Par">
+<meta property="og:description" content="Play 1, 3, 9 or 18 holes at Springhaven. A new golf challenge every day.">
+<meta property="og:url" content="https://gavinolearygh.github.io/TIPOS_V3.0/daily-challenge/">
+<meta property="og:image" content="https://gavinolearygh.github.io/TIPOS_V3.0/daily-challenge/identity/master-crest.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="TIPDaily — Daily Challenge | The Irish Par">
+<meta name="twitter:description" content="Play 1, 3, 9 or 18 holes at Springhaven. A new golf challenge every day.">
+<meta name="twitter:image" content="https://gavinolearygh.github.io/TIPOS_V3.0/daily-challenge/identity/master-crest.png">
+<link rel="stylesheet" href="./daily/tip-shell-v1.1.css?v=1.1.0">
+<link rel="stylesheet" href="./daily/tipdaily-mobile-v1.1.css?v=1.1.0"></head>
+<body>
+<header class="tip-app-header tipdaily-mobile-header" id="tipdaily-home">
+    <div class="tip-app-header__row">
+      <a class="tip-app-header__identity" href="#tipdaily-home" aria-label="TIPDaily home">
+        <span class="tip-app-header__mark" aria-hidden="true"><svg viewBox="0 0 24 26" aria-hidden="true" focusable="false"><path d="M3 2.5 Q7.5 5.2 12 2.5 Q16.5 5.2 21 2.5 V13 C21 17.8 18.3 20.2 12 24 C5.7 20.2 3 17.8 3 13 Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
+        <span class="tip-app-header__copy"><h1 class="tip-app-header__name">TIP<strong>Daily</strong></h1><span class="tip-app-header__descriptor">Daily Challenge</span></span>
+      </a>
+      <button class="tip-app-header__menu" id="tip-products-toggle" type="button" aria-label="Explore TIP products" aria-expanded="false" aria-controls="tip-product-navigation">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      </button>
+    </div>
+    <nav class="tip-product-nav" id="tip-product-navigation" aria-label="TIP products" hidden>
+      <div class="tip-product-nav__head"><h2>Explore The Irish Par</h2><button class="tip-product-nav__close" type="button" id="tip-products-close" aria-label="Close product navigation">×</button></div>
+      <a class="tip-product-nav__link" href="https://www.theirishpar.com/" data-tip-external><span>The Irish Par<small>Golf. Beyond the Course.</small></span><span aria-hidden="true">↗</span></a>
+      <h3>TIP Games</h3>
+      <span class="tip-product-nav__link tip-product-nav__current" aria-current="page"><span>TIPDaily<small>Daily Challenge</small></span><span class="tip-product-nav__status">Current</span></span>
+      <a class="tip-product-nav__link" href="https://gavinolearygh.github.io/TIPWars/" data-tip-external><span>TIPWars<small>Golf Strategy Simulation</small></span><span aria-hidden="true">↗</span></a>
+      <h3>TIPOS</h3>
+      <a class="tip-product-nav__link" href="https://gavinolearygh.github.io/TIPOS_V3.0/" data-tip-external><span>TIPCoach<small>Tell · Ask · Explore</small></span><span aria-hidden="true">↗</span></a>
+      <a class="tip-product-nav__link" href="https://gavinolearygh.github.io/TIP7_v0.1/" data-tip-external><span>TIP7<small>Stretch &amp; Strength</small></span><span aria-hidden="true">↗</span></a>
+      <a class="tip-product-nav__link" href="https://gavinolearygh.github.io/TIP9_v0.1/" data-tip-external><span>TIP9<small>Swing &amp; Skill</small></span><span aria-hidden="true">↗</span></a>
+      <p class="tipdaily-product-status" id="tipdaily-product-status" role="status" hidden></p>
+    </nav>
+  </header>
+<main class="daily-home">
 <header class="daily-header">
     <div><div class="brand">The Irish Par</div><h1>Daily Challenge</h1></div>
     <p id="streak" class="streak">
@@ -183,4 +223,4 @@
     <p>Contact me at <a href="https://www.theirishpar.com/">Website</a> / <a href="https://www.instagram.com/theirishpar/">Instagram</a></p>
 </footer>
 <p class="build-line daily-footer" id="build-version"></p>
-</main><script type="module" src="./daily/home.mjs?v=77-preview-pins"></script><script type="module" async src="./daily/home-notice.mjs?v=2"></script><script type="module" src="./daily/tipsn.mjs?v=14"></script></body></html>
+</main><script type="module" src="./daily/home.mjs?v=77-preview-pins"></script><script type="module" async src="./daily/home-notice.mjs?v=2"></script><script type="module" src="./daily/tipsn.mjs?v=14"></script><script defer src="./daily/tipdaily-product-nav.js?v=1.1.0"></script></body></html>

@@ -1,0 +1,9 @@
+# TIPDaily — Design System V1.1, Phase 1
+
+Preview-only scope approved 17 Dec 2026. Baseline: 359a274a6a14ffd7c30fc5673a676391ec3ce7c6. Daily engine remains 0.3.0-8fab16d21f. Mobile header uses exact pinned TIPCoach V1.1 shell CSS and approved outline; Springhaven navy/gold is retained, with a theme-compatible alternate Irish Par header. Existing legacy masthead remains the desktop view. Mobile breakpoint follows existing 650px single-column boundary plus coarse-pointer phone landscape (up to 960px wide/600px tall). Same original streak elements remain visible. No bottom navigation or challenge-card redevelopment in Phase 1.
+
+Browser titles/manifest names update to TIPDaily; id, scope, start URL, display, old icon paths and manifest theme/background remain unchanged. Assets copied byte-for-byte; no worker changes. Preview social metadata uses the original crest and Pages URL, not production. Menu only on homepage; Current is TIPDaily, same-tab portfolio links, Escape/close/resize support, pending-start guard. No new storage keys or API calls.
+
+Entire old main HTML and existing three home scripts are unchanged. No scoring, course, weather/pin, event/TIPmas, Admin or Coach changes. Pages remains browser-local scoring/event rehearsal. Never copy Pages files wholesale over cPanel; no production release approved. Existing desktop header is specifically exempt from V1.1 alignment.
+
+Validation: source test checks exact legacy DOM, scripts, crest, manifest contract, approved asset hashes and modified-path allowlist. Dedicated Chromium workflow uses local repository bytes with preview hostname routing and blocks external traffic; compares desktop geometry, tests mobile header/menu at six sizes, zoom and local identity files. Physical device, true installed-app refresh, full accessibility and production-file parity remain untested. No scoring or live writes during validation. Rollback: revert Phase 1 commit(s); old install paths and data keys remain.
