@@ -1,4 +1,4 @@
-/* TIPDaily Phase 2 — mobile-only, reversible presentation of the original home.
+/* TIPDaily mobile refinement — reversible presentation, original desktop card order.
  * No gameplay, scoring, event publication, storage, route or network changes.
  */
 (() => {
@@ -74,22 +74,23 @@
     if(active)return;
     active=true;eventsRequested=false;tgnRequested=false;
     main.classList.add('tipdaily-mobile-home');
-    // Preserve original order by moving only the actual top-level blocks.
+    // Keep the original homepage sections in exactly the desktop sequence.
     insert(create('h2','tipdaily-course-title','The Springhaven Club'),main,conditions);
-    const events=insert(create('section','tipdaily-events-destination'),main,news);
+    const conditionsTitle=$('conditions-title'),fullConditionsTitle=conditionsTitle.textContent;
+    conditionsTitle.textContent='Playing Conditions';undo.push(()=>{conditionsTitle.textContent=fullConditionsTitle;});
+    // The original notice slot stays in its original position, between leaders and install/guide.
+    const events=insert(create('section','tipdaily-events-destination'),main,slot);
     events.id='tipdaily-events';events.setAttribute('aria-label','Published events');focusable(events);
     move(slot,events);
     const eventEmpty=insert(create('div','tipdaily-empty-state'),events);
     eventEmpty.append(create('h2','','Events'),create('p','','No event card is currently displayed. Check back for published events.'));
     const playTitle=insert(create('h2','tipdaily-section-title','Today’s challenges'),main,grid);
     playTitle.id='tipdaily-play';focusable(playTitle);
-    // First-visit instructions go before play, as before. Published events are always above them.
-    move(guide,main,news);
-    move(playTitle,main,news);
-    move(grid,main,news);
-    move($('home-status'),main,news);
-    move(winners,main,news);
-    move(install,main,practice);
+    // Guide, install, challenges, practice, standings and TGN all retain their original positions.
+    // Standings shortcut lands on the actual leaders card; its original full-standings link remains.
+    const previousWinnersId=winners.getAttribute('id');winners.id='tipdaily-standings-summary';
+    undo.push(()=>previousWinnersId===null?winners.removeAttribute('id'):winners.setAttribute('id',previousWinnersId));
+    focusable(winners);
     for(const [cardId,kind] of [['hole-in-one','ace'],['three-holes','three'],['play-nine-card','nine'],['play-eighteen-card','eighteen']]){
       const card=$(cardId);if(card)compactCard(card,kind);
     }
@@ -116,7 +117,7 @@
     const row=create('div','tipdaily-section-nav-row');nav.append(row);
     const destinations=[
       ['play','Play','#tipdaily-play',()=>playTitle],
-      ['standings','Standings','#leaderboards-title',()=>$('leaderboards-title')],
+      ['standings','Standings','#tipdaily-standings-summary',()=>winners],
       ['tgn','TGN','#tipsn-title',()=>{tgnRequested=true;refreshDestinations();return tgn.hidden?tgnEmpty:$('tipsn-title');}],
       ['events','Events','#tipdaily-events',()=>{eventsRequested=true;refreshDestinations();return events;}],
       ['practice','Practice','#practice-title',()=>$('practice-title')]
@@ -140,7 +141,7 @@
     const monitor=()=>{
       raf=0;
       if(performance.now()<selectedUntil)return;
-      const anchors=[['events',events],['play',playTitle],['standings',$('leaderboards-title')],['tgn',tgn.hidden?tgnEmpty:$('tipsn-title')],['practice',$('practice-title')]];
+      const anchors=[['standings',winners],['events',events],['play',playTitle],['standings',$('leaderboards-title')],['tgn',tgn.hidden?tgnEmpty:$('tipsn-title')],['practice',$('practice-title')]];
       const visible=anchors.filter(([,el])=>el&&!el.hidden&&el.getClientRects().length).map(([key,el])=>[key,el.getBoundingClientRect().top]);
       if(window.scrollY<16){select('play');return;}
       const reached=visible.filter(([,top])=>top<=100).sort((a,b)=>b[1]-a[1]);
@@ -150,7 +151,7 @@
     window.addEventListener('scroll',scrollHandler,{passive:true});
     const reserve=()=>main.style.setProperty('--tipdaily-nav-height',nav.getBoundingClientRect().height+'px');
     if(typeof ResizeObserver==='function'){resize=new ResizeObserver(reserve);resize.observe(nav);}reserve();
-    if(location.hash==='#leaderboards'||location.hash==='#leaderboards-title')select('standings');
+    if(location.hash==='#leaderboards'||location.hash==='#leaderboards-title'||location.hash==='#tipdaily-standings-summary')select('standings');
     if(location.hash==='#tgn'||location.hash==='#tipsn'||location.hash==='#tipsn-title')select('tgn');
   }
   function leave(){

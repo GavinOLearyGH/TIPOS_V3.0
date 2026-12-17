@@ -4,7 +4,7 @@ import {execFileSync} from 'node:child_process';
 const base='f7bf7dbbf27688ab7634d29cc5106000e9519a51';
 const old=path=>execFileSync('git',['show',base+':'+path],{encoding:'utf8',maxBuffer:20*1024*1024});
 const path='daily-challenge/index.html',html=readFileSync(path,'utf8'),original=old(path);
-const onlyAdditions=html.replace('<link rel="stylesheet" href="./daily/tipdaily-home-v1.1.css?v=2">\n','').replace('<script defer src="./daily/tipdaily-home-v1.1.js?v=2"></script>','');
+const onlyAdditions=html.replace('<link rel="stylesheet" href="./daily/tipdaily-home-v1.1.css?v=3">\n','').replace('<script defer src="./daily/tipdaily-home-v1.1.js?v=3"></script>','');
 assert.equal(onlyAdditions,original,'Phase 1 markup, scripts, all player controls, metadata and header retained byte-for-byte');
 assert.equal(readFileSync('daily-challenge/manifest.webmanifest','utf8'),old('daily-challenge/manifest.webmanifest'));
 for(const file of ['daily-challenge/daily/home.mjs','daily-challenge/daily/home-notice.mjs','daily-challenge/daily/tipsn.mjs','daily-challenge/daily/tipdaily-mobile-v1.1.css','daily-challenge/daily/tipdaily-product-nav.js','daily-challenge/daily/tip-shell-v1.1.css'])assert.equal(readFileSync(file,'utf8'),old(file),file);
@@ -13,3 +13,12 @@ assert.doesNotMatch(enhance,/\b(?:fetch|localStorage|sessionStorage|XMLHttpReque
 const allowed=new Set(['daily-challenge/index.html','daily-challenge/daily/tipdaily-home-v1.1.js','daily-challenge/daily/tipdaily-home-v1.1.css','daily-challenge/docs/TIPDaily-Phase2-V1.1.md','tests/tipdaily-phase1.browser.spec.mjs','tests/tipdaily-phase2-source.mjs','tests/tipdaily-phase2.browser.spec.mjs','tests/tipdaily-phase2.playwright.config.mjs','.github/workflows/tipdaily-phase1-validation.yml','.github/workflows/tipdaily-phase2-validation.yml']);
 for(const file of execFileSync('git',['diff','--name-only',base,'HEAD'],{encoding:'utf8'}).trim().split('\n').filter(Boolean))assert.ok(allowed.has(file),'Unexpected change '+file);
 console.log('Phase 2 source guard passed: legacy HTML and Phase 1 shell retained byte-for-byte, no new storage/network, protected gameplay/event/admin/other-product files untouched.');
+
+const prior='ea75adfc0f8e05de245b28d6913d8fd5287cbdb8';
+const fromPrior=path=>execFileSync('git',['show',prior+':'+path],{encoding:'utf8',maxBuffer:20*1024*1024});
+const changed=new Set(['daily-challenge/index.html','daily-challenge/daily/tipdaily-home-v1.1.js','daily-challenge/daily/tipdaily-home-v1.1.css','daily-challenge/docs/TIPDaily-Phase2-V1.1.md','tests/tipdaily-phase2-source.mjs','tests/tipdaily-phase2.browser.spec.mjs','.github/workflows/tipdaily-phase2-validation.yml']);
+for(const file of execFileSync('git',['diff','--name-only',prior,'HEAD'],{encoding:'utf8'}).trim().split('\n').filter(Boolean))assert.ok(changed.has(file),'Unexpected refinement change '+file);
+const extractCards=js=>js.slice(js.indexOf('  function compactCard('),js.indexOf('  function enter('));
+assert.equal(extractCards(enhance),extractCards(fromPrior('daily-challenge/daily/tipdaily-home-v1.1.js')),'Approved card enhancement unchanged');
+assert.ok(readFileSync('daily-challenge/daily/tipdaily-home-v1.1.css','utf8').startsWith(fromPrior('daily-challenge/daily/tipdaily-home-v1.1.css')),'Approved CSS retained; refinements only appended');
+console.log('Mobile refinement scope passed: compact card function, previous styling and protected code preserved.');

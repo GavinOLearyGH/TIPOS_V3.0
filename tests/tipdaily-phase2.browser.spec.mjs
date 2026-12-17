@@ -2,12 +2,27 @@ import {test,expect} from '@playwright/test';
 import {execFileSync} from 'node:child_process';
 const base='f7bf7dbbf27688ab7634d29cc5106000e9519a51',preview='https://gavinolearygh.github.io/TIPOS_V3.0/daily-challenge/';
 const baseline=execFileSync('git',['show',base+':daily-challenge/index.html'],{encoding:'utf8'});
+const previous='ea75adfc0f8e05de245b28d6913d8fd5287cbdb8';
+const beforeRefinement=Object.fromEntries(['daily-challenge/index.html','daily-challenge/daily/tipdaily-home-v1.1.js','daily-challenge/daily/tipdaily-home-v1.1.css'].map(path=>[path,execFileSync('git',['show',previous+':'+path],{encoding:'utf8'})]));
+const originalOrder=['.daily-header','#friend-challenge','#today-conditions','#whats-new','.winners-card','#homepage-notice-slot','#home-cta','#install-help','#guide','.challenge-grid','#home-status','.practice-card','#leaderboards','#tgn','.daily-footer','#build-version'];
+async function assertOriginalOrder(page){
+ const result=await page.evaluate(selectors=>{
+   const nodes=selectors.map(selector=>document.querySelector(selector));
+   return nodes.every((node,i)=>node&&(!i||Boolean(nodes[i-1].compareDocumentPosition(node)&Node.DOCUMENT_POSITION_FOLLOWING)));
+ },originalOrder);
+ expect(result,'Original desktop section sequence').toBe(true);
+ expect(await page.locator('.challenge-grid>.challenge-card').evaluateAll(nodes=>nodes.map(n=>n.id))).toEqual(['hole-in-one','three-holes','play-nine-card','play-eighteen-card']);
+}
 async function attach(page,request,legacy=false){
  await page.route('**/*',async route=>{
   const url=new URL(route.request().url());
   if(url.origin!=='https://gavinolearygh.github.io'||!url.pathname.startsWith('/TIPOS_V3.0/')){await route.abort();return;}
   const path=url.pathname.slice('/TIPOS_V3.0/'.length);
-  if(legacy&&path==='daily-challenge/'){await route.fulfill({status:200,contentType:'text/html',body:baseline});return;}
+  if(legacy==='phase2'){
+    const key=path==='daily-challenge/'?'daily-challenge/index.html':path;
+    if(beforeRefinement[key]){await route.fulfill({status:200,contentType:key.endsWith('.css')?'text/css':key.endsWith('.js')?'application/javascript':'text/html',body:beforeRefinement[key]});return;}
+  }
+  if(legacy===true&&path==='daily-challenge/'){await route.fulfill({status:200,contentType:'text/html',body:baseline});return;}
   const response=await request.get('http://127.0.0.1:4173/'+path+url.search);await route.fulfill({response});
  });
 }
@@ -38,7 +53,9 @@ for(const [width,height] of [[320,568],[375,667],[390,844],[430,932],[390,600],[
   const cols=await page.locator('.challenge-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
   expect(cols).toBe(width===320?1:2);
   for(const key of ['ace','three','nine','eighteen']){await expect(page.locator('#play-'+key)).toBeVisible();await expect(page.locator('#tipdaily-'+key+'-details')).toBeHidden();}
-  expect(await page.locator('#tipdaily-play').evaluate(el=>el.getBoundingClientRect().top)).toBeLessThan(await page.locator('.winners-card').evaluate(el=>el.getBoundingClientRect().top));
+  await assertOriginalOrder(page);
+  expect(await page.locator('.winners-card').evaluate(el=>el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(await page.locator('#tipdaily-play').evaluate(el=>el.getBoundingClientRect().top));
+  await expect(page.locator('#conditions-title')).toHaveText('Playing Conditions');
   await expect(page.locator('#tipdaily-events')).toBeHidden();
   await page.screenshot({path:info.outputPath('mobile-home.png'),fullPage:true});
   await nav.getByRole('link',{name:'Play',exact:true}).click();await expect(page.locator('#tipdaily-play')).toBeInViewport();
@@ -48,7 +65,7 @@ for(const [width,height] of [[320,568],[375,667],[390,844],[430,932],[390,600],[
 test('navigation, all card detail actions, update, and guidance remain available',async({browser,request},info)=>{
  const {context,page}=await phone(browser,request,390,844);
  const nav=page.getByRole('navigation',{name:'TIPDaily sections'});
- for(const [label,target] of [['Play','#tipdaily-play'],['Standings','#leaderboards-title'],['TGN','#tipsn-title'],['Events','#tipdaily-events'],['Practice','#practice-title']]){
+ for(const [label,target] of [['Play','#tipdaily-play'],['Standings','#tipdaily-standings-summary'],['TGN','#tipsn-title'],['Events','#tipdaily-events'],['Practice','#practice-title']]){
   await nav.getByRole('link',{name:label,exact:true}).click();await expect(page.locator(target)).toBeInViewport();await expect(page.locator(target)).toBeFocused();
   await expect(nav.getByRole('link',{name:label,exact:true})).toHaveAttribute('aria-current','location');
  }
@@ -69,6 +86,9 @@ test('navigation, all card detail actions, update, and guidance remain available
  await page.getByRole('button',{name:'Read update'}).click();await expect(page.locator('#tipdaily-update-details ul')).toBeVisible();
  await page.getByRole('button',{name:'Hide update'}).click();await expect(page.locator('#tipdaily-update-details')).toBeHidden();
  await nav.getByRole('link',{name:'Standings',exact:true}).click();
+ await page.locator('#summary-yesterday').click();await expect(page.locator('#summary-yesterday')).toHaveAttribute('aria-pressed','true');
+ await page.locator('#jump-standings').click();await expect(page.locator('#leaderboards-title')).toBeFocused();
+ await expect(page.locator('#board-yesterday')).toHaveAttribute('aria-pressed','true');
  await page.locator('#tab-nine').click();await expect(page.locator('#tab-nine')).toHaveAttribute('aria-pressed','true');
  await page.locator('#board-yesterday').click();await expect(page.locator('#board-yesterday')).toHaveAttribute('aria-pressed','true');
  await nav.getByRole('link',{name:'TGN',exact:true}).click();
@@ -89,12 +109,18 @@ test('published TIPmas fixture remains above challenges; CTA and timed states un
  });
  const card=page.locator('#homepage-notice-slot .tipmas-promo');
  await expect(card).toBeVisible();await expect(card).toContainText('Coming Soon');await expect(card.getByRole('link',{name:'View TIPmas'})).toHaveAttribute('href',preview+'events/series.html?series=ser-000000000000000000000000000000002912');
+ await assertOriginalOrder(page);
+ expect((await page.locator('.winners-card').boundingBox()).y).toBeLessThan((await card.boundingBox()).y);
  expect((await card.boundingBox()).y).toBeLessThan((await page.locator('#tipdaily-play').boundingBox()).y);
+ await page.getByRole('navigation',{name:'TIPDaily sections'}).getByRole('link',{name:'Events'}).click();
+ await expect(card).toBeInViewport();await expect(page.locator('#tipdaily-events')).toBeFocused();
+ // Reload with publication removed to test the normal unpublished default, not the explicit Events empty state.
  await page.screenshot({path:info.outputPath('published-tipmas.png'),fullPage:true});
  await page.evaluate(()=>{const key='tip-homepage-notice-preview:v1',state=JSON.parse(localStorage.getItem(key)),now=Date.now();state.published.schedule.opens=now-1000;localStorage.setItem(key,JSON.stringify(state));window.dispatchEvent(new StorageEvent('storage',{key}));});
  await expect(card).toContainText('Now open');await expect(card.getByRole('link',{name:'Play TIPmas'})).toBeVisible();
  await page.evaluate(()=>{const key='tip-homepage-notice-preview:v1';localStorage.removeItem(key);window.dispatchEvent(new StorageEvent('storage',{key}));});
- await expect(page.locator('#tipdaily-events')).toBeHidden();
+ await expect(page.locator('#homepage-notice-slot')).toBeHidden();await expect(page.locator('#tipdaily-events')).toContainText('No event card is currently displayed');
+ await page.reload();await ready(page);await expect(page.locator('#tipdaily-events')).toBeHidden();
  await context.close();
 });
 test('existing saved resume and review states stay prominent without changing data',async({browser,request})=>{
@@ -121,7 +147,7 @@ for(const [width,height] of [[768,1024],[1363,936]]){
   const measure=async legacy=>{
    const c=await browser.newContext({viewport:{width,height},serviceWorkers:'block'});
    const p=await c.newPage();await p.addInitScript(returning);await attach(p,request,legacy);await p.goto(preview);await ready(p);
-   await expect(p.getByRole('navigation',{name:'TIPDaily sections'})).toHaveCount(0);
+   await expect(p.getByRole('navigation',{name:'TIPDaily sections'})).toHaveCount(0);await assertOriginalOrder(p);
    const out={};for(const sel of ['.daily-home','.daily-header','#streak','#today-conditions','.winners-card','.challenge-grid','.challenge-card','#practice-title','#leaderboards-title','#tipsn-title'])out[sel]=await p.locator(sel).first().boundingBox();
    await p.screenshot({path:info.outputPath(legacy?'desktop-before.png':'desktop-after.png'),fullPage:true});await c.close();return out;
   };
@@ -132,7 +158,7 @@ test('resize returns original desktop DOM and no duplicate controls; 200% text w
  await page.addInitScript(returning);await attach(page,request);await page.setViewportSize({width:390,height:844});await page.goto(preview);await ready(page);
  await expect(page.getByRole('navigation',{name:'TIPDaily sections'})).toBeVisible();
  await page.getByRole('button',{name:'Details for Play 3'}).click();await page.setViewportSize({width:1363,height:936});
- await expect(page.getByRole('navigation',{name:'TIPDaily sections'})).toHaveCount(0);await expect(page.locator('#three-setup')).toBeVisible();await expect(page.locator('#warmup-three')).toBeVisible();
+ await expect(page.getByRole('navigation',{name:'TIPDaily sections'})).toHaveCount(0);await assertOriginalOrder(page);await expect(page.locator('#conditions-title')).toHaveText('Today’s Playing Conditions');await expect(page.locator('#three-setup')).toBeVisible();await expect(page.locator('#warmup-three')).toBeVisible();
  await expect(page.locator('#homepage-notice-slot')).toBeHidden();expect(await page.locator('#homepage-notice-slot').evaluate(e=>e.parentElement.classList.contains('daily-home'))).toBe(true);
  await page.setViewportSize({width:320,height:568});
  await expect(page.getByRole('navigation',{name:'TIPDaily sections'})).toBeVisible();
@@ -141,4 +167,52 @@ test('resize returns original desktop DOM and no duplicate controls; 200% text w
  expect(reflow.scroll).toBeLessThanOrEqual(reflow.client+1);
  expect(await page.locator('.challenge-grid').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length)).toBe(1);
  const ids=await page.locator('[id]').evaluateAll(all=>all.map(e=>e.id));expect(new Set(ids).size).toBe(ids.length);
+});
+
+test('approved compact cards and TIPmas card geometry remain identical to Phase 2',async({browser,request},info)=>{
+ const measure=async prior=>{
+   const c=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:'block'});
+   const p=await c.newPage();await p.addInitScript(returning);
+   await p.addInitScript(()=>{
+     const now=Date.now(),published={title:'12 Days of TIPmas',label:'',message:'Twelve par 3s. Chase an ace.',button:'View TIPmas',buttonOpen:'Play TIPmas',tipmas:true,theme:'tipmas',url:'events/series.html?series=ser-000000000000000000000000000000002912',start:null,end:null,schedule:{opens:now+86400000,closes:now+86400000*12}};
+     localStorage.setItem('tip-homepage-notice-preview:v1',JSON.stringify({published}));
+   });
+   await attach(p,request,prior?'phase2':false);await p.goto(preview);await ready(p);
+   await expect(p.locator('.tipmas-promo')).toBeVisible();
+   const shape=await p.evaluate(()=>{
+     const shape=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return {width:r.width,height:r.height,font:s.fontSize,bg:s.backgroundColor,color:s.color,radius:s.borderRadius}};
+     return {cards:[...document.querySelectorAll('.challenge-card')].map(e=>({shape:shape(e),title:e.querySelector('h2').textContent,button:shape(e.querySelector('.primary')),summary:e.querySelector('.personal-status').textContent})),event:shape(document.querySelector('.tipmas-promo')),eventButton:shape(document.querySelector('.tipmas-promo-link')),weather:document.querySelector('#conditions-summary').textContent,source:document.querySelector('#conditions-source').textContent};
+   });
+   await p.screenshot({path:info.outputPath(prior?'phase2-before.png':'refinement-after.png'),fullPage:true});
+   await c.close();return shape;
+ };
+ expect(await measure(false)).toEqual(await measure(true));
+});
+test('leader summary and TGN filter contents remain complete, with original order and usable targets',async({browser,request},info)=>{
+ const c=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:'block'});
+ const p=await c.newPage();await p.addInitScript(returning);await attach(p,request);await p.goto(preview+'?winners=tie&tgn=demo&pinwatch=demo');await ready(p);
+ await assertOriginalOrder(p);
+ const nav=p.getByRole('navigation',{name:'TIPDaily sections'});
+ await nav.getByRole('link',{name:'Standings'}).click();await expect(p.locator('.winners-card')).toBeFocused();
+ await expect(p.locator('#winners-list>div')).toHaveCount(4);
+ await p.locator('#summary-yesterday').click();await expect(p.locator('#summary-yesterday')).toHaveAttribute('aria-pressed','true');
+ await expect(p.locator('#winners-list>div')).toHaveCount(4);
+ await p.locator('#jump-standings').click();await expect(p.locator('#board-yesterday')).toHaveAttribute('aria-pressed','true');
+ await expect(p.locator('#leaderboards-title')).toBeFocused();
+ await nav.getByRole('link',{name:'TGN'}).click();
+ const labels=['Shots taken','Ace Attempts','Birdies','Aces','Eagles','Albatrosses'];
+ for(const period of ['1','7','0']){
+   const button=p.locator('#tipsn-period button[data-period="'+period+'"]');
+   await button.click();await expect(button).toHaveAttribute('aria-pressed','true');
+   expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(48);
+   expect(await p.locator('#tipsn-stats dt').allTextContents()).toEqual(labels);
+   await expect(p.locator('#tipsn-stats dd')).toHaveCount(6);
+ }
+ await expect(p.locator('#pin-watch')).toBeVisible();await expect(p.locator('#tipsn-recent')).toBeVisible();
+ await expect(p.locator('#tipsn-feed .tgn-story').first()).toBeVisible();
+ await p.screenshot({path:info.outputPath('tgn-full.png'),fullPage:true});
+ for(const sel of ['.winners-card','#tipsn-stats','#tipsn-period','.tipdaily-section-nav']){
+   const x=await p.locator(sel).evaluate(e=>({client:e.clientWidth,scroll:e.scrollWidth}));expect(x.scroll).toBeLessThanOrEqual(x.client+1);
+ }
+ await c.close();
 });
