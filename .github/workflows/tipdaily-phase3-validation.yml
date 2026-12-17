@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - run: node tests/tipdaily-phase3-source.mjs
+      - run: node tests/tipdaily-phase2-source.mjs && node tests/tipdaily-phase3-source.mjs
       - run: node tests/daily-full-course-rotation.mjs && node tests/daily-play-18.mjs && node tests/daily-practice-conditions-home.mjs && node tests/springhaven-pin-practice.mjs && node tests/range-hud-parity.mjs && node tests/fullscreen-patchman.mjs
       - uses: actions/setup-node@v4
         with:
