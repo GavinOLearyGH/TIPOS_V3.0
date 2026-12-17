@@ -9,8 +9,8 @@ function row(item,source,favorites){
  return '<a class="drill-row" href="'+path(item.id,source)+'"><div class="drill-row-content"><span class="topic-tag">'+escape(meta(item))+'</span><strong>'+escape(item.title)+'</strong><small>'+escape((item.locations||[]).join(' · '))+'</small>'+(favorites.includes(item.id)?'<small class="favorite-label">★ Saved</small>':'')+'</div><span class="chevron" aria-hidden="true">›</span></a>';
 }
 function filterControls(s,showDimension=true){
- return '<div class="drill-filters">'+(showDimension?'<label>Dimension<select name="dimension" class="tip-input">'+options([['All','All dimensions'],...DIMENSIONS.map(d=>[d,d+' ('+countByDimension[d]+')'])],s.dimension)+'</select></label>':'')+
- '<label>Location<select class="tip-input" name="location">'+options(LOCATIONS,s.location)+'</select></label><label>Time available<select class="tip-input" name="maxMinutes">'+options([['','Any duration'],['5','5 minutes or less'],['10','10 minutes or less'],['15','15 minutes or less'],['30','30 minutes or less']],s.maxMinutes)+'</select></label></div>';
+ return '<div class="drill-filters">'+(showDimension?'<label>Dimension<select name="dimension" aria-label="Dimension" class="tip-input">'+options([['All','All dimensions'],...DIMENSIONS.map(d=>[d,d+' ('+countByDimension[d]+')'])],s.dimension)+'</select></label>':'')+
+ '<label>Location<select class="tip-input" name="location" aria-label="Location">'+options(LOCATIONS,s.location)+'</select></label><label>Time available<select class="tip-input" name="maxMinutes" aria-label="Time available">'+options([['','Any duration'],['5','5 minutes or less'],['10','10 minutes or less'],['15','15 minutes or less'],['30','30 minutes or less']],s.maxMinutes)+'</select></label></div>';
 }
 export function renderDrillResults(s,favorites,mode){
  const issue=mode==='ask',saved=mode==='favorites';
