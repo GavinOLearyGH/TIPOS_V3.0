@@ -57,3 +57,25 @@ dialog::backdrop{background:#0009}.dialog-head{display:flex;justify-content:spac
 .review-note{border-top:1px solid var(--tip-border-subtle);padding-top:12px;font-size:.875rem;color:var(--tip-muted)}
 @media(max-width:360px){.metric-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+/* Phase 2B: compact catalog rows, wrapping filters and readable drill detail. */
+.drill-filters{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.drill-filters label:first-child{grid-column:1/-1}
+.drill-filters select{width:100%;min-width:0}
+.drill-results{gap:0}.drill-results-heading{display:flex;justify-content:space-between;gap:12px;align-items:center;padding-bottom:12px;flex-wrap:wrap}
+.drill-results>.topic-tag,.drill-results>.info{margin:0 0 8px}
+.drill-results>.tip-button{margin-top:12px}
+.drill-row{display:flex;justify-content:space-between;align-items:center;min-height:64px;gap:10px;border-top:1px solid var(--tip-border-subtle);padding:12px 0}
+.drill-row-content{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.drill-row-content strong{font-size:1rem;line-height:1.35}
+.drill-row-content small{color:var(--tip-muted);font-size:.875rem}
+.drill-row-content .favorite-label{color:var(--tip-action-primary)}
+.example-queries{display:flex;flex-wrap:wrap;gap:8px}
+.example-queries button{text-align:left}
+.dose-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.dose-grid span{display:grid;gap:3px;padding:12px;background:var(--tip-surface-raised);border-radius:8px;overflow-wrap:anywhere}
+.dose-grid span small{color:var(--tip-muted)}
+.drill-detail-section ul,.coach-main details ul{margin:0;padding-left:20px;display:grid;gap:8px}
+.drill-cue{border-color:var(--tip-action-primary)}
+.find-drills{justify-self:start}
+@media(max-width:360px){.drill-filters{grid-template-columns:1fr}}

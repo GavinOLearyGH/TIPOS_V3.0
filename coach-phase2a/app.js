@@ -3,6 +3,8 @@ import {TIPState,STORAGE_KEY,LEGACY_KEY} from './state.js';
 import {getJournal,addJournalEntry,updateJournalEntry,deleteJournalEntry} from './journal.js';
 import {detectV2Data,importV2FromThisDevice} from './import-v2.js';
 import {topics} from './topics.js';
+import {getDrill,getFavorites,toggleFavorite} from './drills.js';
+import {renderDrills,renderDrillResults,renderDrillDetail} from './drill-view.js';
 
 const view=document.getElementById('view');
 const status=document.getElementById('status');
@@ -19,40 +21,47 @@ const icon=(s)=>'<span class="action-symbol" aria-hidden="true">'+s+'</span>';
 const safeArray=v=>Array.isArray(v)?v:[];
 let timer;
 let storageError='';
+const freshSearch=()=>({query:'',dimension:'All',location:'',maxMinutes:'',limit:24});
+const searchState={ask:freshSearch(),explore:freshSearch(),favorites:freshSearch()};
+function savedDrills(){try{return getFavorites(TIPState.get())}catch{return []}}
+function drillSource(source){return ['ask','explore','favorites','golfer'].includes(source)?source:'explore'}
+function decode(value){try{return decodeURIComponent(value||'')}catch{return ''}}
+function refreshDrillResults(mode){const area=document.getElementById('drillResults');if(area)area.innerHTML=renderDrillResults(searchState[mode],savedDrills(),mode);}
+function searchFromReflection(text){searchState.ask={...freshSearch(),query:String(text||'').trim().slice(0,300)};go('ask');}
 function flash(message){clearTimeout(timer);status.textContent=message;status.hidden=false;timer=setTimeout(()=>{status.hidden=true},5000)}
 function back(route,label='Back'){return '<a class="back" href="#/'+route+'">← '+label+'</a>'}
 function intro(title,copy){return '<section class="intro"><h1>'+title+'</h1>'+(copy?'<p class="subtitle">'+copy+'</p>':'')+'</section>'}
 function go(route){const hash='#/'+route;if(location.hash===hash)render();else location.hash=hash}
-function currentRoute(){const [raw='',param='']=location.hash.replace(/^#\/?/,'').split('/');return {route:raw==='tip'?'home':raw==='journal'?'golfer':['home','tell','ask','explore','golfer','settings'].includes(raw)?raw:'home',param}}
+function currentRoute(){const [raw='',param='',source='']=location.hash.replace(/^#\/?/,'').split('/');return {route:raw==='tip'?'home':raw==='journal'?'golfer':['home','tell','ask','explore','golfer','settings','drill','favorites'].includes(raw)?raw:'home',param:decode(param),source:drillSource(source)}}
 function actionCard(title,description,route,symbol,action,primary=false){return '<article class="tip-card action-card '+(primary?'primary':'')+'"><div class="card-title">'+icon(symbol)+'<h2>'+title+'</h2></div><p>'+description+'</p><a class="'+(primary?'tip-button tip-button--primary':'arrow-link')+'" href="#/'+route+'">'+action+(primary?'':'<span aria-hidden="true">→</span>')+'</a></article>'}
 function renderHome(){
   return '<section class="intro"><div class="eyebrow">Tell · Ask · Explore</div><h1>Understand your game.<br>Find your next step.</h1><p class="subtitle">What’s on your mind about your golf?</p></section><div class="cards">'+
     actionCard('Tell Coach','Played today, practiced, or had a lesson? Share what happened.','tell','✎','Share your experience',true)+
-    actionCard('Ask Coach','Find a starting point for common golf questions.','ask','?','Browse questions')+
-    actionCard('Explore','Learn about the Four Dimensions, course decisions and equipment.','explore','◇','Explore topics')+'</div><p class="review-note">The Irish Par · Golf. Beyond the Course.</p>';
+    actionCard('Ask Coach','Describe an issue and find relevant drills.','ask','?','Find a drill')+
+    actionCard('Explore','Browse the full Drill Catalog across all Four Dimensions.','explore','◇','Explore drills')+'</div><p class="review-note">The Irish Par · Golf. Beyond the Course.</p>';
 }
 function localDate(iso){const d=new Date(iso||Date.now());return Number.isFinite(d.getTime())?new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16):''}
 function entryIsArchive(e){return !e.id||!types.includes(e.type)||['tip7','tip9','session'].includes(e.type)||['tip7','tip9','tip-session'].includes(e.source)}
-function reflectionForm(entry=null){
+function reflectionForm(entry=null,drill=null){
   const edit=!!entry;
   const text=entry?.reflection?.text??entry?.note??'';
-  const selected=types.includes(entry?.type)?entry.type:'note';
-  return '<form id="'+(edit?'editForm':'tellForm')+'" data-entry-id="'+esc(entry?.id)+'">'+
-    '<label>'+ (edit?'Reflection':'What would you like Coach to remember?')+'<textarea class="tip-input" name="note" rows="5" maxlength="4000" '+(edit?'':'required')+' placeholder="For example: drove it well today, but struggled with short putts.">'+esc(text)+'</textarea></label>'+
+  const selected=types.includes(entry?.type)?entry.type:drill?'practice':'note';
+  return '<form id="'+(edit?'editForm':'tellForm')+'" data-entry-id="'+esc(entry?.id)+'" data-drill-id="'+esc(drill?.id)+'">'+
+    '<label>'+ (edit?'Reflection':'What would you like Coach to remember?')+'<textarea class="tip-input" name="note" rows="5" maxlength="4000" '+(edit?'':'required')+' placeholder="'+esc(drill?.journalPrompt||'For example: drove it well today, but struggled with short putts.')+'">'+esc(text)+'</textarea></label>'+
     '<details '+(edit?'open':'')+'><summary>Optional details</summary><div class="details-content">'+
     '<label>Type<select class="tip-input" name="type">'+types.map(t=>'<option value="'+t+'" '+(selected===t?'selected':'')+'>'+labels[t]+'</option>').join('')+'</select></label>'+
-    '<label>Title<input class="tip-input" name="title" maxlength="120" value="'+esc(entry?.title??'')+'" placeholder="Optional"></label>'+
+    '<label>Title<input class="tip-input" name="title" maxlength="120" value="'+esc(entry?.title??drill?.title??'')+'" placeholder="Optional"></label>'+
     '<label>Date & time<input class="tip-input" type="datetime-local" name="createdAt" value="'+esc(edit?localDate(entry.createdAt):'')+'"></label>'+
     '<details '+(edit&&Object.keys(entry.metrics||{}).length?'open':'')+'><summary>Round or practice metrics</summary><div class="metric-grid">'+Object.entries(metricLabels).map(([k,v])=>'<label>'+v+'<input class="tip-input" type="number" inputmode="decimal" step="any" min="0" name="metric_'+k+'" value="'+esc(entry?.metrics?.[k]??'')+'"></label>').join('')+'</div></details>'+
     '<details><summary>Focus topics</summary><div class="chip-list">'+focusKeys.map(k=>'<label class="chip"><input type="checkbox" name="topics" value="'+k+'" '+(safeArray(entry?.topics).includes(k)?'checked':'')+'>'+focusLabels[k]+'</label>').join('')+'</div></details>'+
     '</div></details><p class="error" role="alert" data-form-error hidden></p><button class="tip-button tip-button--primary" type="submit">'+(edit?'Save changes':'Save to My Golf')+'</button>'+
     (!edit?'<p class="info">Your reflection is stored in this browser. You can edit, delete or export it from My Golf and Settings.</p>':'')+'</form>';
 }
-function renderTell(){return back('home','Home')+intro('Tell Coach','A few words are enough. You don’t need to record every shot.')+'<section class="tip-card">'+reflectionForm()+'</section>'}
+function renderTell(id){const drill=getDrill(id);return (drill?'<a class="back" href="#/drill/'+encodeURIComponent(drill.id)+'/explore">← Back to drill</a>':back('home','Home'))+intro(drill?'Practice reflection':'Tell Coach',drill?esc(drill.title):'A few words are enough. You don’t need to record every shot.')+'<section class="tip-card">'+reflectionForm(null,drill)+'</section>'}
 function renderTopics(mode,id){
   const ask=mode==='ask'; const topic=topics.find(t=>t.id===id);
-  if(topic)return back(mode,ask?'Questions':'Explore topics')+intro(esc(ask?topic.question:topic.title),esc(topic.dimension))+'<article class="tip-card"><h2>Consider this</h2><p>'+esc(topic.body)+'</p><h2>Your next step</h2><p>'+esc(topic.step)+'</p>'+(topic.link?'<a class="tip-button tip-button--secondary" href="'+topic.link+'">'+esc(topic.linkLabel)+' ↗</a><p class="info">Opens the independent product. Progress is not shared.</p>':'')+'<a class="arrow-link" href="#/tell">Save a reflection <span aria-hidden="true">→</span></a></article><p class="review-note">General educational preview. Content is pending professional review and does not replace individual golf, fitness or medical advice.</p>';
-  return back('home','Home')+intro(ask?'Ask Coach':'Explore',ask?'Choose a common question to find a starting point. Open-ended conversations are planned for Phase 2B.':'Discover ways to understand and develop your game.')+
+  if(topic)return back(mode+'/topics',ask?'Questions':'Explore topics')+intro(esc(ask?topic.question:topic.title),esc(topic.dimension))+'<article class="tip-card"><h2>Consider this</h2><p>'+esc(topic.body)+'</p><h2>Your next step</h2><p>'+esc(topic.step)+'</p>'+(topic.link?'<a class="tip-button tip-button--secondary" href="'+topic.link+'">'+esc(topic.linkLabel)+' ↗</a><p class="info">Opens the independent product. Progress is not shared.</p>':'')+'<a class="arrow-link" href="#/tell">Save a reflection <span aria-hidden="true">→</span></a></article><p class="review-note">General educational preview. Content is pending professional review and does not replace individual golf, fitness or medical advice.</p>';
+  return back(mode,ask?'Ask Coach':'Drill Catalog')+intro(ask?'Common golf questions':'Golf development topics',ask?'Choose a question to find a starting point.':'Discover ways to understand and develop your game.')+
     '<section class="tip-card">'+topics.map(t=>'<a class="list-row" href="#/'+mode+'/'+t.id+'"><span><small>'+esc(t.dimension)+'</small><strong>'+esc(ask?t.question:t.title)+'</strong>'+(ask?'':'<small>'+esc(t.summary)+'</small>')+'</span><span class="chevron" aria-hidden="true">›</span></a>').join('')+'</section><p class="review-note">General educational material · Professional review pending.</p>';
 }
 function prettyDate(v){const d=new Date(v);return Number.isFinite(d.getTime())?d.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):'Date not recorded'}
@@ -68,30 +77,32 @@ function entryCard(e){
   const tags=safeArray(e.topics).map(t=>focusLabels[t]||t);
   return '<article class="tip-card"><div class="entry-meta"><span>'+esc(labels[e.type]||e.type||'Entry')+(archive?' · Historical':e.source==='v2-import'?' · V2 import':'')+'</span><time>'+esc(prettyDate(e.createdAt))+'</time></div><h3>'+esc(e.title||'Reflection')+'</h3>'+
     (note?'<p class="entry-note">'+esc(note)+'</p>':'')+(metricsLine(e)?'<p class="muted">'+esc(metricsLine(e))+'</p>':'')+(tags.length?'<p class="topic-tag">'+esc(tags.join(' · '))+'</p>':'')+
+    (e.activity?.kind==='drill'&&getDrill(e.activity.drillId)?'<a class="arrow-link" href="#/drill/'+encodeURIComponent(e.activity.drillId)+'/golfer">View practiced drill <span aria-hidden="true">→</span></a>':'')+
+    (note&&e.id?'<button type="button" class="small-button find-drills" data-action="find-entry-drills" data-id="'+esc(e.id)+'">Find related drills</button>':'')+
     (archive?'<details><summary>Historical record details</summary><p class="entry-note muted">'+esc(JSON.stringify(e,null,2))+'</p></details>':'<div class="entry-actions"><button class="small-button" data-action="edit" data-id="'+esc(e.id)+'">Edit</button><button class="small-button danger" data-action="delete" data-id="'+esc(e.id)+'">Delete</button></div>')+'</article>';
 }
 function renderJournal(){
   const entries=getJournal();
-  return intro('My Golf','Your personal Journal. Reflections and historical practice records stay together.')+'<a class="tip-button tip-button--primary" href="#/tell">Add a reflection</a>'+
+  return intro('My Golf','Your personal Journal. Reflections and historical practice records stay together.')+'<a class="tip-button tip-button--primary" href="#/tell">Add a reflection</a><a class="arrow-link" href="#/favorites">Saved drills ('+savedDrills().length+') <span aria-hidden="true">→</span></a>'+
     (entries.length?'<p class="muted">'+entries.length+' '+(entries.length===1?'entry':'entries')+'</p><div class="cards">'+entries.map(entryCard).join('')+'</div>':'<section class="tip-card"><h2>No reflections yet</h2><p class="muted">Add a thought after a round, practice or lesson whenever you have something worth remembering.</p></section>');
 }
 function settingsButton(action,title,description){return '<div class="tip-card"><h3>'+title+'</h3><p class="muted">'+description+'</p><button class="tip-button tip-button--secondary" data-action="'+action+'">'+title+'</button></div>'}
 function renderSettings(){return intro('Settings','Manage your Coach data and understand this preview.')+
-  '<section class="tip-card"><h2>About TIPCoach</h2><p>Tell, Ask and Explore. A personal golf companion from The Irish Par, within TIPOS — Build the Player.</p><p class="info">Phase 2A preview · Curated educational guidance, not a conversational AI or a substitute for a qualified professional.</p><p class="info">Reflections are stored in this browser. No account, server sync, or integration with independent TIP7/TIP9 progress.</p></section>'+
+  '<section class="tip-card"><h2>About TIPCoach</h2><p>Tell, Ask and Explore. A personal golf companion from The Irish Par, within TIPOS — Build the Player.</p><p class="info">Phase 2B preview · Drill discovery from the original curriculum, not conversational AI or a substitute for a qualified professional.</p><p class="info">Reflections are stored in this browser. No account, server sync, or integration with independent TIP7/TIP9 progress.</p></section>'+
   settingsButton('export','Export My Golf','Download the complete current V3-compatible snapshot, including historical TIP7/TIP9 activity, memory and other preserved fields.')+
   settingsButton('restore','Restore a backup','Replace the Coach copy with a valid V3 JSON backup. Export your current copy first.')+
   settingsButton('legacy-export','Export original V3 data','Download the original TIPOS V3 snapshot, if available on this browser. Coach never writes to it.')+
   settingsButton('raw-export','Export raw Coach data','Recovery option if a stored Coach snapshot cannot be read.')+
   settingsButton('import-v2','Import TIPOS V2 history','Add available V2 records from this browser without replacing existing Journal entries.')+
-  '<p class="review-note">TIPCoach · Phase 2A · TIP Design System 1.1.0</p>';
+  '<p class="review-note">TIPCoach · Phase 2B · TIP Design System 1.1.0</p>';
 }
 function render(){
-  const {route,param}=currentRoute();
-  document.querySelectorAll('[data-nav]').forEach(a=>{const active=a.dataset.nav===route||(a.dataset.nav==='home'&&['tell','ask','explore'].includes(route));if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  const {route,param,source}=currentRoute();
+  document.querySelectorAll('[data-nav]').forEach(a=>{const active=a.dataset.nav===route||(a.dataset.nav==='home'&&['tell','ask','explore','drill','favorites'].includes(route));if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   storageError='';
   try{TIPState.get()}catch(e){storageError=e.message||'Unable to read local data.'}
   if(storageError&&['tell','golfer'].includes(route)){view.innerHTML=intro('My Golf data needs attention','')+'<section class="tip-card"><p class="error">'+esc(storageError)+'</p><a class="tip-button tip-button--secondary" href="#/settings">Open recovery options</a></section>'}
-  else{view.innerHTML=({home:renderHome,tell:renderTell,ask:()=>renderTopics('ask',param),explore:()=>renderTopics('explore',param),golfer:renderJournal,settings:renderSettings}[route])()}
+  else{view.innerHTML=({home:renderHome,tell:()=>renderTell(param),ask:()=>param?renderTopics('ask',param):back('home','Home')+renderDrills(searchState.ask,savedDrills(),'ask'),explore:()=>param?renderTopics('explore',param):back('home','Home')+renderDrills(searchState.explore,savedDrills(),'explore'),favorites:()=>back('golfer','My Golf')+renderDrills(searchState.favorites,savedDrills(),'favorites'),drill:()=>renderDrillDetail(param,source,savedDrills()),golfer:renderJournal,settings:renderSettings}[route])()}
   view.focus({preventScroll:true});window.scrollTo(0,0);
 }
 function formError(form,message){const el=form.querySelector('[data-form-error]');el.textContent=message;el.hidden=false}
@@ -115,16 +126,27 @@ function payload(form,existing){
     dimensions:existing?.dimensions??(type==='practice'||type==='round'?['skill']:[]),
     reflection:{...(existing?.reflection||{}),text:note}};
 }
-function save(form,existing=null){const p=payload(form,existing);if(existing)updateJournalEntry(existing.id,p);else addJournalEntry({...p,source:'coach-tell'});}
+function save(form,existing=null){const p=payload(form,existing);if(existing)return updateJournalEntry(existing.id,p);const drill=getDrill(form.dataset.drillId);if(drill)return addJournalEntry({...p,type:'practice',title:p.title==='Reflection'?drill.title:p.title,source:'coach-drill',dimensions:[drill.dimension.toLowerCase()],activity:{kind:'drill',drillId:drill.id}});return addJournalEntry({...p,source:'coach-tell'});}
 function download(raw,filename){if(raw===null)throw new Error('No saved snapshot was found on this browser.');const url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);flash('Backup download started.')}
 function entryById(id){return getJournal().find(e=>e.id===id)}
 view.addEventListener('submit',event=>{
+  if(event.target.id==='drillSearchForm'){
+    event.preventDefault();const form=event.target,mode=form.dataset.mode;if(!searchState[mode])return;
+    const data=new FormData(form);
+    searchState[mode]={query:String(data.get('query')||'').slice(0,300),dimension:String(data.get('dimension')||'All'),location:String(data.get('location')||''),maxMinutes:String(data.get('maxMinutes')||''),limit:24};
+    render();return;
+  }
   if(event.target.id!=='tellForm')return;event.preventDefault();
   try{save(event.target);go('golfer');flash('Reflection saved to My Golf.')}catch(e){formError(event.target,e.message||'Unable to save. Your text is still here.')}
 });
 view.addEventListener('click',event=>{
   const button=event.target.closest('[data-action]');if(!button)return;
   try{const id=button.dataset.id;const action=button.dataset.action;
+    if(action==='find-entry-drills'){const entry=entryById(id);if(entry)searchFromReflection(entry.reflection?.text??entry.note??'');return;}
+    if(action==='favorite-drill'){const added=toggleFavorite(TIPState,id);render();flash(added?'Drill saved to My Golf.':'Drill removed from saved drills.');return;}
+    if(action==='example-query'){searchState.ask={...freshSearch(),query:button.dataset.query||''};render();return;}
+    if(action==='clear-drills'){const {route}=currentRoute();if(searchState[route]){searchState[route]=freshSearch();render();}return;}
+    if(action==='more-drills'){const {route}=currentRoute();if(searchState[route]){searchState[route].limit+=24;refreshDrillResults(route);}return;}
     if(action==='edit'){const e=entryById(id);if(!e||entryIsArchive(e))return;dialogBody.innerHTML='<div class="dialog-head"><h2 id="edit-heading">Edit reflection</h2><button class="small-button" data-close aria-label="Close dialog">×</button></div>'+reflectionForm(e);dialog.showModal();}
     if(action==='delete'){const e=entryById(id);if(e&&!entryIsArchive(e)&&confirm('Delete this entry from the Coach Journal?')){deleteJournalEntry(id);render();flash('Entry deleted from Coach.');}}
     if(action==='export')download(TIPState.exportSnapshot(),'tip-coach-golfer.json');

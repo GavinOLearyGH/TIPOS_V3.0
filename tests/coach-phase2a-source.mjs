@@ -10,6 +10,12 @@ const paths=[
   "coach-phase2a/journal.js",
   "coach-phase2a/import-v2.js",
   "coach-phase2a/topics.js",
+  "coach-phase2a/drills.js",
+  "coach-phase2a/drill-view.js",
+  "js/coach/library.js",
+  "js/coach/library-search-signals.js",
+  "js/coach/legacy-library-data.js",
+  "js/tip7/tip7-data.js",
   "coach-phase2a/app.js",
   "coach-phase2a/register.js",
   "coach-phase2a/tip-shell-v1.1.css",
@@ -18,7 +24,7 @@ const paths=[
   "tipos-v3-legacy.html"
 ];
 const files=Object.fromEntries(paths.map(path=>[path,readFileSync(new URL('../'+path,import.meta.url),'utf8')]));
-const runTests=function(files){
+const runTests=function(files,fileExists){
   const assert=(v,m)=>{if(!v)throw new Error(m);passed.push(m)},passed=[];
   const clone=v=>JSON.parse(JSON.stringify(v));
   const data=new Map();
@@ -29,8 +35,9 @@ const runTests=function(files){
     if(moduleCache[path])return moduleCache[path];
     let source=files[path],bindings={localStorage:storage,structuredClone:clone};
     if(!source)throw Error('missing '+path);
-    source=source.replace(/import\s*\{([^}]+)\}\s*from\s*['"]\.\/([^'"]+)['"]\s*;/g,(_,names,relative)=>{
-      const child=loadModule('coach-phase2a/'+relative);
+    source=source.replace(/import\s*\{([^}]+)\}\s*from\s*['"]([^'"]+)['"]\s*;/g,(_,names,relative)=>{
+      const parts=path.split('/');parts.pop();for(const piece of relative.split('/')){if(piece==='..')parts.pop();else if(piece!=='.')parts.push(piece);}
+      const child=loadModule(parts.join('/'));
       for(const name of names.split(',').map(s=>s.trim()))bindings[name]=child[name];
       return '';
     });
@@ -43,6 +50,8 @@ const runTests=function(files){
   const journal=loadModule('coach-phase2a/journal.js');
   const v2=loadModule('coach-phase2a/import-v2.js');
   const topics=loadModule('coach-phase2a/topics.js');
+  const drills=loadModule('coach-phase2a/drills.js');
+  const drillView=loadModule('coach-phase2a/drill-view.js');
   assert(TIPState.get().journal.length===0,'Fresh state empty');
   assert(data.size===0,'Fresh read does not write');
   const old={...createDefaultState(),future:{opaque:[1,2]},journal:[{id:'arch',type:'tip7',title:'Day One',createdAt:'2026-01-01T12:00:00Z',activity:{durationSeconds:480},reflection:{text:'Historical'},extra:{unknown:true}},{id:'manual',type:'round',title:'Old round',createdAt:'2026-01-01T12:00:00Z',source:'v2-import',reflection:{text:'old',extra:'keep'},metrics:{score:80,unknown:42},topics:['oldTopic'],custom:['retain']}],tip7:{completed:[1,2],custom:'preserve'},tip9:{practices:{abc:{score:9}}}};
@@ -93,7 +102,7 @@ const runTests=function(files){
   const doc={getElementById:id=>els[id],querySelectorAll:()=>nav};
   const loc={hash:'#/home'},win={addEventListener(k,cb){this[k]=cb},scrollTo(){}};
   const app=files['coach-phase2a/app.js'].replace(/import\s*\{([^}]+)\}\s*from\s*['"]\.\/([^'"]+)['"]\s*;/g,'');
-  const bind={...moduleCache['coach-phase2a/state.js'],...journal,...v2,topics:topics.topics,document:doc,location:loc,window:win,setTimeout:()=>1,clearTimeout:()=>{},confirm:()=>true,FormData:class{constructor(form){this.data=form.values}get(k){return this.data[k]??null}getAll(k){return this.data[k]??[]}}};
+  const bind={...moduleCache['coach-phase2a/state.js'],...journal,...v2,...drills,...drillView,topics:topics.topics,document:doc,location:loc,window:win,setTimeout:()=>1,clearTimeout:()=>{},confirm:()=>true,FormData:class{constructor(form){this.data=form.values}get(k){return this.data[k]??null}getAll(k){return this.data[k]??[]}}};
   const api=new Function(...Object.keys(bind),app+'\nreturn {render,currentRoute,payload,entryCard,entryIsArchive}')( ...Object.values(bind));
   assert(els.view.innerHTML.includes('Tell Coach')&&els.view.innerHTML.includes('Ask Coach')&&els.view.innerHTML.includes('Explore'),'Home renders three standalone actions');
   for(const route of ['tell','ask','explore','golfer','settings','tip','journal','ask/swing','explore/stretch','invalid']){
@@ -109,15 +118,47 @@ const runTests=function(files){
   const editPayload=api.payload({values:{note:'Edit',type:'round',title:'Edit',metric_score:'80',topics:[]}},old.journal[1]);
   assert(editPayload.metrics.unknown===42&&editPayload.topics.includes('oldTopic')&&editPayload.reflection.extra==='keep','Form preserves unknown details during edit');
   const shell=files['sw.js'].match(/const SHELL=\[(.*?)\];/)[1].match(/'([^']+)'/g).map(x=>x.slice(1,-1));
-  assert(shell.every(path=>path==='./'||existsSync(new URL('../'+path.slice(2),import.meta.url))),'Service worker precache paths exist');
+  assert(shell.every(path=>path==='./'||fileExists(path.slice(2))),'Service worker precache paths exist');
   assert(!files['sw.js'].includes("caches.match(event.request)")&&files['sw.js'].includes('!allowed.has(url.pathname)'),'SW only handles explicit Coach paths');
   assert(files['sw.js'].includes("k===OLD_CACHE||k.startsWith('tip-coach-phase2a-')"),'SW restricts cache deletion');
   assert(files['index.html'].includes('M3 2.5 Q7.5 5.2 12 2.5')&&!files['index.html'].includes('./js/app.js'),'Approved crest and no legacy engine import');
   assert(files['tipos-v3-legacy.html'].includes('./js/app.js'),'Legacy shell retained');
+  assert(drills.DRILLS.length===477&&new Set(drills.DRILLS.map(x=>x.id)).size===477,'Full original 477 unique-ID catalog');
+  assert(JSON.stringify(drills.countByDimension)===JSON.stringify({Swing:102,Skill:183,Stretch:93,Strength:99}),'All four dimension counts preserved');
+  for(const [query,dimension,expected] of [
+    ['I keep slicing my driver to the right','Swing','Barrier Drill'],
+    ['I hit my irons fat and thin','Swing','Brush After Ball'],
+    ['I keep three-putting from twenty feet','Skill','Downhill Lag'],
+    ['I miss short putts','Skill','Gate Putting Narrow'],
+    ['My swing feels rushed','Swing','Rope Swing Drill'],
+    ['My hips feel stiff','Stretch','90/90 Hips'],
+    ['I drove well but I miss short putts','Skill','Gate Putting Narrow']
+  ]){
+    const rows=drills.searchDrills({query,issue:true});
+    assert(rows.length>0&&rows.length<100&&rows.slice(0,5).some(x=>x.title===expected)&&rows.slice(0,5).every(x=>x.dimension===dimension),'Relevant bounded matches: '+query);
+  }
+  assert(drills.searchDrills({query:'fat',issue:true}).every(x=>x.dimension==='Swing'),'Fat does not match fatigue');
+  assert(drills.searchDrills({query:'Brush After Ball'})[0].id==='v2:SW-021','Exact drill title ranks first');
+  assert(drills.searchDrills({query:'zzzzunlikely',issue:true}).length===0,'Unrecognized issue returns no matches');
+  assert(drills.searchDrills({query:'I need help',issue:true}).length===0,'Stopwords alone do not match catalog');
+  assert(drills.searchDrills({dimension:'Skill',location:'green',maxMinutes:'5'}).every(x=>x.dimension==='Skill'&&x.duration<=5&&x.locations.some(l=>/green/i.test(l))),'Dimension location and duration combined');
+  const oldBytes=storage.getItem(LEGACY_KEY),beforeFavorites=TIPState.get();
+  assert(drills.toggleFavorite(TIPState,'v2:SW-021')===true,'Save original drill ID to Coach snapshot');
+  assert(drills.getFavorites(TIPState.get()).includes('v2:SW-021'),'Saved drill persists');
+  assert(JSON.stringify(TIPState.get().journal)===JSON.stringify(beforeFavorites.journal)&&JSON.stringify(TIPState.get().tip7)===JSON.stringify(beforeFavorites.tip7)&&storage.getItem(LEGACY_KEY)===oldBytes,'Favourites do not alter historical journal or original state');
+  const favBackup=TIPState.exportSnapshot();drills.toggleFavorite(TIPState,'v2:SW-021');TIPState.restoreSnapshot(favBackup);
+  assert(drills.getFavorites(TIPState.get()).includes('v2:SW-021'),'Favourites included in export and restore');
+  assert(drills.toggleFavorite(TIPState,'v2:SW-021')===false&&drills.getFavorites(TIPState.get()).length===0,'Remove favourite');
+  const detail=drillView.renderDrillDetail('v2:SW-021','ask',[]);
+  assert(detail.includes('Brush After Ball')&&detail.includes('What to do')&&detail.includes('Success criteria')&&detail.includes('Record a practice reflection'),'Original drill detail and reflection link');
+  assert(drillView.renderDrillResults({query:'I have knee pain',dimension:'All',location:'',maxMinutes:'',limit:24},[],'ask').includes('Start with professional advice'),'Pain issue does not recommend exercises');
+  for(const route of ['ask/topics','explore/topics','favorites','drill/v2%3ASW-021/ask','tell/v2%3ASW-021']){
+    loc.hash='#/'+route;api.render();assert(els.view.innerHTML.length>100,'New drill route renders: '+route);
+  }
   const manifest=JSON.parse(files['manifest.json']);
   assert(manifest.name==='TIPCoach — The Irish Par'&&manifest.short_name==='TIPCoach','Canonical manifest name');
   assert(manifest.id==='./'&&manifest.scope==='./'&&manifest.start_url==='./#/home','Manifest installed identity/routes retained');
-  assert(manifest.icons.every(icon=>existsSync(new URL('../'+icon.src.slice(2),import.meta.url))),'Manifest icon assets exist');
+  assert(manifest.icons.every(icon=>fileExists(icon.src.slice(2))),'Manifest icon assets exist');
   assert(files['index.html'].includes('<title>TIPCoach | The Irish Par</title>')&&files['index.html'].includes('data-tip-design-version="1.1.0"'),'Canonical browser title and design version');
   assert(files['index.html'].includes('aria-controls="tip-product-navigation"')&&files['index.html'].includes('aria-current="page"'),'Product menu disclosure and current item');
   assert(files['index.html'].includes('identity/favicon.ico')&&files['index.html'].includes('apple-touch-icon.png'),'Master favicon and Apple icon declared');
@@ -125,6 +166,6 @@ const runTests=function(files){
   assert(files['coach-phase2a/product-nav.js'].includes('dirtyForms')&&files['coach-phase2a/product-nav.js'].includes('event.preventDefault()'),'Unsaved reflection protection in product disclosure');
   return passed;
 };
-const passed=runTests(files);
+const passed=runTests(files,path=>existsSync(new URL('../'+path,import.meta.url)));
 console.log(passed.map(label=>'PASS '+label).join('\n'));
 console.log(passed.length+' checks passed');
