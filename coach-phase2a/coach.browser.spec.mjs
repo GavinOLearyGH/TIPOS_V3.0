@@ -22,7 +22,7 @@ test('historical data preserved, reflection save/edit/reload/delete',async({page
  await page.evaluate(seed=>{localStorage.setItem('TIP_V3_STATE',JSON.stringify(seed));localStorage.setItem('tip7_v02','untouched')},seed);
  await page.reload();
  await page.getByRole('navigation').getByRole('link',{name:'My Golf'}).click();
- await expect(page.getByText('Legacy circuit')).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Legacy circuit',exact:true})).toBeVisible();
  await expect(page.getByText('Previous note')).toBeVisible();
  await page.getByRole('link',{name:'Add a reflection'}).click();
  await page.getByRole('textbox',{name:/What would you like Coach/}).fill('A purposeful practice');
