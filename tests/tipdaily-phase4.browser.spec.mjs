@@ -164,6 +164,20 @@ for(const kind of modes){
   }finally{await close();}
  });
 }
+// Node and Chromium can differ by a few ULPs in trigonometry. Compare the full
+// recovered record, allowing only sub-picounit rounding on non-integer physics fields.
+function expectRecoveredRecord(actual,expected){
+ if(typeof expected==='number'&&!Number.isInteger(expected)){
+  expect(typeof actual).toBe('number');expect(actual).toBeCloseTo(expected,12);return;
+ }
+ if(expected!==null&&typeof expected==='object'){
+  expect(Array.isArray(actual)).toBe(Array.isArray(expected));
+  expect(Object.keys(actual).sort()).toEqual(Object.keys(expected).sort());
+  for(const field of Object.keys(expected))expectRecoveredRecord(actual[field],expected[field]);
+  return;
+ }
+ expect(actual).toBe(expected);
+}
 function earnedFixture(kind){
  if(kind==='ace'){
   const session=newCompetition(day,build,'phase4-achievement-ace','ace',weather);
@@ -189,7 +203,7 @@ for(const kind of ['ace','eagle','albatross']){
    const card=await p.evaluate(()=>JSON.parse(localStorage.getItem('springhaven-last-ace-card:v1')).card);
    expect(card.kind??'ace').toBe(kind);expect(card.demo).toBeUndefined();expect(card.name).toBe('QA Card Golfer');
    expect(await p.evaluate(k=>localStorage.getItem(k),pending)).toBeNull();
-   expect(await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key(before.kind))).toEqual(after);
+   expectRecoveredRecord(await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key(before.kind)),after);
    const pixels=await p.locator('#ace-card-image').evaluate(e=>({width:e.width,height:e.height,png:e.toDataURL()}));expect([pixels.width,pixels.height]).toEqual([900,1125]);
    for(const [width,height] of sizes){
     await p.setViewportSize({width,height});await target(p.locator('#close-ace-card'));await target(p.locator('#ace-card-name'));await target(p.locator('#share-ace-card'));await target(p.locator('#save-ace-card'));
