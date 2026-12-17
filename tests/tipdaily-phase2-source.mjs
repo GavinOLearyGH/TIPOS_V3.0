@@ -4,7 +4,7 @@ import {execFileSync} from 'node:child_process';
 const base='f7bf7dbbf27688ab7634d29cc5106000e9519a51';
 const old=path=>execFileSync('git',['show',base+':'+path],{encoding:'utf8',maxBuffer:20*1024*1024});
 const path='daily-challenge/index.html',html=readFileSync(path,'utf8'),original=old(path);
-const onlyAdditions=html.replace('<link rel="stylesheet" href="./daily/tipdaily-home-v1.1.css?v=4">\n','').replace('<script defer src="./daily/tipdaily-home-v1.1.js?v=4"></script>','');
+const onlyAdditions=html.replace('<link rel="stylesheet" href="./daily/tipdaily-home-v1.1.css?v=5">\n','').replace('<script defer src="./daily/tipdaily-home-v1.1.js?v=5"></script>','');
 assert.equal(onlyAdditions,original,'Phase 1 markup, scripts, all player controls, metadata and header retained byte-for-byte');
 assert.equal(readFileSync('daily-challenge/manifest.webmanifest','utf8'),old('daily-challenge/manifest.webmanifest'));
 for(const file of ['daily-challenge/daily/home.mjs','daily-challenge/daily/home-notice.mjs','daily-challenge/daily/tipsn.mjs','daily-challenge/daily/tipdaily-mobile-v1.1.css','daily-challenge/daily/tipdaily-product-nav.js','daily-challenge/daily/tip-shell-v1.1.css'])assert.equal(readFileSync(file,'utf8'),old(file),file);

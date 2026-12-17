@@ -234,6 +234,10 @@ test.describe('V1.1 mobile homepage polish',()=>{
     await expect(p.locator('#board-rows tr').first()).toContainText(name);
     await expect(p.locator('#board-head tr')).toContainText(header);
     expect(await p.locator('#board-rows tr').count()).toBeGreaterThan(0);
+    for(const label of (mode==='ace'?['Rank']:['Rank','Strokes'])){
+     const box=await p.getByRole('columnheader',{name:label,exact:true}).evaluate(e=>{const r=new Range();r.selectNodeContents(e);return {lines:new Set([...r.getClientRects()].map(b=>b.top)).size};});
+     expect(box.lines).toBe(1);
+    }
     const cells=await p.locator('#board-head th,#board-rows td').evaluateAll(es=>es.map(e=>({scroll:e.scrollWidth,client:e.clientWidth})));
     for(const cell of cells)expect(cell.scroll).toBeLessThanOrEqual(cell.client+1);
    }
