@@ -1,68 +1,35 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-tip-theme="development">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <meta name="theme-color" content="#0c1914" />
-  <meta name="description" content="The Irish Par — build the player with TIP7, TIP9 and TIP." />
-  <title>The Irish Par</title>
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./css/tokens.css" />
-  <link rel="stylesheet" href="./css/app.css" />
-  <link rel="stylesheet" href="./css/components.css" />
-  <link rel="stylesheet" href="./css/execution.css" />
-  <link rel="stylesheet" href="./css/library.css" />
-  <link rel="stylesheet" href="./css/journal-quick-note.css" />
-  <link rel="stylesheet" href="./css/v3.15.2.css" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0C1914">
+<meta name="description" content="TIP Coach — Understand your game. Find your next step.">
+<title>TIP Coach | The Irish Par</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./coach-phase2a/crest.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./coach-phase2a/design.css">
+<link rel="stylesheet" href="./coach-phase2a/coach.css">
 </head>
 <body>
-  <div id="app" class="app-shell">
-    <header class="topbar">
-      <button id="menuBtn" class="icon-button" type="button" aria-label="Open menu">☰</button>
-      <a class="brand" href="#/home" aria-label="The Irish Par home"><span class="brand-mark">TIP</span><span class="brand-name">THE IRISH PAR</span></a>
-      <span class="topbar-spacer" aria-hidden="true"></span>
-    </header>
-    <main id="view" class="main" tabindex="-1"></main>
-    <nav class="bottom-nav" aria-label="Primary navigation">
-      <a href="#/home" data-route="home" class="nav-item"><span class="nav-icon" aria-hidden="true">⌂</span><span>HOME</span></a>
-      <a href="#/tip" data-route="tip" class="nav-item nav-item-tip" aria-label="TIP">
-        <svg class="nav-tip-logo" viewBox="-3 -2 98 46" role="img" aria-label="TIP">
-          <path d="M1 2h34v8H22v30h-9V10H1zM40 2h9v38h-9zM57 2h18c10 0 16 5 16 14s-6 14-16 14h-9v10h-9zm9 8v12h8c5 0 8-2 8-6s-3-6-8-6z" fill="currentColor"/>
-        </svg>
-      </a>
-      <a href="#/golfer" data-route="golfer" class="nav-item"><span class="nav-icon" aria-hidden="true">◉</span><span>GOLFER</span></a>
-    </nav>
-  </div>
-
-  <dialog id="welcomeDialog" class="welcome-dialog">
-    <div class="welcome-inner">
-      <div class="welcome-brand"><span>TIP</span><small>THE IRISH PAR</small></div>
-      <h1>Build the player.</h1>
-      <p class="welcome-intro">Got 7 minutes to move? 9 golf balls to practice with purpose? Or something to tell your coach?</p>
-      <div class="welcome-products">
-        <div class="welcome-product"><strong>TIP7</strong><span>7 Minute Stretch &amp; Strength</span></div>
-        <div class="welcome-product"><strong>TIP9</strong><span>9 Ball Challenge for Swing &amp; Skill</span></div>
-        <div class="welcome-product welcome-tip"><strong>TIP</strong><span>Tell. Ask. Explore.</span></div>
-      </div>
-      <button id="welcomeStartBtn" class="primary-button welcome-start" type="button">GET STARTED</button>
-    </div>
-  </dialog>
-
-  <dialog id="menuDialog" class="sheet-dialog">
-    <div class="sheet-head"><div><div class="eyebrow">THE IRISH PAR</div><h2>Settings</h2></div><button id="closeMenuBtn" class="icon-button" type="button" aria-label="Close menu">×</button></div>
-    <div class="settings-list">
-      <button type="button" data-setting="about">How TIP Works</button>
-      <button type="button" data-setting="export">Export Golfer</button>
-      <button type="button" data-setting="restore">Restore Golfer</button>
-      <button type="button" data-setting="import-v2">Import TIP OS V2</button>
-      <button type="button" data-setting="reset">Reset Golfer</button>
-    </div>
-    <p class="version-note">TIPOS V3.15.2 · UI Polish</p>
-  </dialog>
-  <dialog id="entryDialog" class="sheet-dialog entry-dialog"><div id="entryDialogBody"></div></dialog>
-  <input id="restoreFile" type="file" accept="application/json,.json" hidden />
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./js/app.js"></script>
-  <script src="./pwa-register.js" defer></script>
+<div class="tip-shell coach-shell">
+  <header class="masthead">
+    <a class="brand-identity" href="#/home" aria-label="TIP Coach home"><svg class="tip-crest" viewBox="0 0 24 26" width="40" height="44" aria-hidden="true" focusable="false"><path d="M3 2.5 Q7.5 5.2 12 2.5 Q16.5 5.2 21 2.5 V13 C21 17.8 18.3 20.2 12 24 C5.7 20.2 3 17.8 3 13 Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      <span class="brand-copy"><span class="wordmark">TIP <b>Coach</b></span><span class="endorsement">TIPOS · BUILD THE PLAYER.</span></span>
+    </a>
+    <a href="#/settings" class="settings-icon" aria-label="Settings">⚙</a>
+  </header>
+  <main id="view" class="coach-main" tabindex="-1"><h1>TIP Coach</h1><p>Loading Coach…</p><noscript>Enable JavaScript to use TIP Coach.</noscript></main>
+  <nav class="bottom-nav" aria-label="Primary navigation">
+    <a href="#/home" data-nav="home"><span aria-hidden="true">⌂</span>Home</a>
+    <a href="#/golfer" data-nav="golfer"><span aria-hidden="true">▤</span>My Golf</a>
+    <a href="#/settings" data-nav="settings"><span aria-hidden="true">⚙</span>Settings</a>
+  </nav>
+</div>
+<dialog id="entryDialog" aria-labelledby="edit-heading"><div id="entryDialogBody"></div></dialog>
+<input type="file" id="restoreFile" accept=".json,application/json" hidden>
+<div id="status" role="status" aria-live="polite" class="status" hidden></div>
+<script type="module" src="./coach-phase2a/app.js"></script>
+<script defer src="./coach-phase2a/register.js"></script>
 </body>
 </html>

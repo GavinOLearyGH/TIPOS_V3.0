@@ -1,0 +1,30 @@
+name: TIP Coach Phase 2A validation
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'coach-phase2a/**'
+      - 'tests/coach-phase2a-source.mjs'
+      - 'index.html'
+      - 'manifest.json'
+      - 'sw.js'
+      - '.github/workflows/coach-phase2a-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - name: Source migration regression checks
+        run: node tests/coach-phase2a-source.mjs
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Coach mobile and data journey
+        run: npx playwright test --config coach-phase2a/playwright.config.mjs

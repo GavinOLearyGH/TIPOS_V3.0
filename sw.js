@@ -1,16 +1,18 @@
-const CACHE_NAME = 'tip-v3-15-2-welcome-refresh-2';
-const APP_SHELL = [
-  './','./index.html','./manifest.json','./css/tokens.css','./css/app.css','./css/components.css','./css/execution.css','./css/library.css','./css/journal-quick-note.css','./css/v3.15.2.css',
-  './js/app.js','./js/router.js','./js/core/state.js','./js/core/storage.js','./js/core/journal.js','./js/core/import-v2.js',
-  './js/coach/topics.js','./js/coach/signals.js','./js/coach/memory.js','./js/coach/recommend.js','./js/coach/catalog.js','./js/coach/library.js','./js/coach/library-search-signals.js','./js/coach/legacy-library-data.js','./js/coach/compose-session.js',
-  './js/home/home-view.js','./js/tip/tip-view.js','./js/tip/library-view.js','./js/tip/session-builder.js','./js/golfer/journal-view.js','./js/golfer/entry-form.js',
-  './js/tip7/tip7-data.js','./js/tip7/tip7-engine.js','./js/tip7/tip7-view.js',
-  './js/tip9/tip9-data.js','./js/tip9/tip9-engine.js','./js/tip9/tip9-view.js','./pwa-register.js'
-];
-self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(APP_SHELL)).then(()=>self.skipWaiting()));});
-self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE_NAME).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));});
+/* Coach Phase 2A: own app shell only; other TIP paths bypass this worker. */
+const CACHE_NAME='tip-coach-phase2a-20261217-v1';
+const OLD_CACHE='tip-v3-15-2-welcome-refresh-2';
+const SHELL=['./','./index.html','./manifest.json','./coach-phase2a/design.css','./coach-phase2a/coach.css','./coach-phase2a/crest.svg','./coach-phase2a/app.js','./coach-phase2a/state.js','./coach-phase2a/journal.js','./coach-phase2a/import-v2.js','./coach-phase2a/topics.js','./coach-phase2a/register.js'];
+const ROOT=new URL('./',self.registration.scope);
+const allowed=new Set(SHELL.map(path=>new URL(path,ROOT).pathname));
+self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE_NAME&&(k===OLD_CACHE||k.startsWith('tip-coach-phase2a-'))).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
-  // Course release boundary.
-  const requestURL=new URL(event.request.url),scopeURL=new URL('./',self.registration.scope);
-  if(requestURL.origin===scopeURL.origin&&['course/','core/','daily-challenge/'].some(route=>requestURL.pathname.startsWith(scopeURL.pathname+route)))return;
-  if(event.request.method!=='GET')return;event.respondWith(caches.match(event.request).then(cached=>{if(cached)return cached;return fetch(event.request).then(response=>{if(!response||response.status!==200||response.type==='opaque')return response;const copy=response.clone();caches.open(CACHE_NAME).then(cache=>cache.put(event.request,copy)).catch(()=>{});return response;}).catch(()=>{if(event.request.mode==='navigate')return caches.match('./index.html');throw new Error('Offline and asset not cached');});}));});
+  const req=event.request,url=new URL(req.url);
+  // Other applications (including course/, core/ and daily-challenge/) are never intercepted.
+  if(req.method!=='GET'||url.origin!==ROOT.origin||!allowed.has(url.pathname))return;
+  if(req.mode==='navigate'&&(url.pathname===ROOT.pathname||url.pathname===new URL('index.html',ROOT).pathname)){
+    event.respondWith(fetch(req).catch(()=>caches.open(CACHE_NAME).then(c=>c.match('./index.html'))));
+  }else{
+    event.respondWith(caches.open(CACHE_NAME).then(async c=>await c.match(req,{ignoreSearch:true})||fetch(req)));
+  }
+});
