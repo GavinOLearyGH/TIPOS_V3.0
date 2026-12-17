@@ -77,13 +77,13 @@ function renderJournal(){
 }
 function settingsButton(action,title,description){return '<div class="tip-card"><h3>'+title+'</h3><p class="muted">'+description+'</p><button class="tip-button tip-button--secondary" data-action="'+action+'">'+title+'</button></div>'}
 function renderSettings(){return intro('Settings','Manage your Coach data and understand this preview.')+
-  '<section class="tip-card"><h2>About TIP Coach</h2><p>Tell, Ask and Explore. A personal golf companion from The Irish Par, within TIPOS — Build the Player.</p><p class="info">Phase 2A preview · Curated educational guidance, not a conversational AI or a substitute for a qualified professional.</p><p class="info">Reflections are stored in this browser. No account, server sync, or integration with independent TIP7/TIP9 progress.</p></section>'+
+  '<section class="tip-card"><h2>About TIPCoach</h2><p>Tell, Ask and Explore. A personal golf companion from The Irish Par, within TIPOS — Build the Player.</p><p class="info">Phase 2A preview · Curated educational guidance, not a conversational AI or a substitute for a qualified professional.</p><p class="info">Reflections are stored in this browser. No account, server sync, or integration with independent TIP7/TIP9 progress.</p></section>'+
   settingsButton('export','Export My Golf','Download the complete current V3-compatible snapshot, including historical TIP7/TIP9 activity, memory and other preserved fields.')+
   settingsButton('restore','Restore a backup','Replace the Coach copy with a valid V3 JSON backup. Export your current copy first.')+
   settingsButton('legacy-export','Export original V3 data','Download the original TIPOS V3 snapshot, if available on this browser. Coach never writes to it.')+
   settingsButton('raw-export','Export raw Coach data','Recovery option if a stored Coach snapshot cannot be read.')+
   settingsButton('import-v2','Import TIPOS V2 history','Add available V2 records from this browser without replacing existing Journal entries.')+
-  '<p class="review-note">TIP Coach · Phase 2A · TIP Design System 1.0.0</p>';
+  '<p class="review-note">TIPCoach · Phase 2A · TIP Design System 1.1.0</p>';
 }
 function render(){
   const {route,param}=currentRoute();

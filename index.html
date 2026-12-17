@@ -1,25 +1,58 @@
 <!doctype html>
-<html lang="en" data-tip-theme="development">
+<html lang="en" data-tip-theme="development" data-tip-design-version="1.1.0">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0C1914">
-<meta name="description" content="TIP Coach — Understand your game. Find your next step.">
-<title>TIP Coach | The Irish Par</title>
+<meta name="description" content="TIPCoach — Understand your game. Find your next step.">
+<title>TIPCoach | The Irish Par</title>
 <link rel="manifest" href="./manifest.json">
-<link rel="icon" href="./coach-phase2a/crest.svg" type="image/svg+xml">
+<link rel="icon" href="./coach-phase2a/identity/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="./coach-phase2a/identity/favicon-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="./coach-phase2a/identity/favicon-48.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./coach-phase2a/identity/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="TIPCoach">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Irish Par">
+<meta property="og:title" content="TIPCoach | The Irish Par">
+<meta property="og:description" content="Tell · Ask · Explore. Understand your game. Find your next step.">
+<meta property="og:url" content="https://gavinolearygh.github.io/TIPOS_V3.0/">
+<meta property="og:image" content="https://gavinolearygh.github.io/TIPOS_V3.0/coach-phase2a/identity/tipcoach-share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="TIPCoach | The Irish Par">
+<meta name="twitter:description" content="Tell · Ask · Explore. Understand your game. Find your next step.">
+<meta name="twitter:image" content="https://gavinolearygh.github.io/TIPOS_V3.0/coach-phase2a/identity/tipcoach-share.png">
 <link rel="stylesheet" href="./coach-phase2a/design.css">
-<link rel="stylesheet" href="./coach-phase2a/coach.css">
+<link rel="stylesheet" href="./coach-phase2a/coach.css?v=1.1.0">
+<link rel="stylesheet" href="./coach-phase2a/tip-shell-v1.1.css?v=1.1.0">
 </head>
 <body>
 <div class="tip-shell coach-shell">
-  <header class="masthead">
-    <a class="brand-identity" href="#/home" aria-label="TIP Coach home"><svg class="tip-crest" viewBox="0 0 24 26" width="40" height="44" aria-hidden="true" focusable="false"><path d="M3 2.5 Q7.5 5.2 12 2.5 Q16.5 5.2 21 2.5 V13 C21 17.8 18.3 20.2 12 24 C5.7 20.2 3 17.8 3 13 Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
-      <span class="brand-copy"><span class="wordmark">TIP <b>Coach</b></span><span class="endorsement">TIPOS · BUILD THE PLAYER.</span></span>
-    </a>
-    <a href="#/settings" class="settings-icon" aria-label="Settings">⚙</a>
+  <header class="tip-app-header">
+    <div class="tip-app-header__row">
+      <a class="tip-app-header__identity" href="#/home" aria-label="TIPCoach home">
+        <span class="tip-app-header__mark" aria-hidden="true"><svg viewBox="0 0 24 26" aria-hidden="true" focusable="false"><path d="M3 2.5 Q7.5 5.2 12 2.5 Q16.5 5.2 21 2.5 V13 C21 17.8 18.3 20.2 12 24 C5.7 20.2 3 17.8 3 13 Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
+        <span class="tip-app-header__copy"><span class="tip-app-header__name">TIP<strong>Coach</strong></span><span class="tip-app-header__descriptor">Tell · Ask · Explore</span></span>
+      </a>
+      <button class="tip-app-header__menu" id="tip-products-toggle" type="button" aria-label="Explore TIP products" aria-expanded="false" aria-controls="tip-product-navigation">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      </button>
+    </div>
+    <nav class="tip-product-nav" id="tip-product-navigation" aria-label="TIP products" hidden>
+      <div class="tip-product-nav__head"><h2>Explore The Irish Par</h2><button class="tip-product-nav__close" type="button" id="tip-products-close" aria-label="Close product navigation">×</button></div>
+      <a class="tip-product-nav__link" href="https://www.theirishpar.com/" data-tip-external><span>The Irish Par<small>Golf. Beyond the Course.</small></span><span aria-hidden="true">↗</span></a>
+      <h3>TIP Games</h3>
+      <a class="tip-product-nav__link" href="https://www.theirishpar.com/DailyChallenge/" data-tip-external><span>TIPDaily<small>Daily Challenge</small></span><span aria-hidden="true">↗</span></a>
+      <a class="tip-product-nav__link" href="https://gavinolearygh.github.io/TIPWars/" data-tip-external><span>TIPWars<small>Golf Strategy Simulation</small></span><span aria-hidden="true">↗</span></a>
+      <h3>TIPOS</h3>
+      <span class="tip-product-nav__link tip-product-nav__current" aria-current="page"><span>TIPCoach<small>Tell · Ask · Explore</small></span><span class="tip-product-nav__status">Current</span></span>
+      <a class="tip-product-nav__link" href="https://gavinolearygh.github.io/TIP7_v0.1/" data-tip-external><span>TIP7<small>Stretch &amp; Strength</small></span><span aria-hidden="true">↗</span></a>
+      <a class="tip-product-nav__link" href="https://gavinolearygh.github.io/TIP9_v0.1/" data-tip-external><span>TIP9<small>Swing &amp; Skill</small></span><span aria-hidden="true">↗</span></a>
+    </nav>
   </header>
-  <main id="view" class="coach-main" tabindex="-1"><h1>TIP Coach</h1><p>Loading Coach…</p><noscript>Enable JavaScript to use TIP Coach.</noscript></main>
+  <main id="view" class="coach-main" tabindex="-1"><h1>TIPCoach</h1><p>Loading Coach…</p><noscript>Enable JavaScript to use TIPCoach.</noscript></main>
   <nav class="bottom-nav" aria-label="Primary navigation">
     <a href="#/home" data-nav="home"><span aria-hidden="true">⌂</span>Home</a>
     <a href="#/golfer" data-nav="golfer"><span aria-hidden="true">▤</span>My Golf</a>
@@ -29,7 +62,8 @@
 <dialog id="entryDialog" aria-labelledby="edit-heading"><div id="entryDialogBody"></div></dialog>
 <input type="file" id="restoreFile" accept=".json,application/json" hidden>
 <div id="status" role="status" aria-live="polite" class="status" hidden></div>
-<script type="module" src="./coach-phase2a/app.js"></script>
+<script type="module" src="./coach-phase2a/app.js?v=1.1.0"></script>
+<script defer src="./coach-phase2a/product-nav.js?v=1.1.0"></script>
 <script defer src="./coach-phase2a/register.js"></script>
 </body>
 </html>

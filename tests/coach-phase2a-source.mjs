@@ -1,5 +1,5 @@
 // Source-level regression suite for the isolated Coach preview. Run: node tests/coach-phase2a-source.mjs
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 const paths=[
   "coach-phase2a/design.css",
   "index.html",
@@ -12,6 +12,8 @@ const paths=[
   "coach-phase2a/topics.js",
   "coach-phase2a/app.js",
   "coach-phase2a/register.js",
+  "coach-phase2a/tip-shell-v1.1.css",
+  "coach-phase2a/product-nav.js",
   "sw.js",
   "tipos-v3-legacy.html"
 ];
@@ -107,11 +109,20 @@ const runTests=function(files){
   const editPayload=api.payload({values:{note:'Edit',type:'round',title:'Edit',metric_score:'80',topics:[]}},old.journal[1]);
   assert(editPayload.metrics.unknown===42&&editPayload.topics.includes('oldTopic')&&editPayload.reflection.extra==='keep','Form preserves unknown details during edit');
   const shell=files['sw.js'].match(/const SHELL=\[(.*?)\];/)[1].match(/'([^']+)'/g).map(x=>x.slice(1,-1));
-  assert(shell.every(path=>path==='./'||files[path.slice(2)]),'Service worker precache paths exist');
+  assert(shell.every(path=>path==='./'||existsSync(new URL('../'+path.slice(2),import.meta.url))),'Service worker precache paths exist');
   assert(!files['sw.js'].includes("caches.match(event.request)")&&files['sw.js'].includes('!allowed.has(url.pathname)'),'SW only handles explicit Coach paths');
   assert(files['sw.js'].includes("k===OLD_CACHE||k.startsWith('tip-coach-phase2a-')"),'SW restricts cache deletion');
   assert(files['index.html'].includes('M3 2.5 Q7.5 5.2 12 2.5')&&!files['index.html'].includes('./js/app.js'),'Approved crest and no legacy engine import');
   assert(files['tipos-v3-legacy.html'].includes('./js/app.js'),'Legacy shell retained');
+  const manifest=JSON.parse(files['manifest.json']);
+  assert(manifest.name==='TIPCoach — The Irish Par'&&manifest.short_name==='TIPCoach','Canonical manifest name');
+  assert(manifest.id==='./'&&manifest.scope==='./'&&manifest.start_url==='./#/home','Manifest installed identity/routes retained');
+  assert(manifest.icons.every(icon=>existsSync(new URL('../'+icon.src.slice(2),import.meta.url))),'Manifest icon assets exist');
+  assert(files['index.html'].includes('<title>TIPCoach | The Irish Par</title>')&&files['index.html'].includes('data-tip-design-version="1.1.0"'),'Canonical browser title and design version');
+  assert(files['index.html'].includes('aria-controls="tip-product-navigation"')&&files['index.html'].includes('aria-current="page"'),'Product menu disclosure and current item');
+  assert(files['index.html'].includes('identity/favicon.ico')&&files['index.html'].includes('apple-touch-icon.png'),'Master favicon and Apple icon declared');
+  assert(files['coach-phase2a/tip-shell-v1.1.css'].includes('--tip-header-height:64px')&&files['coach-phase2a/tip-shell-v1.1.css'].includes('--tip-header-gutter:16px'),'V1.1 geometry tokens');
+  assert(files['coach-phase2a/product-nav.js'].includes('dirtyForms')&&files['coach-phase2a/product-nav.js'].includes('event.preventDefault()'),'Unsaved reflection protection in product disclosure');
   return passed;
 };
 const passed=runTests(files);

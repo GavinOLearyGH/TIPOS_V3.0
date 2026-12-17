@@ -1,6 +1,6 @@
 {
-  "name": "TIP Coach — The Irish Par",
-  "short_name": "TIP Coach",
+  "name": "TIPCoach — The Irish Par",
+  "short_name": "TIPCoach",
   "description": "Understand your game. Find your next step.",
   "id": "./",
   "start_url": "./#/home",
@@ -10,10 +10,22 @@
   "theme_color": "#0C1914",
   "icons": [
     {
-      "src": "./coach-phase2a/crest.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "./coach-phase2a/identity/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "./coach-phase2a/identity/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./coach-phase2a/identity/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
