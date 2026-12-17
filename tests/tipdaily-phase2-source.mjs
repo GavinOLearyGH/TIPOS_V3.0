@@ -6,7 +6,8 @@ import {execFileSync} from 'node:child_process';
 const approvedPhase2='54f787a03fb3e8065048b51cd077a85e04d5d2a9';
 const base='f7bf7dbbf27688ab7634d29cc5106000e9519a51';
 const old=path=>execFileSync('git',['show',base+':'+path],{encoding:'utf8',maxBuffer:20*1024*1024});
-const path='daily-challenge/index.html',html=readFileSync(path,'utf8'),original=old(path);
+const stripPhase4=value=>value.replace(/\n<link rel="stylesheet" href="[^"]+tipdaily-score-v1\.1\.css\?v=1">/g,'');
+const path='daily-challenge/index.html',html=stripPhase4(readFileSync(path,'utf8')),original=old(path);
 const onlyAdditions=html.replace('<link rel="stylesheet" href="./daily/tipdaily-home-v1.1.css?v=5">\n','').replace('<script defer src="./daily/tipdaily-home-v1.1.js?v=5"></script>','');
 assert.equal(onlyAdditions,original,'Phase 1 markup, scripts, all player controls, metadata and header retained byte-for-byte');
 assert.equal(readFileSync('daily-challenge/manifest.webmanifest','utf8'),old('daily-challenge/manifest.webmanifest'));
@@ -31,5 +32,5 @@ for(const file of execFileSync('git',['diff','--name-only',deployed,approvedPhas
 const fromDeployed=path=>execFileSync('git',['show',deployed+':'+path],{encoding:'utf8',maxBuffer:20*1024*1024});
 assert.ok(readFileSync('daily-challenge/daily/tipdaily-home-v1.1.css','utf8').startsWith(fromDeployed('daily-challenge/daily/tipdaily-home-v1.1.css')),'Deployed CSS preserved');
 assert.equal(extractCards(enhance),extractCards(fromDeployed('daily-challenge/daily/tipdaily-home-v1.1.js')));
-for(const file of ['daily-challenge/index.html','daily-challenge/daily/tipdaily-home-v1.1.js','daily-challenge/daily/tipdaily-home-v1.1.css'])assert.equal(readFileSync(file,'utf8'),execFileSync('git',['show',approvedPhase2+':'+file],{encoding:'utf8',maxBuffer:20*1024*1024}),'Approved Phase 2 homepage remains unchanged: '+file);
+for(const file of ['daily-challenge/index.html','daily-challenge/daily/tipdaily-home-v1.1.js','daily-challenge/daily/tipdaily-home-v1.1.css'])assert.equal(stripPhase4(readFileSync(file,'utf8')),execFileSync('git',['show',approvedPhase2+':'+file],{encoding:'utf8',maxBuffer:20*1024*1024}),'Approved Phase 2 homepage remains unchanged: '+file);
 console.log('Approved Phase 2 deployment scope and current homepage guard passed.');
