@@ -1,0 +1,38 @@
+name: TIPDaily Phase 3 journey validation
+on:
+  push:
+    branches: [main, tipdaily-v1.1-phase3-journeys]
+    paths:
+      - 'daily-challenge/course/index.html'
+      - 'daily-challenge/course/cross-country.html'
+      - 'daily-challenge/course/range.html'
+      - 'daily-challenge/course/play.html'
+      - 'daily-challenge/course/releases/0.3.0-8fab16d21f/course/play.html'
+      - 'daily-challenge/daily/tipdaily-journey-v1.1.*'
+      - 'tests/tipdaily-phase3*'
+      - '.github/workflows/tipdaily-phase3-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  journey-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: node tests/tipdaily-phase3-source.mjs
+      - run: node tests/daily-full-course-rotation.mjs && node tests/daily-play-18.mjs && node tests/daily-practice-conditions-home.mjs && node tests/springhaven-pin-practice.mjs && node tests/range-hud-parity.mjs && node tests/fullscreen-patchman.mjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install --no-package-lock --no-audit --no-fund --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --config tests/tipdaily-phase3.playwright.config.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tipdaily-phase3-browser-evidence
+          path: test-results/
+          retention-days: 14

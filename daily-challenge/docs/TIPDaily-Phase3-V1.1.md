@@ -1,0 +1,13 @@
+# TIPDaily — Phase 3 Challenge and Practice Journeys
+Baseline: 54f787a03fb3e8065048b51cd077a85e04d5d2a9, the approved Phase 2 Pages build. V1.1 presentation only.
+
+## Entry audit and decisions
+- Play 1, 3, 9 and 18 already launch directly from Phase 2; the existing Details panels expose setup/rules and warm-up. Retained all original actions and resume/review behavior. No additional pre-game form or confirmation. Player name is intentionally optional until a saved result is eligible for the leaderboard. Existing name validation/posting is not moved or changed.
+- Choose a Hole retains all 18 holes, maps, descriptions, native tee and pin selectors, today's conditions and custom conditions; a mobile-only jump selector scrolls/focuses the actual card, never selects a game setup or writes a preference. Compact cards bring the original Play button closer, with 48px controls. Drone View is retained.
+- Cross Country keeps the single existing Open Play launch, its original instructions and navigation; target green stays in active play per current behavior.
+- Both non-game selection pages use the exact approved V1.1 shared shell and product-menu behavior, with Home/Practice navigation retained. Desktop remains the original view.
+- Driving Range continues to open directly into its existing active view. Only its existing conditions modal has V1.1 form sizing; changes apply immediately as before, and Done/Escape and Restore today's conditions retain original semantics. No artificial cancel or rollback.
+- The existing course practice round settings and official display name entry receive scoped mobile form styling. The current pinned release HTML receives only a CSS link so official routes at that build also get the existing form polish; no release JS/CSS, generated build identity, scoring or gameplay files changed. Older releases remain untouched. No changes to event-player HTML (including TIPmas), admin, game HUD or homepage.
+
+## Validation
+Isolated Chromium browser contexts use the Pages origin served exclusively from the tested checkout and a deterministic weather/pin fixture, with all external traffic blocked and all API writes forbidden. Test all requested widths plus short portrait and landscape, all challenge modes, returning/resuming without creating duplicate sessions, every practice route, tee/pin/custom/daily setup and Back navigation, range condition application/restore, player-name rejection and valid local post, mobile/desktop comparison and existing Phase 1/2 browser regressions. Source allowlist anchored to the approved Phase 2 SHA. Physical devices, installed PWA and production adapters must still be verified separately before any cPanel upload. No production deployment.

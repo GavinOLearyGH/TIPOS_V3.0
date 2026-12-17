@@ -1,0 +1,115 @@
+/* TIPDaily V1.1 Phase 3 — selection screens and existing setup/result forms only.
+   No selectors target the active course/range stage, HUD, event player or homepage. */
+.tipdaily-hole-jump {display:none}
+@media (max-width:650px), (max-width:960px) and (max-height:600px) and (orientation:landscape) and (pointer:coarse) {
+  .tipdaily-practice-journey {
+    --journey-font:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+    --journey-primary:var(--gold);
+    --journey-on-primary:#1d291d;
+    max-width:560px;margin:auto;
+    padding:12px max(16px,env(safe-area-inset-right,0px)) max(24px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+    font-family:var(--journey-font);
+  }
+  [data-club-theme="springhaven"] .tipdaily-practice-journey {
+    --journey-primary:var(--club-blue);
+    --journey-on-primary:#fff;
+  }
+  /* Preserve the original working Home/Practice links; the approved mobile masthead replaces only the brand. */
+  .tipdaily-practice-journey>header {margin:0 0 8px;display:flex;align-items:center;gap:8px;justify-content:flex-start}
+  .tipdaily-practice-journey>header>.brand {display:none}
+  .tipdaily-practice-journey>header .game-nav {flex-flow:row wrap;justify-content:flex-start;gap:8px}
+  .tipdaily-practice-journey>header a {
+    min-height:48px;display:inline-flex;align-items:center;gap:8px;padding:8px 12px;
+    border:1px solid var(--line);border-radius:8px;color:var(--ink);
+    background:var(--panel);font-size:.875rem;font-weight:650;text-decoration:none;
+  }
+  .tipdaily-practice-journey>header #daily-home::before {
+    content:"";width:7px;height:7px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);flex:none;
+  }
+  .tipdaily-practice-journey .intro {margin:0 0 12px}
+  .tipdaily-practice-journey .intro h1 {font:750 1.375rem/1.25 var(--journey-font);margin:0 0 8px;overflow-wrap:anywhere}
+  .tipdaily-practice-journey .intro>.brand {margin:0 0 4px;font-size:.8125rem;letter-spacing:.08em}
+  .tipdaily-practice-journey .intro p:not(.brand) {font-size:.875rem;line-height:1.45;margin:0 0 8px}
+  .tipdaily-practice-journey .intro .actions {gap:8px}
+  .tipdaily-practice-journey #practice-overview {background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+  .tipdaily-practice-journey :is(.actions a.button,.actions button) {
+    min-height:48px;display:flex;align-items:center;justify-content:center;
+    text-align:center;padding:8px 12px;border-radius:8px;
+    white-space:normal;font:700 .875rem/1.35 var(--journey-font);overflow-wrap:anywhere;
+  }
+  .tipdaily-practice-journey #practice-settings {
+    border:1px solid var(--line);background:var(--panel);border-radius:16px;margin:0 0 12px;padding:8px 12px;min-width:0;
+  }
+  .tipdaily-practice-journey #practice-settings summary {
+    min-height:48px;padding:6px 0;cursor:pointer;font:700 1rem/1.35 var(--journey-font);overflow-wrap:anywhere;
+  }
+  .tipdaily-practice-journey #practice-summary {display:block;font-size:.8125rem;line-height:1.4;font-weight:400;margin:4px 0 0;overflow-wrap:anywhere}
+  .tipdaily-practice-journey #practice-settings[open]>summary {border-bottom:1px solid var(--line);margin-bottom:12px}
+  .tipdaily-practice-journey #practice-settings .practice-condition-mode {margin:0 0 4px}
+  .tipdaily-practice-journey .practice-conditions {grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:8px;margin:8px 0 4px}
+  .tipdaily-practice-journey label {font-size:.875rem;font-weight:650;gap:4px;min-width:0;overflow-wrap:anywhere}
+  .tipdaily-practice-journey :is(select,input) {
+    width:100%;max-width:100%;min-width:0;min-height:48px;height:auto;padding:8px;
+    background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;font-size:max(16px,1rem);
+  }
+  .tipdaily-practice-journey .tipdaily-hole-jump:not([hidden]) {display:grid;gap:4px;margin:0 0 12px}
+  .tipdaily-practice-journey .hole-list {gap:12px}
+  .tipdaily-practice-journey .hole-card {
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,88px);
+    grid-template-rows:auto auto auto auto auto;align-items:start;gap:4px 12px;
+    padding:12px;border-radius:16px;min-width:0;scroll-margin-top:8px;
+  }
+  .tipdaily-practice-journey .hole-card>div:nth-child(2) {display:contents}
+  .tipdaily-practice-journey .hole-card .hole-art {
+    grid-column:2;grid-row:1/4;align-self:stretch;
+    width:100%;min-height:100px;max-height:150px;border-radius:8px;padding:6px!important;overflow:hidden;
+  }
+  .tipdaily-practice-journey .hole-art svg {width:100%;height:100%;max-height:138px}
+  .tipdaily-practice-journey .hole-card .hole-number {grid-column:1;grid-row:1;margin:0;font-size:.8125rem;letter-spacing:.04em;line-height:1.35;overflow-wrap:anywhere}
+  .tipdaily-practice-journey .hole-card h2 {grid-column:1;grid-row:2;margin:0;font:750 1.125rem/1.3 var(--journey-font);overflow-wrap:anywhere}
+  .tipdaily-practice-journey .hole-description {grid-column:1;grid-row:3;margin:0;font-size:.875rem;line-height:1.45;overflow-wrap:anywhere}
+  .tipdaily-practice-journey .hole-card .setup {
+    grid-column:1/-1;grid-row:4;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:8px;margin:8px 0 4px;
+  }
+  .tipdaily-practice-journey .hole-card .actions {grid-column:1/-1;grid-row:5;display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+  .tipdaily-practice-journey :is(.play-hole,#play-open) {
+    width:100%;background:var(--journey-primary);color:var(--journey-on-primary);border:1px solid var(--journey-primary);
+  }
+  .tipdaily-cross-journey .cross-country-form {padding:16px;border-radius:16px;gap:12px}
+  .tipdaily-cross-journey .cross-country-form h2 {margin:0;font:750 1.125rem/1.3 var(--journey-font)}
+  .tipdaily-cross-journey .cross-country-form p {font-size:.875rem;line-height:1.5}
+  .tipdaily-cross-journey .actions {display:grid;grid-template-columns:minmax(0,1fr)}
+  .tipdaily-practice-journey :is(a,button,select,input,summary,h2):focus-visible {
+    outline:2px solid var(--journey-primary);outline-offset:2px;
+  }
+  /* Range opens directly into play. Only its existing modal is restyled; no change to
+     the live controls or immediate application/restore semantics. */
+  #range-settings[open] {
+    width:min(100% - 24px,440px);max-height:calc(100dvh - 24px);
+    padding:16px;border-radius:16px;overflow:auto;
+  }
+  #range-settings[open] h2 {font:750 1.25rem/1.3 Inter,system-ui,sans-serif;margin:0 0 12px}
+  #range-settings[open] fieldset {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:0 0 12px}
+  #range-settings[open] label {font-size:.875rem;font-weight:650;gap:4px;min-width:0}
+  #range-settings[open] :is(select,input) {width:100%;min-width:0;min-height:48px;border-radius:8px;padding:8px;font-size:max(16px,1rem);background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+  #range-settings[open] form button {width:100%;min-height:48px;border-radius:8px;font-weight:700;background:var(--gold);color:#1d291d}
+  [data-club-theme="springhaven"] #range-settings[open] form button {background:var(--club-blue);color:#fff}
+  /* Optional practice round settings below the course, never the stage or HUD. */
+  body.course-play:not(.range-play) #round-settings[open] .settings {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:8px;margin:12px 0}
+  body.course-play:not(.range-play) #round-settings[open] .settings label {font-size:.875rem;min-width:0}
+  body.course-play:not(.range-play) #round-settings[open] .settings :is(select,input) {width:100%;min-width:0;min-height:48px;font-size:max(16px,1rem)}
+  body.course-play:not(.range-play) #round-settings[open] #apply {grid-column:1/-1;min-height:48px;font-weight:700}
+  /* Official display name is collected only after a result is saved. No input, length,
+     validation, posting behavior, competition rules or other dialogs are changed. */
+  body.course-play #complete[open] #official-result:not([hidden]) {gap:8px;margin-top:12px;padding-top:12px;min-width:0}
+  body.course-play #complete[open] #official-name-label {font-size:.875rem;font-weight:650;gap:4px}
+  body.course-play #complete[open] #official-name {width:100%;min-height:48px;border-radius:8px;padding:8px 12px;font-size:max(16px,1rem)}
+  body.course-play #complete[open] #official-name-limit {font-size:.8125rem;line-height:1.4;font-weight:400;color:var(--muted)}
+  body.course-play #complete[open] #publish-official {width:100%;min-height:48px;border-radius:8px;font-weight:700;white-space:normal}
+  body.course-play #complete[open] #official-post-status {font-size:.875rem;line-height:1.45;overflow-wrap:anywhere}
+  :is(#range-settings,#round-settings,#official-result) :is(button,input,select,summary):focus-visible {outline:2px solid var(--gold);outline-offset:2px}
+}
+@media (max-width:360px) {
+  .tipdaily-practice-journey .hole-card {grid-template-columns:minmax(0,1fr) minmax(0,68px);gap:4px 8px}
+  .tipdaily-practice-journey .hole-card .setup {grid-template-columns:minmax(0,1fr)}
+}
