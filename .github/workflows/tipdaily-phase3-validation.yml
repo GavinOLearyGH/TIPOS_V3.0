@@ -29,7 +29,12 @@ jobs:
           node-version: '20'
       - run: npm install --no-package-lock --no-audit --no-fund --ignore-scripts
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test --config tests/tipdaily-phase3.playwright.config.mjs
+      - name: Recheck corrected teardown and narrow selectors on testing branch
+        if: github.ref_name == 'tipdaily-v1.1-phase3-journeys' && github.event_name == 'push'
+        run: npx playwright test --config tests/tipdaily-phase3.playwright.config.mjs --grep 'mobile entry and practice selection 390x600|desktop selection geometry and control values unchanged 768x1024|mobile selection labels and tap targets'
+      - name: Full journey and homepage regression suite
+        if: github.ref_name != 'tipdaily-v1.1-phase3-journeys' || github.event_name == 'workflow_dispatch'
+        run: npx playwright test --config tests/tipdaily-phase3.playwright.config.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

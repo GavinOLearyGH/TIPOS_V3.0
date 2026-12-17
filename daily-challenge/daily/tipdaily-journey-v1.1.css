@@ -111,5 +111,8 @@
 }
 @media (max-width:360px) {
   .tipdaily-practice-journey .hole-card {grid-template-columns:minmax(0,1fr) minmax(0,68px);gap:4px 8px}
+}
+/* Preserve the complete tee yardage and pin label on narrow touch screens. */
+@media (max-width:430px) {
   .tipdaily-practice-journey .hole-card .setup {grid-template-columns:minmax(0,1fr)}
 }

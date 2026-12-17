@@ -11,27 +11,30 @@ const selectionPaths=["daily-challenge/course/index.html","daily-challenge/cours
 const baseline=Object.fromEntries(selectionPaths.map(path=>[path,execFileSync('git',['show',base+':'+path],{encoding:'utf8'})]));
 async function install(context,request,{legacy=false}={}){
  const forbidden=[];
+ let closing=false;
  await context.addInitScript(()=>{localStorage.setItem('irish-par-hub-guide','true');localStorage.setItem('irish-par-home-install-dismissed','true');});
  await context.route('**/*',async route=>{
+  try{
   const url=new URL(route.request().url()),method=route.request().method();
-  if(method!=='GET'){forbidden.push(method+' '+url.href);return route.abort();}
+  if(method!=='GET'){forbidden.push(method+' '+url.href);return await route.abort();}
   if(url.hostname==='raw.githubusercontent.com'&&url.pathname.startsWith('/GavinOLearyGH/TIPOS_V3.0/springhaven-weather/')){
-   return route.fulfill({status:200,json:url.pathname.includes('/pins/')?pinSheet:weather});
+   return await route.fulfill({status:200,json:url.pathname.includes('/pins/')?pinSheet:weather});
   }
-  if(url.origin!=='https://gavinolearygh.github.io'||!url.pathname.startsWith('/TIPOS_V3.0/'))return route.abort();
+  if(url.origin!=='https://gavinolearygh.github.io'||!url.pathname.startsWith('/TIPOS_V3.0/'))return await route.abort();
   const path=url.pathname.slice('/TIPOS_V3.0/'.length),key=path.endsWith('/')?path+'index.html':path;
-  if(url.pathname.includes('/api/')){forbidden.push(url.href);return route.abort();}
-  if(legacy&&baseline[key])return route.fulfill({status:200,contentType:'text/html',body:baseline[key]});
+  if(url.pathname.includes('/api/')){forbidden.push(url.href);return await route.abort();}
+  if(legacy&&baseline[key])return await route.fulfill({status:200,contentType:'text/html',body:baseline[key]});
   const response=await request.get('http://127.0.0.1:4173/'+path+url.search);
-  return route.fulfill({response});
+  return await route.fulfill({response});
+  }catch(error){if(!closing)throw error;}
  });
- return forbidden;
+ return {forbidden,close:async()=>{closing=true;await context.close();}};
 }
 async function create(browser,request,width,height,legacy=false,desktop=false){
  const context=await browser.newContext({viewport:{width,height},isMobile:!desktop,hasTouch:!desktop,deviceScaleFactor:1,serviceWorkers:'block'});
- const forbidden=await install(context,request,{legacy});
+ const {forbidden,close}=await install(context,request,{legacy});
  const page=await context.newPage();
- return {context,page,forbidden};
+ return {context,page,forbidden,close};
 }
 const readyHome=async p=>{
  await expect(p.locator('#build-version')).toContainText(build);
@@ -52,7 +55,7 @@ const challengeKinds=[['ace',1],['three',3],['nine',9],['eighteen',18]];
 const sizes=[[320,568],[375,667],[390,844],[430,932],[390,600],[667,375]];
 for(const [index,[width,height]] of sizes.entries()){
  test('mobile entry and practice selection '+width+'x'+height,async({browser,request},info)=>{
-  const {context,page:p,forbidden}=await create(browser,request,width,height);
+  const {context,page:p,forbidden,close}=await create(browser,request,width,height);
   try{
    await p.goto(home);await readyHome(p);
    // All official start buttons remain the approved Phase 2 controls. Exercise a real
@@ -152,11 +155,11 @@ for(const [index,[width,height]] of sizes.entries()){
    await p.locator('#range-change-conditions').click();await p.keyboard.press('Escape');await expect(p.locator('#range-settings')).toBeHidden();
    expect(await saved(p,kind)).toEqual(first);
    await p.locator('#range-home').click();await readyHome(p);expect(forbidden).toEqual([]);
-  }finally{await context.close();}
+  }finally{await close();}
  });
 }
 test('existing official display name validation and local posting use the real engine, not a new step',async({browser,request},info)=>{
- const {context,page:p,forbidden}=await create(browser,request,320,568);
+ const {context,page:p,forbidden,close}=await create(browser,request,320,568);
  try{
   await p.goto(home);await readyHome(p);
   // Use the unchanged engine to produce an isolated completed Play 1 result with a valid in-play shot.
@@ -190,12 +193,12 @@ test('existing official display name validation and local posting use the real e
   expect(await p.evaluate(()=>JSON.parse(localStorage.getItem('springhaven-player-name')))).toBe('QA Mobile Golfer');
   await p.locator('#official-board').click();await readyHome(p);await expect(p.locator('#board-rows')).toContainText('QA Mobile Golfer');
   expect(forbidden).toEqual([]);
- }finally{await context.close();}
+ }finally{await close();}
 });
 for(const [width,height] of [[768,1024],[1363,936]]){
  test('desktop selection geometry and control values unchanged '+width+'x'+height,async({browser,request},info)=>{
   const measure=async legacy=>{
-   const {context,page:p,forbidden}=await create(browser,request,width,height,legacy,true);
+   const {context,page:p,forbidden,close}=await create(browser,request,width,height,legacy,true);
    try{
     await p.goto(home+'course/');await expect(p.locator('#holes .hole-card')).toHaveCount(18);await expect(p.locator('#practice-summary')).toContainText('7 mph');
     await expect(p.locator('.tipdaily-mobile-header')).toBeHidden();await expect(p.locator('.tipdaily-hole-jump')).toBeHidden();
@@ -206,13 +209,13 @@ for(const [width,height] of [[768,1024],[1363,936]]){
     await p.goto(home+'course/cross-country.html');await expect(p.locator('#play-open')).toBeVisible();
     const cross=await m(['main.home','main.home>header','.intro','.cross-country-form','#play-open']);
     expect(forbidden).toEqual([]);return {course,hrefs,cross};
-   }finally{await context.close();}
+   }finally{await close();}
   };
   expect(await measure(false)).toEqual(await measure(true));
  });
 }
 test('mobile selector is navigation-only, restores desktop, and 200% text stays accessible',async({browser,request},info)=>{
- const {context,page:p}=await create(browser,request,390,844);
+ const {context,page:p,close}=await create(browser,request,390,844);
  try{
   await p.goto(home+'course/');await expect(p.locator('#holes .hole-card')).toHaveCount(18);
   const before=await p.locator('.play-hole').evaluateAll(es=>es.map(e=>e.href));
@@ -223,5 +226,23 @@ test('mobile selector is navigation-only, restores desktop, and 200% text stays 
   await p.setViewportSize({width:320,height:568});await expect(p.locator('.tipdaily-mobile-header')).toBeVisible();
   await p.evaluate(()=>document.documentElement.style.fontSize='32px');
   await noOverflow(p);await p.screenshot({path:info.outputPath('practice-enlarged-text.png')});
- }finally{await context.close();}
+ }finally{await close();}
 });
+
+for(const [width,height] of sizes){
+ test('mobile selection labels and tap targets '+width+'x'+height,async({browser,request},info)=>{
+  const {page:p,close}=await create(browser,request,width,height);
+  try{
+   await p.goto(home+'course/');await expect(p.locator('#holes .hole-card')).toHaveCount(18);
+   await p.locator('#tipdaily-hole-jump').selectOption('hole-title-1');
+   const card=p.locator('.hole-card').first(),tee=card.locator('.practice-tee'),pin=card.locator('.practice-pin');
+   await target(tee);await target(pin);await target(card.locator('.play-hole'));await noOverflow(p);
+   if(width<=430){
+    const t=await tee.boundingBox(),q=await pin.boundingBox();
+    expect(t.width).toBe(q.width);expect(q.y).toBeGreaterThan(t.y+t.height);
+    for(const field of [tee,pin])expect(await field.evaluate(el=>{const c=document.createElement('canvas').getContext('2d'),s=getComputedStyle(el);c.font=s.font;return c.measureText(el.selectedOptions[0].text).width <= el.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight)-20;})).toBe(true);
+   }
+   await p.screenshot({path:info.outputPath('complete-selection-labels.png')});
+  }finally{await close();}
+ });
+}
