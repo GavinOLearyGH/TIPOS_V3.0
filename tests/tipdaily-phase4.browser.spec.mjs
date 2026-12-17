@@ -16,7 +16,7 @@ const modes=['ace','three','nine','eighteen'],longName='AReallyLongPlayerNameWit
 const htmlPaths=['daily-challenge/index.html','daily-challenge/course/play.html','daily-challenge/course/releases/'+build+'/course/play.html'];
 const legacyHTML=Object.fromEntries(htmlPaths.map(path=>[path,execFileSync('git',['show',base+':'+path],{encoding:'utf8'})]));
 const key=(kind,date=day)=>'irish-par-'+kind+':'+date;
-const playURL=session=>pages+'course/releases/'+build+'/course/play.html?'+new URLSearchParams({hole:String(session.hole),...(session.kind==='ace'?{ace:day}:{official:day,mode:session.kind})});
+const playURL=session=>pages+'course/releases/'+build+'/course/play.html?'+new URLSearchParams({theme:'springhaven',hole:String(session.hole),...(session.kind==='ace'?{ace:day}:{official:day,mode:session.kind})});
 function boardFor(kind,date){
  const past=date===yesterday,p=roundModes[kind]?.par;
  const names=past?['YesterdayLongUnbrokenPlayerName','Yesterday Co-Winner','Yesterday Third','Yesterday Fourth']:[longName,'Another Test Golfer','Third Player','Historical penalty'];
@@ -167,8 +167,8 @@ for(const kind of modes){
 function earnedFixture(kind){
  if(kind==='ace'){
   const session=newCompetition(day,build,'phase4-achievement-ace','ace',weather);
-  for(const offset of [1.05,1.2,1.4,1.6])for(const power of [.08,.1,.12,.14,.16,.18,.2,.22,.24,.26,.28,.3,.32,.34,.36,.38,.4]){
-   const before=positioned(session,0,offset),shot={hole:before.hole,club:'Putter',power,heading:0,position:0,releaseTick:before.state.windTick};
+  for(const offset of [1.05,1.2,1.4,1.6])for(const power of [.23,.22,.24,.2,.25,.21,.26,.18,.28,.16,.3,.14,.32,.34,.36,.38,.4])for(const heading of [.125,0,-.125,.05,-.05,.1,-.1,.15,-.15,.175,-.175,.2,-.2,.25,-.25,.3,-.3]){
+   const before=positioned(session,0,offset),shot={hole:before.hole,club:'Putter',power,heading,position:0,releaseTick:before.state.windTick};
    const after=applyCompetitionShot(before,shot);if(after.ace)return {before,shot,after};
   }
   throw Error('No isolated one-shot hole-out fixture');

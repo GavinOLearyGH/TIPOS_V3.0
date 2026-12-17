@@ -14,6 +14,11 @@ permissions:
   contents: read
 jobs:
   scoring-qa:
+    name: scoring-qa (${{ matrix.suite }})
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [standings, results, achievements, desktop]
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
@@ -27,10 +32,20 @@ jobs:
           node-version: '20'
       - run: npm install --no-package-lock --no-audit --no-fund --ignore-scripts
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test --config tests/tipdaily-phase4.playwright.config.mjs
+      - name: Test selected scoring presentation group
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          case "$SUITE" in
+            standings) pattern='standings today|TGN verified' ;;
+            results) pattern='real completed' ;;
+            achievements) pattern='earned .* card' ;;
+            desktop) pattern='desktop standings' ;;
+          esac
+          npx playwright test --config tests/tipdaily-phase4.playwright.config.mjs --grep "$pattern"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: tipdaily-phase4-browser-evidence
+          name: tipdaily-phase4-browser-evidence-${{ matrix.suite }}
           path: test-results/
           retention-days: 14

@@ -13,9 +13,9 @@
     font-size:.8125rem;font-weight:750;background:color-mix(in srgb,var(--ink) 5%,var(--panel));
     border-bottom:1px solid var(--line);
   }
-  .tipdaily-mobile-home #leaderboard-results :is(th,td):first-child {width:2.4rem;text-align:start;white-space:nowrap}
+  .tipdaily-mobile-home #leaderboard-results :is(th,td):first-child {width:2.75rem;text-align:start;white-space:nowrap}
   .tipdaily-mobile-home #leaderboard-results :is(th,td):nth-child(2) {width:auto;text-align:start;overflow-wrap:anywhere}
-  .tipdaily-mobile-home #leaderboard-results :is(th,td):nth-child(3):not(:last-child) {width:3.95rem;text-align:end;white-space:normal}
+  .tipdaily-mobile-home #leaderboard-results :is(th,td):nth-child(3):not(:last-child) {width:4.25rem;text-align:end;white-space:normal}
   .tipdaily-mobile-home #leaderboard-results :is(th,td):last-child {width:25%;text-align:end;white-space:normal}
   .tipdaily-mobile-home #leaderboard-results tr:has(>th:nth-child(3):last-child) th:last-child,
   .tipdaily-mobile-home #leaderboard-results tr:has(>td:nth-child(3):last-child) td:last-child {width:34%}
@@ -35,7 +35,9 @@
   .tipdaily-mobile-home #distribution>div {font-variant-numeric:tabular-nums}
   /* Preserve the Phase 2 summary's order, layout and actions; support unbroken names and badge readability. */
   .tipdaily-mobile-home #winners-list dd {overflow-wrap:anywhere;word-break:normal;font-variant-numeric:tabular-nums}
-  .tipdaily-mobile-home #winners-list .device-badge {width:1rem;height:1rem}
+  .tipdaily-mobile-home #winners-list dd>span {display:inline-flex;max-width:100%;min-width:0;align-items:baseline;gap:3px;vertical-align:baseline}
+  .tipdaily-mobile-home #winners-list dd>span>span:first-child {min-width:0;overflow-wrap:anywhere}
+  .tipdaily-mobile-home #winners-list .device-badge {flex:0 0 1rem;width:1rem;height:1rem;margin:0}
   /* Daily highlights only. Existing crest is the details/evidence control; never invent a verification state. */
   .tipdaily-mobile-home #tgn .tgn-story:not(.tgn-event-news) .tgn-story-head {align-items:center}
   .tipdaily-mobile-home #tgn .tgn-story:not(.tgn-event-news) .tgn-story-with-details {
@@ -106,7 +108,7 @@
   body.course-play #ace-card[open] #ace-card-image {
     width:auto;height:auto;max-width:100%;max-height:min(535px,max(120px,calc(100dvh - 238px)));border-radius:8px;margin:0 auto;
   }
-  body.course-play #ace-card[open] .ace-name-field {display:grid;gap:4px;margin:8px 0;font-size:.875rem;font-weight:650}
+  body.course-play #ace-card[open] .ace-name-field {display:grid;justify-content:stretch;gap:4px;margin:8px 0;font-size:.875rem;font-weight:650}
   body.course-play #ace-card[open] #ace-card-name {
     min-height:48px;width:100%;max-width:100%;padding:8px 12px;border-radius:8px;border:1px solid var(--line);
     color:var(--ink);background:var(--bg);font-size:max(1rem,16px);
