@@ -216,3 +216,70 @@ test('leader summary and TGN filter contents remain complete, with original orde
  }
  await c.close();
 });
+
+test.describe('V1.1 mobile homepage polish',()=>{
+ for(const [width,height] of [[320,568],[375,667],[390,844],[430,932],[390,600],[667,375]]){
+  test('standings, practice and TGN reflow '+width+'x'+height,async({browser,request},info)=>{
+   const c=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:'block'});
+   const p=await c.newPage();await p.addInitScript(returning);await attach(p,request);
+   await p.goto(preview+'?winners=sample&tgn=demo&pinwatch=demo');await ready(p);
+   await assertOriginalOrder(p);
+   const cols=await p.locator('#tipsn-period').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length);
+   expect(cols).toBe(3);
+   await expect(p.locator('#tgn-numbers-title')).toHaveText('Game Totals');
+   await p.locator('#summary-yesterday').click();await p.locator('#jump-standings').click();
+   await expect(p.locator('#board-yesterday')).toHaveAttribute('aria-pressed','true');
+   for(const [mode,name,header] of [['ace','Alex','Result'],['three','Jordan','tee shot'],['nine','Casey','tee shot'],['eighteen','Casey','tee shot']]){
+    await p.locator('#tab-'+mode).click();
+    await expect(p.locator('#board-rows tr').first()).toContainText(name);
+    await expect(p.locator('#board-head tr')).toContainText(header);
+    expect(await p.locator('#board-rows tr').count()).toBeGreaterThan(0);
+    const cells=await p.locator('#board-head th,#board-rows td').evaluateAll(es=>es.map(e=>({scroll:e.scrollWidth,client:e.clientWidth})));
+    for(const cell of cells)expect(cell.scroll).toBeLessThanOrEqual(cell.client+1);
+   }
+   // Layout-only stress case; don't create a new record or change any saved result.
+   const longName='APlayerWithAnExtremelyLongUnbrokenName';
+   await p.locator('#board-rows tr:first-child td:nth-child(2) span span').first().evaluate((el,name)=>el.textContent=name,longName);
+   await expect(p.locator('#board-rows tr:first-child td:nth-child(2)')).toHaveText(longName);
+   const nameCell=await p.locator('#board-rows tr:first-child td:nth-child(2)').evaluate(e=>({scroll:e.scrollWidth,client:e.clientWidth}));
+   expect(nameCell.scroll).toBeLessThanOrEqual(nameCell.client+1);
+   for(const sel of ['#leaderboard-results','.practice-card','#tipsn-period','#tipsn-stats','#pin-watch']){
+    const box=await p.locator(sel).evaluate(e=>({client:e.clientWidth,scroll:e.scrollWidth}));expect(box.scroll).toBeLessThanOrEqual(box.client+1);
+   }
+   for(const sel of ['#board-days button','#leaderboards .board-tabs button','#tipsn-period button','.practice-option']){
+    for(const el of await p.locator(sel).all())expect((await el.boundingBox()).height).toBeGreaterThanOrEqual(48);
+   }
+   await p.locator('[data-pin-demo="near"]').click();await expect(p.locator('#pin-watch-today')).toContainText('Demo Golfer');
+   await p.locator('[data-pin-demo="ace"]').click();await expect(p.locator('#pin-watch-today')).toContainText('Ace today');
+   await p.locator('[data-pin-demo="reset"]').click();await expect(p.locator('#pin-watch-today')).toContainText('No tee shots posted today yet');
+   await p.locator('#tipsn-period [data-period="0"]').click();
+   await expect(p.locator('#tipsn-feed .tgn-story').first()).toBeVisible();
+   const expandable=p.locator('#tipsn-feed .tgn-story:not(.tgn-event-news) summary').first();
+   await expandable.click();await expect(expandable.locator('..')).toHaveAttribute('open','');
+   await expandable.click();
+   await p.screenshot({path:info.outputPath('homepage-polish.png'),fullPage:true});
+   await c.close();
+  });
+ }
+ test('classic notice publication and mobile-only typography; restore desktop attributes',async({page,request},info)=>{
+  await page.setViewportSize({width:390,height:844});await page.addInitScript(returning);await attach(page,request);await page.goto(preview);await ready(page);
+  await page.evaluate(()=>{
+   const key='tip-homepage-notice-preview:v1',published={title:'Springhaven Special Event',label:'Special Event',message:'Published preview event.',button:'View event',tipmas:false,theme:'classic',url:'events/',start:null,end:null,schedule:null};
+   localStorage.setItem(key,JSON.stringify({published}));window.dispatchEvent(new StorageEvent('storage',{key}));
+  });
+  const notice=page.locator('#homepage-notice-slot .notice-classic');
+  await expect(notice).toBeVisible();await expect(notice.getByRole('link',{name:'View event'})).toHaveAttribute('href',preview+'events/');
+  await page.getByRole('navigation',{name:'TIPDaily sections'}).getByRole('link',{name:'Events'}).click();await expect(notice).toBeInViewport();
+  expect((await notice.getByRole('link').boundingBox()).height).toBeGreaterThanOrEqual(48);
+  await expect(page.getByRole('region',{name:'Leaderboard results'})).toHaveAttribute('tabindex','0');
+  await expect(page.locator('#tgn-numbers-title')).toHaveText('Game Totals');
+  await page.screenshot({path:info.outputPath('classic-notice.png'),fullPage:true});
+  await page.setViewportSize({width:1363,height:936});
+  await expect(page.locator('#tgn-numbers-title')).toHaveText('Challenge by the Numbers');
+  await expect(page.getByRole('region',{name:'Leaderboard results'})).toHaveCount(0);
+  await expect(notice.getByRole('link',{name:'View event'})).toHaveAttribute('href',preview+'events/');
+  await assertOriginalOrder(page);
+  await page.evaluate(()=>{const key='tip-homepage-notice-preview:v1';localStorage.removeItem(key);window.dispatchEvent(new StorageEvent('storage',{key}));});
+  await expect(notice).toHaveCount(0);
+ });
+});

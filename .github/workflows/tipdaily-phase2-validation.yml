@@ -1,7 +1,7 @@
 name: TIPDaily mobile homepage validation
 on:
   push:
-    branches: [main, tipdaily-v1.1-phase2, tipdaily-mobile-refinement]
+    branches: [main, tipdaily-v1.1-phase2, tipdaily-mobile-refinement, tipdaily-v1.1-phase2-polish]
     paths:
       - 'daily-challenge/index.html'
       - 'daily-challenge/manifest.webmanifest'

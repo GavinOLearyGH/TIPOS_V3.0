@@ -103,6 +103,18 @@
     tgnEmpty.id='tipdaily-tgn-empty';focusable(tgnEmpty);
     tgnEmpty.append(create('h2','','TIP Golf News'),create('p','','TGN is not currently available on this page.'));
     focusable($('practice-title'));focusable($('tipsn-title'));
+    // V1.1 editorial label and an accessible, locally scrollable table at large text sizes.
+    const totalsTitle=$('tgn-numbers-title'),boardWrap=standings.querySelector('#leaderboard-results .table-wrap');
+    if(totalsTitle){
+      const original=totalsTitle.textContent;totalsTitle.textContent='Game Totals';
+      undo.push(()=>{totalsTitle.textContent=original;});
+    }
+    if(boardWrap){
+      for(const [attribute,value] of [['tabindex','0'],['role','region'],['aria-label','Leaderboard results']]){
+        const original=boardWrap.getAttribute(attribute);boardWrap.setAttribute(attribute,value);
+        undo.push(()=>original===null?boardWrap.removeAttribute(attribute):boardWrap.setAttribute(attribute,original));
+      }
+    }
     const refreshDestinations=()=>{
       const eventVisible=!slot.hidden;
       events.hidden=!eventVisible&&!eventsRequested;eventEmpty.hidden=eventVisible;
