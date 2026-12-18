@@ -27,6 +27,7 @@ function boardFor(kind,date){
 }
 async function setup(browser,request,width,height,{api,seed={},legacy=false,desktop=false}={}){
  const c=await browser.newContext({viewport:{width,height},isMobile:!desktop,hasTouch:!desktop,deviceScaleFactor:1,serviceWorkers:'block',acceptDownloads:true});
+ await c.addInitScript(()=>sessionStorage.setItem('tipdaily-pages-layout:v1','desktop'));
  const errors=[],forbidden=[];let closing=false;
  await c.addInitScript(({seed})=>{
    localStorage.setItem('irish-par-hub-guide','true');localStorage.setItem('irish-par-home-install-dismissed','true');

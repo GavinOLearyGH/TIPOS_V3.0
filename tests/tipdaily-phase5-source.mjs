@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
+import {stripPhase8Entry} from './tipdaily-phase7-strip.mjs';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
-const base='2c2fee482d867c1596b3712d8f5fc1a3de696299',read=path=>readFileSync(path,'utf8');
+const base='2c2fee482d867c1596b3712d8f5fc1a3de696299',read=path=>stripPhase8Entry(path,readFileSync(path,'utf8'));
 const old=path=>execFileSync('git',['show',base+':'+path],{encoding:'utf8',maxBuffer:20*1024*1024});
 const docs=['daily-challenge/course/play.html','daily-challenge/course/range.html','daily-challenge/course/releases/0.3.0-8fab16d21f/course/play.html','daily-challenge/course/releases/0.3.0-8fab16d21f/course/range.html'];
 const allow=new Set([...docs,'daily-challenge/daily/tipdaily-gameplay-v1.1.css','daily-challenge/daily/tipdaily-gameplay-v1.1.js','daily-challenge/docs/TIPDaily-Phase5-V1.1.md','tests/tipdaily-phase3-source.mjs','tests/tipdaily-phase4-source.mjs','tests/tipdaily-phase4.browser.spec.mjs','tests/tipdaily-phase5-source.mjs','tests/tipdaily-phase5.browser.spec.mjs','tests/tipdaily-phase5.playwright.config.mjs','.github/workflows/tipdaily-phase5-validation.yml']);

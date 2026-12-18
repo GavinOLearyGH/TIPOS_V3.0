@@ -1,0 +1,44 @@
+name: TIPDaily Phase 8 preview validation
+on:
+  push:
+    branches: [main, tipdaily-phase8-preview]
+    paths:
+      - 'daily-challenge/index.html'
+      - 'daily-challenge/mobile-preview.html'
+      - 'daily-challenge/daily/*preview*.js'
+      - 'daily-challenge/daily/mobile-preview.css'
+      - 'tests/tipdaily-phase8*'
+      - '.github/workflows/tipdaily-phase8-validation.yml'
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/tipdaily-phase8-source.mjs
+      - run: node --check daily-challenge/daily/tipdaily-preview-entry.js && node --check daily-challenge/daily/mobile-preview.js
+      - run: node tests/tipdaily-phase2-source.mjs && node tests/tipdaily-phase3-source.mjs && node tests/tipdaily-phase4-source.mjs && node tests/tipdaily-phase5-source.mjs && node tests/tipdaily-phase6-source.mjs && node tests/tipdaily-phase7-source.mjs
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-package-lock --no-audit --no-fund --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --config tests/tipdaily-phase8.playwright.config.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tipdaily-phase8-evidence
+          path: test-results/
+          retention-days: 14

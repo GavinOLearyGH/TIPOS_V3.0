@@ -5,6 +5,7 @@ const targets=[['Home','#tipdaily-home'],['Play','#tipdaily-play'],['Practice','
 const assertOrd=async p=>expect(await p.locator('nav.tipdaily-section-nav a').allTextContents()).toEqual(targets.map(([name])=>name));
 async function open(browser,request,width,height,desktop=false){
  const c=await browser.newContext({viewport:{width,height},isMobile:!desktop,hasTouch:!desktop,deviceScaleFactor:1,reducedMotion:'reduce',serviceWorkers:'block'});
+ await c.addInitScript(()=>sessionStorage.setItem('tipdaily-pages-layout:v1','desktop'));
  const blocked=[],errors=[];let closing=false;
  await c.route('**/*',async route=>{
   try{

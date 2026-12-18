@@ -32,6 +32,7 @@ async function install(context,request,{legacy=false}={}){
 }
 async function create(browser,request,width,height,legacy=false,desktop=false){
  const context=await browser.newContext({viewport:{width,height},isMobile:!desktop,hasTouch:!desktop,deviceScaleFactor:1,serviceWorkers:'block'});
+ await context.addInitScript(()=>sessionStorage.setItem('tipdaily-pages-layout:v1','desktop'));
  const {forbidden,close}=await install(context,request,{legacy});
  const page=await context.newPage();
  return {context,page,forbidden,close};

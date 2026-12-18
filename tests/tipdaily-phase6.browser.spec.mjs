@@ -43,6 +43,7 @@ function notice({seasonal=false}={}){
 }
 async function open({browser,request,width,height,before=false,desktop=false,seasonal=false,clock=time.live,guest=false}){
  const c=await browser.newContext({viewport:{width,height},isMobile:!desktop,hasTouch:!desktop,deviceScaleFactor:1,serviceWorkers:'block',reducedMotion:'reduce'});
+ await c.addInitScript(()=>sessionStorage.setItem('tipdaily-pages-layout:v1','desktop'));
  const errors=[],forbidden=[];let closing=false;
  await c.addInitScript(({state,stateKey,noticeKey,notice,player,event,child,guest})=>{
    localStorage.setItem('irish-par-hub-guide','true');localStorage.setItem('irish-par-home-install-dismissed','true');

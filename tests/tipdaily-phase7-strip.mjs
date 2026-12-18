@@ -1,3 +1,14 @@
+// Reverse only the audited Pages-only Phase 8 entry script for historical presentation comparisons.
+export const phase8Tags={
+  "daily-challenge/index.html": "<script src=\"./daily/tipdaily-preview-entry.js?v=1\"></script>",
+  "daily-challenge/course/index.html": "<script src=\"../daily/tipdaily-preview-entry.js?v=1\"></script>",
+  "daily-challenge/course/cross-country.html": "<script src=\"../daily/tipdaily-preview-entry.js?v=1\"></script>",
+  "daily-challenge/course/play.html": "<script src=\"../daily/tipdaily-preview-entry.js?v=1\"></script>",
+  "daily-challenge/course/range.html": "<script src=\"../daily/tipdaily-preview-entry.js?v=1\"></script>",
+  "daily-challenge/course/releases/0.3.0-8fab16d21f/course/play.html": "<script src=\"../../../../daily/tipdaily-preview-entry.js?v=1\"></script>",
+  "daily-challenge/course/releases/0.3.0-8fab16d21f/course/range.html": "<script src=\"../../../../daily/tipdaily-preview-entry.js?v=1\"></script>"
+};
+export function stripPhase8Entry(path,text){return phase8Tags[path]?text.replace(phase8Tags[path],''):text;}
 import assert from "node:assert/strict";
 import {execFileSync} from "node:child_process";
 // Reverse only the separately approved exact Phase 5 product-menu fragment for historical comparisons.
@@ -98,7 +109,7 @@ export const phase7HomeReplacements={
   ]
 };
 export function stripPhase7Home(path,text){
- text=stripUniversalMenu(path,text);
+ text=stripUniversalMenu(path,stripPhase8Entry(path,text));
  for(const [after,before] of phase7HomeReplacements[path]??[])text=text.replace(after,before);
  return text;
 }

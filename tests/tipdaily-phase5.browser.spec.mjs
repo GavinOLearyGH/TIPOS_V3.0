@@ -15,6 +15,7 @@ const rangeURL=(pinned=false)=>home+(pinned?'course/releases/'+build+'/course/ra
 const fresh=kind=>newCompetition(day,build,'phase5-qa-'+kind,kind,weather);
 async function setup(browser,request,{legacy=false,desktop=false,width=320,height=568,seed={},fallback=false}={}){
  const c=await browser.newContext({viewport:{width,height},isMobile:!desktop,hasTouch:!desktop,deviceScaleFactor:1,serviceWorkers:'block'});
+ await c.addInitScript(()=>sessionStorage.setItem('tipdaily-pages-layout:v1','desktop'));
  const forbidden=[],errors=[];let closing=false;
  await c.addInitScript(({seed,fallback})=>{
   localStorage.setItem('irish-par-hub-guide','true');localStorage.setItem('irish-par-home-install-dismissed','true');

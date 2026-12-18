@@ -14,6 +14,7 @@ async function assertOriginalOrder(page){
  expect(await page.locator('.challenge-grid>.challenge-card').evaluateAll(nodes=>nodes.map(n=>n.id))).toEqual(['hole-in-one','three-holes','play-nine-card','play-eighteen-card']);
 }
 async function attach(page,request,legacy=false){
+ await page.addInitScript(()=>sessionStorage.setItem('tipdaily-pages-layout:v1','desktop'));
  await page.route('**/*',async route=>{
   const url=new URL(route.request().url());
   if(url.origin!=='https://gavinolearygh.github.io'||!url.pathname.startsWith('/TIPOS_V3.0/')){await route.abort();return;}
