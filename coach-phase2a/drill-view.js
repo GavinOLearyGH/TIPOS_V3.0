@@ -17,7 +17,7 @@ function filterControls(s,showDimension=true){
 }
 const examples=['Why am I slicing?','Improve my putting','I hit my irons fat','I keep three-putting'];
 export function renderAskCard(s,home=false){
- return '<form id="askTipForm" class="tip-card ask-tip-card" data-mode="ask">'+(home?'<h2>Ask TIP</h2>':'')+
+ return '<form id="askTipForm" class="tip-card ask-tip-card" data-mode="ask">'+
  '<label for="askTipQuery">What’s on your mind about your golf?</label><textarea id="askTipQuery" class="tip-input ask-tip-input" name="query" rows="2" maxlength="300" required placeholder="I’m struggling with…">'+escape(s.query)+'</textarea>'+
  '<button class="tip-button tip-button--primary" type="submit">Ask TIP</button>'+
  (!s.query?'<div class="ask-examples"><span class="muted">Try asking</span><div class="example-queries">'+examples.slice(0,home?2:4).map(text=>'<button type="button" data-action="example-query" data-query="'+escape(text)+'" class="small-button">'+escape(text)+'</button>').join('')+'</div></div>':'')+
@@ -48,12 +48,13 @@ export function renderDrillResults(s,favorites,mode,source=mode){
 }
 export function renderDrills(s,favorites,mode){
  const issue=mode==='ask',saved=mode==='favorites';
- if(issue)return '<section class="intro"><h1>Ask TIP</h1></section>'+renderAskCard(s)+'<div id="drillResults">'+renderDrillResults(s,favorites,'ask')+'</div><a class="arrow-link" href="#/favorites">Saved drills ('+favorites.length+') <span aria-hidden="true">→</span></a><a class="arrow-link" href="#/ask/topics">Common golf questions <span aria-hidden="true">→</span></a>';
- return '<section class="intro"><h1>'+(saved?'Saved drills':'Explore')+'</h1><p class="subtitle">'+(saved?'Drills you’ve saved for your next practice.':'Browse all '+DRILLS.length+' practices across Stretch, Strength, Swing and Skill.')+'</p></section>'+
+ if(issue)return '<section class="intro"><h1>Ask TIP</h1></section>'+renderAskCard(s)+'<div id="drillResults">'+renderDrillResults(s,favorites,'ask')+'</div><a class="arrow-link" href="#/explore">Explore drills <span aria-hidden="true">→</span></a><a class="arrow-link" href="#/ask/topics">Common golf questions <span aria-hidden="true">→</span></a>';
+ return '<section class="intro"><h1>Explore</h1><p class="subtitle">Browse '+DRILLS.length+' drills across Stretch, Strength, Swing and Skill.</p></section>'+
+ '<nav class="explore-tabs" aria-label="Explore drills"><a href="#/explore" '+(!saved?'aria-current="page"':'')+'>All drills</a><a href="#/explore/saved" '+(saved?'aria-current="page"':'')+'>Saved drills ('+favorites.length+')</a></nav>'+
  '<form id="drillSearchForm" class="tip-card" data-mode="'+mode+'"><label for="drillQuery">Search drills</label><input type="search" id="drillQuery" name="query" class="tip-input" value="'+escape(s.query)+'" maxlength="300" placeholder="Drill, skill or issue">'+
  filterControls(s)+'<button class="tip-button tip-button--primary" type="submit">'+(saved?'Search saved drills':'Search catalog')+'</button>'+(s.query||s.dimension!=='All'||s.location||s.maxMinutes?'<button class="small-button" type="button" data-action="clear-drills">Clear search & filters</button>':'')+'</form>'+
  '<div id="drillResults">'+renderDrillResults(s,favorites,mode)+'</div>'+
- (saved?'':'<a class="arrow-link" href="#/favorites">Saved drills ('+favorites.length+') <span aria-hidden="true">→</span></a><a class="arrow-link" href="#/explore/topics">Golf development topics <span aria-hidden="true">→</span></a>')+
+ (saved?'':'<a class="arrow-link" href="#/explore/topics">Golf development topics <span aria-hidden="true">→</span></a>')+
  '<p class="review-note">Curriculum preview · Professional review pending.</p>';
 }
 const list=values=>'<ul>'+values.map(v=>'<li>'+escape(v)+'</li>').join('')+'</ul>';

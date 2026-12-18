@@ -132,13 +132,19 @@ const runTests=function(files,fileExists){
   const app=files['coach-phase2a/app.js'].replace(/import\s*\{([^}]+)\}\s*from\s*['"]\.\/([^'"]+)['"]\s*;/g,'');
   const bind={...moduleCache['coach-phase2a/state.js'],...journal,...v2,...drills,...drillView,...developed,topics:topics.topics,document:doc,location:loc,window:win,setTimeout:()=>1,clearTimeout:()=>{},confirm:()=>true,FormData:class{constructor(form){this.data=form.values}get(k){return this.data[k]??null}getAll(k){return this.data[k]??[]}}};
   const api=new Function(...Object.keys(bind),app+'\nreturn {render,currentRoute,payload,entryCard,entryIsArchive}')( ...Object.values(bind));
-  assert(els.view.innerHTML.includes('Tell Coach')&&els.view.innerHTML.includes('Ask TIP')&&els.view.innerHTML.includes('Explore'),'Home renders three standalone actions');
+  assert(els.view.innerHTML.includes('<h1>Ask TIP</h1>')&&els.view.innerHTML.includes('class="tip-card explore-entry"')&&!els.view.innerHTML.includes('Tell Coach'),'Home makes Ask TIP primary, Explore secondary');
   for(const route of ['tell','ask','explore','golfer','settings','tip','journal','ask/swing','explore/stretch','invalid']){
     loc.hash='#/'+route;api.render();assert(els.view.innerHTML.length>100,'Route renders: '+route);
   }
   const navBefore=[storage.getItem(STORAGE_KEY),storage.getItem(LEGACY_KEY)];
-  for(const [route,active] of [['home','home'],['ask','home'],['explore','home'],['golfer','golfer'],['settings','golfer'],['favorites','favorites'],['drill/v2%3ASW-021/favorites','favorites'],['drill/v2%3ASK-001/golfer','golfer'],['tell/v2%3ASW-021/favorites','favorites'],['tell//golfer','golfer']]){
-    loc.hash='#/'+route;api.render();assert(nav.filter(n=>n['aria-current']==='page').map(n=>n.dataset.nav).join(',')===active,'Exactly one active tab: '+route);
+  assert(!files['index.html'].includes('class="bottom-nav"')&&!files['coach-phase2a/coach.css'].includes('.bottom-nav'),'Footer removed from shell and styles');
+  for(const route of ['home','ask','explore','explore/saved','golfer','settings','favorites','drill/v2%3ASW-021/favorites','drill/v2%3ASK-001/golfer','tell/v2%3ASW-021/favorites','tell//golfer']){
+    loc.hash='#/'+route;api.render();assert(els.view.innerHTML.length>100,'Contextual route renders: '+route);
+    assert(!els.view.innerHTML.includes('Primary navigation'),'No footer on '+route);
+  }
+  for(const [route,active] of [['explore','explore'],['explore/saved','explore/saved'],['favorites','explore/saved']]){
+    loc.hash='#/'+route;api.render();
+    assert(els.view.innerHTML.includes('<h1>Explore</h1>')&&els.view.innerHTML.includes('href="#/'+active+'" aria-current="page"')&&els.view.innerHTML.includes('aria-label="Explore drills"')&&(els.view.innerHTML.match(/aria-current="page"/g)||[]).length===1,'Explore tab and backwards-compatible active state: '+route);
   }
   loc.hash='#/golfer';api.render();
   assert(els.view.innerHTML.includes('Add note')&&els.view.innerHTML.includes('#/settings')&&els.view.innerHTML.includes('Settings &amp; backups'),'My Golf keeps Note and Settings access');
@@ -203,8 +209,8 @@ const runTests=function(files,fileExists){
   assert(files['coach-phase2a/product-nav.js'].includes('dirtyForms')&&files['coach-phase2a/product-nav.js'].includes('event.preventDefault()'),'Unsaved reflection protection in product disclosure');
   const guidance=loadModule('coach-phase2a/ask-guidance.js');
   loc.hash='#/home';api.render();
-  assert(els.view.innerHTML.indexOf('id="askTipForm"')<els.view.innerHTML.indexOf('Tell Coach')&&els.view.innerHTML.indexOf('Tell Coach')<els.view.innerHTML.indexOf('Explore</h2>'),'Ask TIP is first, Tell and Explore follow');
-  assert(els.view.innerHTML.includes('>Add note<')&&!els.view.innerHTML.includes('Share your experience'),'Low-pressure Tell link');
+  assert(els.view.innerHTML.indexOf('id="askTipForm"')<els.view.innerHTML.indexOf('class="tip-card explore-entry"'),'Ask TIP is first; Explore follows');
+  assert(els.view.innerHTML.includes('href="#/golfer"')&&els.view.innerHTML.includes('Notes &amp; history')&&!els.view.innerHTML.includes('Tell Coach')&&!els.view.innerHTML.includes('Share your experience')&&!els.view.innerHTML.includes('>Add note<'),'Journal kept accessible without a homepage journaling prompt');
   assert((els.view.innerHTML.match(/<textarea /g)||[]).length===1&&!els.view.innerHTML.includes('name="dimension"'),'One question field, no initial filters');
   const askStorage=storage.getItem(STORAGE_KEY);
   els.view.listeners.submit({target:{id:'askTipForm',values:{query:'I hit my irons fat'}},preventDefault(){}});

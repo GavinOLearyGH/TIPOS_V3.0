@@ -18,7 +18,6 @@ const metricLabels={score:'Score',fairways:'Fairways',gir:'Greens in regulation'
 const focusLabels={contact:'Contact',tempo:'Tempo',teeControl:'Tee control',approachPlay:'Approach play',puttingPace:'Putting pace',puttingStartLine:'Putting start line',shortGame:'Short game',routine:'Routine',wedgeDistance:'Wedge distance',startDirection:'Start direction',lowPoint:'Low point',equipment:'Equipment'};
 const focusKeys=Object.keys(focusLabels);
 const esc=(v='')=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const icon=(s)=>'<span class="action-symbol" aria-hidden="true">'+s+'</span>';
 const safeArray=v=>Array.isArray(v)?v:[];
 let timer;
 let storageError='';
@@ -34,14 +33,12 @@ function flash(message){clearTimeout(timer);status.textContent=message;status.hi
 function back(route,label='Back'){return '<a class="back" href="#/'+route+'">← '+label+'</a>'}
 function intro(title,copy){return '<section class="intro"><h1>'+title+'</h1>'+(copy?'<p class="subtitle">'+copy+'</p>':'')+'</section>'}
 function go(route){const hash='#/'+route;if(location.hash===hash)render();else location.hash=hash}
-function currentRoute(){const [raw='',param='',source='']=location.hash.replace(/^#\/?/,'').split('/');return {route:raw==='tip'?'home':raw==='journal'?'golfer':['home','tell','ask','explore','golfer','settings','drill','favorites'].includes(raw)?raw:'home',param:decode(param),source:drillSource(source)}}
-function actionCard(title,description,route,symbol,action,primary=false){return '<article class="tip-card action-card '+(primary?'primary':'')+'"><div class="card-title">'+icon(symbol)+'<h2>'+title+'</h2></div><p>'+description+'</p><a class="'+(primary?'tip-button tip-button--primary':'arrow-link')+'" href="#/'+route+'">'+action+(primary?'':'<span aria-hidden="true">→</span>')+'</a></article>'}
+function currentRoute(){const [raw='',param='',source='']=location.hash.replace(/^#\/?/,'').split('/');return {route:raw==='tip'?'home':raw==='journal'?'golfer':raw==='explore'&&param==='saved'?'favorites':['home','tell','ask','explore','golfer','settings','drill','favorites'].includes(raw)?raw:'home',param:decode(param),source:drillSource(source)}}
 function renderHome(){
-  return '<section class="intro home-intro"><h1>Understand your game.<br>Find your next step.</h1></section>'+
-    renderAskCard(searchState.ask,true)+'<div id="drillResults" '+(!searchState.ask.query.trim()?'hidden':'')+'>'+renderDrillResults(searchState.ask,savedDrills(),'ask','home')+'</div><div class="cards secondary-actions">'+
-    actionCard('Tell Coach','How did your golf go today? A quick note helps you keep track of your game.','tell','✎','Add note')+
-    actionCard('Explore','Discover 477 drills across Stretch, Strength, Swing and Skill.','explore','◇','Explore drills')+'</div>'+
-    '<a class="arrow-link" href="#/ask/topics">Common golf questions <span aria-hidden="true">→</span></a><p class="review-note">The Irish Par · Golf. Beyond the Course.</p>';
+  return intro('Ask TIP','')+
+    renderAskCard(searchState.ask,true)+'<div id="drillResults" '+(!searchState.ask.query.trim()?'hidden':'')+'>'+renderDrillResults(searchState.ask,savedDrills(),'ask','home')+'</div>'+
+    '<a class="tip-card explore-entry" href="#/explore"><span><strong>Explore</strong><small>477 drills · Stretch, Strength, Swing &amp; Skill</small></span><span class="chevron" aria-hidden="true">›</span></a>'+
+    '<div class="home-links"><a href="#/ask/topics">Common golf questions</a><a href="#/golfer">My Golf <small>· Notes &amp; history</small></a></div>';
 }
 function showAskAnswer(){
   render();
@@ -65,11 +62,11 @@ function reflectionForm(entry=null,drill=null){
     '</div></details><p class="error" role="alert" data-form-error hidden></p><button class="tip-button tip-button--primary" type="submit">'+(edit?'Save changes':'Save to My Golf')+'</button>'+
     (!edit?'<p class="info">Your note is saved in this browser. You can edit it or back it up from My Golf.</p>':'')+'</form>';
 }
-function renderTell(id,source='explore'){const drill=getDrill(id);return (drill?'<a class="back" href="#/drill/'+encodeURIComponent(drill.id)+'/'+source+'">← Back to drill</a>':back(source==='golfer'?'golfer':'home',source==='golfer'?'My Golf':'Home'))+intro(drill?'Add note':'Tell Coach',drill?esc(drill.title):'A sentence is enough. What went well, or what would you like to remember?')+'<section class="tip-card">'+reflectionForm(null,drill)+'</section>'}
+function renderTell(id,source='explore'){const drill=getDrill(id);return (drill?'<a class="back" href="#/drill/'+encodeURIComponent(drill.id)+'/'+source+'">← Back to drill</a>':back(source==='golfer'?'golfer':'home',source==='golfer'?'My Golf':'Ask TIP'))+intro('Add note',drill?esc(drill.title):'A sentence is enough. What went well, or what would you like to remember?')+'<section class="tip-card">'+reflectionForm(null,drill)+'</section>'}
 function renderTopics(mode,id){
   const ask=mode==='ask'; const topic=topics.find(t=>t.id===id);
   if(topic)return back(mode+'/topics',ask?'Questions':'Explore topics')+intro(esc(ask?topic.question:topic.title),esc(topic.dimension))+'<article class="tip-card"><h2>Consider this</h2><p>'+esc(topic.body)+'</p><h2>Your next step</h2><p>'+esc(topic.step)+'</p>'+(topic.link?'<a class="tip-button tip-button--secondary" href="'+topic.link+'">'+esc(topic.linkLabel)+' ↗</a><p class="info">Opens the independent product. Progress is not shared.</p>':'')+'<a class="arrow-link" href="#/tell">Add note <span aria-hidden="true">→</span></a></article><p class="review-note">General educational preview. Content is pending professional review and does not replace individual golf, fitness or medical advice.</p>';
-  return back(mode,ask?'Ask TIP':'Drill Catalog')+intro(ask?'Common golf questions':'Golf development topics',ask?'Choose a question to find a starting point.':'Discover ways to understand and develop your game.')+
+  return back(ask?'home':mode,ask?'Ask TIP':'Explore')+intro(ask?'Common golf questions':'Golf development topics',ask?'Choose a question to find a starting point.':'Discover ways to understand and develop your game.')+
     '<section class="tip-card">'+topics.map(t=>'<a class="list-row" href="#/'+mode+'/'+t.id+'"><span><small>'+esc(t.dimension)+'</small><strong>'+esc(ask?t.question:t.title)+'</strong>'+(ask?'':'<small>'+esc(t.summary)+'</small>')+'</span><span class="chevron" aria-hidden="true">›</span></a>').join('')+'</section><p class="review-note">General educational material · Professional review pending.</p>';
 }
 function prettyDate(v){const d=new Date(v);return Number.isFinite(d.getTime())?d.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):'Date not recorded'}
@@ -91,12 +88,12 @@ function entryCard(e){
 }
 function renderJournal(){
   const entries=getJournal();
-  return intro('My Golf','Your notes, rounds and practice history.')+'<a class="tip-button tip-button--primary" href="#/tell//golfer">Add note</a><a class="arrow-link" href="#/settings">Settings &amp; backups <span aria-hidden="true">→</span></a>'+
+  return back('home','Ask TIP')+intro('My Golf','Your notes, rounds and practice history.')+'<a class="tip-button tip-button--primary" href="#/tell//golfer">Add note</a><a class="arrow-link" href="#/settings">Settings &amp; backups <span aria-hidden="true">→</span></a>'+
     (entries.length?'<p class="muted">'+entries.length+' '+(entries.length===1?'entry':'entries')+'</p><div class="cards">'+entries.map(entryCard).join('')+'</div>':'<section class="tip-card"><h2>No notes yet</h2><p class="muted">A few words after a round, practice or lesson are enough.</p></section>');
 }
 function settingsButton(action,title,description){return '<div class="tip-card"><h3>'+title+'</h3><p class="muted">'+description+'</p><button class="tip-button tip-button--secondary" data-action="'+action+'">'+title+'</button></div>'}
 function renderSettings(){return back('golfer','My Golf')+intro('Settings','Manage your Coach data and understand this preview.')+
-  '<section class="tip-card"><h2>About TIPCoach</h2><p>Ask, Tell and Explore. A personal golf companion from The Irish Par, within TIPOS — Build the Player.</p><p class="info">Phase 3D.4 · Complete four-dimension library · 477 developed drill instructions; professional review pending. Curated answers and drill discovery, not conversational AI or a substitute for a qualified professional. Journal entries are not automatically analysed.</p><p class="info">Notes are stored in this browser. No account, server sync, or integration with independent TIP7/TIP9 progress.</p></section>'+
+  '<section class="tip-card"><h2>About TIPCoach</h2><p>Ask TIP and explore the drill library. A personal golf companion from The Irish Par, within TIPOS — Build the Player.</p><p class="info">Phase 4A · Simplified player experience · Complete four-dimension library · 477 developed drill instructions; professional review pending. Curated answers and drill discovery, not conversational AI or a substitute for a qualified professional. Journal entries are not automatically analysed.</p><p class="info">Notes are stored in this browser. No account, server sync, or integration with independent TIP7/TIP9 progress.</p></section>'+
   settingsButton('export','Export My Golf','Download the complete current V3-compatible snapshot, including historical TIP7/TIP9 activity, memory and other preserved fields.')+
   settingsButton('restore','Restore a backup','Replace the Coach copy with a valid V3 JSON backup. Export your current copy first.')+
   settingsButton('legacy-export','Export original V3 data','Download the original TIPOS V3 snapshot, if available on this browser. Coach never writes to it.')+
@@ -106,12 +103,10 @@ function renderSettings(){return back('golfer','My Golf')+intro('Settings','Mana
 }
 function render(){
   const {route,param,source}=currentRoute();
-  const navRoute=route==='favorites'||(route==='drill'&&source==='favorites')||(route==='tell'&&param&&source==='favorites')?'favorites':route==='golfer'||route==='settings'||(route==='drill'&&source==='golfer')||(route==='tell'&&source==='golfer')?'golfer':'home';
-  document.querySelectorAll('[data-nav]').forEach(a=>{const active=a.dataset.nav===navRoute;if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   storageError='';
   try{TIPState.get()}catch(e){storageError=e.message||'Unable to read local data.'}
-  if(storageError&&['tell','golfer'].includes(route)){view.innerHTML=intro('My Golf data needs attention','')+'<section class="tip-card"><p class="error">'+esc(storageError)+'</p><a class="tip-button tip-button--secondary" href="#/settings">Open recovery options</a></section>'}
-  else{view.innerHTML=({home:renderHome,tell:()=>renderTell(param,source),ask:()=>param?renderTopics('ask',param):back('home','Home')+renderDrills(searchState.ask,savedDrills(),'ask'),explore:()=>param?renderTopics('explore',param):back('home','Home')+renderDrills(searchState.explore,savedDrills(),'explore'),favorites:()=>renderDrills(searchState.favorites,savedDrills(),'favorites'),drill:()=>renderDrillDetail(param,source,savedDrills()),golfer:renderJournal,settings:renderSettings}[route])()}
+  if(storageError&&['tell','golfer'].includes(route)){view.innerHTML=back('home','Ask TIP')+intro('My Golf data needs attention','')+'<section class="tip-card"><p class="error">'+esc(storageError)+'</p><a class="tip-button tip-button--secondary" href="#/settings">Open recovery options</a></section>'}
+  else{view.innerHTML=({home:renderHome,tell:()=>renderTell(param,source),ask:()=>param?renderTopics('ask',param):back('home','Ask TIP')+renderDrills(searchState.ask,savedDrills(),'ask'),explore:()=>param?renderTopics('explore',param):back('home','Ask TIP')+renderDrills(searchState.explore,savedDrills(),'explore'),favorites:()=>back('home','Ask TIP')+renderDrills(searchState.favorites,savedDrills(),'favorites'),drill:()=>renderDrillDetail(param,source,savedDrills()),golfer:renderJournal,settings:renderSettings}[route])()}
   view.focus({preventScroll:true});window.scrollTo(0,0);
 }
 function formError(form,message){const el=form.querySelector('[data-form-error]');el.textContent=message;el.hidden=false}
