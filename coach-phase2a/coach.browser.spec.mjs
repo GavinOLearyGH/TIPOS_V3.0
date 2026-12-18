@@ -141,6 +141,9 @@ test('Coach service worker caches original curriculum for offline use',async({br
   await page.goto('http://127.0.0.1:4173/#/drill/v2%3ASWX-09-04/explore');
   await expect(page.getByRole('heading',{name:'Driver Launch — Three-Level Variation',exact:true})).toBeVisible();
   await expect(page.locator('.developed-score')).toContainText('6 of 9');
+  await page.goto('http://127.0.0.1:4173/#/drill/v2%3ASKX-13-01/explore');
+  await expect(page.getByRole('heading',{name:'Green Reading — Landing or Start Window',exact:true})).toBeVisible();
+  await expect(page.locator('.developed-score')).toContainText('4 of 6');
   await page.getByRole('navigation',{name:'Primary navigation'}).getByRole('link',{name:'Home'}).click();
   await page.locator('#askTipQuery').fill('I hit my irons fat');await page.getByRole('button',{name:'Ask TIP',exact:true}).click();
   await expect(page.getByRole('heading',{name:'TIP Says'})).toBeVisible();
@@ -329,9 +332,9 @@ test('3B Gate Putting Narrow: precise ball gate, old ID, new practice reflection
  expect(saved.coach.unknown).toEqual(existing.unknown);
  await page.goto('/#/explore');
  await expect(page.getByText('477 matches',{exact:true})).toBeVisible();
- await page.getByLabel('Search drills').fill('Gate Putting Wide');await page.getByRole('button',{name:'Search catalog'}).click();
+ await page.getByLabel('Search drills').fill('Adductor Rockbacks');await page.getByRole('button',{name:'Search catalog'}).click();
  await page.locator('.drill-row').first().click();
- await expect(page.getByRole('heading',{name:'Gate Putting Wide',exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Adductor Rockbacks',exact:true})).toBeVisible();
  await expect(page.locator('[data-content-revision]')).toHaveCount(0);
  await expect(page.getByText('Original curriculum',{exact:false})).toBeVisible();
 });
@@ -445,6 +448,51 @@ test('3D.1 family variant note retains original route, favorites and old journal
  await page.getByRole('textbox',{name:/What would you like Coach/}).fill('Four playable shots using my normal curve.');
  await page.getByRole('button',{name:'Save to My Golf'}).click();
  await expect(page.getByText('Four playable shots using my normal curve.')).toBeVisible();
+ const saved=await page.evaluate(()=>({coach:JSON.parse(localStorage.getItem('TIP_COACH_PHASE2A_STATE')),legacy:JSON.parse(localStorage.getItem('TIP_V3_STATE'))}));
+ expect(saved.legacy).toEqual(existing);
+ expect(saved.coach.journal.slice(1)).toEqual(existing.journal);
+ expect(saved.coach.journal[0].activity.drillId).toBe(id);
+ expect(saved.coach.coachDrillFavorites).toEqual(existing.coachDrillFavorites);
+ expect(saved.coach.unknown).toEqual(existing.unknown);
+});
+
+test('3D.2 all 183 Skill details display on 320px mobile and preserve historical saved IDs',async({page})=>{
+ test.setTimeout(240000);
+ await page.setViewportSize({width:320,height:700});await page.goto(url);
+ const ids=["v2:SK-065","v2:SK-005","v2:SK-004","v2:SK-021","v2:SKX-03-03","v2:SKX-03-01","v2:SKX-03-05","v2:SKX-03-06","v2:SKX-03-04","v2:SKX-03-02","v2:SK-066","v2:SKX-02-03","v2:SKX-02-01","v2:SKX-02-05","v2:SKX-02-06","v2:SKX-02-04","v2:SKX-02-02","v2:SK-006","v2:SK-015","v2:SK-040","v2:SK-074","v2:SK-073","v2:SK-061","v2:SKX-09-03","v2:SKX-09-01","v2:SKX-09-05","v2:SKX-09-06","v2:SKX-09-04","v2:SKX-09-02","v2:SK-075","v2:SK-034","v2:SK-053","v2:SKX-04-03","v2:SKX-04-01","v2:SKX-04-05","v2:SKX-04-06","v2:SKX-04-04","v2:SKX-04-02","v2:SK-003","v2:SK-027","v2:SKX-08-03","v2:SKX-08-01","v2:SKX-08-05","v2:SKX-08-06","v2:SKX-08-04","v2:SKX-08-02","v2:SK-022","v2:SKX-15-03","v2:SKX-15-01","v2:SKX-15-05","v2:SKX-15-06","v2:SKX-15-04","v2:SKX-15-02","v2:SK-059","v2:SK-051","v2:SK-012","v2:SK-070","v2:SK-068","v2:SK-018","v2:SK-071","v2:SK-054","v2:SK-043","v2:SK-064","v2:SK-039","v2:SK-013","v2:SK-050","v2:SK-025","v2:SK-001","v2:SK-002","v2:SKX-13-03","v2:SKX-13-01","v2:SKX-13-05","v2:SKX-13-06","v2:SKX-13-04","v2:SKX-13-02","v2:SK-023","v2:SK-063","v2:SK-028","v2:SK-016","v2:SK-009","v2:SKX-11-03","v2:SKX-11-01","v2:SKX-11-05","v2:SKX-11-06","v2:SKX-11-04","v2:SKX-11-02","v2:SK-041","v2:SK-042","v2:SK-026","v2:SK-010","v2:SK-014","v2:SK-029","v2:SK-019","v2:SK-058","v2:SK-046","v2:SK-038","v2:SK-007","v2:SK-037","v2:SK-030","v2:SK-024","v2:SK-056","v2:SK-035","v2:SKX-06-03","v2:SKX-06-01","v2:SKX-06-05","v2:SKX-06-06","v2:SKX-06-04","v2:SKX-06-02","v2:SK-045","v2:SKX-07-03","v2:SKX-07-01","v2:SKX-07-05","v2:SKX-07-06","v2:SKX-07-04","v2:SKX-07-02","v2:SK-069","v2:SKX-01-03","v2:SKX-01-01","v2:SKX-01-05","v2:SKX-01-06","v2:SKX-01-04","v2:SKX-01-02","v2:SKX-18-03","v2:SKX-18-01","v2:SKX-18-05","v2:SKX-18-06","v2:SKX-18-04","v2:SKX-18-02","v2:SK-020","v2:SK-057","v2:SKX-12-03","v2:SKX-12-01","v2:SKX-12-05","v2:SKX-12-06","v2:SKX-12-04","v2:SKX-12-02","v2:SK-048","v2:SKX-10-03","v2:SKX-10-01","v2:SKX-10-05","v2:SKX-10-06","v2:SKX-10-04","v2:SKX-10-02","v2:SK-008","v2:SK-044","v2:SKX-14-03","v2:SKX-14-01","v2:SKX-14-05","v2:SKX-14-06","v2:SKX-14-04","v2:SKX-14-02","v2:SK-032","v2:SK-017","v2:SK-067","v2:SK-055","v2:SK-031","v2:SK-033","v2:SK-072","v2:SK-060","v2:SK-052","v2:SKX-17-03","v2:SKX-17-01","v2:SKX-17-05","v2:SKX-17-06","v2:SKX-17-04","v2:SKX-17-02","v2:SK-036","v2:SK-011","v2:SK-062","v2:SKX-05-03","v2:SKX-05-01","v2:SKX-05-05","v2:SKX-05-06","v2:SKX-05-04","v2:SKX-05-02","v2:SK-049","v2:SK-047","v2:SKX-16-03","v2:SKX-16-01","v2:SKX-16-05","v2:SKX-16-06","v2:SKX-16-04","v2:SKX-16-02"];
+ const existing={...seed,coachDrillFavorites:ids};
+ await page.evaluate(existing=>{localStorage.setItem('TIP_COACH_PHASE2A_STATE',JSON.stringify(existing));localStorage.setItem('TIP_V3_STATE',JSON.stringify(existing));},existing);
+ const before=await page.evaluate(()=>[localStorage.getItem('TIP_COACH_PHASE2A_STATE'),localStorage.getItem('TIP_V3_STATE')]);
+ for(const id of ids){
+   await page.goto('/#/drill/'+encodeURIComponent(id)+'/favorites');
+   await expect(page.locator('[data-content-revision]')).toHaveCount(1);
+   await expect(page.locator('.setup-steps li')).toHaveCount(3);
+   await expect(page.locator('.execution-steps li')).toHaveCount(4);
+   await expect(page.locator('.developed-score')).toBeVisible();
+   await expect(page.getByRole('heading',{name:'Before you start'})).toBeVisible();
+   await expect(page.getByRole('button',{name:/Remove from saved drills/})).toHaveAttribute('aria-pressed','true');
+   await expect(page.getByRole('link',{name:'Add note'})).toHaveAttribute('href','#/tell/'+encodeURIComponent(id)+'/favorites');
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ }
+ expect(await page.evaluate(()=>[localStorage.getItem('TIP_COACH_PHASE2A_STATE'),localStorage.getItem('TIP_V3_STATE')])).toEqual(before);
+ await page.goto('/#/explore');
+ await expect(page.getByText('477 matches',{exact:true})).toBeVisible();
+ await page.getByLabel('Dimension',{exact:true}).selectOption('Skill');
+ await page.getByRole('button',{name:'Search catalog'}).click();
+ await expect(page.getByText('183 matches',{exact:true})).toBeVisible();
+});
+
+test('3D.2 Skill family note retains original ID, saved drill and journal',async({page})=>{
+ await page.goto(url);const id='v2:SKX-13-01';
+ const existing={...seed,coachDrillFavorites:[id,'v2:SK-001']};
+ await page.evaluate(existing=>{localStorage.setItem('TIP_COACH_PHASE2A_STATE',JSON.stringify(existing));localStorage.setItem('TIP_V3_STATE',JSON.stringify(existing));},existing);
+ await page.goto('/#/drill/'+encodeURIComponent(id)+'/favorites');
+ await expect(page.getByRole('heading',{name:'Green Reading — Landing or Start Window',exact:true})).toBeVisible();
+ await expect(page.locator('.developed-score')).toContainText('4 of 6');
+ await page.getByRole('link',{name:'Add note'}).click();
+ await page.getByRole('textbox',{name:/What would you like Coach/}).fill('Four good reads, two low-side misses.');
+ await page.getByRole('button',{name:'Save to My Golf'}).click();
+ await expect(page.getByText('Four good reads, two low-side misses.')).toBeVisible();
  const saved=await page.evaluate(()=>({coach:JSON.parse(localStorage.getItem('TIP_COACH_PHASE2A_STATE')),legacy:JSON.parse(localStorage.getItem('TIP_V3_STATE'))}));
  expect(saved.legacy).toEqual(existing);
  expect(saved.coach.journal.slice(1)).toEqual(existing.journal);

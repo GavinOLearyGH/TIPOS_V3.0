@@ -19,6 +19,14 @@ const paths=[
   "coach-phase2a/swing-families-05-08.js",
   "coach-phase2a/swing-families-09-12.js",
   "coach-phase2a/swing-search-metadata.js",
+  "coach-phase2a/skill-originals.js",
+  "coach-phase2a/skill-families-01-03.js",
+  "coach-phase2a/skill-families-04-06.js",
+  "coach-phase2a/skill-families-07-09.js",
+  "coach-phase2a/skill-families-10-12.js",
+  "coach-phase2a/skill-families-13-15.js",
+  "coach-phase2a/skill-families-16-18.js",
+  "coach-phase2a/skill-search-metadata.js",
   "coach-phase2a/ask-guidance.js",
   "js/coach/library.js",
   "js/coach/library-search-signals.js",
@@ -209,8 +217,9 @@ const runTests=function(files,fileExists){
   // 3C pilot and complete 3D.1 Swing library; no catalog/storage mutation.
   const pilotIds=["v2:SW-021","v2:SW-022","v2:SW-024","v2:SW-015","v2:SW-018","v2:SW-026","v2:SW-027","v2:SW-025","v2:SW-003","v2:SW-006","v2:SW-011","v2:SWX-12-01","v2:SK-001","v2:SK-004","v2:SK-009","v2:SK-012","v2:SK-016","v2:SK-041","v2:SK-027","v2:SK-045","v2:SK-047","v2:SK-061","v2:SK-053","v2:SK-070","v2:MB-005","v2:MB-002","v3:movement:ankle-rocks","v2:ST-001","v2:ST-010","v2:ST-004"];
   const swingIds=drills.DRILLS.filter(x=>x.dimension==='Swing').map(x=>x.id);
-  const allDeveloped=[...new Set([...pilotIds,...swingIds])];
-  assert(swingIds.length===102&&Object.keys(developed.DEVELOPED_DRILLS).sort().join('|')===allDeveloped.slice().sort().join('|'),'Exactly 120 developed original IDs, including all 102 Swing drills');
+  const skillIds=drills.DRILLS.filter(x=>x.dimension==='Skill').map(x=>x.id);
+  const allDeveloped=[...new Set([...pilotIds,...swingIds,...skillIds])];
+  assert(swingIds.length===102&&Object.keys(developed.DEVELOPED_DRILLS).sort().join('|')===allDeveloped.slice().sort().join('|'),'Exactly 291 developed original IDs including all Swing and Skill drills');
   assert(developed.getDevelopedDrill('constructor')===null&&developed.getDevelopedDrill('not-a-drill')===null,'Unknown IDs cannot resolve overlay');
   const catalogBefore=JSON.stringify(drills.DRILLS),coachBefore=storage.getItem(STORAGE_KEY),legacyBefore=storage.getItem(LEGACY_KEY);
   for(const [id,expectedDose,expectedGoal] of [['v2:SW-021',9,'6 of 9'],['v2:SK-001',15,'12 of 15']]){
@@ -228,9 +237,9 @@ const runTests=function(files,fileExists){
     loc.hash='#/tell/'+encodeURIComponent(id);api.render();
     assert(els.view.innerHTML.includes(draft.journalPrompt.replaceAll('&','&amp;')),'New prompt is presentation only: '+id);
   }
-  assert(drills.DRILLS.filter(x=>developed.getDevelopedDrill(x.id)).length===120,'Other 357 catalog entries have no overlay');
-  const legacyHtml=drillView.renderDrillDetail('v2:SK-002','explore',[]);
-  assert(legacyHtml.includes('Gate Putting Wide')&&!legacyHtml.includes('data-content-revision')&&legacyHtml.includes('Original curriculum'),'Legacy drill renderer unchanged');
+  assert(drills.DRILLS.filter(x=>developed.getDevelopedDrill(x.id)).length===291,'Other 186 catalog entries have no overlay');
+  const legacyHtml=drillView.renderDrillDetail('v2:MB-010','explore',[]);
+  assert(legacyHtml.includes('Adductor Rockbacks')&&!legacyHtml.includes('data-content-revision')&&legacyHtml.includes('Original curriculum'),'Legacy drill renderer unchanged');
   assert(JSON.stringify(drills.DRILLS)===catalogBefore&&drills.DRILLS.length===477,'All 477 underlying records unchanged by rendering');
   assert(storage.getItem(STORAGE_KEY)===coachBefore&&storage.getItem(LEGACY_KEY)===legacyBefore,'Pilot detail and forms do not write any storage');
   const gate=drillView.renderDrillDetail('v2:SK-001','ask',[]);
@@ -302,6 +311,39 @@ const runTests=function(files,fileExists){
   assert(JSON.stringify(drills.DRILLS)===catalogBefore&&storage.getItem(STORAGE_KEY)===coachBefore&&storage.getItem(LEGACY_KEY)===legacyBefore,'All Swing catalog detail/metadata reads preserve original catalog and both storage snapshots');
   assert(!files['coach-phase2a/drills.js'].includes('swing-search-metadata')&&!files['coach-phase2a/ask-guidance.js'].includes('swing-search-metadata'),'New metadata is not consumed by current Ask or Explore ranking');
   assert(["./coach-phase2a/swing-originals.js","./coach-phase2a/swing-families-01-04.js","./coach-phase2a/swing-families-05-08.js","./coach-phase2a/swing-families-09-12.js","./coach-phase2a/swing-search-metadata.js"].every(p=>shell.includes(p)),'All Swing content and metadata modules cached for offline use');
+
+  // Phase 3D.2: all Skill originals and six formats per family.
+  const skillMeta=loadModule('coach-phase2a/skill-search-metadata.js');
+  const newSkill=skillIds.filter(id=>!pilotIds.includes(id));
+  assert(skillIds.length===183&&newSkill.length===171&&newSkill.filter(id=>id.includes('SKX')).length===108,'183 Skill IDs: 12 existing plus 63 original and 108 family drafts');
+  assert(Object.keys(skillMeta.SKILL_SEARCH_METADATA).sort().join('|')===skillIds.slice().sort().join('|'),'Exact structured metadata coverage for 183 Skill IDs');
+  assert(skillMeta.getSkillSearchMetadata('constructor')===null&&skillMeta.getSkillSearchMetadata('v2:SW-021')===null,'Skill metadata excludes non-Skill and unknown IDs');
+  const skillSummary=new Set(),skillTasks=new Set(),skillNotes=new Set(),skillFamilies={};
+  for(const id of skillIds){
+    const item=drills.getDrill(id),d=developed.getDevelopedDrill(id),m=skillMeta.getSkillSearchMetadata(id);
+    assert(d.id===id&&m.id===id&&m.sourceId===id&&m.title===item.title&&m.originalTitle===item.title&&m.skill===item.skill&&m.dimension==='Skill'&&JSON.stringify(m.originalDose)===JSON.stringify(item.dose),'Original ID, title, skill and dose: '+id);
+    assert(m.metadataRevision==='3D.2'&&m.contentRevision===d.revision&&m.professionalReview==='pending'&&m.observableGoal===d.successLabel&&m.successTarget===d.successTarget&&m.context.durationMinutes===item.duration,'Review and observable target aligned: '+id);
+    assert(m.symptomPhrases.length>=2&&m.avoidWhen&&m.recommendedWhen&&m.clubTypes.length&&m.context.ballPractice&&m.context.homePolicy&&m.context.surface&&m.topic&&m.practiceFormat&&m.progression,'Structured search context populated: '+id);
+    const fact=label=>d.practice.find(p=>p.label===label)?.value;
+    const dose=item.dose;
+    for(const [k,l] of [['balls','Balls'],['putts','Putts'],['attempts','Attempts'],['holes','Holes']])if(dose[k])assert(fact(l)===String(dose[k]),'Prescribed '+l+' preserved: '+id);
+    assert(d.duration===dose.totalMinutes+' min','Original duration preserved: '+id);
+    if(newSkill.includes(id)){
+      assert(d.revision==='3D.2'&&d.status==='Developed preview'&&d.setup.length===3&&d.execution.length===4&&d.reset.length>=2&&d.equipment.length>=3&&d.notice.length>=2&&d.success.length>=3&&['purpose','summary','recommendation','cue','successTarget','successLabel','easier','harder','transfer','safety','journalPrompt'].every(k=>d[k]?.trim()),'Complete new coaching sections: '+id);
+      skillSummary.add(d.summary);skillTasks.add(d.execution[1].text+'|'+d.execution[2].text);skillNotes.add(d.journalPrompt);
+      if(dose.attempts){assert(d.successTarget.endsWith(' of '+dose.attempts),'Attempt score denominator: '+id);const sets=dose.attempts===8?'3 (2 + 3 + 3)':dose.attempts===10?'3 (3 + 3 + 4)':dose.sets+' × '+dose.repsPerSet;assert(fact('Sets')===sets,'Display set grouping sums to original attempt count: '+id)}
+      if(m.familyId)(skillFamilies[m.familyId]??=new Set()).add(m.practiceFormat);
+    }
+    const html=drillView.renderDrillDetail(id,'favorites',[id]);
+    for(const required of ['data-content-revision=','Professional review pending.','Before you start','Set up','What to do','Success criteria','How did it go?','Add note','aria-pressed="true"','#/tell/'+encodeURIComponent(id)+'/favorites'])assert(html.includes(required),'Skill detail/route '+required+': '+id);
+    loc.hash='#/tell/'+encodeURIComponent(id)+'/favorites';api.render();
+    assert(els.view.innerHTML.includes(d.journalPrompt.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll("'","&#39;")),'Drill note prompt and saved ID: '+id);
+  }
+  assert(skillSummary.size===171&&skillTasks.size===171&&skillNotes.size===171,'171 distinct coaching summaries, tasks and prompts');
+  assert(Object.keys(skillFamilies).length===18&&Object.values(skillFamilies).every(x=>x.size===6&&['baseline','feedback','constraint','variation','transfer','pressure'].every(k=>x.has(k))),'All 18 six-format practice families complete');
+  assert(JSON.stringify(drills.DRILLS)===catalogBefore&&storage.getItem(STORAGE_KEY)===coachBefore&&storage.getItem(LEGACY_KEY)===legacyBefore,'All Skill detail/metadata reads preserve original catalog and both storage snapshots');
+  assert(!files['coach-phase2a/drills.js'].includes('skill-search-metadata')&&!files['coach-phase2a/ask-guidance.js'].includes('skill-search-metadata'),'Structured metadata not used in current ranking');
+  assert(["./coach-phase2a/skill-originals.js","./coach-phase2a/skill-families-01-03.js","./coach-phase2a/skill-families-04-06.js","./coach-phase2a/skill-families-07-09.js","./coach-phase2a/skill-families-10-12.js","./coach-phase2a/skill-families-13-15.js","./coach-phase2a/skill-families-16-18.js","./coach-phase2a/skill-search-metadata.js"].every(p=>shell.includes(p)),'All new Skill modules precached offline');
   return passed;
 };
 const passed=runTests(files,path=>existsSync(new URL('../'+path,import.meta.url)));
