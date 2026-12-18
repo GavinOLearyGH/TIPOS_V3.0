@@ -1,3 +1,21 @@
+import assert from "node:assert/strict";
+import {execFileSync} from "node:child_process";
+// Reverse only the separately approved exact Phase 5 product-menu fragment for historical comparisons.
+const phase5Home="daily-challenge/index.html",prePhase5="a20643463924573aa36ece15574343db9b454931",approvedPhase5="1eb1808d3d27884e5a4d79fadcb30b95337d712a";
+const navMatch=text=>text.match(/<nav class="tip-product-nav"[\s\S]*?<\/nav>/)?.[0];
+const menuModule='<script type="module" src="./daily/tipdaily-menu-phase5.mjs"></script>';
+const getHome=ref=>execFileSync("git",["show",ref+":"+phase5Home],{encoding:"utf8",maxBuffer:20*1024*1024});
+let approvedMenus;
+export function stripUniversalMenu(path,text){
+ if(path!==phase5Home)return text;
+ if(!approvedMenus)approvedMenus=[navMatch(getHome(prePhase5)),navMatch(getHome(approvedPhase5))];
+ const [before,after]=approvedMenus;
+ const actual=navMatch(text);
+ if(actual===before&&!text.includes(menuModule))return text;
+ assert.equal(actual,after,"Only the approved Phase 5 menu is exempted from historical header comparisons");
+ assert.equal(text.split(menuModule).length,2,"Exactly one approved menu module");
+ return text.replace(after,before).replace(menuModule,"");
+}
 // Only the three audited Phase 7 navigation edits and cache-bust for historical guards.
 export const phase7Replacements={
   "daily-challenge/daily/tipdaily-home-v1.1.js": [
@@ -80,6 +98,7 @@ export const phase7HomeReplacements={
   ]
 };
 export function stripPhase7Home(path,text){
+ text=stripUniversalMenu(path,text);
  for(const [after,before] of phase7HomeReplacements[path]??[])text=text.replace(after,before);
  return text;
 }
