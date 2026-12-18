@@ -1,8 +1,10 @@
-/* Phase 3B pilot: presentation-only content overlay keyed by original immutable catalog IDs.
+/* Phase 3B reference drills and Phase 3C pilot: presentation-only overlays keyed by original immutable catalog IDs.
  * These are editorial DEVELOPMENT previews, NOT professionally reviewed or approved.
  * Original library, persistence, ranking, dose and historical IDs remain unchanged.
  */
+import {PILOT_DRILLS} from './pilot-drills.js';
 export const DEVELOPED_DRILLS=Object.freeze({
+ ...PILOT_DRILLS,
  'v2:SW-021':{
   id:'v2:SW-021',revision:'3B.2',status:'Developed preview',
   summary:'Build more consistent iron contact by learning to brush the grass just after the ball.',

@@ -13,6 +13,7 @@ const paths=[
   "coach-phase2a/drills.js",
   "coach-phase2a/drill-view.js",
   "coach-phase2a/developed-drills.js",
+  "coach-phase2a/pilot-drills.js",
   "coach-phase2a/ask-guidance.js",
   "js/coach/library.js",
   "js/coach/library-search-signals.js",
@@ -200,9 +201,9 @@ const runTests=function(files,fileExists){
   assert(files['index.html'].includes('viewport-fit=contain')&&files['index.html'].includes('name="apple-mobile-web-app-status-bar-style" content="default"'),'Safe non-edge-to-edge viewport and nontranslucent standalone status bar');
   assert(files['coach-phase2a/coach.css'].includes('padding-block-start:var(--coach-header-safe-top)'),'Safe-area padding outside V1.1 header row');
   assert(shell.includes('./coach-phase2a/ask-guidance.js'),'Curated answers cached offline');
-  // 3B: overlay applies to exactly two records; old catalog objects and persistence are not mutated.
-  const pilotIds=['v2:SW-021','v2:SK-001'];
-  assert(Object.keys(developed.DEVELOPED_DRILLS).sort().join('|')===pilotIds.slice().sort().join('|'),'Exactly two developed drill overlays');
+  // 3C: overlays apply to exactly the original 30 pilot IDs; no catalog/storage mutation.
+  const pilotIds=["v2:SW-021","v2:SW-022","v2:SW-024","v2:SW-015","v2:SW-018","v2:SW-026","v2:SW-027","v2:SW-025","v2:SW-003","v2:SW-006","v2:SW-011","v2:SWX-12-01","v2:SK-001","v2:SK-004","v2:SK-009","v2:SK-012","v2:SK-016","v2:SK-041","v2:SK-027","v2:SK-045","v2:SK-047","v2:SK-061","v2:SK-053","v2:SK-070","v2:MB-005","v2:MB-002","v3:movement:ankle-rocks","v2:ST-001","v2:ST-010","v2:ST-004"];
+  assert(Object.keys(developed.DEVELOPED_DRILLS).sort().join('|')===pilotIds.slice().sort().join('|'),'Exactly 30 planned pilot overlays');
   assert(developed.getDevelopedDrill('constructor')===null&&developed.getDevelopedDrill('not-a-drill')===null,'Unknown IDs cannot resolve overlay');
   const catalogBefore=JSON.stringify(drills.DRILLS),coachBefore=storage.getItem(STORAGE_KEY),legacyBefore=storage.getItem(LEGACY_KEY);
   for(const [id,expectedDose,expectedGoal] of [['v2:SW-021',9,'6 of 9'],['v2:SK-001',15,'12 of 15']]){
@@ -220,9 +221,9 @@ const runTests=function(files,fileExists){
     loc.hash='#/tell/'+encodeURIComponent(id);api.render();
     assert(els.view.innerHTML.includes(draft.journalPrompt.replaceAll('&','&amp;')),'New prompt is presentation only: '+id);
   }
-  assert(drills.DRILLS.filter(x=>developed.getDevelopedDrill(x.id)).length===2,'Other 475 catalog entries have no overlay');
-  const legacyHtml=drillView.renderDrillDetail('v2:SW-022','explore',[]);
-  assert(legacyHtml.includes('Tee Forward Drill')&&!legacyHtml.includes('data-content-revision')&&legacyHtml.includes('Original curriculum'),'Legacy drill renderer unchanged');
+  assert(drills.DRILLS.filter(x=>developed.getDevelopedDrill(x.id)).length===30,'Other 447 catalog entries have no overlay');
+  const legacyHtml=drillView.renderDrillDetail('v2:SW-001','explore',[]);
+  assert(legacyHtml.includes('Rope Swing Drill')&&!legacyHtml.includes('data-content-revision')&&legacyHtml.includes('Original curriculum'),'Legacy drill renderer unchanged');
   assert(JSON.stringify(drills.DRILLS)===catalogBefore&&drills.DRILLS.length===477,'All 477 underlying records unchanged by rendering');
   assert(storage.getItem(STORAGE_KEY)===coachBefore&&storage.getItem(LEGACY_KEY)===legacyBefore,'Pilot detail and forms do not write any storage');
   const gate=drillView.renderDrillDetail('v2:SK-001','ask',[]);
@@ -235,7 +236,32 @@ const runTests=function(files,fileExists){
     const html=drillView.renderDrillResults({query:q,dimension:'All',location:'',maxMinutes:'',limit:3},[],'ask');
     assert(html.includes('Updated instructions · Preview')&&html.includes('#/drill/'+encodeURIComponent(id)+'/ask'),'Pilot preview discoverable from Ask: '+q);
   }
-  assert(shell.includes('./coach-phase2a/developed-drills.js'),'Pilot overlays cached offline');
+  assert(shell.includes('./coach-phase2a/developed-drills.js')&&shell.includes('./coach-phase2a/pilot-drills.js'),'All pilot overlays cached offline');
+
+  // All 30 are individually authored, include the same sections and preserve original route IDs.
+  const pilotDimensions={Swing:0,Skill:0,Stretch:0,Strength:0};
+  const pilotSummaries=new Set(),pilotPrompts=new Set(),pilotCues=new Set();
+  for(const id of pilotIds){
+    const item=drills.getDrill(id),d=developed.getDevelopedDrill(id);
+    assert(item&&d&&d.id===id&&d.status==='Developed preview'&&['3B.2','3C.1'].includes(d.revision),'Original pilot identity and accurate status: '+id);
+    pilotDimensions[item.dimension]++;
+    for(const [set,value] of [[pilotSummaries,d.summary],[pilotPrompts,d.journalPrompt],[pilotCues,d.cue]])set.add(value);
+    assert(['location','duration','summary','recommendation','purpose','cue','successTarget','successLabel','easier','harder','transfer','safety','journalPrompt'].every(key=>typeof d[key]==='string'&&d[key].trim().length>0)&&['practice','equipment','setup','execution','success','notice','reset'].every(key=>Array.isArray(d[key])&&d[key].length>0)&&d.setup.length===3&&d.execution.length===4&&d.reset.length>=2&&[...d.setup,...d.execution,...d.reset].every(x=>x.title&&x.text),'Complete drill-specific sections: '+id);
+    const html=drillView.renderDrillDetail(id,'favorites',[id]);
+    assert(html.includes('data-content-revision=')&&html.includes('Professional review pending.')&&html.includes('How did it go?')&&html.includes('Add note')&&html.includes('aria-pressed="true"')&&html.includes('#/tell/'+encodeURIComponent(id)+'/favorites')&&html.includes('#/favorites'),'Developed render and stable saved/note routes: '+id);
+    const dose=item.dose;
+    const fact=label=>d.practice.find(x=>x.label===label)?.value||'';
+    if(dose.balls)assert(fact('Balls')===String(dose.balls),'Original ball dose: '+id);
+    if(dose.putts)assert(fact('Putts')===String(dose.putts),'Original putt dose: '+id);
+    if(dose.totalMinutes)assert(d.duration===dose.totalMinutes+' min','Original time dose: '+id);
+    if(dose.seconds)assert(d.duration===dose.seconds+' sec','Original movement duration: '+id);
+    if(dose.repsPerSide)assert(fact('Reps')===dose.repsPerSide+' per side'&&fact('Sets')===String(dose.sets),'Original movement reps and sets: '+id);
+    if(dose.reps&&!dose.repsPerSide)assert(fact('Reps')===dose.reps+' per set'&&fact('Sets')===String(dose.sets),'Original strength reps and sets: '+id);
+    if(dose.restSeconds)assert(fact('Rest')===dose.restSeconds+' sec','Original strength rest dose: '+id);
+  }
+  assert(JSON.stringify(pilotDimensions)===JSON.stringify({Swing:12,Skill:12,Stretch:3,Strength:3}),'Pilot distribution across four dimensions');
+  assert(pilotSummaries.size===30&&pilotPrompts.size===30&&pilotCues.size===30,'Distinct summaries, note prompts and coaching cues');
+  assert(JSON.stringify(drills.DRILLS)===catalogBefore&&storage.getItem(STORAGE_KEY)===coachBefore&&storage.getItem(LEGACY_KEY)===legacyBefore,'All 30 pilot reads leave original catalog and both storage snapshots unchanged');
   return passed;
 };
 const passed=runTests(files,path=>existsSync(new URL('../'+path,import.meta.url)));
