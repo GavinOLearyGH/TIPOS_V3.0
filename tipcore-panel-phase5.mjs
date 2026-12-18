@@ -1,5 +1,5 @@
 // TIPCore 0.1.3 / Registry 1.1.0: host header, disclosure and leave guards stay in place.
-import {mountProductHeader} from "./vendor/tipcore-0.1.3/components/product-menu/product-menu.mjs";
+import {mountClubhouseHeader as mountProductHeader} from "./vendor/tipcore-clubhouse-0.1.0/menu.mjs";
 import {registry} from "./vendor/tipcore-0.1.3/registry/products.generated.mjs";
 import {registryForHost} from "./vendor/tipcore-0.1.3/registry/preview-routing.mjs";
 export function fillProductPanel(doc,currentId){
