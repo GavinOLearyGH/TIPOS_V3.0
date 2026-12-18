@@ -138,6 +138,9 @@ test('Coach service worker caches original curriculum for offline use',async({br
   await page.goto('http://127.0.0.1:4173/#/drill/v2%3AST-010/explore');
   await expect(page.getByRole('heading',{name:'Glute Bridge',exact:true})).toBeVisible();
   await expect(page.locator('.developed-score')).toContainText('2 × 8');
+  await page.goto('http://127.0.0.1:4173/#/drill/v2%3ASWX-09-04/explore');
+  await expect(page.getByRole('heading',{name:'Driver Launch — Three-Level Variation',exact:true})).toBeVisible();
+  await expect(page.locator('.developed-score')).toContainText('6 of 9');
   await page.getByRole('navigation',{name:'Primary navigation'}).getByRole('link',{name:'Home'}).click();
   await page.locator('#askTipQuery').fill('I hit my irons fat');await page.getByRole('button',{name:'Ask TIP',exact:true}).click();
   await expect(page.getByRole('heading',{name:'TIP Says'})).toBeVisible();
@@ -326,9 +329,9 @@ test('3B Gate Putting Narrow: precise ball gate, old ID, new practice reflection
  expect(saved.coach.unknown).toEqual(existing.unknown);
  await page.goto('/#/explore');
  await expect(page.getByText('477 matches',{exact:true})).toBeVisible();
- await page.getByLabel('Search drills').fill('Rope Swing Drill');await page.getByRole('button',{name:'Search catalog'}).click();
+ await page.getByLabel('Search drills').fill('Gate Putting Wide');await page.getByRole('button',{name:'Search catalog'}).click();
  await page.locator('.drill-row').first().click();
- await expect(page.getByRole('heading',{name:'Rope Swing Drill',exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Gate Putting Wide',exact:true})).toBeVisible();
  await expect(page.locator('[data-content-revision]')).toHaveCount(0);
  await expect(page.getByText('Original curriculum',{exact:false})).toBeVisible();
 });
@@ -404,4 +407,48 @@ test('3C: movement note links original activity and does not modify existing jou
  expect(after.coach.journal[0].activity.drillId).toBe('v3:movement:ankle-rocks');
  expect(after.coach.coachDrillFavorites).toEqual(existing.coachDrillFavorites);
  expect(after.coach.unknown).toEqual(existing.unknown);
+});
+
+test('3D.1 all 102 Swing details display on 320px mobile and preserve historical saved IDs',async({page})=>{
+ test.setTimeout(180000);
+ await page.setViewportSize({width:320,height:700});await page.goto(url);
+ const ids=["v2:SW-011","v2:SW-006","v2:SWX-08-01","v2:SWX-08-03","v2:SWX-08-02","v2:SWX-08-05","v2:SWX-08-06","v2:SWX-08-04","v2:SW-008","v2:SW-015","v2:SW-021","v2:SWX-03-01","v2:SWX-03-03","v2:SWX-03-02","v2:SWX-03-05","v2:SWX-03-06","v2:SWX-03-04","v2:SWX-05-01","v2:SWX-05-03","v2:SWX-05-02","v2:SWX-05-05","v2:SWX-05-06","v2:SWX-05-04","v2:SW-027","v2:SWX-09-01","v2:SWX-09-03","v2:SWX-09-02","v2:SWX-09-05","v2:SWX-09-06","v2:SWX-09-04","v2:SW-026","v2:SW-028","v2:SW-009","v2:SW-029","v2:SW-024","v2:SW-005","v2:SW-019","v2:SW-007","v2:SW-010","v2:SW-014","v2:SW-020","v2:SWX-04-01","v2:SWX-04-03","v2:SWX-04-02","v2:SWX-04-05","v2:SWX-04-06","v2:SWX-04-04","v2:SW-017","v2:SW-002","v2:SW-001","v2:SWX-02-01","v2:SWX-02-03","v2:SWX-02-02","v2:SWX-02-05","v2:SWX-02-06","v2:SWX-02-04","v2:SWX-11-01","v2:SWX-11-03","v2:SWX-11-02","v2:SWX-11-05","v2:SWX-11-06","v2:SWX-11-04","v2:SW-016","v2:SW-003","v2:SWX-12-01","v2:SWX-12-03","v2:SWX-12-02","v2:SWX-12-05","v2:SWX-12-06","v2:SWX-12-04","v2:SW-013","v2:SW-018","v2:SW-004","v2:SW-012","v2:SW-023","v2:SWX-06-01","v2:SWX-06-03","v2:SWX-06-02","v2:SWX-06-05","v2:SWX-06-06","v2:SWX-06-04","v2:SW-022","v2:SW-025","v2:SWX-01-01","v2:SWX-01-03","v2:SWX-01-02","v2:SWX-01-05","v2:SWX-01-06","v2:SWX-01-04","v2:SW-030","v2:SWX-10-01","v2:SWX-10-03","v2:SWX-10-02","v2:SWX-10-05","v2:SWX-10-06","v2:SWX-10-04","v2:SWX-07-01","v2:SWX-07-03","v2:SWX-07-02","v2:SWX-07-05","v2:SWX-07-06","v2:SWX-07-04"];
+ const existing={...seed,coachDrillFavorites:ids};
+ await page.evaluate(existing=>{localStorage.setItem('TIP_COACH_PHASE2A_STATE',JSON.stringify(existing));localStorage.setItem('TIP_V3_STATE',JSON.stringify(existing));},existing);
+ const before=await page.evaluate(()=>[localStorage.getItem('TIP_COACH_PHASE2A_STATE'),localStorage.getItem('TIP_V3_STATE')]);
+ for(const id of ids){
+   await page.goto('/#/drill/'+encodeURIComponent(id)+'/favorites');
+   await expect(page.locator('[data-content-revision]')).toHaveCount(1);
+   await expect(page.locator('.setup-steps li')).toHaveCount(3);
+   await expect(page.locator('.execution-steps li')).toHaveCount(4);
+   await expect(page.locator('.developed-score')).toBeVisible();
+   await expect(page.getByRole('heading',{name:'Before you start'})).toBeVisible();
+   await expect(page.getByRole('button',{name:/Remove from saved drills/})).toHaveAttribute('aria-pressed','true');
+   await expect(page.getByRole('link',{name:'Add note'})).toHaveAttribute('href','#/tell/'+encodeURIComponent(id)+'/favorites');
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ }
+ expect(await page.evaluate(()=>[localStorage.getItem('TIP_COACH_PHASE2A_STATE'),localStorage.getItem('TIP_V3_STATE')])).toEqual(before);
+ await page.goto('/#/explore');
+ await expect(page.getByText('477 matches',{exact:true})).toBeVisible();
+ await page.getByLabel('Dimension',{exact:true}).selectOption('Swing');
+ await page.getByRole('button',{name:'Search catalog'}).click();
+ await expect(page.getByText('102 matches',{exact:true})).toBeVisible();
+});
+test('3D.1 family variant note retains original route, favorites and old journal',async({page})=>{
+ await page.goto(url);const id='v2:SWX-06-05';
+ const existing={...seed,coachDrillFavorites:[id,'v2:SW-021']};
+ await page.evaluate(existing=>{localStorage.setItem('TIP_COACH_PHASE2A_STATE',JSON.stringify(existing));localStorage.setItem('TIP_V3_STATE',JSON.stringify(existing));},existing);
+ await page.goto('/#/drill/'+encodeURIComponent(id)+'/favorites');
+ await expect(page.getByRole('heading',{name:'Swing Path — One-Ball Transfer',exact:true})).toBeVisible();
+ await expect(page.locator('.developed-score')).toContainText('4 of 6');
+ await page.getByRole('link',{name:'Add note'}).click();
+ await page.getByRole('textbox',{name:/What would you like Coach/}).fill('Four playable shots using my normal curve.');
+ await page.getByRole('button',{name:'Save to My Golf'}).click();
+ await expect(page.getByText('Four playable shots using my normal curve.')).toBeVisible();
+ const saved=await page.evaluate(()=>({coach:JSON.parse(localStorage.getItem('TIP_COACH_PHASE2A_STATE')),legacy:JSON.parse(localStorage.getItem('TIP_V3_STATE'))}));
+ expect(saved.legacy).toEqual(existing);
+ expect(saved.coach.journal.slice(1)).toEqual(existing.journal);
+ expect(saved.coach.journal[0].activity.drillId).toBe(id);
+ expect(saved.coach.coachDrillFavorites).toEqual(existing.coachDrillFavorites);
+ expect(saved.coach.unknown).toEqual(existing.unknown);
 });
