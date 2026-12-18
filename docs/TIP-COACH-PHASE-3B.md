@@ -12,3 +12,10 @@ GitHub Pages preview only. Design System 1.1.0; baseline 62f4847a43e5fb87f141ea6
 153 source checks passed in the pre-push runner; CI re-runs those checks plus independent nav check and Chromium/iPhone-sized WebKit browser tests. The suite tests detailed instruction, original IDs, mobile layout, safety, previous history intact, pilot linked practice save, legacy drill fallback, catalog count, and offline access. Confirm actual workflows for this release. Actual physical device and professional instructional review remain pending.
 ## Release limits
 No change to TIPDaily, TIP7, TIP9, TIPWars, the production website or deployment there. Only the TIPCoach Pages preview. Remaining 28 pilot records and Phase 3C relevance improvements intentionally deferred.
+
+## Preview polish following golfer feedback
+
+- The two reference drills use shorter, more direct coach-style wording; numbered layout, equipment, dose, targets and safety checks retained. Content revision 3B.2; professional review remains pending.
+- The user-facing action is **Add note**, including the original curriculum renderer, Tell Coach, and My Golf. This does not rename the stored `reflection` field or change any historical record.
+- Primary navigation: Home, My Golf, Saved drills. Saved drill detail and its note form retain the originating navigation tab and back link. Settings and all backup/recovery actions remain under My Golf.
+- All 477 catalog records, the favorite IDs, original V3 state, Coach Journal structure and other products remain unchanged. No changes to ranking or automatic Journal analysis.

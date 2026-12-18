@@ -101,7 +101,7 @@ const runTests=function(files,fileExists){
   const disk=new Map();
   const mkEl=()=>({innerHTML:'',textContent:'',hidden:false,dataset:{},listeners:{},setAttribute(k,v){this[k]=v},removeAttribute(k){delete this[k]},focus(){},addEventListener(k,cb){this.listeners[k]=cb},querySelector(){return mkEl()},showModal(){this.open=true},close(){this.open=false}});
   const els=Object.fromEntries(['view','status','entryDialog','entryDialogBody','restoreFile'].map(n=>[n,mkEl()]));
-  const nav=['home','golfer','settings'].map(n=>Object.assign(mkEl(),{dataset:{nav:n}}));
+  const nav=['home','golfer','favorites'].map(n=>Object.assign(mkEl(),{dataset:{nav:n}}));
   const doc={getElementById:id=>els[id],querySelectorAll:()=>nav};
   const loc={hash:'#/home'},win={addEventListener(k,cb){this[k]=cb},scrollTo(){}};
   const app=files['coach-phase2a/app.js'].replace(/import\s*\{([^}]+)\}\s*from\s*['"]\.\/([^'"]+)['"]\s*;/g,'');
@@ -111,6 +111,15 @@ const runTests=function(files,fileExists){
   for(const route of ['tell','ask','explore','golfer','settings','tip','journal','ask/swing','explore/stretch','invalid']){
     loc.hash='#/'+route;api.render();assert(els.view.innerHTML.length>100,'Route renders: '+route);
   }
+  const navBefore=[storage.getItem(STORAGE_KEY),storage.getItem(LEGACY_KEY)];
+  for(const [route,active] of [['home','home'],['ask','home'],['explore','home'],['golfer','golfer'],['settings','golfer'],['favorites','favorites'],['drill/v2%3ASW-021/favorites','favorites'],['drill/v2%3ASK-001/golfer','golfer'],['tell/v2%3ASW-021/favorites','favorites'],['tell//golfer','golfer']]){
+    loc.hash='#/'+route;api.render();assert(nav.filter(n=>n['aria-current']==='page').map(n=>n.dataset.nav).join(',')===active,'Exactly one active tab: '+route);
+  }
+  loc.hash='#/golfer';api.render();
+  assert(els.view.innerHTML.includes('Add note')&&els.view.innerHTML.includes('#/settings')&&els.view.innerHTML.includes('Settings &amp; backups'),'My Golf keeps Note and Settings access');
+  loc.hash='#/favorites';api.render();
+  assert(els.view.innerHTML.includes('Saved drills')&&els.view.innerHTML.includes('No saved drills yet')&&els.view.innerHTML.includes('#/explore'),'Saved drill empty state links to catalog');
+  assert(JSON.stringify(navBefore)===JSON.stringify([storage.getItem(STORAGE_KEY),storage.getItem(LEGACY_KEY)]),'Navigation never writes saved data');
   assert(api.entryIsArchive(old.journal[0]),'Archived training entries read-only');
   assert(!api.entryCard({type:'note',title:'<img onerror=x>',reflection:{text:'<script>bad</script>'},id:'x'}).includes('<script>'),'Journal output escapes HTML');
   const form={values:{note:'New round reflection',type:'round',title:'Test',metric_score:'82',topics:['contact']}};
@@ -153,7 +162,7 @@ const runTests=function(files,fileExists){
   assert(drills.getFavorites(TIPState.get()).includes('v2:SW-021'),'Favourites included in export and restore');
   assert(drills.toggleFavorite(TIPState,'v2:SW-021')===false&&drills.getFavorites(TIPState.get()).length===0,'Remove favourite');
   const detail=drillView.renderDrillDetail('v2:SW-021','ask',[]);
-  assert(detail.includes('Brush After Ball')&&detail.includes('What to do')&&detail.includes('Success criteria')&&detail.includes('Record a practice reflection'),'Original drill detail and reflection link');
+  assert(detail.includes('Brush After Ball')&&detail.includes('What to do')&&detail.includes('Success criteria')&&detail.includes('Add note'),'Original drill detail and reflection link');
   assert(drillView.renderDrillResults({query:'I have knee pain',dimension:'All',location:'',maxMinutes:'',limit:24},[],'ask').includes('Start with professional advice'),'Pain issue does not recommend exercises');
   for(const route of ['ask/topics','explore/topics','favorites','drill/v2%3ASW-021/ask','tell/v2%3ASW-021']){
     loc.hash='#/'+route;api.render();assert(els.view.innerHTML.length>100,'New drill route renders: '+route);
@@ -170,7 +179,7 @@ const runTests=function(files,fileExists){
   const guidance=loadModule('coach-phase2a/ask-guidance.js');
   loc.hash='#/home';api.render();
   assert(els.view.innerHTML.indexOf('id="askTipForm"')<els.view.innerHTML.indexOf('Tell Coach')&&els.view.innerHTML.indexOf('Tell Coach')<els.view.innerHTML.indexOf('Explore</h2>'),'Ask TIP is first, Tell and Explore follow');
-  assert(els.view.innerHTML.includes('>Add a note<')&&!els.view.innerHTML.includes('Share your experience'),'Low-pressure Tell link');
+  assert(els.view.innerHTML.includes('>Add note<')&&!els.view.innerHTML.includes('Share your experience'),'Low-pressure Tell link');
   assert((els.view.innerHTML.match(/<textarea /g)||[]).length===1&&!els.view.innerHTML.includes('name="dimension"'),'One question field, no initial filters');
   const askStorage=storage.getItem(STORAGE_KEY);
   els.view.listeners.submit({target:{id:'askTipForm',values:{query:'I hit my irons fat'}},preventDefault(){}});
@@ -198,12 +207,12 @@ const runTests=function(files,fileExists){
   const catalogBefore=JSON.stringify(drills.DRILLS),coachBefore=storage.getItem(STORAGE_KEY),legacyBefore=storage.getItem(LEGACY_KEY);
   for(const [id,expectedDose,expectedGoal] of [['v2:SW-021',9,'6 of 9'],['v2:SK-001',15,'12 of 15']]){
     const original=drills.getDrill(id),draft=developed.getDevelopedDrill(id);
-    assert(draft.id===id&&draft.status==='Developed preview'&&draft.revision==='3B.1','Stable ID and honest review status: '+id);
+    assert(draft.id===id&&draft.status==='Developed preview'&&draft.revision==='3B.2','Stable ID and honest review status: '+id);
     assert((original.dose.balls??original.dose.putts)===expectedDose&&original.dose.sets===3&&draft.successTarget===expectedGoal,'Original dose and coherent pilot scoring: '+id);
     assert(['summary','purpose','location','duration','recommendation','cue','successTarget','successLabel','easier','harder','transfer','safety','journalPrompt'].every(k=>typeof draft[k]==='string'&&draft[k].trim().length>0)&&['equipment','practice','setup','execution','notice','success','reset'].every(k=>Array.isArray(draft[k])&&draft[k].length>=2),'Content fields populated: '+id);
     assert(draft.setup.every(s=>s.title&&s.text)&&draft.execution.every(s=>s.title&&s.text)&&draft.setup.length===3&&draft.execution.length===4,'Explicit numbered setup and execution: '+id);
     const html=drillView.renderDrillDetail(id,'home',[id]);
-    for(const label of ['Why this drill?','Practice plan','What you need','Before you start','Set up','What to do','TIP Says','Success criteria','What to notice','If it goes wrong','Adjust the practice','Take it to the course','Reflect on your practice']){
+    for(const label of ['Why this drill?','Practice plan','What you need','Before you start','Set up','What to do','TIP Says','Success criteria','What to notice','If it goes wrong','Adjust the practice','Take it to the course','How did it go?']){
       assert(html.includes(label),'Developed section '+label+' for '+id);
     }
     assert(html.includes('Professional review pending.')&&html.includes(expectedGoal)&&html.includes('aria-pressed="true"')&&html.includes('#/tell/'+encodeURIComponent(id))&&html.includes('#/home'),'Preview, original ID reflection and favorite navigation: '+id);

@@ -26,7 +26,7 @@
     const link=event.target.closest?.('a[data-tip-external]');
     if(!link)return;
     const forms=document.querySelectorAll('#tellForm,#editForm');
-    if([...forms].some(f=>dirtyForms.has(f))&&!window.confirm('You have unsaved reflection changes. Leave TIPCoach without saving?')){
+    if([...forms].some(f=>dirtyForms.has(f))&&!window.confirm('You have unsaved note changes. Leave TIPCoach without saving?')){
       event.preventDefault();return;
     }
     setOpen(false);

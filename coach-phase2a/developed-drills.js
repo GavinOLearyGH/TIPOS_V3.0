@@ -4,62 +4,62 @@
  */
 export const DEVELOPED_DRILLS=Object.freeze({
  'v2:SW-021':{
-  id:'v2:SW-021',revision:'3B.1',status:'Developed preview',
-  summary:'Learn to brush the turf on the target side of the ball for more predictable iron contact.',
-  recommendation:'Observe where your iron first touches the turf, rather than guessing why you hit it fat or thin.',
-  purpose:'A fat shot occurs when the club contacts the ground before the ball. Thin strikes may have different causes. This drill lets you observe first turf contact and the ball strike; it does not diagnose your swing. Your low point is the bottom of the clubhead’s swing arc.',
+  id:'v2:SW-021',revision:'3B.2',status:'Developed preview',
+  summary:'Build more consistent iron contact by learning to brush the grass just after the ball.',
+  recommendation:'Find out whether your club is brushing the grass before or after the ball.',
+  purpose:'With an iron, you generally want to strike the ball before the club brushes the ground. This drill gives you a simple way to check where that happens. A fat or thin shot can have several causes, so use the mark as feedback rather than a diagnosis.',
   location:'Grass practice range',duration:'10 min',practice:[{label:'Balls',value:'9'},{label:'Sets',value:'3 × 3 balls'},{label:'Rehearsals',value:'3 without a ball'},{label:'Goal',value:'6 of 9'}],
-  equipment:['A 7-iron or 8-iron.','Nine golf balls.','A permitted turf reference line or an existing visible mark and a safe target.'],
+  equipment:['A 7-iron or 8-iron.','Nine golf balls.','A visible line on the grass (where permitted) and a clear target.'],
   setup:[
-   {title:'Choose the practice area',text:'Use a grass range with permission to use a turf reference. Check your swing clearance and choose a clear target.'},
-   {title:'Make the reference',text:'Use a visible line running across the target line, perpendicular to the direction you want the ball to travel. The target side is the side of the line nearer your chosen target. Do not use a hard object in the club’s path.'},
-   {title:'Address the ball',text:'Imagine a ball resting on the reference line. Set up as you normally would for a comfortable iron shot, with the middle of the clubface behind that point.'}
+   {title:'Choose the practice area',text:'Find a safe spot on a grass range, with room to swing and a clear target.'},
+   {title:'Make the reference',text:'Choose or make a short line across the grass, at right angles to your target line. The side nearest the target is where you want the club to brush the grass. Use only a permitted visible mark, never a hard object.'},
+   {title:'Address the ball',text:'Imagine a ball sitting on the line. Take your normal iron stance, with the centre of the clubface just behind that spot.'}
   ],
   execution:[
-   {title:'Rehearse without a ball',text:'Make three slow, comfortable half swings. Notice where the sole of the club first brushes the grass in relation to the reference line.'},
-   {title:'Hit the first ball',text:'Place a ball on the reference line. Repeat the same controlled motion, aiming for clean ball contact and a brush of grass on the target side of the line.'},
-   {title:'Check the evidence',text:'After each shot, look for the first turf-contact mark. Record before, beyond, or unclear, as well as whether the strike felt clean.'},
-   {title:'Repeat and reset',text:'Hit three sets of three balls (nine balls total). Reset the reference and ball position between shots. Rest as needed between sets.'}
+   {title:'Rehearse without a ball',text:'Make three slow half swings without a ball. Look for where the club first brushes the grass: before the line, on it or beyond it.'},
+   {title:'Hit the first ball',text:'Place a ball on the line. Make the same controlled half swing. Try to strike the ball cleanly, then brush the grass just beyond it.'},
+   {title:'Check the evidence',text:'After each shot, look at the first mark in the grass. Was it before the line, on it, beyond it or unclear? Did the strike feel clean?'},
+   {title:'Repeat and reset',text:'Hit three sets of three balls (nine in total). Move to fresh turf on the same line or recreate the line if needed. Take a short break between sets.'}
   ],
   cue:'Brush the grass beyond the ball. Don’t force a divot.',
-  successTarget:'6 of 9',successLabel:'Clean strikes with first turf contact beyond the ball',
-  success:['Score one point only when the strike is clean and the first visible turf contact is on the target side of the line.','If the mark is before the line, on the line or unclear, record it rather than awarding a point.','Aim for six of nine. This is a practice target, not a universal performance standard. You do not need a deep divot.'],
-  notice:['Look at the first turf mark and ball contact before judging how far or straight the shot travels.','Keep the same reference for each shot so your results are comparable.'],
-  reset:[{title:'Ground contact before the ball',text:'Return to one slow no-ball rehearsal, then try a smaller swing. Avoid trying to force the club down.'},{title:'Little or no visible turf contact',text:'Record the result as unclear. Do not dig a divot just to score a point. Ask a coach if the strike pattern is persistent.'}],
-  easier:'Make smaller swings without a ball on the same reference line. Add a ball only when the movement is comfortable.',
-  harder:'Use a different safe target between sets while keeping the same reference and scoring rule. Keep the swing controlled.',
-  transfer:'On your next similar iron shot on the course, choose your target and remember the one contact cue. Do not add several new swing thoughts.',
-  safety:'Only use a suitable grass practice range. Use a permitted soft or visible reference, not a rigid obstacle in the swing path. Check clearance before swinging; stop for pain, dizziness or loss of control.',
-  journalPrompt:'How many of nine shots had clean contact and a target-side turf mark? What did the misses look like?'
+  successTarget:'6 of 9',successLabel:'Clean strikes with the first grass mark beyond the ball',
+  success:['Give yourself one point for a clean strike with the first visible turf contact beyond the line.','If the first mark is before or on the line, or you cannot tell, note it but don’t score a point.','Try for six out of nine during this practice. A light brush is enough; you don’t need a deep divot.'],
+  notice:['Focus on contact, not distance or direction.','Notice whether your turf marks move beyond the line as you repeat the drill.'],
+  reset:[{title:'Ground contact before the ball',text:'Rehearse one slow half swing without a ball, then try again with a smaller motion. Don’t force the club down.'},{title:'Little or no visible turf contact',text:'Mark that shot as unclear. Don’t dig a divot just to score a point. If the contact problem continues, get a coach to watch your swing.'}],
+  easier:'Start with smaller swings without a ball. Add the ball once the motion feels comfortable.',
+  harder:'Choose a different safe target for each set. Reset your line and keep the same scoring rule.',
+  transfer:'On the course, choose your target and take just one thought with you: brush the grass after the ball.',
+  safety:'Use a suitable grass range and a permitted visible reference. Keep hard objects out of your swing path and check that the area is clear. Stop for pain, dizziness or loss of control.',
+  journalPrompt:'How many of nine shots were clean with the mark beyond the ball? What did you notice?'
  },
  'v2:SK-001':{
-  id:'v2:SK-001',revision:'3B.1',status:'Developed preview',
-  summary:'Learn to start short putts on the line you choose, with a simple ball-width gate.',
-  recommendation:'Check whether your short putts start on the intended line, separately from how far they roll or where they finish.',
-  purpose:'A short putt can miss because of the initial direction, pace or read. A ball gate lets you observe just the start direction. It does not tell you that your stroke, aim or green read is the cause of every miss.',
+  id:'v2:SK-001',revision:'3B.2',status:'Developed preview',
+  summary:'Train your short putts to start on the line you choose.',
+  recommendation:'Check your start line without judging the putt by whether it goes in.',
+  purpose:'When a short putt misses, it can be hard to tell if the problem was direction, pace or read. The gate gives you immediate feedback on one thing: did the ball start where you intended?',
   location:'Practice putting green',duration:'5 min',practice:[{label:'Putts',value:'15'},{label:'Sets',value:'3 × 5 putts'},{label:'Distance',value:'4–6 ft'},{label:'Goal',value:'12 of 15'}],
-  equipment:['Putter and five golf balls (reuse them for each set).','Two low-profile permitted markers or tees if the facility allows them.','A practice hole or finish target on a clear putting green.'],
+  equipment:['A putter and five golf balls.','Two low-profile markers or tees, if permitted.','A practice hole or target on a clear green.'],
   setup:[
-   {title:'Pick a relatively straight putt',text:'Choose a 4–6 foot putt on a practice green. Read it and choose the line you intend the ball to start on.'},
-   {title:'Place the ball gate',text:'Place two markers about 6–12 inches in front of the ball, one on each side of the intended start line. Leave a gap slightly wider than the ball. This is a gate for the ball, not the putter head.'},
-   {title:'Check the gap',text:'Start with a comfortable gap. Leave the path clear beyond the gate and use your usual putting setup and routine.'}
+   {title:'Pick a relatively straight putt',text:'Find a fairly straight putt from 4–6 feet. Pick your intended starting line.'},
+   {title:'Place the ball gate',text:'Place two markers 6–12 inches in front of the ball, one on each side of your line. Leave just enough room for the ball to roll through with a little clearance on each side. This is a gate for the ball, not the putter head.'},
+   {title:'Check the gap',text:'Check that the ball fits through the gate without touching either marker. Keep the rest of the putting line clear.'}
   ],
   execution:[
-   {title:'Choose your start line',text:'Read the putt, then commit to the starting direction. Set the ball back at the same starting position.'},
-   {title:'Roll through the gate',text:'Make your usual stroke with comfortable pace. Watch whether the ball starts between the markers without touching either one.'},
-   {title:'Record each result',text:'Score one point for a clean pass through the gate. Note where the ball finishes separately; a ball can pass the gate and miss the hole.'},
-   {title:'Complete three sets',text:'Roll five putts from 4–6 feet in each set. Reset the ball and markers if they move. Complete three sets (15 putts total).'}
+   {title:'Choose your start line',text:'Place the ball at your starting spot. Aim along your chosen line through the centre of the gate.'},
+   {title:'Roll through the gate',text:'Make your normal putting stroke at a comfortable pace. Let the ball roll through the gate without touching either marker.'},
+   {title:'Record each result',text:'Score one point if the ball goes cleanly through the gate. Note the finish separately, even if you miss the hole.'},
+   {title:'Complete three sets',text:'Roll five putts from the same spot, then repeat for two more sets (15 putts total). Reset the markers if they move.'}
   ],
-  cue:'Watch the ball start through the chosen window. Don’t steer the putter.',
-  successTarget:'12 of 15',successLabel:'Clean ball-gate starts, not holes made',
-  success:['Award one point when the ball rolls between the markers without touching either one.','Record the finish separately. A putt that starts through the gate but misses the hole still earns the gate point.','Aim for twelve of fifteen clean starts. This is a proposed practice target, not a universal standard.'],
-  notice:['Notice whether misses start to the left or right of the intended line.','Compare starting direction with where the ball finishes to separate start line from pace or read.'],
-  reset:[{title:'Ball repeatedly clips the markers',text:'Widen the gate slightly and double-check your chosen line. Do not change several parts of your stroke at once.'},{title:'Clean gate starts but missed putts',text:'Keep the gate score separate and consider pace or green read. Do not narrow the gate just because the ball misses the hole.'}],
-  easier:'Shorten the putt or widen the ball gate while keeping the same scoring rule.',
-  harder:'Once starts are consistent, narrow the gap slightly or select a different putt. Keep a clear, measurable starting window.',
-  transfer:'On the course, select a small visible spot on your intended start line. Commit to rolling the ball over it with suitable pace, without using any markers.',
-  safety:'Use markers permitted by the practice facility. Keep the green clear for others; do not place an obstacle where a golfer could step on it. Stop if you experience pain or loss of control.',
-  journalPrompt:'How many of fifteen putts passed through the gate? Did your misses start off line, or did pace or read seem to affect the finish?'
+  cue:'Roll the ball through the gate. Don’t steer the putter.',
+  successTarget:'12 of 15',successLabel:'Clean starts through the gate, not holes made',
+  success:['One point each time the ball rolls between the markers without touching them.','A putt can miss the hole and still earn a point if it passes cleanly through the gate.','Aim for 12 clean starts out of 15 putts today.'],
+  notice:['If the ball hits a marker, notice which side.','If it passes through but misses the hole, consider whether pace or read played a part.'],
+  reset:[{title:'Ball repeatedly clips the markers',text:'Widen the gate slightly and check your alignment. Change one thing at a time.'},{title:'Clean gate starts but missed putts',text:'Keep your gate score. Check your pace and green read rather than narrowing the gate.'}],
+  easier:'Shorten the putt or widen the gate. Keep the same scoring rule.',
+  harder:'Once you’re consistently passing through, narrow the gap a little or try another putt. Make sure the ball still fits.',
+  transfer:'On the course, pick a small spot on your chosen line and roll the ball over it at the right pace. No markers needed.',
+  safety:'Use only permitted markers and leave room for other golfers. Remove the markers when you finish, and stop if you feel pain or lose control.',
+  journalPrompt:'How many of fifteen putts went through the gate? What did you notice about direction and pace?'
  }
 });
 export function getDevelopedDrill(id){return Object.prototype.hasOwnProperty.call(DEVELOPED_DRILLS,id)?DEVELOPED_DRILLS[id]:null;}

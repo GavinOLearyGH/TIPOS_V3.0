@@ -42,16 +42,16 @@ export function renderDrillResults(s,favorites,mode,source=mode){
  '<p class="info">Curated guidance, not a swing diagnosis. Professional review pending.</p></section>':'';
  const title=issue?'Recommended drills':saved?'Saved drills':'Drill Catalog';
  const result=(!results.length&&advice?.kind==='topic')?'':'<section class="tip-card drill-results"><div class="drill-results-heading"><h2>'+title+'</h2><span class="muted" role="status">'+results.length+' '+(results.length===1?'match':'matches')+'</span></div>'+
- (!results.length?'<p class="muted">'+(saved?'No saved drills match these filters.':'No drills match this search. Try a shorter or more specific golf term, or change the filters.')+'</p>':visible.map(item=>row(item,source,favorites)).join(''))+
+ (!results.length?'<p class="muted">'+(saved?(favorites.length?'No saved drills match these filters.':'No saved drills yet. Tap Save drill on any drill you want to revisit.'):'No drills match this search. Try a shorter or more specific golf term, or change the filters.')+'</p>'+(saved&&!favorites.length?'<a class="arrow-link" href="#/explore">Explore drills <span aria-hidden="true">→</span></a>':''):visible.map(item=>row(item,source,favorites)).join(''))+
  (results.length>s.limit?'<button type="button" class="tip-button tip-button--secondary" data-action="more-drills">'+(issue?'See more related drills':'Show more')+' ('+visible.length+' of '+results.length+')</button>':'')+'</section>';
  return answer+result;
 }
 export function renderDrills(s,favorites,mode){
  const issue=mode==='ask',saved=mode==='favorites';
  if(issue)return '<section class="intro"><h1>Ask TIP</h1></section>'+renderAskCard(s)+'<div id="drillResults">'+renderDrillResults(s,favorites,'ask')+'</div><a class="arrow-link" href="#/favorites">Saved drills ('+favorites.length+') <span aria-hidden="true">→</span></a><a class="arrow-link" href="#/ask/topics">Common golf questions <span aria-hidden="true">→</span></a>';
- return '<section class="intro"><h1>'+(saved?'Saved drills':'Explore')+'</h1><p class="subtitle">'+(saved?'Your favourite drills, ready when you need them.':'Browse all '+DRILLS.length+' practices across Stretch, Strength, Swing and Skill.')+'</p></section>'+
+ return '<section class="intro"><h1>'+(saved?'Saved drills':'Explore')+'</h1><p class="subtitle">'+(saved?'Drills you’ve saved for your next practice.':'Browse all '+DRILLS.length+' practices across Stretch, Strength, Swing and Skill.')+'</p></section>'+
  '<form id="drillSearchForm" class="tip-card" data-mode="'+mode+'"><label for="drillQuery">Search drills</label><input type="search" id="drillQuery" name="query" class="tip-input" value="'+escape(s.query)+'" maxlength="300" placeholder="Drill, skill or issue">'+
- filterControls(s)+'<button class="tip-button tip-button--primary" type="submit">Search catalog</button>'+(s.query||s.dimension!=='All'||s.location||s.maxMinutes?'<button class="small-button" type="button" data-action="clear-drills">Clear search & filters</button>':'')+'</form>'+
+ filterControls(s)+'<button class="tip-button tip-button--primary" type="submit">'+(saved?'Search saved drills':'Search catalog')+'</button>'+(s.query||s.dimension!=='All'||s.location||s.maxMinutes?'<button class="small-button" type="button" data-action="clear-drills">Clear search & filters</button>':'')+'</form>'+
  '<div id="drillResults">'+renderDrillResults(s,favorites,mode)+'</div>'+
  (saved?'':'<a class="arrow-link" href="#/favorites">Saved drills ('+favorites.length+') <span aria-hidden="true">→</span></a><a class="arrow-link" href="#/explore/topics">Golf development topics <span aria-hidden="true">→</span></a>')+
  '<p class="review-note">Curriculum preview · Professional review pending.</p>';
@@ -81,8 +81,7 @@ function renderDevelopedDetail(item,d,source,favorites){
  '<section class="tip-card developed-section"><h2>If it goes wrong</h2><div class="developed-troubleshoot">'+d.reset.map(r=>'<div><h3>'+escape(r.title)+'</h3><p>'+escape(r.text)+'</p></div>').join('')+'</div></section>'+
  '<section class="tip-card developed-section"><h2>Adjust the practice</h2><div class="developed-adjust"><h3>Make it easier</h3><p>'+escape(d.easier)+'</p><h3>Make it harder</h3><p>'+escape(d.harder)+'</p></div></section>'+
  sectionText('Take it to the course',d.transfer)+
- '<section class="tip-card developed-section"><h2>Reflect on your practice</h2><p>'+escape(d.journalPrompt)+'</p><a class="tip-button tip-button--primary" href="#/tell/'+encodeURIComponent(item.id)+'">Record a practice reflection</a></section>'+
- '<p class="info">Original drill ID: '+escape(item.id)+' · Content revision '+escape(d.revision)+'</p>';
+ '<section class="tip-card developed-section"><h2>How did it go?</h2><p>'+escape(d.journalPrompt)+'</p><a class="tip-button tip-button--primary" href="#/tell/'+encodeURIComponent(item.id)+'/'+source+'">Add note</a></section>';
 }
 export function renderDrillDetail(id,source,favorites){
  const item=getDrill(id);
@@ -100,6 +99,6 @@ export function renderDrillDetail(id,source,favorites){
  (item.coachNote?'<section class="tip-card drill-cue"><h2>Coach cue</h2><p>'+escape(item.coachNote)+'</p></section>':'')+
  ((item.easier||[]).length||(item.harder||[]).length?'<details class="tip-card"><summary>Adjust the practice</summary>'+((item.easier||[]).length?'<h3>Make it easier</h3>'+list(item.easier):'')+((item.harder||[]).length?'<h3>Make it harder</h3>'+list(item.harder):'')+'</details>':'')+
  section('Safety',item.safety)+
- '<section class="tip-card"><h2>Reflect on your practice</h2>'+(item.journalPrompt?'<p>'+escape(item.journalPrompt)+'</p>':'<p>What did you notice? What would you work on next?</p>')+'<a class="tip-button tip-button--primary" href="#/tell/'+encodeURIComponent(id)+'">Record a practice reflection</a></section>'+
+ '<section class="tip-card"><h2>How did it go?</h2>'+(item.journalPrompt?'<p>'+escape(item.journalPrompt)+'</p>':'<p>What did you notice? What would you work on next?</p>')+'<a class="tip-button tip-button--primary" href="#/tell/'+encodeURIComponent(id)+'/'+source+'">Add note</a></section>'+
  '<p class="info">Original curriculum · '+escape(item.source||'TIP')+' · '+escape(item.id)+'</p>';
 }
