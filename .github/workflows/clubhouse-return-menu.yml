@@ -19,6 +19,6 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-save --no-package-lock --no-audit --no-fund --ignore-scripts playwright@1.55.0
-      - run: npx playwright install --with-deps chromium
+      - run: node node_modules/playwright/cli.js install --with-deps chromium
       - run: node tests/phase5-universal-menu.mjs
       - run: node -e "fetch('https://gavinolearygh.github.io/TIPClubhouse/').then(r=>{console.log(r.status);if(!r.ok)process.exitCode=1}).catch(e=>{console.error(e);process.exitCode=1})"
