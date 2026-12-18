@@ -58,6 +58,10 @@ for(const [width,height] of layouts){
    await p.locator('#summary-yesterday').click();await p.locator('#jump-standings').click();
    await expect(p.locator('#leaderboards-title')).toBeFocused();await expect(selected(p)).toHaveText('Standings');await expect(p.locator('#board-yesterday')).toHaveAttribute('aria-pressed','true');
    await expect(p.locator('nav.tipdaily-section-nav a')).toHaveCount(5);
+   await p.locator('nav.tipdaily-section-nav').getByRole('link',{name:'Home',exact:true}).click();
+   await expect(selected(p)).toHaveText('Home');expect(await p.evaluate(()=>window.scrollY)).toBeLessThanOrEqual(1);
+   await expect(p.locator('#summary-yesterday')).toHaveAttribute('aria-pressed','true');
+   await expect(p.locator('#board-yesterday')).toHaveAttribute('aria-pressed','true');
    expect(await p.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
    await p.screenshot({path:info.outputPath('ordered-nav.png')});expect(blocked).toEqual([]);expect(errors).toEqual([]);
   }finally{await close();}
