@@ -12,6 +12,7 @@ const paths=[
   "coach-phase2a/topics.js",
   "coach-phase2a/drills.js",
   "coach-phase2a/drill-view.js",
+  "coach-phase2a/developed-drills.js",
   "coach-phase2a/ask-guidance.js",
   "js/coach/library.js",
   "js/coach/library-search-signals.js",
@@ -53,6 +54,7 @@ const runTests=function(files,fileExists){
   const topics=loadModule('coach-phase2a/topics.js');
   const drills=loadModule('coach-phase2a/drills.js');
   const drillView=loadModule('coach-phase2a/drill-view.js');
+  const developed=loadModule('coach-phase2a/developed-drills.js');
   assert(TIPState.get().journal.length===0,'Fresh state empty');
   assert(data.size===0,'Fresh read does not write');
   const old={...createDefaultState(),future:{opaque:[1,2]},journal:[{id:'arch',type:'tip7',title:'Day One',createdAt:'2026-01-01T12:00:00Z',activity:{durationSeconds:480},reflection:{text:'Historical'},extra:{unknown:true}},{id:'manual',type:'round',title:'Old round',createdAt:'2026-01-01T12:00:00Z',source:'v2-import',reflection:{text:'old',extra:'keep'},metrics:{score:80,unknown:42},topics:['oldTopic'],custom:['retain']}],tip7:{completed:[1,2],custom:'preserve'},tip9:{practices:{abc:{score:9}}}};
@@ -103,7 +105,7 @@ const runTests=function(files,fileExists){
   const doc={getElementById:id=>els[id],querySelectorAll:()=>nav};
   const loc={hash:'#/home'},win={addEventListener(k,cb){this[k]=cb},scrollTo(){}};
   const app=files['coach-phase2a/app.js'].replace(/import\s*\{([^}]+)\}\s*from\s*['"]\.\/([^'"]+)['"]\s*;/g,'');
-  const bind={...moduleCache['coach-phase2a/state.js'],...journal,...v2,...drills,...drillView,topics:topics.topics,document:doc,location:loc,window:win,setTimeout:()=>1,clearTimeout:()=>{},confirm:()=>true,FormData:class{constructor(form){this.data=form.values}get(k){return this.data[k]??null}getAll(k){return this.data[k]??[]}}};
+  const bind={...moduleCache['coach-phase2a/state.js'],...journal,...v2,...drills,...drillView,...developed,topics:topics.topics,document:doc,location:loc,window:win,setTimeout:()=>1,clearTimeout:()=>{},confirm:()=>true,FormData:class{constructor(form){this.data=form.values}get(k){return this.data[k]??null}getAll(k){return this.data[k]??[]}}};
   const api=new Function(...Object.keys(bind),app+'\nreturn {render,currentRoute,payload,entryCard,entryIsArchive}')( ...Object.values(bind));
   assert(els.view.innerHTML.includes('Tell Coach')&&els.view.innerHTML.includes('Ask TIP')&&els.view.innerHTML.includes('Explore'),'Home renders three standalone actions');
   for(const route of ['tell','ask','explore','golfer','settings','tip','journal','ask/swing','explore/stretch','invalid']){
@@ -189,6 +191,42 @@ const runTests=function(files,fileExists){
   assert(files['index.html'].includes('viewport-fit=contain')&&files['index.html'].includes('name="apple-mobile-web-app-status-bar-style" content="default"'),'Safe non-edge-to-edge viewport and nontranslucent standalone status bar');
   assert(files['coach-phase2a/coach.css'].includes('padding-block-start:var(--coach-header-safe-top)'),'Safe-area padding outside V1.1 header row');
   assert(shell.includes('./coach-phase2a/ask-guidance.js'),'Curated answers cached offline');
+  // 3B: overlay applies to exactly two records; old catalog objects and persistence are not mutated.
+  const pilotIds=['v2:SW-021','v2:SK-001'];
+  assert(Object.keys(developed.DEVELOPED_DRILLS).sort().join('|')===pilotIds.slice().sort().join('|'),'Exactly two developed drill overlays');
+  assert(developed.getDevelopedDrill('constructor')===null&&developed.getDevelopedDrill('not-a-drill')===null,'Unknown IDs cannot resolve overlay');
+  const catalogBefore=JSON.stringify(drills.DRILLS),coachBefore=storage.getItem(STORAGE_KEY),legacyBefore=storage.getItem(LEGACY_KEY);
+  for(const [id,expectedDose,expectedGoal] of [['v2:SW-021',9,'6 of 9'],['v2:SK-001',15,'12 of 15']]){
+    const original=drills.getDrill(id),draft=developed.getDevelopedDrill(id);
+    assert(draft.id===id&&draft.status==='Developed preview'&&draft.revision==='3B.1','Stable ID and honest review status: '+id);
+    assert((original.dose.balls??original.dose.putts)===expectedDose&&original.dose.sets===3&&draft.successTarget===expectedGoal,'Original dose and coherent pilot scoring: '+id);
+    assert(['summary','purpose','location','duration','recommendation','cue','successTarget','successLabel','easier','harder','transfer','safety','journalPrompt'].every(k=>typeof draft[k]==='string'&&draft[k].trim().length>0)&&['equipment','practice','setup','execution','notice','success','reset'].every(k=>Array.isArray(draft[k])&&draft[k].length>=2),'Content fields populated: '+id);
+    assert(draft.setup.every(s=>s.title&&s.text)&&draft.execution.every(s=>s.title&&s.text)&&draft.setup.length===3&&draft.execution.length===4,'Explicit numbered setup and execution: '+id);
+    const html=drillView.renderDrillDetail(id,'home',[id]);
+    for(const label of ['Why this drill?','Practice plan','What you need','Before you start','Set up','What to do','TIP Says','Success criteria','What to notice','If it goes wrong','Adjust the practice','Take it to the course','Reflect on your practice']){
+      assert(html.includes(label),'Developed section '+label+' for '+id);
+    }
+    assert(html.includes('Professional review pending.')&&html.includes(expectedGoal)&&html.includes('aria-pressed="true"')&&html.includes('#/tell/'+encodeURIComponent(id))&&html.includes('#/home'),'Preview, original ID reflection and favorite navigation: '+id);
+    assert(html.indexOf('Before you start')<html.indexOf('Set up')&&html.indexOf('Set up')<html.indexOf('What to do'),'Safety before setup and execution: '+id);
+    loc.hash='#/tell/'+encodeURIComponent(id);api.render();
+    assert(els.view.innerHTML.includes(draft.journalPrompt.replaceAll('&','&amp;')),'New prompt is presentation only: '+id);
+  }
+  assert(drills.DRILLS.filter(x=>developed.getDevelopedDrill(x.id)).length===2,'Other 475 catalog entries have no overlay');
+  const legacyHtml=drillView.renderDrillDetail('v2:SW-022','explore',[]);
+  assert(legacyHtml.includes('Tee Forward Drill')&&!legacyHtml.includes('data-content-revision')&&legacyHtml.includes('Original curriculum'),'Legacy drill renderer unchanged');
+  assert(JSON.stringify(drills.DRILLS)===catalogBefore&&drills.DRILLS.length===477,'All 477 underlying records unchanged by rendering');
+  assert(storage.getItem(STORAGE_KEY)===coachBefore&&storage.getItem(LEGACY_KEY)===legacyBefore,'Pilot detail and forms do not write any storage');
+  const gate=drillView.renderDrillDetail('v2:SK-001','ask',[]);
+  assert(gate.includes('a gate for the ball, not the putter head')&&gate.includes('finish separately')&&gate.includes('12 of 15'),'Ball gate resolves original ambiguity and separates start from finish');
+  const brush=drillView.renderDrillDetail('v2:SW-021','explore',[]);
+  assert(brush.includes('three sets of three balls')&&brush.includes('first visible turf contact')&&brush.includes('6 of 9'),'Brush setup, evidence and recorded dose');
+  for(const [q,id] of [['I hit my irons fat','v2:SW-021'],['I miss short putts','v2:SK-001']]){
+    const ranked=drills.searchDrills({query:q,issue:true});
+    assert(ranked[0].id===id,'Original recommendation remains in place: '+q);
+    const html=drillView.renderDrillResults({query:q,dimension:'All',location:'',maxMinutes:'',limit:3},[],'ask');
+    assert(html.includes('Updated instructions · Preview')&&html.includes('#/drill/'+encodeURIComponent(id)+'/ask'),'Pilot preview discoverable from Ask: '+q);
+  }
+  assert(shell.includes('./coach-phase2a/developed-drills.js'),'Pilot overlays cached offline');
   return passed;
 };
 const passed=runTests(files,path=>existsSync(new URL('../'+path,import.meta.url)));

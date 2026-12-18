@@ -1,4 +1,4 @@
-name: TIPCoach Phase 2C validation
+name: TIPCoach Phase 3B validation
 on:
   push:
     branches: [main]
@@ -27,5 +27,5 @@ jobs:
       # The inherited root lockfile is incomplete. Install the existing declared test tooling only on CI.
       - run: npm install --no-package-lock --no-audit --no-fund --ignore-scripts
       - run: npx playwright install --with-deps chromium webkit
-      - name: Coach mobile, Ask TIP, drill discovery and data journeys
+      - name: Coach mobile, developed drill pages and data journeys
         run: npx playwright test --config coach-phase2a/playwright.config.mjs

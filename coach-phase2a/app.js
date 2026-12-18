@@ -4,6 +4,7 @@ import {getJournal,addJournalEntry,updateJournalEntry,deleteJournalEntry} from '
 import {detectV2Data,importV2FromThisDevice} from './import-v2.js';
 import {topics} from './topics.js';
 import {getDrill,getFavorites,toggleFavorite} from './drills.js';
+import {getDevelopedDrill} from './developed-drills.js';
 import {renderDrills,renderDrillResults,renderDrillDetail,renderAskCard} from './drill-view.js';
 
 const view=document.getElementById('view');
@@ -54,7 +55,7 @@ function reflectionForm(entry=null,drill=null){
   const text=entry?.reflection?.text??entry?.note??'';
   const selected=types.includes(entry?.type)?entry.type:drill?'practice':'note';
   return '<form id="'+(edit?'editForm':'tellForm')+'" data-entry-id="'+esc(entry?.id)+'" data-drill-id="'+esc(drill?.id)+'">'+
-    '<label>'+ (edit?'Reflection':'What would you like Coach to remember?')+'<textarea class="tip-input" name="note" rows="3" maxlength="4000" '+(edit?'':'required')+' placeholder="'+esc(drill?.journalPrompt||'For example: drove it well today, but struggled with short putts.')+'">'+esc(text)+'</textarea></label>'+
+    '<label>'+ (edit?'Reflection':'What would you like Coach to remember?')+'<textarea class="tip-input" name="note" rows="3" maxlength="4000" '+(edit?'':'required')+' placeholder="'+esc(getDevelopedDrill(drill?.id)?.journalPrompt||drill?.journalPrompt||'For example: drove it well today, but struggled with short putts.')+'">'+esc(text)+'</textarea></label>'+
     '<details '+(edit?'open':'')+'><summary>Optional details</summary><div class="details-content">'+
     '<label>Type<select class="tip-input" name="type">'+types.map(t=>'<option value="'+t+'" '+(selected===t?'selected':'')+'>'+labels[t]+'</option>').join('')+'</select></label>'+
     '<label>Title<input class="tip-input" name="title" maxlength="120" value="'+esc(entry?.title??drill?.title??'')+'" placeholder="Optional"></label>'+
@@ -95,13 +96,13 @@ function renderJournal(){
 }
 function settingsButton(action,title,description){return '<div class="tip-card"><h3>'+title+'</h3><p class="muted">'+description+'</p><button class="tip-button tip-button--secondary" data-action="'+action+'">'+title+'</button></div>'}
 function renderSettings(){return intro('Settings','Manage your Coach data and understand this preview.')+
-  '<section class="tip-card"><h2>About TIPCoach</h2><p>Ask, Tell and Explore. A personal golf companion from The Irish Par, within TIPOS — Build the Player.</p><p class="info">Phase 2C preview · Curated answers and drill discovery, not conversational AI or a substitute for a qualified professional. Journal entries are not automatically analysed.</p><p class="info">Reflections are stored in this browser. No account, server sync, or integration with independent TIP7/TIP9 progress.</p></section>'+
+  '<section class="tip-card"><h2>About TIPCoach</h2><p>Ask, Tell and Explore. A personal golf companion from The Irish Par, within TIPOS — Build the Player.</p><p class="info">Phase 3B preview · Two developed drill instructions; professional review pending. Curated answers and drill discovery, not conversational AI or a substitute for a qualified professional. Journal entries are not automatically analysed.</p><p class="info">Reflections are stored in this browser. No account, server sync, or integration with independent TIP7/TIP9 progress.</p></section>'+
   settingsButton('export','Export My Golf','Download the complete current V3-compatible snapshot, including historical TIP7/TIP9 activity, memory and other preserved fields.')+
   settingsButton('restore','Restore a backup','Replace the Coach copy with a valid V3 JSON backup. Export your current copy first.')+
   settingsButton('legacy-export','Export original V3 data','Download the original TIPOS V3 snapshot, if available on this browser. Coach never writes to it.')+
   settingsButton('raw-export','Export raw Coach data','Recovery option if a stored Coach snapshot cannot be read.')+
   settingsButton('import-v2','Import TIPOS V2 history','Add available V2 records from this browser without replacing existing Journal entries.')+
-  '<p class="review-note">TIPCoach · Phase 2C · TIP Design System 1.1.0</p>';
+  '<p class="review-note">TIPCoach · Phase 3B · TIP Design System 1.1.0</p>';
 }
 function render(){
   const {route,param,source}=currentRoute();

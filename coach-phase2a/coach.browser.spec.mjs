@@ -130,6 +130,11 @@ test('Coach service worker caches original curriculum for offline use',async({br
   await page.getByRole('button',{name:'Search catalog'}).click();
   await page.locator('.drill-row').first().click();
   await expect(page.getByRole('heading',{name:'Brush After Ball',exact:true})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Set up',exact:true})).toBeVisible();
+  await expect(page.locator('.developed-score')).toContainText('6 of 9');
+  await page.goto('http://127.0.0.1:4173/#/drill/v2%3ASK-001/explore');
+  await expect(page.getByRole('heading',{name:'Gate Putting Narrow',exact:true})).toBeVisible();
+  await expect(page.locator('.developed-score')).toContainText('12 of 15');
   await page.getByRole('navigation',{name:'Primary navigation'}).getByRole('link',{name:'Home'}).click();
   await page.locator('#askTipQuery').fill('I hit my irons fat');await page.getByRole('button',{name:'Ask TIP',exact:true}).click();
   await expect(page.getByRole('heading',{name:'TIP Says'})).toBeVisible();
@@ -250,5 +255,75 @@ test('iPhone-sized WebKit: safe header, Ask TIP before secondary actions, and im
   await expect(page.getByRole('heading',{name:'TIP Says'})).toBeVisible();
   await expect(page.locator('.drill-row')).toHaveCount(3);
   await expect(page.locator('.drill-row').first()).toContainText('Downhill Lag');
+  for(const [id,title,score] of [['v2:SW-021','Brush After Ball','6 of 9'],['v2:SK-001','Gate Putting Narrow','12 of 15']]){
+    await page.goto('http://127.0.0.1:4173/#/drill/'+encodeURIComponent(id)+'/explore');
+    await expect(page.getByRole('heading',{name:title,exact:true})).toBeVisible();
+    await expect(page.locator('.developed-score')).toContainText(score);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+  }
  }finally{await context.close();await browser.close();}
+});
+
+test('3B Brush After Ball: detailed preview, readable mobile layout and unchanged existing data',async({page})=>{
+ await page.setViewportSize({width:320,height:568});await page.goto(url);
+ const existing={...seed,coachDrillFavorites:['v2:SW-021','v2:SK-001'],journal:[...seed.journal,{id:'old-practice',type:'practice',source:'coach-drill',title:'Brush After Ball',createdAt:'2026-12-01T10:00:00.000Z',activity:{kind:'drill',drillId:'v2:SW-021'},reflection:{text:'Old saved practice'},extra:{retain:true}}]};
+ await page.evaluate(existing=>{localStorage.setItem('TIP_COACH_PHASE2A_STATE',JSON.stringify(existing));localStorage.setItem('TIP_V3_STATE',JSON.stringify(existing));},existing);
+ const before=await page.evaluate(()=>[localStorage.getItem('TIP_COACH_PHASE2A_STATE'),localStorage.getItem('TIP_V3_STATE')]);
+ await page.locator('#askTipQuery').fill('I hit my irons fat');await page.getByRole('button',{name:'Ask TIP',exact:true}).click();
+ await expect(page.locator('.drill-row').first()).toContainText('Updated instructions · Preview');
+ await page.locator('.drill-row').first().click();
+ await expect(page.getByRole('heading',{name:'Brush After Ball',exact:true})).toBeVisible();
+ await expect(page.getByText('Developed preview · Professional review pending.',{exact:true})).toBeVisible();
+ for(const name of ['Why this drill?','Practice plan','What you need','Before you start','Set up','What to do','Success criteria','If it goes wrong','Adjust the practice','Take it to the course']){
+   await expect(page.getByRole('heading',{name,exact:true})).toBeVisible();
+ }
+ await expect(page.locator('.setup-steps li')).toHaveCount(3);
+ await expect(page.locator('.execution-steps li')).toHaveCount(4);
+ await expect(page.locator('.developed-score')).toContainText('6 of 9');
+ await expect(page.locator('.developed-cue')).toContainText('Don’t force a divot.');
+ await expect(page.getByRole('button',{name:/Remove from saved drills/})).toHaveAttribute('aria-pressed','true');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.getByRole('link',{name:'Record a practice reflection'}).click();
+ await expect(page.getByRole('textbox',{name:/What would you like Coach/})).toHaveAttribute('placeholder',/How many of nine/);
+ expect(await page.evaluate(()=>[localStorage.getItem('TIP_COACH_PHASE2A_STATE'),localStorage.getItem('TIP_V3_STATE')])).toEqual(before);
+ await page.getByRole('navigation',{name:'Primary navigation'}).getByRole('link',{name:'My Golf'}).click();
+ await expect(page.getByText('Old saved practice')).toBeVisible();
+ await page.getByRole('link',{name:'View practiced drill'}).click();
+ await expect(page.locator('.developed-score')).toContainText('6 of 9');
+ expect(await page.evaluate(()=>[localStorage.getItem('TIP_COACH_PHASE2A_STATE'),localStorage.getItem('TIP_V3_STATE')])).toEqual(before);
+});
+test('3B Gate Putting Narrow: precise ball gate, old ID, new practice reflection, and legacy catalog fallback',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await page.goto(url);
+ const existing={...seed,coachDrillFavorites:['v2:SK-001']};
+ await page.evaluate(existing=>{localStorage.setItem('TIP_COACH_PHASE2A_STATE',JSON.stringify(existing));localStorage.setItem('TIP_V3_STATE',JSON.stringify(existing));},existing);
+ await page.locator('#askTipQuery').fill('I miss short putts');await page.getByRole('button',{name:'Ask TIP',exact:true}).click();
+ await expect(page.locator('.drill-row').first()).toContainText('Gate Putting Narrow');
+ await expect(page.locator('.drill-row').first()).toContainText('Updated instructions · Preview');
+ await page.locator('.drill-row').first().click();
+ await expect(page.getByRole('heading',{name:'Gate Putting Narrow',exact:true})).toBeVisible();
+ await expect(page.locator('.setup-steps')).toContainText('6–12 inches');
+ await expect(page.locator('.setup-steps')).toContainText('a gate for the ball, not the putter head');
+ await expect(page.locator('.execution-steps')).toContainText('Record each result');
+ await expect(page.locator('.developed-score')).toContainText('12 of 15');
+ await expect(page.locator('.developed-score')).toContainText('not holes made');
+ await expect(page.getByRole('button',{name:/Remove from saved drills/})).toHaveAttribute('aria-pressed','true');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.getByRole('link',{name:'Record a practice reflection'}).click();
+ await expect(page.getByRole('textbox',{name:/What would you like Coach/})).toHaveAttribute('placeholder',/How many of fifteen/);
+ await page.getByRole('textbox',{name:/What would you like Coach/}).fill('12/15 clean gate starts.');
+ await page.getByRole('button',{name:'Save to My Golf'}).click();
+ await expect(page.getByText('12/15 clean gate starts.')).toBeVisible();
+ const saved=await page.evaluate(()=>({original:JSON.parse(localStorage.getItem('TIP_V3_STATE')),coach:JSON.parse(localStorage.getItem('TIP_COACH_PHASE2A_STATE'))}));
+ expect(saved.original).toEqual(existing);
+ expect(saved.coach.journal[0].activity.drillId).toBe('v2:SK-001');
+ expect(saved.coach.journal.slice(1)).toEqual(existing.journal);
+ expect(saved.coach.coachDrillFavorites).toEqual(existing.coachDrillFavorites);
+ expect(saved.coach.unknown).toEqual(existing.unknown);
+ await page.goto('/#/explore');
+ await expect(page.getByText('477 matches',{exact:true})).toBeVisible();
+ await page.getByLabel('Search drills').fill('Tee Forward Drill');await page.getByRole('button',{name:'Search catalog'}).click();
+ await page.locator('.drill-row').first().click();
+ await expect(page.getByRole('heading',{name:'Tee Forward Drill',exact:true})).toBeVisible();
+ await expect(page.locator('[data-content-revision]')).toHaveCount(0);
+ await expect(page.getByText('Original curriculum',{exact:false})).toBeVisible();
 });

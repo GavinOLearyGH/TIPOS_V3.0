@@ -1,13 +1,15 @@
 
 import {DRILLS,DIMENSIONS,LOCATIONS,countByDimension,searchDrills,getIssueTopics,getDrill} from './drills.js';
 import {askSafety,getAskGuidance} from './ask-guidance.js';
+import {getDevelopedDrill} from './developed-drills.js';
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const options=(items,selected)=>items.map(([v,l])=>'<option value="'+escape(v)+'" '+(v===selected?'selected':'')+'>'+escape(l)+'</option>').join('');
 const path=(id,source)=>'#/drill/'+encodeURIComponent(id)+'/'+source;
 const duration=item=>item.dose?.seconds&&item.duration<1?item.dose.seconds+' sec':item.duration?item.duration+' min':'';
 const meta=item=>[item.dimension,item.skill,duration(item)].filter(Boolean).join(' · ');
 function row(item,source,favorites){
- return '<a class="drill-row" href="'+path(item.id,source)+'"><div class="drill-row-content"><span class="topic-tag">'+escape(meta(item))+'</span><strong>'+escape(item.title)+'</strong><small>'+escape((item.locations||[]).join(' · '))+'</small>'+(favorites.includes(item.id)?'<small class="favorite-label">★ Saved</small>':'')+'</div><span class="chevron" aria-hidden="true">›</span></a>';
+ const developed=getDevelopedDrill(item.id);
+ return '<a class="drill-row" href="'+path(item.id,source)+'"><div class="drill-row-content"><span class="topic-tag">'+escape(meta(item))+'</span><strong>'+escape(item.title)+'</strong><small>'+escape(developed?developed.location:(item.locations||[]).join(' · '))+'</small>'+(developed?'<small class="developed-row-note">'+escape(developed.recommendation)+'</small><span class="developed-status">Updated instructions · Preview</span>':'')+(favorites.includes(item.id)?'<small class="favorite-label">★ Saved</small>':'')+'</div><span class="chevron" aria-hidden="true">›</span></a>';
 }
 function filterControls(s,showDimension=true){
  return '<div class="drill-filters">'+(showDimension?'<label>Dimension<select name="dimension" aria-label="Dimension" class="tip-input">'+options([['All','All dimensions'],...DIMENSIONS.map(d=>[d,d+' ('+countByDimension[d]+')'])],s.dimension)+'</select></label>':'')+
@@ -57,9 +59,36 @@ export function renderDrills(s,favorites,mode){
 const list=values=>'<ul>'+values.map(v=>'<li>'+escape(v)+'</li>').join('')+'</ul>';
 const section=(title,values)=>Array.isArray(values)&&values.length?'<section class="tip-card drill-detail-section"><h2>'+title+'</h2>'+list(values)+'</section>':'';
 const doseLabels={balls:'Balls',sets:'Sets',reps:'Reps',repsPerSet:'Reps per set',seconds:'Seconds',restSeconds:'Rest (seconds)',totalMinutes:'Total minutes'};
+function developedSteps(title,steps,kind){
+ return '<section class="tip-card developed-section"><h2>'+title+'</h2><ol class="developed-steps '+kind+'">'+steps.map(step=>'<li><strong>'+escape(step.title)+'</strong><p>'+escape(step.text)+'</p></li>').join('')+'</ol></section>';
+}
+function renderDevelopedDetail(item,d,source,favorites){
+ const saved=favorites.includes(item.id);
+ const facts=d.practice.map(f=>'<span><small>'+escape(f.label)+'</small><strong>'+escape(f.value)+'</strong></span>').join('');
+ const sectionText=(title,body)=>'<section class="tip-card developed-section"><h2>'+title+'</h2><p>'+escape(body)+'</p></section>';
+ return '<a class="back" href="#/'+source+'">← '+({home:'Ask TIP',ask:'Ask TIP',explore:'Explore',favorites:'Saved drills',golfer:'My Golf'}[source])+'</a>'+
+ '<section class="intro developed-intro" data-content-revision="'+escape(d.revision)+'"><span class="topic-tag">'+escape([item.dimension,item.skill].filter(Boolean).join(' · '))+'</span><h1>'+escape(item.title)+'</h1><p class="subtitle">'+escape(d.summary)+'</p><div class="developed-meta"><span>'+escape(d.location)+'</span><span>'+escape(d.duration)+'</span></div><p class="info developed-review">'+escape(d.status)+' · Professional review pending.</p></section>'+
+ '<button class="tip-button tip-button--secondary" data-action="favorite-drill" data-id="'+escape(item.id)+'" aria-pressed="'+saved+'">'+(saved?'★ Remove from saved drills':'☆ Save drill')+'</button>'+
+ sectionText('Why this drill?',d.purpose)+
+ '<section class="tip-card developed-section"><h2>Practice plan</h2><div class="dose-grid developed-dose">'+facts+'</div></section>'+
+ section('What you need',d.equipment)+
+ '<section class="tip-card developed-safety"><h2>Before you start</h2><p>'+escape(d.safety)+'</p></section>'+
+ developedSteps('Set up',d.setup,'setup-steps')+
+ developedSteps('What to do',d.execution,'execution-steps')+
+ '<section class="tip-card drill-cue developed-cue"><span class="topic-tag">TIP Says</span><p>'+escape(d.cue)+'</p></section>'+
+ '<section class="tip-card developed-section"><h2>Success criteria</h2><div class="developed-score"><strong>'+escape(d.successTarget)+'</strong><span>'+escape(d.successLabel)+'</span></div>'+list(d.success)+'</section>'+
+ section('What to notice',d.notice)+
+ '<section class="tip-card developed-section"><h2>If it goes wrong</h2><div class="developed-troubleshoot">'+d.reset.map(r=>'<div><h3>'+escape(r.title)+'</h3><p>'+escape(r.text)+'</p></div>').join('')+'</div></section>'+
+ '<section class="tip-card developed-section"><h2>Adjust the practice</h2><div class="developed-adjust"><h3>Make it easier</h3><p>'+escape(d.easier)+'</p><h3>Make it harder</h3><p>'+escape(d.harder)+'</p></div></section>'+
+ sectionText('Take it to the course',d.transfer)+
+ '<section class="tip-card developed-section"><h2>Reflect on your practice</h2><p>'+escape(d.journalPrompt)+'</p><a class="tip-button tip-button--primary" href="#/tell/'+encodeURIComponent(item.id)+'">Record a practice reflection</a></section>'+
+ '<p class="info">Original drill ID: '+escape(item.id)+' · Content revision '+escape(d.revision)+'</p>';
+}
 export function renderDrillDetail(id,source,favorites){
  const item=getDrill(id);
  if(!item)return '<section class="tip-card"><h1>Drill unavailable</h1><a class="tip-button tip-button--secondary" href="#/explore">Back to catalog</a></section>';
+ const developed=getDevelopedDrill(id);
+ if(developed)return renderDevelopedDetail(item,developed,source,favorites);
  const saved=favorites.includes(id);
  const dose=Object.entries(item.dose||{}).filter(([,v])=>v!=null).map(([k,v])=>'<span><small>'+escape(doseLabels[k]||k)+'</small><strong>'+escape(v)+'</strong></span>').join('');
  return '<a class="back" href="#/'+source+'">← '+({home:'Ask TIP',ask:'Ask TIP',explore:'Explore',favorites:'Saved drills',golfer:'My Golf'}[source])+'</a>'+
