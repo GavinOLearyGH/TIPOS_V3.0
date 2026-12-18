@@ -249,10 +249,11 @@ for(const [width,height] of [[768,1024],[1363,936]]){
  test('desktop standings and result geometry unchanged '+width+'x'+height,async({browser,request},info)=>{
   const session=completeFixture('three'),measure=async legacy=>{
    const {p,forbidden,close}=await setup(browser,request,width,height,{legacy,desktop:true,seed:{[key('three')]:session}});
-   const shape=selectors=>p.evaluate(selectors=>Object.fromEntries(selectors.map(s=>{const e=document.querySelector(s),r=e.getBoundingClientRect(),c=getComputedStyle(e);return [s,[r.x,r.y,r.width,r.height,c.fontSize,c.backgroundColor,c.color,c.borderRadius]];})),selectors);
+   const shape=selectors=>p.evaluate(selectors=>Object.fromEntries(selectors.map(s=>{const e=document.querySelector(s),r=e.getBoundingClientRect(),c=getComputedStyle(e);return [s,[r.x+scrollX,r.y+scrollY,r.width,r.height,c.fontSize,c.backgroundColor,c.color,c.borderRadius]];})),selectors);
    try{
     await p.goto(pages+'?winners=sample&board=three&tgn=demo#leaderboards');await readyHome(p);
     await p.locator('#board-yesterday').click();await expect(p.locator('#board-rows tr')).toHaveCount(2);
+    await p.evaluate(async()=>{await document.fonts.ready;await Promise.all(document.getAnimations().filter(a=>Number.isFinite(a.effect?.getTiming().iterations)).map(a=>a.finished.catch(()=>{})));});
     const home=await shape(['.challenge-card','.winners-card','#leaderboard-results','#board-head th','#board-rows td','#board-distribution','#tie-rule']);
     await p.goto(playURL(session));await expect(p.locator('#complete')).toBeVisible({timeout:55000});
     const result=await shape(['#stage','#scene','#complete','#complete-title','.result-summary','#series-card table','#publish-official']);

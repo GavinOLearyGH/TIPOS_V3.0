@@ -1,0 +1,137 @@
+/* TIPDaily Phase 5 — compact mobile gameplay chrome. Existing course, HUD, controls,
+   fullscreen, and game modules remain authoritative. Loaded only by course and range play pages. */
+.tipdaily-game-identity,.tipdaily-game-help-toggle{display:none}
+.tipdaily-game-help-copy{display:contents}
+@media (max-width:650px), (max-width:960px) and (max-height:600px) and (orientation:landscape) and (pointer:coarse) {
+  body.tipdaily-gameplay {
+    --game-ui:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+    --game-accent:var(--club-gold-text,var(--gold));
+  }
+  .tipdaily-gameplay>main{
+    padding: max(8px,env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));
+  }
+  .tipdaily-gameplay>main>header{
+    align-items:center;gap:6px;margin:0 0 6px;padding:0 0 6px;
+    border-bottom:1px solid var(--line);font-family:var(--game-ui);
+  }
+  .tipdaily-gameplay>main>header>div{min-width:0}
+  .tipdaily-gameplay>main>header :is(.brand,.club-name){display:none}
+  .tipdaily-gameplay>main>header h1{
+    position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0!important;
+  }
+  .tipdaily-gameplay .tipdaily-game-identity{display:flex;align-items:center;gap:6px;min-width:0}
+  .tipdaily-gameplay .tipdaily-game-identity svg{width:24px;height:26px;flex:none;color:var(--game-accent)}
+  .tipdaily-gameplay .tipdaily-game-identity>span{display:grid;gap:1px;min-width:0}
+  .tipdaily-gameplay .tipdaily-game-identity strong{font:800 1.125rem/1.15 var(--game-ui);letter-spacing:-.025em}
+  .tipdaily-gameplay .tipdaily-game-identity strong span{color:var(--game-accent)}
+  .tipdaily-gameplay .tipdaily-game-identity small{font:600 .6875rem/1.2 var(--game-ui);color:var(--muted)}
+  .tipdaily-gameplay .game-nav{display:flex;flex-flow:row nowrap;align-items:center;gap:4px;flex:none}
+  .tipdaily-gameplay>main>header a{
+    display:grid;place-items:center;min-height:44px;min-width:48px;padding:6px 8px;border:1px solid var(--line);
+    background:var(--panel);color:var(--ink);border-radius:8px;font:650 .75rem/1.15 var(--game-ui);text-decoration:none;
+  }
+  .tipdaily-gameplay .context{
+    gap:6px;margin:4px 0 3px;align-items:start;font:550 .75rem/1.35 var(--game-ui);font-variant-numeric:tabular-nums;
+  }
+  .tipdaily-gameplay #setup-label{min-width:0;overflow-wrap:anywhere}
+  .tipdaily-gameplay #hole-strokes{flex:none;max-width:38%;text-align:end}
+  .tipdaily-gameplay #series-status{font:550 .75rem/1.3 var(--game-ui);margin:2px 0 6px;overflow-wrap:anywhere}
+  .tipdaily-gameplay #cross-target-control{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:3px 0 6px;max-width:100%;font-size:.75rem}
+  .tipdaily-gameplay #cross-target{min-height:44px;max-width:65%}
+  .tipdaily-gameplay .range-conditions-bar{
+    grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;margin:4px 0 8px;font-family:var(--game-ui);
+  }
+  .tipdaily-gameplay .range-conditions-bar strong{font-size:.75rem;line-height:1.25}
+  .tipdaily-gameplay .range-conditions-bar p{font-size:.75rem;line-height:1.3;overflow-wrap:anywhere}
+  .tipdaily-gameplay .range-conditions-actions{grid-column:2;grid-row:1 / span 2;display:grid;gap:4px;margin:0;max-width:128px}
+  .tipdaily-gameplay .range-conditions-actions button{min-height:44px;font:650 .75rem/1.2 var(--game-ui);padding:5px 7px;white-space:normal}
+  .tipdaily-gameplay .stage{
+    --expand-size:48px;--expand-edge:6px;border-radius:12px;
+  }
+  .tipdaily-gameplay .stage:not(.is-expanded,.course-overview)>#scene{
+    height:clamp(390px,calc(100svh - 148px),800px);min-height:390px;
+  }
+  .tipdaily-gameplay.range-play .stage:not(.is-expanded,.course-overview)>#scene{
+    height:clamp(390px,calc(100svh - 170px),800px);
+  }
+  .tipdaily-gameplay .game-hud{
+    --edge:6px;--rail:clamp(52px,14vw,60px);--shot-control-height:48px;--shot-panel-gap:6px;
+    --shot-stack-width:clamp(104px,31vw,128px);--shot-stack-gap:5px;
+    font-family:var(--game-ui);gap:5px;
+  }
+  .tipdaily-gameplay .stage:not(.reading-green,.drone-view,.range-overview,.course-overview) .game-hud{
+    grid-template-rows:auto minmax(68px,min(160px,25svh)) auto minmax(0,1fr) auto;
+  }
+  .tipdaily-gameplay .stage .hud-status{
+    grid-template-columns:max-content minmax(0,1fr) max-content max-content;
+    min-width:0;min-height:var(--expand-size);font-size:.75rem;line-height:1.2;
+  }
+  .tipdaily-gameplay .hud-status>span{padding:5px 5px;min-width:0}
+  .tipdaily-gameplay .hud-status :is(#lie,#range-lie-label){overflow-wrap:anywhere}
+  .tipdaily-gameplay .hud-status :is(#wind-label,#range-wind-status){gap:3px}
+  .tipdaily-gameplay .hud-status :is(#wind-text,#range-wind-reading){font-size:.6875rem}
+  .tipdaily-gameplay .hud-status #score-label{font-size:.6875rem;white-space:normal;text-align:end;max-width:70px;overflow-wrap:anywhere}
+  .tipdaily-gameplay .hud-tip{padding:5px 7px;gap:6px;font-size:.75rem;line-height:1.25}
+  .tipdaily-gameplay .hud-tip-copy{min-width:0;overflow-wrap:anywhere}
+  .tipdaily-gameplay .hud-tip :is(#distance,#range-target-distance){white-space:normal}
+  .tipdaily-gameplay .hud-tip strong{font-weight:750}
+  .tipdaily-gameplay .range-play .hud-status{min-width:0}
+  .tipdaily-gameplay #range-target{min-height:44px;min-width:44px;max-width:80px;font-size:.6875rem;padding:4px 3px}
+  .tipdaily-gameplay .power-rail{font-size:.75rem;padding:5px 3px;gap:3px}
+  .tipdaily-gameplay .rail-label{font-size:.6875rem}
+  .tipdaily-gameplay #putt-roll{font-size:.625rem;overflow-wrap:anywhere}
+  .tipdaily-gameplay :is(.hud-status,.hud-tip,.power-rail,.map,.view-tools button,#expand-course,.shot-controls button,.shot-controls select){
+    border-radius:8px;
+  }
+  .tipdaily-gameplay .view-tools button{
+    min-height:44px;height:auto;padding:4px 2px;font:650 .6875rem/1.2 var(--game-ui);white-space:normal;
+  }
+  .tipdaily-gameplay #tee-green-view{margin-top:3px}
+  .tipdaily-gameplay .shot-selectors :is(#club,#range-club,#range-lie,#short-shot,#chip-shot-toggle){
+    min-height:var(--shot-control-height);font:600 .75rem/1.2 var(--game-ui);
+  }
+  .tipdaily-gameplay:not(.range-play) .shot-selectors #club{width:clamp(112px,35vw,150px)}
+  .tipdaily-gameplay:not(.range-play) .shot-selectors:has(#chip-shot-control:not([hidden])) #club{width:100%}
+  .tipdaily-gameplay .shot-controls #last-shot-toggle{min-height:var(--shot-control-height);font:650 .75rem/1.2 var(--game-ui);padding:4px 7px}
+  .tipdaily-gameplay .shot-summary{border-radius:12px;padding:8px 10px}
+  .tipdaily-gameplay .shot-summary h2{font-size:.9375rem}
+  .tipdaily-gameplay .shot-summary dt{font-size:.6875rem}
+  .tipdaily-gameplay .shot-summary dd{font-size:.9375rem;overflow-wrap:anywhere}
+  .tipdaily-gameplay #chip-shot-picker{border-radius:12px}
+  .tipdaily-gameplay #chip-shot-picker [data-chip-type]{min-height:44px}
+  .tipdaily-gameplay #strike-panel{font:600 .75rem/1.2 var(--game-ui);padding:7px 9px;border-radius:8px}
+  .tipdaily-gameplay #putt-readout{font:650 .75rem/1.3 var(--game-ui);min-height:0;padding:7px 9px;margin-inline-end:calc(var(--expand-size) + 4px)}
+  .tipdaily-gameplay .putt-slope{font-family:var(--game-ui);border-radius:8px}
+  .tipdaily-gameplay .round-actions{margin-top:6px;gap:6px;font-family:var(--game-ui)}
+  .tipdaily-gameplay .round-actions #status{flex:1 0 100%;min-height:0;margin:0;padding:7px 9px;color:var(--ink);border:1px solid var(--line);border-radius:8px;background:var(--panel);font:550 .8125rem/1.4 var(--game-ui);overflow-wrap:anywhere}
+  .tipdaily-gameplay .round-actions button{min-height:44px;font:650 .8125rem/1.3 var(--game-ui);padding:6px 10px}
+  .tipdaily-gameplay .play-help{margin-top:8px;font-family:var(--game-ui)}
+  .tipdaily-gameplay .play-help h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .tipdaily-gameplay .tipdaily-game-help-toggle{
+    display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:8px 10px;
+    font:650 .8125rem/1.3 var(--game-ui);border-radius:8px;
+  }
+  .tipdaily-gameplay .tipdaily-game-help-toggle::after{content:"＋";font-size:1rem}
+  .tipdaily-gameplay .tipdaily-game-help-toggle[aria-expanded="true"]::after{content:"−"}
+  .tipdaily-gameplay .tipdaily-game-help-copy{display:block;padding:6px 3px}
+  .tipdaily-gameplay .tipdaily-game-help-toggle[aria-expanded="false"]+.tipdaily-game-help-copy{display:none}
+  .tipdaily-gameplay #range-help{margin-top:8px;padding-top:3px}
+  .tipdaily-gameplay .build-line{margin:6px 0;font-size:.6875rem}
+  .tipdaily-gameplay :is(header a,.game-hud button,.game-hud select,#expand-course,.tipdaily-game-help-toggle):focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+  /* A smaller sideways screen retains all rails and the central pullback lane. */
+  @media (orientation:landscape) and (max-height:600px){
+    .tipdaily-gameplay .stage{--expand-size:44px}
+    .tipdaily-gameplay .stage:not(.is-expanded,.course-overview)>#scene{height:max(280px,calc(100svh - 105px));min-height:280px}
+    .tipdaily-gameplay.range-play .stage:not(.is-expanded,.course-overview)>#scene{height:max(280px,calc(100svh - 105px))}
+    .tipdaily-gameplay .game-hud{--rail:56px;--shot-control-height:44px;gap:4px}
+    .tipdaily-gameplay .stage:not(.reading-green,.drone-view,.range-overview,.course-overview) .game-hud{grid-template-rows:auto minmax(54px,1fr) auto auto;grid-template-columns:minmax(0,1fr)}
+    .tipdaily-gameplay .side-panels{grid-row:2}
+    .tipdaily-gameplay .view-tools{grid-row:3}
+    .tipdaily-gameplay .shot-controls{grid-row:4}
+    .tipdaily-gameplay .view-tools:has(#tee-green-view:not([hidden])){grid-template-columns:var(--rail) minmax(0,1fr) var(--rail) var(--rail);gap:4px}
+    .tipdaily-gameplay #tee-green-view{grid-column:4;grid-row:1;margin:0}
+    .tipdaily-gameplay .shot-selectors:has(#chip-shot-control:not([hidden])),.tipdaily-gameplay.range-play .shot-selectors{flex-flow:row nowrap;width:auto;align-items:end}
+    .tipdaily-gameplay .shot-selectors:has(#chip-shot-control:not([hidden])) #club,.tipdaily-gameplay.range-play .shot-selectors :is(#range-club,#range-lie){width:auto;max-width:130px}
+    .tipdaily-gameplay #strike-panel{bottom:85px}
+  }
+}

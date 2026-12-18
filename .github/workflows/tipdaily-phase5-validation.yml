@@ -1,0 +1,54 @@
+name: TIPDaily Phase 5 gameplay presentation validation
+on:
+  push:
+    branches: [main, tipdaily-v1.1-phase5-gameplay]
+    paths:
+      - 'daily-challenge/course/**/play.html'
+      - 'daily-challenge/course/**/range.html'
+      - 'daily-challenge/daily/tipdaily-gameplay-v1.1.*'
+      - 'tests/tipdaily-phase5*'
+      - '.github/workflows/tipdaily-phase5-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gameplay-qa:
+    name: gameplay-qa (${{ matrix.suite }})
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [challenge-a, challenge-b, practice-a, practice-b, shot-a, shot-b, gestures, desktop]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: node tests/tipdaily-phase2-source.mjs && node tests/tipdaily-phase3-source.mjs && node tests/tipdaily-phase4-source.mjs && node tests/tipdaily-phase5-source.mjs
+      - run: node tests/daily-full-course-rotation.mjs && node tests/daily-play-18.mjs && node tests/scoring-highlights.mjs && node tests/ace-card.mjs && node tests/leaderboard-play-device.mjs && node tests/tgn-stories.mjs && node tests/tgn-news.mjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install --no-package-lock --no-audit --no-fund --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Test isolated selected gameplay group
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          case "$SUITE" in
+            challenge-a) pattern='layout challenge (ace|three)' ;;
+            challenge-b) pattern='layout challenge (nine|eighteen)' ;;
+            practice-a) pattern='layout practice (hole|range)' ;;
+            practice-b) pattern='layout practice (cross|open)' ;;
+            shot-a) pattern='replay exact (tee|fairway|rough|bunker)' ;;
+            shot-b) pattern='replay exact (chip-spin|chip-sit|chip-roll|putt)' ;;
+            gestures) pattern='gesture ' ;;
+            desktop) pattern='desktop exact' ;;
+          esac
+          npx playwright test --config tests/tipdaily-phase5.playwright.config.mjs --grep "$pattern"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tipdaily-phase5-evidence-${{ matrix.suite }}
+          path: test-results/
+          retention-days: 14

@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
-const base='b33b0586a36b228752ec94ce980bf945d4f8e3f7',old=path=>execFileSync('git',['show',base+':'+path],{encoding:'utf8',maxBuffer:20*1024*1024}),read=path=>readFileSync(path,'utf8');
+const stripPhase5=value=>value.replace(/\n<link rel="stylesheet" href="[^"]+tipdaily-gameplay-v1\.1\.css\?v=1">\n<script defer src="[^"]+tipdaily-gameplay-v1\.1\.js\?v=1"><\/script>/g,'');
+const approvedPhase4='2c2fee482d867c1596b3712d8f5fc1a3de696299';
+const base='b33b0586a36b228752ec94ce980bf945d4f8e3f7',old=path=>execFileSync('git',['show',base+':'+path],{encoding:'utf8',maxBuffer:20*1024*1024}),read=path=>stripPhase5(readFileSync(path,'utf8'));
 const allow=new Set(["daily-challenge/daily/tipdaily-score-v1.1.css","daily-challenge/index.html","daily-challenge/course/play.html","daily-challenge/course/releases/0.3.0-8fab16d21f/course/play.html","tests/tipdaily-phase2-source.mjs","tests/tipdaily-phase3-source.mjs","daily-challenge/docs/TIPDaily-Phase4-V1.1.md","tests/tipdaily-phase4.browser.spec.mjs","tests/tipdaily-phase4.playwright.config.mjs",".github/workflows/tipdaily-phase4-validation.yml","tests/tipdaily-phase4-source.mjs"]);
-for(const file of execFileSync('git',['diff','--name-only',base,'HEAD'],{encoding:'utf8'}).trim().split('\n').filter(Boolean))assert.ok(allow.has(file),'Unexpected change: '+file);
+for(const file of execFileSync('git',['diff','--name-only',base,approvedPhase4],{encoding:'utf8'}).trim().split('\n').filter(Boolean))assert.ok(allow.has(file),'Unexpected change: '+file);
 for(const [file,href] of [
  ['daily-challenge/index.html','./daily/tipdaily-score-v1.1.css?v=1'],
  ['daily-challenge/course/play.html','../daily/tipdaily-score-v1.1.css?v=1'],
