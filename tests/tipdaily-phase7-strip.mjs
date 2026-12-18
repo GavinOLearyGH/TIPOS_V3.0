@@ -21,7 +21,70 @@ export const phase7Replacements={
     ]
   ]
 };
+export const phase7HomeReplacements={
+  "daily-challenge/daily/tipdaily-home-v1.1.js": [
+    [
+      "  const home=$('tipdaily-home');\n  const grid=main.querySelector",
+      "  const grid=main.querySelector"
+    ],
+    [
+      "  if(!home||!grid||!winners",
+      "  if(!grid||!winners"
+    ],
+    [
+      "active=false,tgnRequested=false",
+      "active=false,eventsRequested=false,tgnRequested=false"
+    ],
+    [
+      "    home:'<path d=\"M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z\"/>',",
+      "    events:'<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M16 3v4M8 3v4M3 10h18m-13 4h2m4 0h2m-8 4h2\"/>',"
+    ],
+    [
+      "    active=true;tgnRequested=false;\n    focusable(home);",
+      "    active=true;eventsRequested=false;tgnRequested=false;"
+    ],
+    [
+      "    move(slot,events);\n    const playTitle",
+      "    move(slot,events);\n    const eventEmpty=insert(create('div','tipdaily-empty-state'),events);\n    eventEmpty.append(create('h2','','Events'),create('p','','No event card is currently displayed. Check back for published events.'));\n    const playTitle"
+    ],
+    [
+      "      events.hidden=slot.hidden;",
+      "      const eventVisible=!slot.hidden;\n      events.hidden=!eventVisible&&!eventsRequested;eventEmpty.hidden=eventVisible;"
+    ],
+    [
+      "    // Home covers conditions, leaders and temporary notices; the next four\n    // shortcuts retain the existing document order and permanent destinations.",
+      "    // A single destination per shortcut, in document order. The upper leaders\n    // summary retains its original card and View full standings link."
+    ],
+    [
+      "      ['home','Home','#tipdaily-home',()=>home],",
+      "      ['events','Events','#tipdaily-events',()=>{eventsRequested=true;refreshDestinations();return events;}],"
+    ],
+    [
+      "        if(key==='home')window.scrollTo({top:0,behavior:'instant'});\n        else target.scrollIntoView({block:'start',behavior:'instant'});\n        target.focus({preventScroll:true});",
+      "        target.scrollIntoView({block:'start',behavior:'instant'});target.focus({preventScroll:true});"
+    ],
+    [
+      "    select('home');",
+      "    select(events.hidden?'play':'events');"
+    ],
+    [
+      "const anchors=[['home',home],",
+      "const anchors=[['events',events],"
+    ]
+  ],
+  "daily-challenge/index.html": [
+    [
+      "tipdaily-home-v1.1.js?v=7\"",
+      "tipdaily-home-v1.1.js?v=6\""
+    ]
+  ]
+};
+export function stripPhase7Home(path,text){
+ for(const [after,before] of phase7HomeReplacements[path]??[])text=text.replace(after,before);
+ return text;
+}
 export function stripPhase7(path,text){
+ text=stripPhase7Home(path,text);
  for(const [after,before] of phase7Replacements[path]??[])text=text.replace(after,before);
  return text;
 }

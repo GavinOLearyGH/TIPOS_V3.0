@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 const root='https://gavinolearygh.github.io/TIPOS_V3.0/daily-challenge/';
 const layouts=[[320,568],[375,667],[390,844],[430,932],[390,600],[667,375]];
-const targets=[['Events','#tipdaily-events'],['Play','#tipdaily-play'],['Practice','#practice-title'],['Standings','#leaderboards-title'],['TGN','#tipsn-title']];
+const targets=[['Home','#tipdaily-home'],['Play','#tipdaily-play'],['Practice','#practice-title'],['Standings','#leaderboards-title'],['TGN','#tipsn-title']];
 const assertOrd=async p=>expect(await p.locator('nav.tipdaily-section-nav a').allTextContents()).toEqual(targets.map(([name])=>name));
 async function open(browser,request,width,height,desktop=false){
  const c=await browser.newContext({viewport:{width,height},isMobile:!desktop,hasTouch:!desktop,deviceScaleFactor:1,reducedMotion:'reduce',serviceWorkers:'block'});
@@ -28,18 +28,26 @@ for(const [width,height] of layouts){
   const {p,blocked,errors,close}=await open(browser,request,width,height);
   try{
    await p.goto(root+'?tgn=demo&pinwatch=demo');await expect(p.locator('#tipsn-stats dd')).toHaveCount(6);
-   await assertOrd(p);
+   await assertOrd(p);await expect(selected(p)).toHaveText('Home');
+   await expect(p.locator('#tipdaily-events')).toBeHidden();
+   await expect(p.locator('#today-conditions')).toBeVisible();await expect(p.locator('.winners-card')).toBeVisible();
    const before=await p.locator('.challenge-grid>.challenge-card').evaluateAll(els=>els.map(el=>el.id));
    expect(before).toEqual(['hole-in-one','three-holes','play-nine-card','play-eighteen-card']);
-   // Reveal an empty event destination using the actual shortcut, not fake DOM.
+   // Every permanent destination, including Home, navigates and focuses correctly.
    for(const [name,selector] of targets){
     await p.locator('nav.tipdaily-section-nav').getByRole('link',{name,exact:true}).click();
     await expect(p.locator(selector)).toBeFocused();await expect(selected(p)).toHaveText(name);
     await expect(p.locator(selector)).toBeInViewport();
    }
-   // Scroll from start through the five destinations; the leader summary is not
-   // a second Standings anchor. Test the dead band both directions.
-   await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await expect(selected(p)).toHaveText('Events');
+   // Return all the way up from the deepest destination, without changing filters or opening notices.
+   await p.locator('nav.tipdaily-section-nav').getByRole('link',{name:'Home',exact:true}).click();
+   await expect(p.locator('#tipdaily-home')).toBeFocused();await expect(selected(p)).toHaveText('Home');
+   expect(await p.evaluate(()=>window.scrollY)).toBeLessThanOrEqual(1);
+   for(const selector of ['#today-conditions','#whats-new','.winners-card']){
+    if(await p.locator(selector).isVisible()){await jump(p,selector,40);await expect(selected(p)).toHaveText('Home');}
+   }
+   // Scroll through permanent destinations; the leader summary is not a second Standings anchor.
+   await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await expect(selected(p)).toHaveText('Home');
    for(const [name,selector] of targets){await jump(p,selector,40);await expect(selected(p)).toHaveText(name);}
    for(const [name,selector] of [...targets].reverse()){await jump(p,selector,40);await expect(selected(p)).toHaveText(name);}
    await jump(p,'#practice-title',130);await expect(selected(p)).toHaveText('Play');

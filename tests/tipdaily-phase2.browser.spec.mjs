@@ -45,6 +45,8 @@ for(const [width,height] of [[320,568],[375,667],[390,844],[430,932],[390,600],[
   const {context,page}=await phone(browser,request,width,height);
   const nav=page.getByRole('navigation',{name:'TIPDaily sections'}),row=page.locator('.tip-app-header__row');
   await expect(nav).toBeVisible();await expect(nav.getByRole('link')).toHaveCount(5);
+  expect(await nav.getByRole('link').allTextContents()).toEqual(['Home','Play','Practice','Standings','TGN']);
+  await expect(nav.getByRole('link',{name:'Home',exact:true})).toHaveAttribute('aria-current','location');
   expect(Math.abs((await row.boundingBox()).height-64)).toBeLessThanOrEqual(1);
   const bounds=await nav.boundingBox();expect(bounds.x).toBeGreaterThanOrEqual(0);expect(bounds.x+bounds.width).toBeLessThanOrEqual(width+1);expect(bounds.y+bounds.height).toBeGreaterThanOrEqual(height-1);
   const links=await nav.getByRole('link').all();
@@ -65,11 +67,11 @@ for(const [width,height] of [[320,568],[375,667],[390,844],[430,932],[390,600],[
 test('navigation, all card detail actions, update, and guidance remain available',async({browser,request},info)=>{
  const {context,page}=await phone(browser,request,390,844);
  const nav=page.getByRole('navigation',{name:'TIPDaily sections'});
- for(const [label,target] of [['Play','#tipdaily-play'],['Standings','#leaderboards-title'],['TGN','#tipsn-title'],['Events','#tipdaily-events'],['Practice','#practice-title']]){
+ for(const [label,target] of [['Play','#tipdaily-play'],['Standings','#leaderboards-title'],['TGN','#tipsn-title'],['Home','#tipdaily-home'],['Practice','#practice-title']]){
   await nav.getByRole('link',{name:label,exact:true}).click();await expect(page.locator(target)).toBeInViewport();await expect(page.locator(target)).toBeFocused();
   await expect(nav.getByRole('link',{name:label,exact:true})).toHaveAttribute('aria-current','location');
  }
- await expect(page.locator('#tipdaily-events')).toContainText('No event card is currently displayed');
+ await expect(page.locator('#tipdaily-events')).toBeHidden();
  await expect(page.locator('#homepage-notice-slot')).toBeHidden();
  await nav.getByRole('link',{name:'Play',exact:true}).click();
  for(const [mode,n] of [['ace',1],['three',3],['nine',9],['eighteen',18]]){
@@ -112,14 +114,16 @@ test('published TIPmas fixture remains above challenges; CTA and timed states un
  await assertOriginalOrder(page);
  expect((await page.locator('.winners-card').boundingBox()).y).toBeLessThan((await card.boundingBox()).y);
  expect((await card.boundingBox()).y).toBeLessThan((await page.locator('#tipdaily-play').boundingBox()).y);
- await page.getByRole('navigation',{name:'TIPDaily sections'}).getByRole('link',{name:'Events'}).click();
- await expect(card).toBeInViewport();await expect(page.locator('#tipdaily-events')).toBeFocused();
- // Reload with publication removed to test the normal unpublished default, not the explicit Events empty state.
+ await page.getByRole('navigation',{name:'TIPDaily sections'}).getByRole('link',{name:'Home',exact:true}).click();
+ expect(await page.evaluate(()=>window.scrollY)).toBeLessThanOrEqual(1);
+ await card.evaluate(el=>window.scrollTo({top:window.scrollY+el.getBoundingClientRect().top-40,behavior:'instant'}));
+ await expect(card).toBeInViewport();await expect(page.locator('.tipdaily-section-nav a[aria-current="location"]')).toHaveText('Home');
+ // Remove publication and confirm the temporary section disappears without a placeholder.
  await page.screenshot({path:info.outputPath('published-tipmas.png'),fullPage:true});
  await page.evaluate(()=>{const key='tip-homepage-notice-preview:v1',state=JSON.parse(localStorage.getItem(key)),now=Date.now();state.published.schedule.opens=now-1000;localStorage.setItem(key,JSON.stringify(state));window.dispatchEvent(new StorageEvent('storage',{key}));});
  await expect(card).toContainText('Now open');await expect(card.getByRole('link',{name:'Play TIPmas'})).toBeVisible();
  await page.evaluate(()=>{const key='tip-homepage-notice-preview:v1';localStorage.removeItem(key);window.dispatchEvent(new StorageEvent('storage',{key}));});
- await expect(page.locator('#homepage-notice-slot')).toBeHidden();await expect(page.locator('#tipdaily-events')).toContainText('No event card is currently displayed');
+ await expect(page.locator('#homepage-notice-slot')).toBeHidden();await expect(page.locator('#tipdaily-events')).toBeHidden();
  await page.reload();await ready(page);await expect(page.locator('#tipdaily-events')).toBeHidden();
  await context.close();
 });
@@ -273,7 +277,9 @@ test.describe('V1.1 mobile homepage polish',()=>{
   });
   const notice=page.locator('#homepage-notice-slot .notice-classic');
   await expect(notice).toBeVisible();await expect(notice.getByRole('link',{name:'View event'})).toHaveAttribute('href',preview+'events/');
-  await page.getByRole('navigation',{name:'TIPDaily sections'}).getByRole('link',{name:'Events'}).click();await expect(notice).toBeInViewport();
+  await page.getByRole('navigation',{name:'TIPDaily sections'}).getByRole('link',{name:'Home',exact:true}).click();
+  await notice.evaluate(el=>window.scrollTo({top:window.scrollY+el.getBoundingClientRect().top-40,behavior:'instant'}));await expect(notice).toBeInViewport();
+  await expect(page.locator('.tipdaily-section-nav a[aria-current="location"]')).toHaveText('Home');
   expect((await notice.getByRole('link').boundingBox()).height).toBeGreaterThanOrEqual(48);
   await expect(page.getByRole('region',{name:'Leaderboard results'})).toHaveAttribute('tabindex','0');
   await expect(page.locator('#tgn-numbers-title')).toHaveText('Game Totals');

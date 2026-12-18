@@ -2,14 +2,21 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {stripPhase7,phase7Replacements} from './tipdaily-phase7-strip.mjs';
+import {stripPhase7,phase7Replacements,stripPhase7Home,phase7HomeReplacements} from './tipdaily-phase7-strip.mjs';
 const base='959c90d68b4641769d12f540157412246069b734',pre1='359a274a6a14ffd7c30fc5673a676391ec3ce7c6';
 const git=(...args)=>execFileSync('git',args,{encoding:'utf8',maxBuffer:30*1024*1024});
 const changed=git('diff','--name-only',base,'HEAD').trim().split('\n').filter(Boolean);
 const allow=new Set([...Object.keys(phase7Replacements),'tests/tipdaily-phase7-strip.mjs','tests/daily-shared-conditions.mjs','tests/tipdaily-phase6-strip.mjs','tests/tipdaily-phase6-source.mjs','tests/tipdaily-phase2.browser.spec.mjs','tests/tipdaily-phase7-source.mjs','tests/tipdaily-phase7.browser.spec.mjs','tests/tipdaily-phase7.playwright.config.mjs','.github/workflows/tipdaily-phase7-validation.yml','daily-challenge/docs/TIPDaily-Phase7-V1.1.md']);
 for(const file of changed)assert.ok(allow.has(file),'Protected file changed: '+file);
-for(const [file,edits] of Object.entries(phase7Replacements)){
+const homeBase='6a641043aac1e7c5db287569b3425e9f61446bd1';
+const homeAllowed=new Set([...Object.keys(phase7HomeReplacements),'tests/tipdaily-phase7-strip.mjs','tests/tipdaily-phase7-source.mjs','tests/tipdaily-phase2.browser.spec.mjs','tests/tipdaily-phase7.browser.spec.mjs','daily-challenge/docs/TIPDaily-Phase7-V1.1.md']);
+for(const file of git('diff','--name-only',homeBase,'HEAD').trim().split('\n').filter(Boolean))assert.ok(homeAllowed.has(file),'Unapproved Home shortcut file: '+file);
+for(const [file,edits] of Object.entries(phase7HomeReplacements)){
  const actual=readFileSync(file,'utf8');for(const [after] of edits)assert.equal(actual.split(after).length,2,file);
+ assert.equal(stripPhase7Home(file,actual),git('show',homeBase+':'+file),'Prior verified Phase 7 bytes except Home shortcut: '+file);
+}
+for(const [file,edits] of Object.entries(phase7Replacements)){
+ const actual=readFileSync(file,'utf8');for(const [after] of edits)assert.equal(stripPhase7Home(file,actual).split(after).length,2,file);
  assert.equal(stripPhase7(file,actual),git('show',base+':'+file),'Phase 6 bytes except explicitly audited nav changes: '+file);
 }
 const js=readFileSync('daily-challenge/daily/tipdaily-home-v1.1.js','utf8');

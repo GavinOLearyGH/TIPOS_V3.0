@@ -6,10 +6,11 @@
   if(!main)return;
   const $=id=>document.getElementById(id);
   const mobile=matchMedia('(max-width:650px), (max-width:960px) and (max-height:600px) and (orientation:landscape) and (pointer:coarse)');
+  const home=$('tipdaily-home');
   const grid=main.querySelector('.challenge-grid'),winners=main.querySelector('.winners-card'),practice=main.querySelector('.practice-card');
   const slot=$('homepage-notice-slot'),news=$('whats-new'),guide=$('guide'),install=$('home-cta'),conditions=$('today-conditions'),standings=$('leaderboards'),tgn=$('tgn');
-  if(!grid||!winners||!practice||!slot||!news||!guide||!install||!conditions||!standings||!tgn)return;
-  let undo=[],nav=null,observer=null,resize=null,scrollHandler=null,raf=0,active=false,eventsRequested=false,tgnRequested=false;
+  if(!home||!grid||!winners||!practice||!slot||!news||!guide||!install||!conditions||!standings||!tgn)return;
+  let undo=[],nav=null,observer=null,resize=null,scrollHandler=null,raf=0,active=false,tgnRequested=false;
   const create=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;};
   const insert=(node,parent,before=null)=>{parent.insertBefore(node,before);undo.push(()=>node.remove());return node;};
   // Move the actual nodes, including all original event handlers, not clones or new actions.
@@ -27,7 +28,7 @@
     play:'<path d="M5 21V3m0 1c5-4 8 4 14 0v11c-6 4-9-4-14 0"/>',
     standings:'<path d="M8 21h8m-4-4v4M7 4h10v5a5 5 0 0 1-10 0V4ZM7 5H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4"/>',
     tgn:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h4m-4 4h10m-2-4h2"/>',
-    events:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-13 4h2m4 0h2m-8 4h2"/>',
+    home:'<path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
     practice:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'
   };
   const icon=key=>{
@@ -72,7 +73,8 @@
   }
   function enter(){
     if(active)return;
-    active=true;eventsRequested=false;tgnRequested=false;
+    active=true;tgnRequested=false;
+    focusable(home);
     main.classList.add('tipdaily-mobile-home');
     // Keep the original homepage sections in exactly the desktop sequence.
     insert(create('h2','tipdaily-course-title','The Springhaven Club'),main,conditions);
@@ -82,8 +84,6 @@
     const events=insert(create('section','tipdaily-events-destination'),main,slot);
     events.id='tipdaily-events';events.setAttribute('aria-label','Published events');focusable(events);
     move(slot,events);
-    const eventEmpty=insert(create('div','tipdaily-empty-state'),events);
-    eventEmpty.append(create('h2','','Events'),create('p','','No event card is currently displayed. Check back for published events.'));
     const playTitle=insert(create('h2','tipdaily-section-title','Today’s challenges'),main,grid);
     playTitle.id='tipdaily-play';focusable(playTitle);
     // Guide, install, challenges, practice, standings and TGN all retain their original positions.
@@ -116,8 +116,7 @@
       }
     }
     const refreshDestinations=()=>{
-      const eventVisible=!slot.hidden;
-      events.hidden=!eventVisible&&!eventsRequested;eventEmpty.hidden=eventVisible;
+      events.hidden=slot.hidden;
       tgnEmpty.hidden=!tgn.hidden||!tgnRequested;
     };
     observer=new MutationObserver(refreshDestinations);
@@ -127,10 +126,10 @@
     nav=insert(create('nav','tipdaily-section-nav'),document.body);
     nav.setAttribute('aria-label','TIPDaily sections');
     const row=create('div','tipdaily-section-nav-row');nav.append(row);
-    // A single destination per shortcut, in document order. The upper leaders
-    // summary retains its original card and View full standings link.
+    // Home covers conditions, leaders and temporary notices; the next four
+    // shortcuts retain the existing document order and permanent destinations.
     const destinations=[
-      ['events','Events','#tipdaily-events',()=>{eventsRequested=true;refreshDestinations();return events;}],
+      ['home','Home','#tipdaily-home',()=>home],
       ['play','Play','#tipdaily-play',()=>playTitle],
       ['practice','Practice','#practice-title',()=>$('practice-title')],
       ['standings','Standings','#leaderboards-title',()=>$('leaderboards-title')],
@@ -149,11 +148,13 @@
         if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
         event.preventDefault();
         const target=getTarget();if(!target)return;
-        target.scrollIntoView({block:'start',behavior:'instant'});target.focus({preventScroll:true});
+        if(key==='home')window.scrollTo({top:0,behavior:'instant'});
+        else target.scrollIntoView({block:'start',behavior:'instant'});
+        target.focus({preventScroll:true});
         clickedAt=window.scrollY;select(key);
       });
     }
-    select(events.hidden?'play':'events');
+    select('home');
     // Preserve the original leaders-summary link and its date-filter behavior.
     const fullStandings=$('jump-standings'),focusFullStandings=event=>{
       if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
@@ -173,7 +174,7 @@
       const y=window.scrollY;
       if(clickedAt!==null&&Math.abs(y-clickedAt)<=3)return;
       clickedAt=null;
-      const anchors=[['events',events],['play',playTitle],['practice',$('practice-title')],['standings',$('leaderboards-title')],['tgn',tgn.hidden?tgnEmpty:$('tipsn-title')]];
+      const anchors=[['home',home],['play',playTitle],['practice',$('practice-title')],['standings',$('leaderboards-title')],['tgn',tgn.hidden?tgnEmpty:$('tipsn-title')]];
       const visible=anchors.filter(([,el])=>el&&!el.hidden&&el.getClientRects().length);
       if(!visible.length)return;
       const end=document.documentElement.scrollHeight-window.innerHeight;
