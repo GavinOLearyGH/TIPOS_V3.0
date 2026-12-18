@@ -1,3 +1,4 @@
+import {stripPhase7} from './tipdaily-phase7-strip.mjs';
 // Reverse *only* the explicitly approved Phase 6 presentation additions for the historical guards.
 export const phase6Replacements={
  'daily-challenge/index.html':[
@@ -32,6 +33,7 @@ export const phase6Replacements={
  ]
 };
 export function stripPhase6(path,text){
+ text=stripPhase7(path,text);
  for(const [before,after] of phase6Replacements[path]??[])text=text.replace(before,after);
  return text;
 }

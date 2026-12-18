@@ -1,0 +1,76 @@
+name: TIPDaily Phase 7 release candidate validation
+on:
+  push:
+    branches: [main, tipdaily-v1.1-phase7-rc]
+    paths:
+      - 'daily-challenge/index.html'
+      - 'daily-challenge/daily/tipdaily-home-v1.1.js'
+      - 'tests/tipdaily-phase7*'
+      - '.github/workflows/tipdaily-phase7-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integrity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: All historical and release candidate source guards
+        run: node tests/tipdaily-phase2-source.mjs && node tests/tipdaily-phase3-source.mjs && node tests/tipdaily-phase4-source.mjs && node tests/tipdaily-phase5-source.mjs && node tests/tipdaily-phase6-source.mjs && node tests/tipdaily-phase7-source.mjs
+      - name: Existing game, scoring, admin, TGN and event integrity suites
+        run: |
+          set -e
+          for suite in admin-preview admin-recap daily-full-course-rotation daily-play-18 daily-play18-home daily-practice-conditions-home daily-shared-conditions springhaven-pin-practice springhaven-pin-review driver-overdrive ranked-chip-shots texas-wedge stimp-cups range-hud-parity fullscreen-patchman scoring-highlights ace-card leaderboard-play-device tgn-stories tgn-news event-one-day event-multi-activity event-pages-rehearsal tipmas-promo tipmas-tournament tipmas-unlock tipmas-weather; do
+            echo "Testing $suite"; node "tests/$suite.mjs"
+          done
+  regression:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [home, nav-admin, journeys, standings, results, achievements, scoring-desktop, challenge-a, challenge-b, practice-a, practice-b, shot-a, shot-b, gestures, gameplay-desktop, tgn, single, multi, protected]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-package-lock --no-audit --no-fund --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Isolated browser regression
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          case "$SUITE" in
+            home) phase=2; pattern='.*' ;;
+            nav-admin) phase=7; pattern='.*' ;;
+            journeys) phase=3; pattern='.*' ;;
+            standings) phase=4; pattern='standings today|TGN verified' ;;
+            results) phase=4; pattern='real completed' ;;
+            achievements) phase=4; pattern='earned .* card' ;;
+            scoring-desktop) phase=4; pattern='desktop standings' ;;
+            challenge-a) phase=5; pattern='layout challenge (ace|three)' ;;
+            challenge-b) phase=5; pattern='layout challenge (nine|eighteen)' ;;
+            practice-a) phase=5; pattern='layout practice (hole|range)' ;;
+            practice-b) phase=5; pattern='layout practice (cross|open)' ;;
+            shot-a) phase=5; pattern='replay exact (tee|fairway|rough|bunker)' ;;
+            shot-b) phase=5; pattern='replay exact (chip-spin|chip-sit|chip-roll|putt)' ;;
+            gestures) phase=5; pattern='gesture ' ;;
+            gameplay-desktop) phase=5; pattern='desktop exact' ;;
+            *) phase=6; pattern="$SUITE" ;;
+          esac
+          npx playwright test --config "tests/tipdaily-phase$phase.playwright.config.mjs" --grep "$pattern"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tipdaily-phase7-evidence-${{ matrix.suite }}
+          path: test-results/
+          retention-days: 14

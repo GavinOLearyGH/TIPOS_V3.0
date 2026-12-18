@@ -127,15 +127,19 @@
     nav=insert(create('nav','tipdaily-section-nav'),document.body);
     nav.setAttribute('aria-label','TIPDaily sections');
     const row=create('div','tipdaily-section-nav-row');nav.append(row);
+    // A single destination per shortcut, in document order. The upper leaders
+    // summary retains its original card and View full standings link.
     const destinations=[
-      ['play','Play','#tipdaily-play',()=>playTitle],
-      ['standings','Standings','#tipdaily-standings-summary',()=>winners],
-      ['tgn','TGN','#tipsn-title',()=>{tgnRequested=true;refreshDestinations();return tgn.hidden?tgnEmpty:$('tipsn-title');}],
       ['events','Events','#tipdaily-events',()=>{eventsRequested=true;refreshDestinations();return events;}],
-      ['practice','Practice','#practice-title',()=>$('practice-title')]
+      ['play','Play','#tipdaily-play',()=>playTitle],
+      ['practice','Practice','#practice-title',()=>$('practice-title')],
+      ['standings','Standings','#leaderboards-title',()=>$('leaderboards-title')],
+      ['tgn','TGN','#tipsn-title',()=>{tgnRequested=true;refreshDestinations();return tgn.hidden?tgnEmpty:$('tipsn-title');}]
     ];
-    const links=new Map();let selectedUntil=0;
+    const links=new Map();let selected=null,clickedAt=null;
     const select=key=>{
+      if(selected===key)return;
+      selected=key;
       for(const [k,link] of links)k===key?link.setAttribute('aria-current','location'):link.removeAttribute('aria-current');
     };
     for(const [key,label,href,getTarget] of destinations){
@@ -145,32 +149,44 @@
         if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
         event.preventDefault();
         const target=getTarget();if(!target)return;
-        selectedUntil=performance.now()+600;select(key);target.scrollIntoView({block:'start',behavior:'auto'});target.focus({preventScroll:true});
+        target.scrollIntoView({block:'start',behavior:'instant'});target.focus({preventScroll:true});
+        clickedAt=window.scrollY;select(key);
       });
     }
-    select('play');
-    // Let the legacy link select its own board day and keep its existing #leaderboards URL.
-    // Native fragment navigation can reset the synchronous focus from home.mjs, so restore
-    // heading focus after the default action, on mobile only.
+    select(events.hidden?'play':'events');
+    // Preserve the original leaders-summary link and its date-filter behavior.
     const fullStandings=$('jump-standings'),focusFullStandings=event=>{
       if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
       requestAnimationFrame(()=>{
         if(!active)return;
-        selectedUntil=performance.now()+600;select('standings');
         $('leaderboards-title').focus({preventScroll:true});
+        clickedAt=window.scrollY;select('standings');
       });
     };
     fullStandings.addEventListener('click',focusFullStandings);
     undo.push(()=>fullStandings.removeEventListener('click',focusFullStandings));
-    // Last actual visible section is highlighted as the user scrolls; never changes routes.
+    // Track each real destination once. A small directional dead band avoids
+    // flicker at boundaries as mobile browser chrome or content height changes.
+    // A clicked shortcut stays selected until the reader actually scrolls.
     const monitor=()=>{
       raf=0;
-      if(performance.now()<selectedUntil)return;
-      const anchors=[['standings',winners],['events',events],['play',playTitle],['standings',$('leaderboards-title')],['tgn',tgn.hidden?tgnEmpty:$('tipsn-title')],['practice',$('practice-title')]];
-      const visible=anchors.filter(([,el])=>el&&!el.hidden&&el.getClientRects().length).map(([key,el])=>[key,el.getBoundingClientRect().top]);
-      if(window.scrollY<16){select('play');return;}
-      const reached=visible.filter(([,top])=>top<=100).sort((a,b)=>b[1]-a[1]);
-      if(reached.length)select(reached[0][0]);
+      const y=window.scrollY;
+      if(clickedAt!==null&&Math.abs(y-clickedAt)<=3)return;
+      clickedAt=null;
+      const anchors=[['events',events],['play',playTitle],['practice',$('practice-title')],['standings',$('leaderboards-title')],['tgn',tgn.hidden?tgnEmpty:$('tipsn-title')]];
+      const visible=anchors.filter(([,el])=>el&&!el.hidden&&el.getClientRects().length);
+      if(!visible.length)return;
+      const end=document.documentElement.scrollHeight-window.innerHeight;
+      if(y<=16){select(visible[0][0]);return;}
+      if(end-y<=3){select(visible[visible.length-1][0]);return;}
+      const reached=visible.filter(([,el])=>el.getBoundingClientRect().top<=100);
+      const candidate=reached.length?reached[reached.length-1]:visible[0];
+      const currentIndex=visible.findIndex(([key])=>key===selected),nextIndex=visible.indexOf(candidate);
+      if(currentIndex>=0){
+        if(nextIndex>currentIndex&&candidate[1].getBoundingClientRect().top>84)return;
+        if(nextIndex<currentIndex&&visible[currentIndex][1].getBoundingClientRect().top<116)return;
+      }
+      select(candidate[0]);
     };
     scrollHandler=()=>{if(!raf)raf=requestAnimationFrame(monitor);};
     window.addEventListener('scroll',scrollHandler,{passive:true});

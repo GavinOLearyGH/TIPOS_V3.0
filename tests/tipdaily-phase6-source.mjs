@@ -8,7 +8,7 @@ const read=p=>readFileSync(p,'utf8');
 const old=p=>execFileSync('git',['show',base+':'+p],{encoding:'utf8',maxBuffer:20*1024*1024});
 const cssPath='daily-challenge/daily/tipdaily-news-events-v1.1.css';
 const allowed=new Set([...Object.keys(phase6Replacements),cssPath,'daily-challenge/events/ordinary-event-presentation.mjs','daily-challenge/events/ordinary-event-header.mjs','daily-challenge/docs/TIPDaily-Phase6-V1.1.md',...Array.from({length:4},(_,i)=>'tests/tipdaily-phase'+(i+2)+'-source.mjs'),'tests/tipdaily-phase6-source.mjs','tests/tipdaily-phase6-strip.mjs','tests/tipdaily-phase6.browser.spec.mjs','tests/tipdaily-phase6.playwright.config.mjs','.github/workflows/tipdaily-phase6-validation.yml']);
-for(const p of execFileSync('git',['diff','--name-only',base,'HEAD'],{encoding:'utf8'}).trim().split('\n').filter(Boolean))assert.ok(allowed.has(p),'Unexpected modification '+p);
+for(const p of execFileSync('git',['diff','--name-only',base,'959c90d68b4641769d12f540157412246069b734'],{encoding:'utf8'}).trim().split('\n').filter(Boolean))assert.ok(allowed.has(p),'Unexpected modification '+p);
 for(const [p,replacements] of Object.entries(phase6Replacements)){
  for(const [from] of replacements)assert.equal(read(p).split(from).length,2,p+' expected exact presentation addition');
  assert.equal(stripPhase6(p,read(p)),old(p),p+' existing engine, schedule, publishing, scoring, and markup byte-identical');

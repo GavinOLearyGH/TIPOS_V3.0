@@ -65,7 +65,7 @@ for(const [width,height] of [[320,568],[375,667],[390,844],[430,932],[390,600],[
 test('navigation, all card detail actions, update, and guidance remain available',async({browser,request},info)=>{
  const {context,page}=await phone(browser,request,390,844);
  const nav=page.getByRole('navigation',{name:'TIPDaily sections'});
- for(const [label,target] of [['Play','#tipdaily-play'],['Standings','#tipdaily-standings-summary'],['TGN','#tipsn-title'],['Events','#tipdaily-events'],['Practice','#practice-title']]){
+ for(const [label,target] of [['Play','#tipdaily-play'],['Standings','#leaderboards-title'],['TGN','#tipsn-title'],['Events','#tipdaily-events'],['Practice','#practice-title']]){
   await nav.getByRole('link',{name:label,exact:true}).click();await expect(page.locator(target)).toBeInViewport();await expect(page.locator(target)).toBeFocused();
   await expect(nav.getByRole('link',{name:label,exact:true})).toHaveAttribute('aria-current','location');
  }
@@ -193,7 +193,7 @@ test('leader summary and TGN filter contents remain complete, with original orde
  const p=await c.newPage();await p.addInitScript(returning);await attach(p,request);await p.goto(preview+'?winners=tie&tgn=demo&pinwatch=demo');await ready(p);
  await assertOriginalOrder(p);
  const nav=p.getByRole('navigation',{name:'TIPDaily sections'});
- await nav.getByRole('link',{name:'Standings'}).click();await expect(p.locator('.winners-card')).toBeFocused();
+ await nav.getByRole('link',{name:'Standings'}).click();await expect(p.locator('#leaderboards-title')).toBeFocused();
  await expect(p.locator('#winners-list>div')).toHaveCount(4);
  await p.locator('#summary-yesterday').click();await expect(p.locator('#summary-yesterday')).toHaveAttribute('aria-pressed','true');
  await expect(p.locator('#winners-list>div')).toHaveCount(4);
