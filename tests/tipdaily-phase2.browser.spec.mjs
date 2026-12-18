@@ -218,7 +218,9 @@ test('leader summary and TGN filter contents remain complete, with original orde
  for(const sel of ['.winners-card','#tipsn-stats','#tipsn-period','.tipdaily-section-nav']){
    const x=await p.locator(sel).evaluate(e=>({client:e.clientWidth,scroll:e.scrollWidth}));expect(x.scroll).toBeLessThanOrEqual(x.client+1);
  }
- await c.close();
+ // Drain lazy fixture images before test request disposal; block any new network
+ // request as the page route is removed, so teardown remains isolated.
+ await c.route('**/*',route=>route.abort());await p.unrouteAll({behavior:'wait'});await c.close();
 });
 
 test.describe('V1.1 mobile homepage polish',()=>{
