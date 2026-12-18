@@ -8,6 +8,7 @@ import {coverArt,catalogArt,showArt} from './event-art.mjs?v=46-tipmas-green';
 import {sampleSeriesId} from './series-model.mjs?v=10-cover';
 import {attemptsCopy,eventTime} from './guest-copy.mjs?v=10-cover';
 import {ordinaryEventPresentation} from './ordinary-event-presentation.mjs?v=1';
+import {mountOrdinaryEventHeader} from './ordinary-event-header.mjs?v=1';
 const el=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search),id=params.get('series')??sampleSeriesId;
 let renderVersion=0,dayNavKey="",shownDayKey="";
@@ -183,6 +184,7 @@ async function render(){
   if(!el('jump-to-today').hidden)el('jump-to-today').href='#'+dayId(series.rehearsalDay);
   document.body.classList.toggle('tipmas-series',Boolean(series.pilot));
   document.body.classList.toggle('tipdaily-standard-event',!launchPreview&&ordinaryEventPresentation(series));
+  mountOrdinaryEventHeader();
   el('series-hero').hidden=standings;
   el('tournament-card').hidden=!standings;
   el('tournament-view').hidden=!overall;

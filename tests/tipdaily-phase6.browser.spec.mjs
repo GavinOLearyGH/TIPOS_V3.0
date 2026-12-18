@@ -5,7 +5,7 @@ import {phase6Replacements} from './tipdaily-phase6-strip.mjs';
 
 const baseline='dd39ba3a9dd252a707c97c95f709622d5edba10a';
 const root='https://gavinolearygh.github.io/TIPOS_V3.0/daily-challenge/';
-const sizes=[[320,568],[375,667],[390,844],[430,932],[390,600]];
+const sizes=[[320,568],[375,667],[390,844],[430,932],[390,600],[667,375]];
 const time={upcoming:'2026-12-17T12:00:00Z',live:'2026-12-17T17:00:00Z',day2:'2026-12-18T17:00:00Z',closed:'2026-12-19T02:00:00Z'};
 const longName='LongUnbrokenPlayerName123456';
 const legacy=Object.fromEntries(Object.keys(phase6Replacements).map(p=>[p,execFileSync('git',['show',baseline+':'+p],{encoding:'utf8',maxBuffer:20*1024*1024})]));
@@ -79,7 +79,7 @@ const eventURL=(id,extras='')=>root+'events/?event='+id+extras;
 const seriesURL=(id,extras='')=>root+'events/series.html?series='+id+extras;
 const shotText=r=>r.ace?'ACE':r.mm>0&&r.mm<15.24?'<0.1 ft':(r.mm/304.8).toFixed(1)+' ft';
 const screenshot=async(p,id,info,name)=>{
- await p.locator(id).evaluate(e=>e.scrollIntoView({block:'start'}));await p.screenshot({path:info.outputPath(name+'.png'),animations:'disabled'});
+ if(id==='header.player-top')await p.evaluate(()=>scrollTo(0,0));else await p.locator(id).evaluate(e=>e.scrollIntoView({block:'start'}));await p.screenshot({path:info.outputPath(name+'.png'),animations:'disabled'});
 };
 async function layout(p,selectors){
  return await p.evaluate(selectors=>Object.fromEntries(selectors.map(s=>{
@@ -138,21 +138,22 @@ for(const [width,height] of sizes){
     await expect(p.locator('#homepage-notice-slot a')).toHaveAttribute('href',new RegExp(fixture.id));
     await p.locator('#homepage-notice-slot a').click();await expect(p.locator('#state')).toHaveText('COMING SOON');
     await expect(p.locator('#join')).toBeHidden();await expect(p.locator('#play')).toBeHidden();await noOverflow(p);
-    if(!before)await expect(p.locator('body')).toHaveClass(/tipdaily-standard-event/);
+    if(!before){await expect(p.locator('body')).toHaveClass(/tipdaily-has-event-header/);await expect(p.locator('.tipdaily-event-product-header')).toBeVisible();await target(p.locator('#tip-products-toggle'));}
     await screenshot(p,'header.player-top',info,'single-upcoming-'+width+'x'+height+'-'+(before?'before':'after'));
     await p.clock.setFixedTime(new Date(time.live));await p.reload();await expect(p.locator('#state')).toHaveText('OPEN FOR PLAY');
     await expect(p.locator('#play')).toHaveText('Play again');await expect(p.locator('#message')).toContainText('1 attempts left');
     await expect(p.locator('#event-art img')).toBeVisible();await p.locator('#conditions-details summary').click();await expect(p.locator('#conditions')).toContainText('Par 3');
-    if(!before)await target(p.locator('#play'));
+    if(!before){await target(p.locator('#play'));await p.locator('#tip-products-toggle').click();await expect(p.locator('#tip-product-navigation')).toBeVisible();await expect(p.locator('#tip-product-navigation')).toContainText('TIPCoach');await p.locator('#tip-products-close').click();await expect(p.locator('#tip-product-navigation')).toBeHidden();}
     await noOverflow(p);await screenshot(p,'header.player-top',info,'single-live-'+width+'x'+height+'-'+(before?'before':'after'));
     const actual=await rows(p);expect(actual).toEqual(fixture.board.leaders.map(r=>[String(r.rank),r.name,shotText(r)]));
+    if(!before){const col=await p.locator('#event-board-head th').first().evaluate(e=>({client:e.clientWidth,scroll:e.scrollWidth}));expect(col.scroll).toBeLessThanOrEqual(col.client+1);}
     const playHref=await p.locator('#play').getAttribute('href');expect(playHref).toContain('new=1');
     const link=await p.locator('#leaderboard-link').getAttribute('href');await p.locator('#leaderboard-link').click();
-    await expect(p.locator('#masthead')).toHaveText('Clubhouse Leaderboard');await expect(p.locator('#play')).toBeHidden();expect(await rows(p)).toEqual(actual);await noOverflow(p);
+    await expect(p.locator('#masthead')).toHaveText('Clubhouse Leaderboard');await expect(p.locator('#play')).toBeHidden();await expect.poll(()=>rows(p)).toEqual(actual);await noOverflow(p);
     await screenshot(p,'#standings',info,'single-board-'+width+'x'+height+'-'+(before?'before':'after'));
     await p.clock.setFixedTime(new Date(time.closed));await p.goto(eventURL(fixture.id));await expect(p.locator('#state')).toHaveText('FINAL RESULTS');
     await expect(p.locator('#final-results')).toBeVisible();await expect(p.locator('#join')).toBeHidden();await expect(p.locator('#play')).toBeHidden();
-    await p.locator('#final-results').click();expect(await rows(p)).toEqual(actual);await noOverflow(p);
+    await p.locator('#final-results').click();await expect.poll(()=>rows(p)).toEqual(actual);await noOverflow(p);
     results.push({actual,playHref,link,stats:await p.locator('#stats').innerText()});expect(forbidden).toEqual([]);expect(errors).toEqual([]);
    }finally{await close();}
   }
@@ -166,20 +167,22 @@ for(const [width,height] of sizes){
     await p.goto(seriesURL(fixture.series));await expect(p.locator('#series-state')).toHaveText('COMING SOON');
     await expect(p.locator('.activity-locked')).toHaveCount(2);await expect(p.locator('#featured-action')).toBeHidden();await noOverflow(p);
     await p.clock.setFixedTime(new Date(time.live));await p.reload();await expect(p.locator('#series-state')).toHaveText('OPEN FOR PLAY');
-    if(!before)await expect(p.locator('body')).toHaveClass(/tipdaily-standard-event/);
+    if(!before){await expect(p.locator('body')).toHaveClass(/tipdaily-has-event-header/);await expect(p.locator('.tipdaily-event-product-header')).toBeVisible();await target(p.locator('#tip-products-toggle'));}
     await expect(p.locator('.activity-locked')).toHaveCount(1);await expect(p.locator('#activities .activity-card')).toHaveCount(2);
     const first=p.locator('.activity-card').first();await expect(first).toContainText(longName);await expect(first.locator('.primary')).toHaveCount(0);
     await expect(p.locator('#featured-action')).toHaveText('View leaderboards');
     await expect(p.locator('#series-cover img')).toBeVisible();await noOverflow(p);await screenshot(p,'header.player-top',info,'multi-hero-'+width+'x'+height+'-'+(before?'before':'after'));
     await screenshot(p,'#activities',info,'multi-cards-'+width+'x'+height+'-'+(before?'before':'after'));
-    await first.getByRole('link',{name:'Day 1 leaderboard'}).click();await expect(p.locator('#board-title')).toContainText('Clubhouse leaderboard');expect(await rows(p)).toEqual(fixture.childBoard.leaders.map(r=>[String(r.rank),r.name,shotText(r)]));
+    await first.getByRole('link',{name:'Day 1 leaderboard'}).click();await expect(p.locator('#board-title')).toContainText('Clubhouse leaderboard');await expect.poll(()=>rows(p)).toEqual(fixture.childBoard.leaders.map(r=>[String(r.rank),r.name,shotText(r)]));
     await p.locator('#series-back').click();await expect(p.locator('#series-title')).toHaveText('Springhaven Two-Day Classic');
     await p.clock.setFixedTime(new Date(time.day2));await p.reload();await expect(p.locator('.activity-locked')).toHaveCount(0);
     const second=p.locator('.activity-card').nth(1);await expect(second.getByRole('link',{name:'Play Day 2'})).toBeVisible();if(!before)await target(second.getByRole('link',{name:'Play Day 2'}));
     const playHref=await second.getByRole('link',{name:'Play Day 2'}).getAttribute('href');expect(playHref).toContain(fixture.child2);
     await second.getByRole('link',{name:'Play Day 2'}).click();await expect(p.locator('#join')).toBeVisible();await expect(p.locator('#guest-name')).toBeEditable();
     if(!before)await target(p.locator('#join button'));
-    await expect(p.locator('#empty')).toContainText('No ranked shots yet');await p.locator('#series-back').click();
+    await expect(p.locator('#empty')).toContainText('No ranked shots yet');
+    if(width===390&&height===844){await p.locator('#guest-name').fill('Isolated QA Guest');await p.locator('#join button').click();await p.waitForURL(/events\/play\.html/);await p.goto(seriesURL(fixture.series));await expect(p.locator('#series-title')).toHaveText('Springhaven Two-Day Classic');}
+    else await p.locator('#series-back').click();
     await p.clock.setFixedTime(new Date(time.closed));await p.reload();await expect(p.locator('#series-state')).toHaveText('FINAL RESULTS');
     await expect(p.locator('.activity-actions .primary')).toHaveCount(0);await expect(p.locator('#featured-action')).toHaveText('View final results');
     await p.getByRole('link',{name:'Day 2 results'}).click();await expect(p.locator('#empty')).toContainText('No ranked shots yet');
@@ -199,9 +202,9 @@ test('protected mobile TIPmas launch, rehearsal, notice and story geometry',asyn
    const story=p.locator('.tgn-event-news').filter({hasText:'Day 3'});await story.locator('summary').click();
    const seasonalStory=await styleOnly(story);const details=await styleOnly(story.locator('.tgn-shot-details'));
    await expect(story).not.toHaveClass(/tipdaily-standard-event-story/);
-   await p.goto(seriesURL('ser-'+'2912'.padStart(36,'0')));await expect(p.locator('#series-title')).toHaveText('12 Days of TIPmas');await expect(p.locator('body')).not.toHaveClass(/tipdaily-standard-event/);
+   await p.goto(seriesURL('ser-'+'2912'.padStart(36,'0')));await expect(p.locator('#series-title')).toHaveText('12 Days of TIPmas');await expect(p.locator('body')).not.toHaveClass(/tipdaily-standard-event/);await expect(p.locator('.tipdaily-event-product-header')).toHaveCount(0);
    const launch=await layout(p,['.player-top','#series-hero','#series-title','#tipmas-crest','.activity-card']);await screenshot(p,'header.player-top',info,'tipmas-launch-'+(before?'before':'after'));
-   await p.goto(seriesURL('ser-'+'12'.padStart(36,'0')));await expect(p.locator('#series-title')).toHaveText('TIPmas Two-Hole Challenge');await expect(p.locator('body')).not.toHaveClass(/tipdaily-standard-event/);
+   await p.goto(seriesURL('ser-'+'12'.padStart(36,'0')));await expect(p.locator('#series-title')).toHaveText('TIPmas Two-Hole Challenge');await expect(p.locator('body')).not.toHaveClass(/tipdaily-standard-event/);await expect(p.locator('.tipdaily-event-product-header')).toHaveCount(0);
    const sample=await layout(p,['.player-top','#series-hero','#series-title','#series-cover','.activity-card']);results.push({promo,seasonalStory,details,launch,sample});
    expect(forbidden).toEqual([]);expect(errors).toEqual([]);
   }finally{await close();}

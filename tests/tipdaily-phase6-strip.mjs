@@ -7,20 +7,20 @@ export const phase6Replacements={
  ],
  'daily-challenge/events/index.html':[
   ['<link rel="stylesheet" href="../daily/tipdaily-news-events-v1.1.css?v=1">\n',''],
-  ['event.mjs?v=53-tipmas-navigation-phase6"','event.mjs?v=53-tipmas-navigation"']
+  ['event.mjs?v=53-tipmas-navigation-phase6b"','event.mjs?v=53-tipmas-navigation"']
  ],
  'daily-challenge/events/series.html':[
   ['<link rel="stylesheet" href="../daily/tipdaily-news-events-v1.1.css?v=1">\n',''],
-  ['series.mjs?v=62-tipmas-launch-preview-phase6"','series.mjs?v=62-tipmas-launch-preview"']
+  ['series.mjs?v=62-tipmas-launch-preview-phase6b"','series.mjs?v=62-tipmas-launch-preview"']
  ],
  'daily-challenge/events/event.mjs':[
-  ["import {ordinaryEventPresentation} from './ordinary-event-presentation.mjs?v=1';\n",''],
-  [" document.body.classList.toggle('tipdaily-standard-event',!tipmas&&ordinaryEventPresentation(event));\n",''],
-  [" document.body.classList.toggle('tipdaily-standard-event',!tipmas&&ordinaryEventPresentation({id}));\n",'']
+  ["import {ordinaryEventPresentation} from './ordinary-event-presentation.mjs?v=1';\nimport {mountOrdinaryEventHeader} from './ordinary-event-header.mjs?v=1';\n",''],
+  [" document.body.classList.toggle('tipdaily-standard-event',!tipmas&&ordinaryEventPresentation(event));\n mountOrdinaryEventHeader();\n",''],
+  [" document.body.classList.toggle('tipdaily-standard-event',!tipmas&&ordinaryEventPresentation({id}));\n mountOrdinaryEventHeader();\n",'']
  ],
  'daily-challenge/events/series.mjs':[
-  ["import {ordinaryEventPresentation} from './ordinary-event-presentation.mjs?v=1';\n",''],
-  ["\n  document.body.classList.toggle('tipdaily-standard-event',!launchPreview&&ordinaryEventPresentation(series));",'']
+  ["import {ordinaryEventPresentation} from './ordinary-event-presentation.mjs?v=1';\nimport {mountOrdinaryEventHeader} from './ordinary-event-header.mjs?v=1';\n",''],
+  ["\n  document.body.classList.toggle('tipdaily-standard-event',!launchPreview&&ordinaryEventPresentation(series));\n  mountOrdinaryEventHeader();",'']
  ],
  'daily-challenge/daily/tipsn.mjs':[
   ["import {ordinaryEventPresentation} from '../events/ordinary-event-presentation.mjs?v=1';\n",''],
