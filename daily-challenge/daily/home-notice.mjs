@@ -1,6 +1,7 @@
 import {noticeKey,readNotice,noticeState,previewHost} from './home-notice-model.mjs?v=2';
 import {makeNoticeCard} from './home-notice-card.mjs?v=2';
 import {gameRoot} from '../core/navigation.mjs';
+import {ordinaryEventNotice} from '../events/ordinary-event-presentation.mjs?v=1';
 const slot=document.getElementById('homepage-notice-slot');
 if(slot&&previewHost(location.hostname)){
  let timer,instance,current;
@@ -12,6 +13,7 @@ if(slot&&previewHost(location.hostname)){
    const key=JSON.stringify(published);
    if(current!==key){
     instance?.dispose();instance=makeNoticeCard(published,{base});current=key;
+    if(ordinaryEventNotice(published,base))instance.card.classList.add('tipdaily-standard-event-notice');
     slot.replaceChildren(instance.card);slot.hidden=false;
    }
    const tick=instance.update(now),end=published.end;

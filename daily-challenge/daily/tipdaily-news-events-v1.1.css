@@ -1,0 +1,151 @@
+/* Phase 6 — mobile editorial and ordinary event surfaces only.
+   Never opt a seasonal TIPmas page or story into these rules. */
+@media (max-width:650px), (max-width:960px) and (max-height:600px) and (orientation:landscape) and (pointer:coarse) {
+  .tipdaily-mobile-home #tipsn-period {
+    grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;
+    border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--ink) 4%,var(--panel));
+  }
+  .tipdaily-mobile-home #tipsn-period button {
+    min-width:0;min-height:48px;white-space:normal;padding:6px 4px;border-radius:8px;
+    font:700 .8125rem/1.25 var(--tipdaily-title);
+  }
+  .tipdaily-mobile-home #tgn .tipsn-stats {
+    border:0;background:transparent;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
+    margin-bottom:14px;
+  }
+  .tipdaily-mobile-home #tgn .tipsn-stats>div {
+    border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--ink) 3%,var(--panel));
+    padding:8px 6px;display:flex;flex-direction:column;justify-content:space-between;gap:4px;
+  }
+  .tipdaily-mobile-home #tgn .tipsn-stats dt {font-size:.75rem;line-height:1.25}
+  .tipdaily-mobile-home #tgn .tipsn-stats dd {
+    font:800 1.125rem/1.25 var(--tipdaily-title);margin:0;font-variant-numeric:tabular-nums;
+  }
+  .tipdaily-mobile-home #pin-watch {
+    padding:12px;background:var(--panel);border-radius:12px;
+  }
+  .tipdaily-mobile-home #pin-watch-today {
+    padding:10px;border-radius:8px;background:color-mix(in srgb,var(--tipdaily-primary) 7%,var(--panel));
+  }
+  .tipdaily-mobile-home #pin-watch-today .pin-watch-distance {
+    color:var(--tipdaily-primary);font-size:1.75rem;letter-spacing:-.02em;
+  }
+  .tipdaily-mobile-home #pin-watch-mark {border:0;padding:8px 10px;background:color-mix(in srgb,var(--ink) 4%,var(--panel));border-radius:8px}
+  .tipdaily-mobile-home #pin-watch-comparison:not([hidden]) {padding:8px 10px;border-inline-start:3px solid var(--tipdaily-primary);font-weight:650}
+  .tipdaily-mobile-home #tgn #tipsn-empty:not([hidden]) {border:1px solid var(--line);border-radius:12px;padding:12px;margin:0}
+  /* Positive opt-in for event news; ordinary daily highlights retain their existing
+     badge colours, verified crest mask, detail content, scorecard and links. */
+  .tipdaily-mobile-home #tgn :is(.tgn-story:not(.tgn-event-news),.tipdaily-standard-event-story) {
+    margin:0 0 6px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel);
+    min-width:0;overflow-wrap:anywhere;
+  }
+  .tipdaily-mobile-home #tgn :is(.tgn-story:not(.tgn-event-news),.tipdaily-standard-event-story) .tgn-story-head {
+    font-size:.875rem;line-height:1.35;grid-template-columns:minmax(0,1fr) minmax(0,.85fr);gap:6px;align-items:start;
+  }
+  .tipdaily-mobile-home #tgn :is(.tgn-story:not(.tgn-event-news),.tipdaily-standard-event-story) .tgn-story-with-details {
+    grid-template-columns:minmax(0,1fr) 1.45rem minmax(0,.85fr);
+  }
+  .tipdaily-mobile-home #tgn :is(.tgn-story:not(.tgn-event-news),.tipdaily-standard-event-story) .tgn-badge {
+    border-radius:6px;padding:4px 6px;font-size:.75rem;white-space:normal;max-width:100%;
+  }
+  .tipdaily-mobile-home #tgn :is(.tgn-story:not(.tgn-event-news),.tipdaily-standard-event-story) .tipsn-context {
+    font-size:.8125rem;line-height:1.35;
+  }
+  .tipdaily-mobile-home #tgn :is(.tgn-story:not(.tgn-event-news),.tipdaily-standard-event-story) summary {min-height:48px}
+  .tipdaily-mobile-home #tgn :is(.tgn-story:not(.tgn-event-news),.tipdaily-standard-event-story) .tgn-shot-details {
+    padding:10px;margin-top:8px;border-radius:8px;min-width:0;overflow-wrap:anywhere;
+    background:color-mix(in srgb,var(--ink) 4%,var(--panel));
+  }
+  .tipdaily-mobile-home #tgn :is(.tgn-story:not(.tgn-event-news),.tipdaily-standard-event-story) .tgn-shot-details dl {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-size:.8125rem;
+  }
+  .tipdaily-mobile-home #tgn :is(.tgn-story:not(.tgn-event-news),.tipdaily-standard-event-story) .tgn-shot-details dd {
+    font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
+  }
+  .tipdaily-mobile-home #tgn .tipdaily-standard-event-story .tgn-event-link {
+    display:flex;align-items:center;justify-content:center;min-height:48px;padding:6px 10px;margin-top:8px;
+    border:1px solid var(--tipdaily-primary);border-radius:8px;font-weight:700;color:var(--tipdaily-primary);text-align:center;
+  }
+  /* Published Classic event notices only. Other homepage messages use Phase 2. */
+  .tipdaily-mobile-home #homepage-notice-slot .tipdaily-standard-event-notice .notice-timing:not([hidden]) {
+    display:block;margin-top:8px;font-weight:700;font-variant-numeric:tabular-nums;
+  }
+  /* Ordinary event detail/series only. Scope requires resolved event data to opt in. */
+  body.event-player.tipdaily-standard-event {
+    --event-ui:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+    --event-action:#1c3a69;--event-surface:#fff;--event-muted:#50617a;--event-stroke:#d1dae4;
+    background:#f5f6f4;color:var(--ink);font-family:var(--event-ui);
+  }
+  .tipdaily-standard-event .player-top {padding-top:env(safe-area-inset-top,0px);border-bottom-width:2px}
+  .tipdaily-standard-event .player-shell {width:calc(100% - 24px);max-width:560px}
+  .tipdaily-standard-event .player-top .header-inner {
+    min-height:64px;padding:8px 0;flex-direction:row;align-items:center;gap:8px;
+  }
+  .tipdaily-standard-event .player-top .header-inner>div {min-width:0}
+  .tipdaily-standard-event .player-top .brand {font-size:.6875rem;letter-spacing:.075em;margin:0 0 3px;overflow-wrap:anywhere}
+  .tipdaily-standard-event #masthead {font:800 1.25rem/1.2 var(--event-ui);letter-spacing:-.025em;overflow-wrap:anywhere}
+  .tipdaily-standard-event .preview-badge {font-size:.6875rem;padding:4px 7px;gap:4px;flex:none}
+  .tipdaily-standard-event main.player-shell {padding-top:12px;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+  .tipdaily-standard-event main .card {border:1px solid var(--event-stroke);border-radius:16px;padding:12px;margin-bottom:10px;background:var(--event-surface);min-width:0}
+  .tipdaily-standard-event main .player-hero {border-top:2px solid #b28b4c}
+  .tipdaily-standard-event main h2 {
+    font:750 1.375rem/1.25 var(--event-ui);letter-spacing:-.02em;margin:4px 0 6px;overflow-wrap:anywhere;
+  }
+  .tipdaily-standard-event main h3 {font:750 1.05rem/1.3 var(--event-ui);overflow-wrap:anywhere}
+  .tipdaily-standard-event main .eyebrow {font-size:.75rem;line-height:1.35;letter-spacing:.06em;overflow-wrap:anywhere}
+  .tipdaily-standard-event main :is(.subtle,.guest-intro,.guest-welcome,#message) {font-size:.875rem;line-height:1.45;overflow-wrap:anywhere}
+  .tipdaily-standard-event main :is(.guest-intro,.guest-welcome,#window,#message) {margin-top:6px}
+  .tipdaily-standard-event #window {font-variant-numeric:tabular-nums;font-weight:650}
+  .tipdaily-standard-event #message:not(:empty) {
+    border-radius:8px;padding:8px 10px;background:#eff3f7;font-weight:650;
+  }
+  .tipdaily-standard-event :is(#series-back,.event-footer a) {
+    min-height:44px;display:inline-flex;align-items:center;text-underline-offset:3px;font-weight:650;
+  }
+  .tipdaily-standard-event .guest-credit {font-size:.75rem;line-height:1.4;margin-top:8px}
+  .tipdaily-standard-event main :is(.guest-actions,.activity-actions) {gap:6px;margin:10px 0 4px}
+  .tipdaily-standard-event main .guest-actions {display:grid;grid-template-columns:minmax(0,1fr)}
+  .tipdaily-standard-event main .action,.tipdaily-standard-event main .button {
+    min-height:48px;max-width:100%;border-radius:8px;white-space:normal;text-align:center;
+    font:700 .875rem/1.25 var(--event-ui);padding:8px 10px;overflow-wrap:anywhere;
+  }
+  .tipdaily-standard-event main .primary {background:var(--event-action);border-color:var(--event-action);color:#fff}
+  .tipdaily-standard-event main .secondary {background:#fff;border-color:var(--event-stroke);color:var(--event-action)}
+  .tipdaily-standard-event main .button:focus-visible,.tipdaily-standard-event main :is(a,summary,input):focus-visible {outline:2px solid var(--event-action);outline-offset:2px}
+  .tipdaily-standard-event main form {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:10px 0 0}
+  .tipdaily-standard-event main form label {font-size:.875rem;min-width:0}
+  .tipdaily-standard-event main form input {font-size:1rem;min-height:48px;border-radius:8px}
+  .tipdaily-standard-event main form button {width:100%}
+  .tipdaily-standard-event main .event-art {margin-top:10px;border-radius:10px}
+  .tipdaily-standard-event main .event-art.event-banner img {height:clamp(68px,20vw,94px)}
+  .tipdaily-standard-event main .event-art:not(.event-banner) img {max-height:176px;object-fit:cover}
+  .tipdaily-standard-event .guest-conditions {margin-top:8px}
+  .tipdaily-standard-event .guest-conditions summary {display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700;cursor:pointer}
+  .tipdaily-standard-event .guest-conditions summary::before {content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg)}
+  .tipdaily-standard-event .guest-conditions[open] summary::before {transform:rotate(45deg)}
+  .tipdaily-standard-event .condition-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .tipdaily-standard-event .condition-grid div {border:1px solid var(--event-stroke);border-radius:8px;padding:8px}
+  .tipdaily-standard-event .condition-grid dd {font-size:.875rem;line-height:1.35}
+  .tipdaily-standard-event #standings .card-head {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-bottom:8px}
+  .tipdaily-standard-event #leaderboard-actions {display:flex;flex-wrap:wrap;gap:6px}
+  .tipdaily-standard-event #leaderboard-actions>* {flex:1 1 100px}
+  .tipdaily-standard-event #standings .table-wrap {max-width:100%;min-width:0}
+  .tipdaily-standard-event :is(#standings,.series-activities) table {
+    width:100%;table-layout:fixed;font-size:.8125rem;line-height:1.35;font-variant-numeric:tabular-nums;
+  }
+  .tipdaily-standard-event :is(#standings,.series-activities) table :is(th,td) {
+    padding:8px 4px;white-space:normal;overflow-wrap:anywhere;vertical-align:top;
+  }
+  .tipdaily-standard-event :is(#standings,.series-activities) table :is(th,td):first-child {width:2.5rem;text-align:start}
+  .tipdaily-standard-event :is(#standings,.series-activities) table :is(th,td):nth-child(2) {text-align:start}
+  .tipdaily-standard-event :is(#standings,.series-activities) table :is(th,td):nth-child(n+3) {width:30%;text-align:end}
+  .tipdaily-standard-event :is(#standings,.series-activities) .player-name {overflow-wrap:anywhere}
+  .tipdaily-standard-event .series-activities {grid-template-columns:minmax(0,1fr);gap:10px}
+  .tipdaily-standard-event .series-activities .activity-card {margin:0;padding:12px}
+  .tipdaily-standard-event .series-activities .activity-latest {border-top:2px solid #b28b4c}
+  .tipdaily-standard-event .series-activities .activity-locked {background:#f9fafb}
+  .tipdaily-standard-event .series-activities .card-head {align-items:center;gap:8px;margin-bottom:6px}
+  .tipdaily-standard-event .series-activities .activity-actions {grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr))}
+  .tipdaily-standard-event .series-activities .activity-card .tag {font-size:.75rem;padding:4px 8px;white-space:normal}
+  .tipdaily-standard-event .series-activities .activity-art img {max-height:144px;object-fit:cover}
+}

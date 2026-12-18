@@ -1,0 +1,41 @@
+name: TIPDaily Phase 6 TGN and event presentation validation
+on:
+  push:
+    branches: [main, tipdaily-v1.1-phase6-news-events]
+    paths:
+      - 'daily-challenge/index.html'
+      - 'daily-challenge/daily/tipdaily-news-events-v1.1.css'
+      - 'daily-challenge/events/**'
+      - 'tests/tipdaily-phase6*'
+      - '.github/workflows/tipdaily-phase6-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  news-events-qa:
+    name: news-events-qa (${{ matrix.suite }})
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [tgn, single, multi, protected]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/tipdaily-phase2-source.mjs && node tests/tipdaily-phase3-source.mjs && node tests/tipdaily-phase4-source.mjs && node tests/tipdaily-phase5-source.mjs && node tests/tipdaily-phase6-source.mjs
+      - run: node tests/tgn-stories.mjs && node tests/tgn-news.mjs && node tests/scoring-highlights.mjs && node tests/event-one-day.mjs && node tests/event-multi-activity.mjs && node tests/event-pages-rehearsal.mjs && node tests/tipmas-promo.mjs && node tests/tipmas-tournament.mjs
+      - run: npm install --no-package-lock --no-audit --no-fund --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Browser comparison and regression
+        run: npx playwright test --config tests/tipdaily-phase6.playwright.config.mjs --grep "${{ matrix.suite }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tipdaily-phase6-evidence-${{ matrix.suite }}
+          path: test-results/
+          retention-days: 14

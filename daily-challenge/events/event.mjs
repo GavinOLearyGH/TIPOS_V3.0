@@ -10,6 +10,7 @@ import {coverArt,catalogArt,showArt} from './event-art.mjs?v=46-tipmas-green';
 import {renderLeaderboard} from '../ui/leaderboard.mjs?v=16-board';
 import {greenStimp} from '../core/physics.mjs';
 import {attemptsCopy,eventTime,guestTitle,virtualIntro} from './guest-copy.mjs?v=10-cover';
+import {ordinaryEventPresentation} from './ordinary-event-presentation.mjs?v=1';
 const el=id=>document.getElementById(id);
 const qs=new URLSearchParams(location.search),screen=qs.get('view')==='board';
 const sample=qs.get('preview')==='1'||(!qs.has('event')&&!configured());
@@ -60,6 +61,7 @@ function renderPinBoardLink(){
  link.textContent=event.viewingArchivedPin?'Back to the Sunday pin standings':event.challenges[0].archivedPinLabel?'View archived scores':'View archived center-pin scores';
 }
 async function render(){
+ document.body.classList.toggle('tipdaily-standard-event',!tipmas&&ordinaryEventPresentation(event));
  const challenge=event.challenges[0];
  if(event.seriesId){
   const back=seriesPage(event.seriesId);
@@ -148,6 +150,7 @@ if(legacyTipmasBoard){
  set('preview-note','Design preview only. No play or scores.');el('preview-note').hidden=false;
  await render();
 }else if(sample){
+ document.body.classList.toggle('tipdaily-standard-event',!tipmas&&ordinaryEventPresentation({id}));
  set('state','UNRANKED COURSE PREVIEW');
  set('meta',virtualIntro);el('organizer-link').hidden=false;
  set('message','Take a shot on No. 6 without recording a score.');

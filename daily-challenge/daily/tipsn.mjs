@@ -3,6 +3,7 @@ import {tgnStoryRow} from './tgn-story-view.mjs?v=1';
 import {loadTGNPreview,previewStories,previewTotals} from './tgn-preview-source.mjs?v=2';
 import {renderTGNNumbers} from './tgn-numbers.mjs?v=1';
 
+import {ordinaryEventPresentation} from '../events/ordinary-event-presentation.mjs?v=1';
 const periodLabels={'1':'Today','7':'Last 7 days','0':'All time'};
 const number=new Intl.NumberFormat('en-US');
 const longDate=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
@@ -19,7 +20,11 @@ export function mountTIPSN(section,data,{sample=null}={}){
         for(const button of filters.querySelectorAll('button'))button.setAttribute('aria-pressed',button.dataset.period===period);
         renderTGNNumbers(stats,info);
         const stories=previewStories(data,Number(period),sample);
-        feed.replaceChildren(...stories.map(tgnStoryRow));
+        feed.replaceChildren(...stories.map(story=>{
+            const row=tgnStoryRow(story);
+            if(story.kind==='event-news'&&ordinaryEventPresentation(story))row.classList.add('tipdaily-standard-event-story');
+            return row;
+        }));
         feed.hidden=!stories.length;
         $('tipsn-empty').hidden=stories.length>0;
         $('tipsn-empty').textContent=period==='1'?'No posted highlights today yet.':'No posted highlights in this period.';
