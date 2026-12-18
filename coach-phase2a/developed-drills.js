@@ -1,4 +1,4 @@
-/* Phase 3B/3C references and Phase 3D.1 Swing, 3D.2 Skill and 3D.3 Stretch libraries: presentation-only overlays keyed by original immutable catalog IDs.
+/* Phase 3B/3C references and Phase 3D.1 Swing, 3D.2 Skill, 3D.3 Stretch and 3D.4 Strength libraries: presentation-only overlays keyed by original immutable catalog IDs.
  * These are editorial DEVELOPMENT previews, NOT professionally reviewed or approved.
  * Original library, persistence, ranking, dose and historical IDs remain unchanged.
  */
@@ -18,6 +18,10 @@ import {STRETCH_ORIGINALS} from './stretch-originals.js';
 import {STRETCH_TIP7_MOVEMENTS} from './stretch-tip7-movements.js';
 import {STRETCH_FAMILIES_01_03} from './stretch-families-01-03.js';
 import {STRETCH_FAMILIES_04_07} from './stretch-families-04-07.js';
+import {STRENGTH_ORIGINALS} from './strength-originals.js';
+import {STRENGTH_TIP7_MOVEMENTS} from './strength-tip7-movements.js';
+import {STRENGTH_FAMILIES_01_04} from './strength-families-01-04.js';
+import {STRENGTH_FAMILIES_05_08} from './strength-families-05-08.js';
 export const DEVELOPED_DRILLS=Object.freeze({
  ...PILOT_DRILLS,
  ...SWING_ORIGINALS,
@@ -35,6 +39,10 @@ export const DEVELOPED_DRILLS=Object.freeze({
  ...STRETCH_TIP7_MOVEMENTS,
  ...STRETCH_FAMILIES_01_03,
  ...STRETCH_FAMILIES_04_07,
+ ...STRENGTH_ORIGINALS,
+ ...STRENGTH_TIP7_MOVEMENTS,
+ ...STRENGTH_FAMILIES_01_04,
+ ...STRENGTH_FAMILIES_05_08,
  'v2:SW-021':{
   id:'v2:SW-021',revision:'3B.2',status:'Developed preview',
   summary:'Build more consistent iron contact by learning to brush the grass just after the ball.',

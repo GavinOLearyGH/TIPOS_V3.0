@@ -147,6 +147,9 @@ test('Coach service worker caches original curriculum for offline use',async({br
   await page.goto('http://127.0.0.1:4173/#/drill/v2%3ASTX-01-01/explore');
   await expect(page.getByRole('heading',{name:'Hip Rotation — Supported Mobility',exact:true})).toBeVisible();
   await expect(page.locator('.developed-score')).toContainText('2 × 6 per side');
+  await page.goto('http://127.0.0.1:4173/#/drill/v2%3ASRX-06-04/explore');
+  await expect(page.getByRole('heading',{name:'Rotational Power — Power Progression',exact:true})).toBeVisible();
+  await expect(page.locator('.developed-score')).toContainText('4 × 3 preparation reps');
   await page.getByRole('navigation',{name:'Primary navigation'}).getByRole('link',{name:'Home'}).click();
   await page.locator('#askTipQuery').fill('I hit my irons fat');await page.getByRole('button',{name:'Ask TIP',exact:true}).click();
   await expect(page.getByRole('heading',{name:'TIP Says'})).toBeVisible();
@@ -306,7 +309,7 @@ test('3B Brush After Ball: detailed preview, readable mobile layout and unchange
  await expect(page.locator('.developed-score')).toContainText('6 of 9');
  expect(await page.evaluate(()=>[localStorage.getItem('TIP_COACH_PHASE2A_STATE'),localStorage.getItem('TIP_V3_STATE')])).toEqual(before);
 });
-test('3B Gate Putting Narrow: precise ball gate, old ID, new practice reflection, and legacy catalog fallback',async({page})=>{
+test('3B Gate Putting Narrow: precise ball gate, old ID, new practice reflection, and complete catalog detail',async({page})=>{
  await page.setViewportSize({width:390,height:844});await page.goto(url);
  const existing={...seed,coachDrillFavorites:['v2:SK-001']};
  await page.evaluate(existing=>{localStorage.setItem('TIP_COACH_PHASE2A_STATE',JSON.stringify(existing));localStorage.setItem('TIP_V3_STATE',JSON.stringify(existing));},existing);
@@ -338,8 +341,8 @@ test('3B Gate Putting Narrow: precise ball gate, old ID, new practice reflection
  await page.getByLabel('Search drills').fill('Bottoms Up Carry');await page.getByRole('button',{name:'Search catalog'}).click();
  await page.locator('.drill-row').first().click();
  await expect(page.getByRole('heading',{name:'Bottoms Up Carry',exact:true})).toBeVisible();
- await expect(page.locator('[data-content-revision]')).toHaveCount(0);
- await expect(page.getByText('Original curriculum',{exact:false})).toBeVisible();
+ await expect(page.locator('[data-content-revision]')).toHaveAttribute('data-content-revision','3D.4');
+ await expect(page.getByText('Professional review pending.',{exact:false})).toBeVisible();
 });
 
 test('3B polish: Saved drills is a primary tab; Settings and notes remain accessible without data changes',async({page})=>{
@@ -542,6 +545,54 @@ test('3D.3 Stretch family note keeps original ID, saved drill and journal',async
  await page.getByRole('textbox',{name:/What would you like Coach/}).fill('Smaller switches with hands supported felt comfortable.');
  await page.getByRole('button',{name:'Save to My Golf'}).click();
  await expect(page.getByText('Smaller switches with hands supported felt comfortable.')).toBeVisible();
+ const saved=await page.evaluate(()=>({coach:JSON.parse(localStorage.getItem('TIP_COACH_PHASE2A_STATE')),legacy:JSON.parse(localStorage.getItem('TIP_V3_STATE'))}));
+ expect(saved.legacy).toEqual(existing);
+ expect(saved.coach.journal.slice(1)).toEqual(existing.journal);
+ expect(saved.coach.journal[0].activity.drillId).toBe(id);
+ expect(saved.coach.coachDrillFavorites).toEqual(existing.coachDrillFavorites);
+ expect(saved.coach.unknown).toEqual(existing.unknown);
+});
+
+test('3D.4 all 99 Strength details display on 320px mobile and preserve historical saved IDs',async({page})=>{
+ test.setTimeout(180000);
+ await page.setViewportSize({width:320,height:700});await page.goto(url);
+ const ids=["v3:movement:balance-reach","v2:ST-012","v2:ST-003","v3:movement:bird-dog-pause","v3:movement:bodyweight-squat","v2:ST-015","v2:ST-020","v3:movement:calf-raise","v2:SRX-01-05","v2:SRX-01-02","v2:SRX-01-06","v2:SRX-01-01","v2:SRX-01-04","v2:SRX-01-03","v2:ST-001","v2:ST-014","v2:ST-016","v3:movement:forearm-plank","v2:ST-023","v2:SRX-02-05","v2:SRX-02-02","v2:SRX-02-06","v2:SRX-02-01","v2:SRX-02-04","v2:SRX-02-03","v2:ST-010","v3:movement:glute-bridge-march","v2:ST-029","v3:movement:golf-posture-balance","v3:movement:golf-posture-ground-press","v3:movement:golf-posture-squat","v2:SRX-08-05","v2:SRX-08-02","v2:SRX-08-06","v2:SRX-08-01","v2:SRX-08-04","v2:SRX-08-03","v2:SRX-05-05","v2:SRX-05-02","v2:SRX-05-06","v2:SRX-05-01","v2:SRX-05-04","v2:SRX-05-03","v2:ST-011","v2:ST-027","v3:movement:lateral-lunge","v2:ST-025","v2:SRX-07-05","v2:SRX-07-02","v2:SRX-07-06","v2:SRX-07-01","v2:SRX-07-04","v2:SRX-07-03","v3:movement:march-in-place","v2:ST-018","v2:ST-004","v2:ST-017","v2:ST-032","v2:ST-008","v2:ST-006","v2:SRX-06-05","v2:SRX-06-02","v2:SRX-06-06","v2:SRX-06-01","v2:SRX-06-04","v2:SRX-06-03","v2:ST-002","v3:movement:side-plank-knees","v2:ST-026","v2:ST-009","v3:movement:single-leg-glute-bridge","v3:movement:single-leg-hinge","v2:SRX-03-05","v2:SRX-03-02","v2:SRX-03-06","v2:SRX-03-01","v2:SRX-03-04","v2:SRX-03-03","v3:movement:sit-to-stand","v2:ST-005","v3:movement:split-squat-rotation","v2:ST-024","v3:movement:standing-y-t-i","v2:ST-019","v2:ST-007","v2:ST-021","v2:ST-022","v2:ST-031","v2:ST-028","v2:SRX-04-05","v2:SRX-04-02","v2:SRX-04-06","v2:SRX-04-01","v2:SRX-04-04","v2:SRX-04-03","v3:movement:wall-push-up","v3:movement:wall-sit","v2:ST-030","v2:ST-013"];
+ const existing={...seed,coachDrillFavorites:ids};
+ await page.evaluate(existing=>{localStorage.setItem('TIP_COACH_PHASE2A_STATE',JSON.stringify(existing));localStorage.setItem('TIP_V3_STATE',JSON.stringify(existing));},existing);
+ const before=await page.evaluate(()=>[localStorage.getItem('TIP_COACH_PHASE2A_STATE'),localStorage.getItem('TIP_V3_STATE')]);
+ for(const id of ids){
+   await page.goto('/#/drill/'+encodeURIComponent(id)+'/favorites');
+   await expect(page.locator('[data-content-revision]')).toHaveCount(1);
+   await expect(page.locator('.setup-steps li')).toHaveCount(3);
+   await expect(page.locator('.execution-steps li')).toHaveCount(4);
+   await expect(page.locator('.developed-score')).toBeVisible();
+   await expect(page.getByRole('heading',{name:'Before you start'})).toBeVisible();
+   await expect(page.getByRole('button',{name:/Remove from saved drills/})).toHaveAttribute('aria-pressed','true');
+   await expect(page.getByRole('link',{name:'Add note'})).toHaveAttribute('href','#/tell/'+encodeURIComponent(id)+'/favorites');
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ }
+ expect(await page.evaluate(()=>[localStorage.getItem('TIP_COACH_PHASE2A_STATE'),localStorage.getItem('TIP_V3_STATE')])).toEqual(before);
+ await page.goto('/#/explore');
+ await expect(page.getByText('477 matches',{exact:true})).toBeVisible();
+ await page.getByLabel('Dimension',{exact:true}).selectOption('Strength');
+ await page.getByRole('button',{name:'Search catalog'}).click();
+ await expect(page.getByText('99 matches',{exact:true})).toBeVisible();
+});
+
+
+
+test('3D.4 Strength family note keeps original ID, saved drill and journal',async({page})=>{
+ await page.goto(url);const id='v2:SRX-06-04';
+ const existing={...seed,coachDrillFavorites:[id,'v2:ST-001']};
+ await page.evaluate(existing=>{localStorage.setItem('TIP_COACH_PHASE2A_STATE',JSON.stringify(existing));localStorage.setItem('TIP_V3_STATE',JSON.stringify(existing));},existing);
+ await page.goto('/#/drill/'+encodeURIComponent(id)+'/favorites');
+ await expect(page.getByRole('heading',{name:'Rotational Power — Power Progression',exact:true})).toBeVisible();
+ await expect(page.locator('.developed-score')).toContainText('4 × 3 preparation reps');
+ await expect(page.getByText('Before you start',{exact:true})).toBeVisible();
+ await page.getByRole('link',{name:'Add note'}).click();
+ await page.getByRole('textbox',{name:/What would you like Coach/}).fill('Slow rehearsals finished in balance, no added speed.');
+ await page.getByRole('button',{name:'Save to My Golf'}).click();
+ await expect(page.getByText('Slow rehearsals finished in balance, no added speed.')).toBeVisible();
  const saved=await page.evaluate(()=>({coach:JSON.parse(localStorage.getItem('TIP_COACH_PHASE2A_STATE')),legacy:JSON.parse(localStorage.getItem('TIP_V3_STATE'))}));
  expect(saved.legacy).toEqual(existing);
  expect(saved.coach.journal.slice(1)).toEqual(existing.journal);

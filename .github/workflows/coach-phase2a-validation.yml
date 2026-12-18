@@ -1,4 +1,4 @@
-name: TIPCoach Phase 3D.3 validation
+name: TIPCoach Phase 3D.4 validation
 on:
   push:
     branches: [main]
