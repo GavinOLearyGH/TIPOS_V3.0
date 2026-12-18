@@ -144,6 +144,9 @@ test('Coach service worker caches original curriculum for offline use',async({br
   await page.goto('http://127.0.0.1:4173/#/drill/v2%3ASKX-13-01/explore');
   await expect(page.getByRole('heading',{name:'Green Reading — Landing or Start Window',exact:true})).toBeVisible();
   await expect(page.locator('.developed-score')).toContainText('4 of 6');
+  await page.goto('http://127.0.0.1:4173/#/drill/v2%3ASTX-01-01/explore');
+  await expect(page.getByRole('heading',{name:'Hip Rotation — Supported Mobility',exact:true})).toBeVisible();
+  await expect(page.locator('.developed-score')).toContainText('2 × 6 per side');
   await page.getByRole('navigation',{name:'Primary navigation'}).getByRole('link',{name:'Home'}).click();
   await page.locator('#askTipQuery').fill('I hit my irons fat');await page.getByRole('button',{name:'Ask TIP',exact:true}).click();
   await expect(page.getByRole('heading',{name:'TIP Says'})).toBeVisible();
@@ -332,9 +335,9 @@ test('3B Gate Putting Narrow: precise ball gate, old ID, new practice reflection
  expect(saved.coach.unknown).toEqual(existing.unknown);
  await page.goto('/#/explore');
  await expect(page.getByText('477 matches',{exact:true})).toBeVisible();
- await page.getByLabel('Search drills').fill('Adductor Rockbacks');await page.getByRole('button',{name:'Search catalog'}).click();
+ await page.getByLabel('Search drills').fill('Bottoms Up Carry');await page.getByRole('button',{name:'Search catalog'}).click();
  await page.locator('.drill-row').first().click();
- await expect(page.getByRole('heading',{name:'Adductor Rockbacks',exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Bottoms Up Carry',exact:true})).toBeVisible();
  await expect(page.locator('[data-content-revision]')).toHaveCount(0);
  await expect(page.getByText('Original curriculum',{exact:false})).toBeVisible();
 });
@@ -493,6 +496,52 @@ test('3D.2 Skill family note retains original ID, saved drill and journal',async
  await page.getByRole('textbox',{name:/What would you like Coach/}).fill('Four good reads, two low-side misses.');
  await page.getByRole('button',{name:'Save to My Golf'}).click();
  await expect(page.getByText('Four good reads, two low-side misses.')).toBeVisible();
+ const saved=await page.evaluate(()=>({coach:JSON.parse(localStorage.getItem('TIP_COACH_PHASE2A_STATE')),legacy:JSON.parse(localStorage.getItem('TIP_V3_STATE'))}));
+ expect(saved.legacy).toEqual(existing);
+ expect(saved.coach.journal.slice(1)).toEqual(existing.journal);
+ expect(saved.coach.journal[0].activity.drillId).toBe(id);
+ expect(saved.coach.coachDrillFavorites).toEqual(existing.coachDrillFavorites);
+ expect(saved.coach.unknown).toEqual(existing.unknown);
+});
+
+test('3D.3 all 93 Stretch details display on 320px mobile and preserve historical saved IDs',async({page})=>{
+ test.setTimeout(180000);
+ await page.setViewportSize({width:320,height:700});await page.goto(url);
+ const ids=["v3:movement:90-90-hip-switches","v2:MB-005","v2:MB-010","v2:STX-04-03","v2:STX-04-02","v2:STX-04-05","v2:STX-04-06","v2:STX-04-04","v2:STX-04-01","v2:MB-018","v3:movement:ankle-rock","v2:MB-024","v3:movement:ankle-rocks","v2:MB-013","v2:MB-032","v2:MB-001","v3:movement:child-s-pose-reach","v2:MB-027","v2:MB-033","v3:movement:figure-4-glute-stretch","v2:MB-004","v2:MB-020","v2:MB-017","v3:movement:full-golf-turn","v3:movement:golf-posture-separation","v3:movement:half-kneeling-hip-flexor","v3:movement:half-kneeling-rotation","v2:STX-05-03","v2:STX-05-02","v2:STX-05-05","v2:STX-05-06","v2:STX-05-04","v2:STX-05-01","v2:MB-031","v2:MB-008","v2:MB-006","v2:MB-007","v2:MB-009","v2:STX-01-03","v2:STX-01-02","v2:STX-01-05","v2:STX-01-06","v2:STX-01-04","v2:STX-01-01","v2:MB-029","v2:MB-021","v2:MB-023","v3:movement:open-book","v2:MB-002","v2:STX-07-03","v2:STX-07-02","v2:STX-07-05","v2:STX-07-06","v2:STX-07-04","v2:STX-07-01","v2:MB-014","v3:movement:shoulder-circles","v2:STX-03-03","v2:STX-03-02","v2:STX-03-05","v2:STX-03-06","v2:STX-03-04","v2:STX-03-01","v2:MB-011","v3:movement:slow-golf-turn","v2:MB-022","v3:movement:standing-side-bend","v3:movement:standing-torso-rotation","v2:MB-025","v2:MB-026","v2:STX-02-03","v2:STX-02-02","v2:STX-02-05","v2:STX-02-06","v2:STX-02-04","v2:STX-02-01","v2:MB-003","v3:movement:thread-the-needle","v2:MB-019","v2:MB-030","v2:MB-012","v2:STX-06-03","v2:STX-06-02","v2:STX-06-05","v2:STX-06-06","v2:STX-06-04","v2:STX-06-01","v3:movement:world-s-greatest-stretch","v2:MB-028","v3:movement:wrist-forearm-stretch","v2:MB-016","v2:MB-015","v3:movement:wrist-rocks"];
+ const existing={...seed,coachDrillFavorites:ids};
+ await page.evaluate(existing=>{localStorage.setItem('TIP_COACH_PHASE2A_STATE',JSON.stringify(existing));localStorage.setItem('TIP_V3_STATE',JSON.stringify(existing));},existing);
+ const before=await page.evaluate(()=>[localStorage.getItem('TIP_COACH_PHASE2A_STATE'),localStorage.getItem('TIP_V3_STATE')]);
+ for(const id of ids){
+   await page.goto('/#/drill/'+encodeURIComponent(id)+'/favorites');
+   await expect(page.locator('[data-content-revision]')).toHaveCount(1);
+   await expect(page.locator('.setup-steps li')).toHaveCount(3);
+   await expect(page.locator('.execution-steps li')).toHaveCount(4);
+   await expect(page.locator('.developed-score')).toBeVisible();
+   await expect(page.getByRole('heading',{name:'Before you start'})).toBeVisible();
+   await expect(page.getByRole('button',{name:/Remove from saved drills/})).toHaveAttribute('aria-pressed','true');
+   await expect(page.getByRole('link',{name:'Add note'})).toHaveAttribute('href','#/tell/'+encodeURIComponent(id)+'/favorites');
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ }
+ expect(await page.evaluate(()=>[localStorage.getItem('TIP_COACH_PHASE2A_STATE'),localStorage.getItem('TIP_V3_STATE')])).toEqual(before);
+ await page.goto('/#/explore');
+ await expect(page.getByText('477 matches',{exact:true})).toBeVisible();
+ await page.getByLabel('Dimension',{exact:true}).selectOption('Stretch');
+ await page.getByRole('button',{name:'Search catalog'}).click();
+ await expect(page.getByText('93 matches',{exact:true})).toBeVisible();
+});
+
+
+test('3D.3 Stretch family note keeps original ID, saved drill and journal',async({page})=>{
+ await page.goto(url);const id='v2:STX-01-01';
+ const existing={...seed,coachDrillFavorites:[id,'v3:movement:ankle-rocks']};
+ await page.evaluate(existing=>{localStorage.setItem('TIP_COACH_PHASE2A_STATE',JSON.stringify(existing));localStorage.setItem('TIP_V3_STATE',JSON.stringify(existing));},existing);
+ await page.goto('/#/drill/'+encodeURIComponent(id)+'/favorites');
+ await expect(page.getByRole('heading',{name:'Hip Rotation — Supported Mobility',exact:true})).toBeVisible();
+ await expect(page.locator('.developed-score')).toContainText('2 × 6 per side');
+ await page.getByRole('link',{name:'Add note'}).click();
+ await page.getByRole('textbox',{name:/What would you like Coach/}).fill('Smaller switches with hands supported felt comfortable.');
+ await page.getByRole('button',{name:'Save to My Golf'}).click();
+ await expect(page.getByText('Smaller switches with hands supported felt comfortable.')).toBeVisible();
  const saved=await page.evaluate(()=>({coach:JSON.parse(localStorage.getItem('TIP_COACH_PHASE2A_STATE')),legacy:JSON.parse(localStorage.getItem('TIP_V3_STATE'))}));
  expect(saved.legacy).toEqual(existing);
  expect(saved.coach.journal.slice(1)).toEqual(existing.journal);

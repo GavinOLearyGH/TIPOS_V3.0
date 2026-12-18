@@ -1,4 +1,4 @@
-/* Phase 3B/3C references and Phase 3D.1 Swing and 3D.2 Skill libraries: presentation-only overlays keyed by original immutable catalog IDs.
+/* Phase 3B/3C references and Phase 3D.1 Swing, 3D.2 Skill and 3D.3 Stretch libraries: presentation-only overlays keyed by original immutable catalog IDs.
  * These are editorial DEVELOPMENT previews, NOT professionally reviewed or approved.
  * Original library, persistence, ranking, dose and historical IDs remain unchanged.
  */
@@ -14,6 +14,10 @@ import {SKILL_FAMILIES_07_09} from './skill-families-07-09.js';
 import {SKILL_FAMILIES_10_12} from './skill-families-10-12.js';
 import {SKILL_FAMILIES_13_15} from './skill-families-13-15.js';
 import {SKILL_FAMILIES_16_18} from './skill-families-16-18.js';
+import {STRETCH_ORIGINALS} from './stretch-originals.js';
+import {STRETCH_TIP7_MOVEMENTS} from './stretch-tip7-movements.js';
+import {STRETCH_FAMILIES_01_03} from './stretch-families-01-03.js';
+import {STRETCH_FAMILIES_04_07} from './stretch-families-04-07.js';
 export const DEVELOPED_DRILLS=Object.freeze({
  ...PILOT_DRILLS,
  ...SWING_ORIGINALS,
@@ -27,6 +31,10 @@ export const DEVELOPED_DRILLS=Object.freeze({
  ...SKILL_FAMILIES_10_12,
  ...SKILL_FAMILIES_13_15,
  ...SKILL_FAMILIES_16_18,
+ ...STRETCH_ORIGINALS,
+ ...STRETCH_TIP7_MOVEMENTS,
+ ...STRETCH_FAMILIES_01_03,
+ ...STRETCH_FAMILIES_04_07,
  'v2:SW-021':{
   id:'v2:SW-021',revision:'3B.2',status:'Developed preview',
   summary:'Build more consistent iron contact by learning to brush the grass just after the ball.',

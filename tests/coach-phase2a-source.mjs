@@ -27,6 +27,11 @@ const paths=[
   "coach-phase2a/skill-families-13-15.js",
   "coach-phase2a/skill-families-16-18.js",
   "coach-phase2a/skill-search-metadata.js",
+  "coach-phase2a/stretch-originals.js",
+  "coach-phase2a/stretch-tip7-movements.js",
+  "coach-phase2a/stretch-families-01-03.js",
+  "coach-phase2a/stretch-families-04-07.js",
+  "coach-phase2a/stretch-search-metadata.js",
   "coach-phase2a/ask-guidance.js",
   "js/coach/library.js",
   "js/coach/library-search-signals.js",
@@ -218,8 +223,9 @@ const runTests=function(files,fileExists){
   const pilotIds=["v2:SW-021","v2:SW-022","v2:SW-024","v2:SW-015","v2:SW-018","v2:SW-026","v2:SW-027","v2:SW-025","v2:SW-003","v2:SW-006","v2:SW-011","v2:SWX-12-01","v2:SK-001","v2:SK-004","v2:SK-009","v2:SK-012","v2:SK-016","v2:SK-041","v2:SK-027","v2:SK-045","v2:SK-047","v2:SK-061","v2:SK-053","v2:SK-070","v2:MB-005","v2:MB-002","v3:movement:ankle-rocks","v2:ST-001","v2:ST-010","v2:ST-004"];
   const swingIds=drills.DRILLS.filter(x=>x.dimension==='Swing').map(x=>x.id);
   const skillIds=drills.DRILLS.filter(x=>x.dimension==='Skill').map(x=>x.id);
-  const allDeveloped=[...new Set([...pilotIds,...swingIds,...skillIds])];
-  assert(swingIds.length===102&&Object.keys(developed.DEVELOPED_DRILLS).sort().join('|')===allDeveloped.slice().sort().join('|'),'Exactly 291 developed original IDs including all Swing and Skill drills');
+  const stretchIds=drills.DRILLS.filter(x=>x.dimension==='Stretch').map(x=>x.id);
+  const allDeveloped=[...new Set([...pilotIds,...swingIds,...skillIds,...stretchIds])];
+  assert(swingIds.length===102&&Object.keys(developed.DEVELOPED_DRILLS).sort().join('|')===allDeveloped.slice().sort().join('|'),'Exactly 381 developed original IDs including all Swing, Skill and Stretch drills');
   assert(developed.getDevelopedDrill('constructor')===null&&developed.getDevelopedDrill('not-a-drill')===null,'Unknown IDs cannot resolve overlay');
   const catalogBefore=JSON.stringify(drills.DRILLS),coachBefore=storage.getItem(STORAGE_KEY),legacyBefore=storage.getItem(LEGACY_KEY);
   for(const [id,expectedDose,expectedGoal] of [['v2:SW-021',9,'6 of 9'],['v2:SK-001',15,'12 of 15']]){
@@ -237,9 +243,9 @@ const runTests=function(files,fileExists){
     loc.hash='#/tell/'+encodeURIComponent(id);api.render();
     assert(els.view.innerHTML.includes(draft.journalPrompt.replaceAll('&','&amp;')),'New prompt is presentation only: '+id);
   }
-  assert(drills.DRILLS.filter(x=>developed.getDevelopedDrill(x.id)).length===291,'Other 186 catalog entries have no overlay');
-  const legacyHtml=drillView.renderDrillDetail('v2:MB-010','explore',[]);
-  assert(legacyHtml.includes('Adductor Rockbacks')&&!legacyHtml.includes('data-content-revision')&&legacyHtml.includes('Original curriculum'),'Legacy drill renderer unchanged');
+  assert(drills.DRILLS.filter(x=>developed.getDevelopedDrill(x.id)).length===381,'Other 96 catalog entries have no overlay');
+  const legacyHtml=drillView.renderDrillDetail('v2:ST-015','explore',[]);
+  assert(legacyHtml.includes('Bottoms Up Carry')&&!legacyHtml.includes('data-content-revision')&&legacyHtml.includes('Original curriculum'),'Legacy drill renderer unchanged');
   assert(JSON.stringify(drills.DRILLS)===catalogBefore&&drills.DRILLS.length===477,'All 477 underlying records unchanged by rendering');
   assert(storage.getItem(STORAGE_KEY)===coachBefore&&storage.getItem(LEGACY_KEY)===legacyBefore,'Pilot detail and forms do not write any storage');
   const gate=drillView.renderDrillDetail('v2:SK-001','ask',[]);
@@ -344,6 +350,41 @@ const runTests=function(files,fileExists){
   assert(JSON.stringify(drills.DRILLS)===catalogBefore&&storage.getItem(STORAGE_KEY)===coachBefore&&storage.getItem(LEGACY_KEY)===legacyBefore,'All Skill detail/metadata reads preserve original catalog and both storage snapshots');
   assert(!files['coach-phase2a/drills.js'].includes('skill-search-metadata')&&!files['coach-phase2a/ask-guidance.js'].includes('skill-search-metadata'),'Structured metadata not used in current ranking');
   assert(["./coach-phase2a/skill-originals.js","./coach-phase2a/skill-families-01-03.js","./coach-phase2a/skill-families-04-06.js","./coach-phase2a/skill-families-07-09.js","./coach-phase2a/skill-families-10-12.js","./coach-phase2a/skill-families-13-15.js","./coach-phase2a/skill-families-16-18.js","./coach-phase2a/skill-search-metadata.js"].every(p=>shell.includes(p)),'All new Skill modules precached offline');
+
+  // 3D.3: full immutable Stretch inventory, no-ball mobility metadata and safe instructions.
+  const stretchMeta=loadModule('coach-phase2a/stretch-search-metadata.js');
+  const newStretch=stretchIds.filter(id=>!pilotIds.includes(id));
+  assert(stretchIds.length===93&&newStretch.length===90&&newStretch.filter(id=>id.includes('STX')).length===42&&newStretch.filter(id=>id.startsWith('v3:movement:')).length===17&&newStretch.filter(id=>id.startsWith('v2:MB-')).length===31,'93 Stretch IDs: three unchanged pilots, 31 named, 17 TIP7 and 42 family variants');
+  assert(Object.keys(stretchMeta.STRETCH_SEARCH_METADATA).sort().join('|')===stretchIds.slice().sort().join('|'),'Exact metadata coverage for all 93 original Stretch IDs');
+  assert(stretchMeta.getStretchSearchMetadata('constructor')===null&&stretchMeta.getStretchSearchMetadata('v2:SK-001')===null,'No non-Stretch metadata or inherited properties');
+  const stretchSummary=new Set(),stretchTasks=new Set(),stretchPrompt=new Set(),stretchFam={};
+  for(const id of stretchIds){
+    const item=drills.getDrill(id),d=developed.getDevelopedDrill(id),m=stretchMeta.getStretchSearchMetadata(id),dose=item.dose;
+    assert(item.id===d.id&&m.id===id&&m.sourceId===id&&m.title===item.title&&m.originalTitle===item.title&&m.skill===item.skill&&m.dimension==='Stretch'&&JSON.stringify(m.originalDose)===JSON.stringify(dose),'Original identity and raw dose: '+id);
+    assert(m.metadataRevision==='3D.3'&&m.contentRevision===d.revision&&m.professionalReview.startsWith('pending')&&m.observableGoal===d.successLabel&&m.successTarget===d.successTarget&&m.context.durationMinutes===item.duration,'Metadata revision and duration align: '+id);
+    assert(m.symptomPhrases.length>=2&&m.avoidWhen.includes('pain')&&m.avoidWhen.includes('injury')&&m.recommendedWhen&&m.context.ballPractice==='none'&&m.context.ballRequired===false&&!m.clubTypes.length&&m.context.homePolicy&&m.context.medicalScope&&m.context.intensity&&m.context.position&&m.equipment.length,'No-ball context with explicit exclusions: '+id);
+    const fact=label=>d.practice.find(p=>p.label===label)?.value;
+    assert(d.duration===(dose.seconds?dose.seconds+' sec':dose.totalMinutes+' min'),'Original movement duration: '+id);
+    if(newStretch.includes(id)){
+      assert(d.revision==='3D.3'&&d.status==='Developed preview'&&d.setup.length===3&&d.execution.length===4&&d.reset.length>=2&&d.equipment.length>=2&&d.notice.length>=2&&d.success.length>=3&&['purpose','summary','recommendation','cue','successTarget','successLabel','easier','harder','transfer','safety','journalPrompt'].every(k=>d[k]?.trim()),'Complete specific movement instructions: '+id);
+      assert(d.safety.includes('Stop for pain')&&d.safety.includes('dizziness')&&d.safety.includes('qualified healthcare professional')&&d.safety.includes('without bouncing or forcing'),'Conservative movement safety: '+id);
+      if(dose.seconds)assert(fact('Time')===dose.seconds+' sec total','Timed TIP7 dose: '+id);
+      if(dose.cycles)assert(fact('Cycles')===String(dose.cycles),'Cycle count preserved: '+id);
+      if(dose.rounds)assert(fact('Rounds')===String(dose.rounds)&&fact('Move')===dose.workSeconds+' sec'&&fact('Rest')===dose.restSeconds+' sec','Round, work and rest dose: '+id);
+      if(dose.repsPerSide){const expected=id==='v2:MB-004'?dose.repsPerSide+' per position':['v2:MB-013','v2:MB-023'].includes(id)?dose.repsPerSide+' both arms together':dose.repsPerSide+' per side';assert(fact('Sets')===String(dose.sets)&&fact('Reps')===expected,'Prescribed sets and repetitions displayed: '+id);}
+      stretchSummary.add(d.summary);stretchTasks.add(d.execution[0].text+'|'+d.execution[1].text);stretchPrompt.add(d.journalPrompt);
+      if(m.familyId)(stretchFam[m.familyId]??=new Set()).add(m.practiceFormat);
+    }
+    const html=drillView.renderDrillDetail(id,'favorites',[id]);
+    for(const required of ['data-content-revision=','Professional review pending.','Before you start','Set up','What to do','Success criteria','How did it go?','Add note','aria-pressed="true"','#/tell/'+encodeURIComponent(id)+'/favorites'])assert(html.includes(required),'Stretch detail/route '+required+': '+id);
+    loc.hash='#/tell/'+encodeURIComponent(id)+'/favorites';api.render();
+    assert(els.view.innerHTML.includes(d.journalPrompt.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll("'","&#39;")),'Stretch note uses original ID and prompt: '+id);
+  }
+  assert(stretchSummary.size===90&&stretchTasks.size===90&&stretchPrompt.size===90,'90 distinct specific summaries, movement tasks and prompts');
+  assert(Object.keys(stretchFam).length===7&&Object.values(stretchFam).every(x=>x.size===6&&['supported mobility','controlled rotation','breathing mobility','standing warm-up','golf-posture transfer','readiness observation'].every(k=>x.has(k))),'All seven complete six-format movement families');
+  assert(JSON.stringify(drills.DRILLS)===catalogBefore&&storage.getItem(STORAGE_KEY)===coachBefore&&storage.getItem(LEGACY_KEY)===legacyBefore,'All Stretch reads preserve original catalog and both storage snapshots');
+  assert(!files['coach-phase2a/drills.js'].includes('stretch-search-metadata')&&!files['coach-phase2a/ask-guidance.js'].includes('stretch-search-metadata'),'New movement metadata not used for recommendations yet');
+  assert(["./coach-phase2a/stretch-originals.js","./coach-phase2a/stretch-tip7-movements.js","./coach-phase2a/stretch-families-01-03.js","./coach-phase2a/stretch-families-04-07.js","./coach-phase2a/stretch-search-metadata.js"].every(p=>shell.includes(p)),'All Stretch overlays and metadata cached offline');
   return passed;
 };
 const passed=runTests(files,path=>existsSync(new URL('../'+path,import.meta.url)));
