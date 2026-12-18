@@ -79,3 +79,24 @@ dialog::backdrop{background:#0009}.dialog-head{display:flex;justify-content:spac
 .drill-cue{border-color:var(--tip-action-primary)}
 .find-drills{justify-self:start}
 @media(max-width:360px){.drill-filters{grid-template-columns:1fr}}
+
+/* Phase 2C: ask first; keep the V1.1 64px row inside the safe viewport. */
+.coach-shell>.tip-app-header{--coach-header-safe-top:env(safe-area-inset-top,0px);padding-block-start:var(--coach-header-safe-top)}
+.home-intro{gap:0;padding:0}
+.ask-tip-card{border-color:#647746;gap:10px}
+.ask-tip-card label{font-size:.9375rem;color:var(--tip-muted);font-weight:400}
+.ask-tip-input{min-height:84px;resize:vertical}
+.ask-tip-card .ask-examples{display:grid;gap:6px}
+.ask-examples .small-button{font-size:.875rem;padding:8px 10px}
+.ask-filter-details{margin-top:0}
+.ask-filter-details .drill-filters{padding-top:6px}
+#drillResults:empty,#drillResults[hidden]{display:none}
+#drillResults{display:grid;gap:12px;min-width:0}
+.ask-answer{border-color:var(--tip-border-control)}
+.ask-answer-mark{display:grid;place-items:center;min-width:36px;min-height:36px;font-size:.8rem;letter-spacing:.05em;color:var(--tip-action-primary);border:1px solid var(--tip-border-control);border-radius:9px;font-weight:800}
+.ask-answer h2:focus{outline:none}
+.ask-answer strong{color:var(--tip-text)}
+.secondary-actions .action-card{gap:4px}
+.secondary-actions .action-card .arrow-link{min-height:48px}
+#tellForm textarea{min-height:100px}
+@media(max-width:360px){.ask-tip-card .example-queries{display:grid;grid-template-columns:1fr}.ask-tip-card .example-queries button{width:100%}}

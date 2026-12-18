@@ -12,6 +12,7 @@ const paths=[
   "coach-phase2a/topics.js",
   "coach-phase2a/drills.js",
   "coach-phase2a/drill-view.js",
+  "coach-phase2a/ask-guidance.js",
   "js/coach/library.js",
   "js/coach/library-search-signals.js",
   "js/coach/legacy-library-data.js",
@@ -104,7 +105,7 @@ const runTests=function(files,fileExists){
   const app=files['coach-phase2a/app.js'].replace(/import\s*\{([^}]+)\}\s*from\s*['"]\.\/([^'"]+)['"]\s*;/g,'');
   const bind={...moduleCache['coach-phase2a/state.js'],...journal,...v2,...drills,...drillView,topics:topics.topics,document:doc,location:loc,window:win,setTimeout:()=>1,clearTimeout:()=>{},confirm:()=>true,FormData:class{constructor(form){this.data=form.values}get(k){return this.data[k]??null}getAll(k){return this.data[k]??[]}}};
   const api=new Function(...Object.keys(bind),app+'\nreturn {render,currentRoute,payload,entryCard,entryIsArchive}')( ...Object.values(bind));
-  assert(els.view.innerHTML.includes('Tell Coach')&&els.view.innerHTML.includes('Ask Coach')&&els.view.innerHTML.includes('Explore'),'Home renders three standalone actions');
+  assert(els.view.innerHTML.includes('Tell Coach')&&els.view.innerHTML.includes('Ask TIP')&&els.view.innerHTML.includes('Explore'),'Home renders three standalone actions');
   for(const route of ['tell','ask','explore','golfer','settings','tip','journal','ask/swing','explore/stretch','invalid']){
     loc.hash='#/'+route;api.render();assert(els.view.innerHTML.length>100,'Route renders: '+route);
   }
@@ -164,6 +165,30 @@ const runTests=function(files,fileExists){
   assert(files['index.html'].includes('identity/favicon.ico')&&files['index.html'].includes('apple-touch-icon.png'),'Master favicon and Apple icon declared');
   assert(files['coach-phase2a/tip-shell-v1.1.css'].includes('--tip-header-height:64px')&&files['coach-phase2a/tip-shell-v1.1.css'].includes('--tip-header-gutter:16px'),'V1.1 geometry tokens');
   assert(files['coach-phase2a/product-nav.js'].includes('dirtyForms')&&files['coach-phase2a/product-nav.js'].includes('event.preventDefault()'),'Unsaved reflection protection in product disclosure');
+  const guidance=loadModule('coach-phase2a/ask-guidance.js');
+  loc.hash='#/home';api.render();
+  assert(els.view.innerHTML.indexOf('id="askTipForm"')<els.view.innerHTML.indexOf('Tell Coach')&&els.view.innerHTML.indexOf('Tell Coach')<els.view.innerHTML.indexOf('Explore</h2>'),'Ask TIP is first, Tell and Explore follow');
+  assert(els.view.innerHTML.includes('>Add a note<')&&!els.view.innerHTML.includes('Share your experience'),'Low-pressure Tell link');
+  assert((els.view.innerHTML.match(/<textarea /g)||[]).length===1&&!els.view.innerHTML.includes('name="dimension"'),'One question field, no initial filters');
+  const askStorage=storage.getItem(STORAGE_KEY);
+  els.view.listeners.submit({target:{id:'askTipForm',values:{query:'I hit my irons fat'}},preventDefault(){}});
+  assert(els.view.innerHTML.includes('TIP Says')&&els.view.innerHTML.includes('Your next step')&&els.view.innerHTML.includes('Recommended drills')&&els.view.innerHTML.includes('Brush After Ball'),'Homepage submits directly to guidance and real drill matches');
+  assert((els.view.innerHTML.match(/class="drill-row"/g)||[]).length===3,'Three initial drill recommendations');
+  assert(els.view.innerHTML.includes('/home"')&&els.view.innerHTML.includes('See more related drills'),'Home drill return route and full result expansion');
+  assert(storage.getItem(STORAGE_KEY)===askStorage&&storage.getItem(LEGACY_KEY)===raw,'Asking does not write to Journal or legacy state');
+  for(const [q,term] of [['I hit my irons fat','low point'],['I keep slicing','clubface'],['I keep three-putting','distance'],['I miss short putts','direction'],['My swing feels rushed','rhythm'],['Improve my putting','pace']]){
+    const answer=guidance.getAskGuidance(q,drills.searchDrills({query:q,issue:true}));
+    assert(answer.kind==='issue'&&(answer.body+' '+answer.focus).toLowerCase().includes(term)&&answer.focus.length>10,'Curated answer and next step: '+q);
+  }
+  const unknown=drillView.renderDrillResults({query:'zzzzunlikely',dimension:'All',location:'',maxMinutes:'',limit:3},[],'ask');
+  assert(unknown.includes('specific answer')&&!unknown.includes('class="drill-row"'),'Unknown question asks for clarification, no invented drill');
+  assert(!drillView.renderDrillResults({query:'???',dimension:'All',location:'',maxMinutes:'',limit:3},[],'ask').includes('class="drill-row"'),'Punctuation-only question returns no drills');
+  const safety=drillView.renderDrillResults({query:'I have knee pain',dimension:'All',location:'',maxMinutes:'',limit:3},[],'ask');
+  assert(safety.includes('Start with professional advice')&&!safety.includes('class="drill-row"'),'Pain route provides no exercise recommendations');
+  assert(guidance.getAskGuidance('How can I make better decisions on the course?').kind==='topic','Existing curated general questions answer directly');
+  assert(files['index.html'].includes('viewport-fit=contain')&&files['index.html'].includes('name="apple-mobile-web-app-status-bar-style" content="default"'),'Safe non-edge-to-edge viewport and nontranslucent standalone status bar');
+  assert(files['coach-phase2a/coach.css'].includes('padding-block-start:var(--coach-header-safe-top)'),'Safe-area padding outside V1.1 header row');
+  assert(shell.includes('./coach-phase2a/ask-guidance.js'),'Curated answers cached offline');
   return passed;
 };
 const passed=runTests(files,path=>existsSync(new URL('../'+path,import.meta.url)));

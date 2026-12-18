@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';
+import {test,expect,webkit,devices} from '@playwright/test';
 const url='/#/home';
 const seed={version:'3.0',journal:[{id:'historical',type:'tip7',source:'tip7',title:'Legacy circuit',createdAt:'2026-01-01T00:00:00.000Z',activity:{durationSeconds:480},reflection:{text:'Original movement'},custom:{preserve:true}},{id:'note1',type:'note',source:'manual',title:'Previous note',createdAt:'2026-01-02T00:00:00.000Z',reflection:{text:'Prior reflection'}}],tip7:{completed:[1]},tip9:{practices:{practice:9}},unknown:{important:true}};
 test('mobile routes, no page overflow, curated content and navigation',async({page})=>{
@@ -8,7 +8,6 @@ test('mobile routes, no page overflow, curated content and navigation',async({pa
   await expect(page.getByRole('heading',{name:'Understand your game. Find your next step.'})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  }
- await page.getByRole('link',{name:'Find a drill'}).click();
  await page.getByRole('link',{name:'Common golf questions'}).click();
  await page.getByRole('link',{name:/Why do my irons feel different/}).click();
  await expect(page.getByRole('heading',{name:'Your next step'})).toBeVisible();
@@ -55,8 +54,8 @@ test('backup restore preserves original data and rejects corrupt files',async({p
 
 test('Ask issue matching, full detail, saved drill and linked practice reflection',async({page})=>{
  await page.goto('/#/ask');
- await page.getByLabel('What would you like help with?').fill('I hit my irons fat and thin');
- await page.getByRole('button',{name:'Find relevant drills'}).click();
+ await page.getByLabel('What’s on your mind about your golf?').fill('I hit my irons fat and thin');
+ await page.getByRole('button',{name:'Ask TIP',exact:true}).click();
  await expect(page.getByText('Related topics: Strike & low point')).toBeVisible();
  await expect(page.locator('.drill-row').first()).toContainText('Brush After Ball');
  await page.locator('.drill-row').first().click();
@@ -105,14 +104,14 @@ test('Tell reflection and existing Journal connect to issue search, no false dia
  await page.getByRole('textbox',{name:/What would you like Coach/}).fill('I drove well but I miss short putts.');
  await page.getByRole('button',{name:'Save to My Golf'}).click();
  await page.getByRole('button',{name:'Find related drills'}).click();
- await expect(page.getByLabel('What would you like help with?')).toHaveValue('I drove well but I miss short putts.');
+ await expect(page.getByLabel('What’s on your mind about your golf?')).toHaveValue('I drove well but I miss short putts.');
  await expect(page.getByText('Related topics: Short-putt start line')).toBeVisible();
  await expect(page.locator('.drill-row').first()).toContainText('Gate Putting Narrow');
- await page.getByLabel('What would you like help with?').fill('zzzzunlikely');
- await page.getByRole('button',{name:'Find relevant drills'}).click();
+ await page.getByLabel('What’s on your mind about your golf?').fill('zzzzunlikely');
+ await page.getByRole('button',{name:'Ask TIP',exact:true}).click();
  await expect(page.getByText(/No drills match this search/)).toBeVisible();
- await page.getByLabel('What would you like help with?').fill('I have knee pain');
- await page.getByRole('button',{name:'Find relevant drills'}).click();
+ await page.getByLabel('What’s on your mind about your golf?').fill('I have knee pain');
+ await page.getByRole('button',{name:'Ask TIP',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Start with professional advice'})).toBeVisible();
  await expect(page.locator('.drill-row')).toHaveCount(0);
 });
@@ -131,6 +130,10 @@ test('Coach service worker caches original curriculum for offline use',async({br
   await page.getByRole('button',{name:'Search catalog'}).click();
   await page.locator('.drill-row').first().click();
   await expect(page.getByRole('heading',{name:'Brush After Ball',exact:true})).toBeVisible();
+  await page.getByRole('navigation',{name:'Primary navigation'}).getByRole('link',{name:'Home'}).click();
+  await page.locator('#askTipQuery').fill('I hit my irons fat');await page.getByRole('button',{name:'Ask TIP',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'TIP Says'})).toBeVisible();
+  await expect(page.locator('.drill-row').first()).toContainText('Brush After Ball');
  } finally {await context.close()}
 });
 
@@ -159,7 +162,7 @@ test('V1.1 normal-mode header geometry and optional product navigation',async({p
   await expect(menu.getByRole('link',{name:/TIP7/})).toHaveAttribute('href','https://gavinolearygh.github.io/TIP7_v0.1/');
   await expect(menu.getByRole('link',{name:/TIP9/})).toHaveAttribute('href','https://gavinolearygh.github.io/TIP9_v0.1/');
   await page.keyboard.press('Escape');await expect(menu).toBeHidden();await expect(trigger).toBeFocused();
-  await page.getByRole('link',{name:'Share your experience'}).click();
+  await page.getByRole('link',{name:'Add a note'}).click();
   const draft=page.getByRole('textbox',{name:/What would you like Coach/});await draft.fill('Unsubmitted reflection');
   await trigger.click();page.once('dialog',d=>d.dismiss());
   await menu.getByRole('link',{name:/TIP7/}).click();
@@ -175,4 +178,77 @@ test('V1.1 favicon, touch icon and install manifest resolve',async({page,request
  const m=await (await request.get('/manifest.json')).json();
  expect(m.id).toBe('./');expect(m.scope).toBe('./');expect(m.start_url).toBe('./#/home');expect(m.short_name).toBe('TIPCoach');
  for(const i of m.icons){expect((await request.get(i.src.replace(/^\.\//,'/'))).ok()).toBeTruthy();}
+});
+
+test('Ask TIP first on mobile, answer in place and expand real drills without changing the Journal',async({page})=>{
+ await page.setViewportSize({width:320,height:568});await page.goto(url);
+ const ask=page.locator('#askTipForm'),button=ask.getByRole('button',{name:'Ask TIP',exact:true}),tell=page.getByRole('heading',{name:'Tell Coach'});
+ await expect(ask.getByRole('textbox')).toHaveCount(1);
+ await expect(ask.locator('select')).toHaveCount(0);
+ await expect(button).toBeInViewport();
+ expect((await button.boundingBox()).y).toBeLessThan((await tell.boundingBox()).y);
+ await expect(page.getByRole('link',{name:'Add a note'})).toBeVisible();
+ await expect(page.getByRole('link',{name:'Share your experience'})).toHaveCount(0);
+ await page.evaluate(seed=>{localStorage.setItem('TIP_COACH_PHASE2A_STATE',JSON.stringify(seed));localStorage.setItem('TIP_V3_STATE',JSON.stringify(seed));},seed);
+ const before=await page.evaluate(()=>[localStorage.getItem('TIP_COACH_PHASE2A_STATE'),localStorage.getItem('TIP_V3_STATE')]);
+ await ask.getByRole('textbox').fill('I hit my irons fat');await button.click();
+ await expect(page.getByRole('heading',{name:'TIP Says'})).toBeVisible();
+ await expect(page.locator('.ask-answer')).toContainText('Your next step');
+ await expect(page.locator('.drill-row')).toHaveCount(3);
+ await expect(page.locator('.drill-row').first()).toContainText('Brush After Ball');
+ await expect(page).toHaveURL(/#\/home$/);
+ await page.getByRole('button',{name:/See more related drills/}).click();
+ expect(await page.locator('.drill-row').count()).toBeGreaterThan(3);
+ await page.locator('.drill-row').first().click();
+ await expect(page.getByRole('heading',{name:'Brush After Ball',exact:true})).toBeVisible();
+ await page.getByRole('link',{name:'← Ask TIP'}).click();
+ await expect(ask.getByRole('textbox')).toHaveValue('I hit my irons fat');
+ await expect(page.getByRole('heading',{name:'TIP Says'})).toBeVisible();
+ expect(await page.evaluate(()=>[localStorage.getItem('TIP_COACH_PHASE2A_STATE'),localStorage.getItem('TIP_V3_STATE')])).toEqual(before);
+ await ask.getByRole('textbox').fill('I have knee pain');await button.click();
+ await expect(page.getByRole('heading',{name:'Start with professional advice'})).toBeVisible();await expect(page.locator('.drill-row')).toHaveCount(0);
+ await ask.getByRole('textbox').fill('???');await button.click();
+ await expect(page.getByText(/I don’t have a specific answer/)).toBeVisible();await expect(page.locator('.drill-row')).toHaveCount(0);
+});
+test('Homepage examples deliver curated answers and general questions stay useful',async({page})=>{
+ await page.goto(url);
+ await page.getByRole('button',{name:'Why am I slicing?'}).click();
+ await expect(page.locator('.ask-answer')).toContainText('clubface');
+ await expect(page.locator('.drill-row')).toHaveCount(3);
+ await page.locator('#askTipQuery').fill('How can I make better decisions on the course?');
+ await page.getByRole('button',{name:'Ask TIP',exact:true}).click();
+ await expect(page.locator('.ask-answer')).toContainText('typical miss');
+ await expect(page.locator('.drill-row')).toHaveCount(0);
+ await page.getByRole('link',{name:'Read more'}).click();
+ await expect(page.getByRole('heading',{name:'How can I make better decisions on the course?'})).toBeVisible();
+});
+test('Mobile safe-area inset sits outside the unchanged V1.1 header',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await page.goto(url);
+ await expect(page.locator('meta[name="viewport"]')).toHaveAttribute('content',/viewport-fit=contain/);
+ await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveAttribute('content','default');
+ const header=page.locator('.tip-app-header'),row=page.locator('.tip-app-header__row');
+ await header.evaluate(el=>el.style.setProperty('--coach-header-safe-top','47px'));
+ const h=await header.boundingBox(),r=await row.boundingBox(),mark=await page.locator('.tip-app-header__mark').boundingBox();
+ expect(Math.abs(r.y-h.y-47)).toBeLessThanOrEqual(1);expect(Math.abs(r.height-64)).toBeLessThanOrEqual(1);
+ expect(mark.y).toBeGreaterThanOrEqual(h.y+47);
+ await expect(page.getByRole('button',{name:'Explore TIP products'})).toBeInViewport();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+});
+
+test('iPhone-sized WebKit: safe header, Ask TIP before secondary actions, and immediate answer',async()=>{
+ const browser=await webkit.launch();
+ const context=await browser.newContext({...devices['iPhone 13'],serviceWorkers:'block'});
+ const page=await context.newPage();
+ try{
+  await page.goto('http://127.0.0.1:4173/#/home');
+  await expect(page.getByRole('heading',{name:'Understand your game. Find your next step.'})).toBeVisible();
+  const row=await page.locator('.tip-app-header__row').boundingBox();
+  expect(Math.abs(row.height-64)).toBeLessThanOrEqual(1);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+  await expect(page.locator('#askTipForm button[type="submit"]')).toBeInViewport();
+  await page.locator('#askTipQuery').fill('I keep three-putting');await page.getByRole('button',{name:'Ask TIP',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'TIP Says'})).toBeVisible();
+  await expect(page.locator('.drill-row')).toHaveCount(3);
+  await expect(page.locator('.drill-row').first()).toContainText('Downhill Lag');
+ }finally{await context.close();await browser.close();}
 });
