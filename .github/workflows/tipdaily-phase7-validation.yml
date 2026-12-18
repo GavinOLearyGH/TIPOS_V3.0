@@ -25,10 +25,11 @@ jobs:
         run: node tests/tipdaily-phase2-source.mjs && node tests/tipdaily-phase3-source.mjs && node tests/tipdaily-phase4-source.mjs && node tests/tipdaily-phase5-source.mjs && node tests/tipdaily-phase6-source.mjs && node tests/tipdaily-phase7-source.mjs
       - name: Existing game, scoring, admin, TGN and event integrity suites
         run: |
-          set -e
+          failed=0
           for suite in admin-preview admin-recap daily-full-course-rotation daily-play-18 daily-play18-home daily-practice-conditions-home daily-shared-conditions springhaven-pin-practice springhaven-pin-review driver-overdrive ranked-chip-shots texas-wedge stimp-cups range-hud-parity fullscreen-patchman scoring-highlights ace-card leaderboard-play-device tgn-stories tgn-news event-one-day event-multi-activity event-pages-rehearsal tipmas-promo tipmas-tournament tipmas-unlock tipmas-weather; do
-            echo "Testing $suite"; node "tests/$suite.mjs"
+            echo "Testing $suite"; node "tests/$suite.mjs" || { echo "FAILED $suite"; failed=1; }
           done
+          exit "$failed"
   regression:
     strategy:
       fail-fast: false

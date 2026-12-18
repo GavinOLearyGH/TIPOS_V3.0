@@ -3,6 +3,7 @@ import {dailyConditions,dailySetup,dailyAceSetup,dayKey,newCompetition,restoreCo
 import {challengeWeather,practiceConditions,startOfficial,write} from '../daily-challenge/core/daily-client.mjs';
 import {turfWetness,greenFirmness} from '../daily-challenge/core/daily-weather.mjs';
 import {createWind} from '../daily-challenge/core/wind.mjs';
+import {createConnectedCourse} from '../daily-challenge/course/connected-view.mjs';
 
 const day=sharedConditionsStart;
 const modes=['ace','three','nine','eighteen'];
@@ -43,10 +44,13 @@ assert.equal(dayKey(),day);
 const requests=[];
 globalThis.fetch=async url=>{
     requests.push(String(url));
+    // This historical preview day predates daily pin sheets. Cache the 404 as well as weather.
+    if(new URL(url).pathname.includes('/pins/'))return new Response(null,{status:404});
     return Response.json(options);
 };
 const attempts=await Promise.all(modes.map(kind=>startOfficial(kind)));
-assert.equal(requests.length,1);
+assert.equal(requests.length,2,'Exactly one weather request and one historical pin-sheet request');
+assert.equal(requests.filter(url=>new URL(url).pathname.includes('/pins/')).length,1);
 assert(attempts.every(attempt=>attempt.setup.weather.gust===17));
 assert.deepEqual(await practiceConditions(day),dailyConditions(day,options));
 assert.deepEqual(await challengeWeather(day),options);
@@ -63,7 +67,10 @@ globalThis.fetch=async()=>assert.fail('The daily fallback is frozen after a fore
 assert.equal(await challengeWeather(fallbackDate),null);
 
 globalThis.location=new URL('https://example.com/DailyChallenge/');
-const authority=dailyConditions(day,wet);
+const pinSheet={day,id:'springhaven-pins-v1:'+day,pins:Object.fromEntries(Array.from({length:18},(_,i)=>{
+    const pin=createConnectedCourse(i+1).pins[0];return [i+1,{id:pin.id,label:pin.name??pin.label??pin.id,x:pin.x,z:pin.z}];
+}))};
+const authority={...dailyConditions(day,wet),pinSheet};
 let fetched=0;
 globalThis.fetch=async url=>{
     assert.equal(new URL(url).pathname,'/DailyChallenge/api/eighteen');fetched++;
