@@ -96,11 +96,15 @@ for(const spec of layouts){
    for(const [width,height] of sizes){
     await Promise.all([old.p.setViewportSize({width,height}),now.p.setViewportSize({width,height})]);
     await Promise.all([old.p.evaluate(()=>window.scrollTo(0,0)),now.p.evaluate(()=>window.scrollTo(0,0))]);
-    const before=await measure(old.p,spec.range),after=await noOverlap(now.p,spec.range);
-    expect(after.els.header.h,'compact header').toBeLessThan(before.els.header.h);
-    if(width<=430)expect(after.els['#scene'].h,'more playable canvas').toBeGreaterThanOrEqual(before.els['#scene'].h-1);
     await screenshot(old.p,info,spec.label+'-'+width+'x'+height+'-before');
     await screenshot(now.p,info,spec.label+'-'+width+'x'+height+'-after');
+    const before=await measure(old.p,spec.range),after=await noOverlap(now.p,spec.range);
+    console.log(spec.label,width,height,'canvas before/after',before.els['#scene'],after.els['#scene']);
+    expect(after.els.header.h,'one compact row with accessible navigation').toBeLessThanOrEqual(49);
+    if(width<=430){
+     expect(after.els['#scene'].h,'more playable canvas').toBeGreaterThanOrEqual(before.els['#scene'].h-1);
+     expect(after.els['#scene'].y,'compact pre-canvas stack').toBeLessThanOrEqual(before.els['#scene'].y+1);
+    }
     if(['ace','range'].includes(spec.label))await enterFullscreen(now.p,spec.range,info,spec.label+'-'+width+'x'+height+'-fullscreen');
    }
    if(!spec.range){
