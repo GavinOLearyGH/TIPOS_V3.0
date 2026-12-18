@@ -17,7 +17,8 @@
   if(window.self!==window.top)return;
   // On narrow screens and existing touch-landscape layouts the native responsive page
   // already delivers the approved mobile UI. The frame is only a wide-screen test viewport.
-  const nativeMobile=matchMedia('(max-width:560px), (max-width:960px) and (max-height:600px) and (orientation:landscape) and (pointer:coarse)').matches;
+  const narrowTouch=matchMedia('(pointer:coarse)').matches&&(screen.width<=560||(screen.width<=960&&screen.height<=600&&screen.width>screen.height));
+  const nativeMobile=narrowTouch||matchMedia('(max-width:560px), (max-width:960px) and (max-height:600px) and (orientation:landscape) and (pointer:coarse)').matches;
   if(legacy||nativeMobile||new URLSearchParams(location.search).has('event'))return;
   const current=new URL(location.href);
   current.searchParams.delete('layout');
