@@ -1,0 +1,28 @@
+name: TIPmas preview routing validation
+on:
+  push:
+    branches: [tipmas-preview-routing]
+permissions:
+  contents: read
+jobs:
+  preview-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: node tests/tipcore-phase4-integrity.mjs
+      - name: Source migration regression checks
+        run: node tests/coach-phase2a-source.mjs
+      # The inherited root lockfile is incomplete. Install the existing declared test tooling only on CI.
+      - run: npm install --no-package-lock --no-audit --no-fund --ignore-scripts
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Coach mobile, developed drill pages and data journeys
+        run: npx playwright test --config coach-phase2a/playwright.config.mjs
+      - name: Verify Pages-only TIPDaily discovery and live fallback
+        run: node tests/tipmas-preview-routing.mjs

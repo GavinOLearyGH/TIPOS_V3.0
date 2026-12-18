@@ -1,8 +1,9 @@
 /* Coach Phase 3C: own app shell only; other TIP paths bypass this worker. */
-const CACHE_NAME='tip-coach-phase3c-preview-1-design-v1.1.0-tipcore-0.1.0';
+const CACHE_NAME='tip-coach-phase3c-preview-1-design-v1.1.0-tipcore-0.1.0-routing-0.1.2';
 const OLD_CACHE='tip-v3-15-2-welcome-refresh-2';
 const SHELL=['./','./index.html','./manifest.json','./coach-phase2a/design.css','./coach-phase2a/coach.css','./coach-phase2a/crest.svg','./coach-phase2a/app.js','./coach-phase2a/state.js','./coach-phase2a/journal.js','./coach-phase2a/import-v2.js','./coach-phase2a/topics.js','./coach-phase2a/register.js','./coach-phase2a/tip-shell-v1.1.css','./coach-phase2a/product-nav.js','./coach-phase2a/identity/favicon.ico','./coach-phase2a/identity/favicon-32.png','./coach-phase2a/identity/favicon-48.png','./coach-phase2a/identity/apple-touch-icon.png','./coach-phase2a/identity/icon-192.png','./coach-phase2a/identity/icon-512.png','./coach-phase2a/identity/icon-maskable-512.png','./coach-phase2a/drills.js','./coach-phase2a/drill-view.js','./coach-phase2a/ask-guidance.js','./coach-phase2a/developed-drills.js','./coach-phase2a/pilot-drills.js','./js/coach/library.js','./js/coach/legacy-library-data.js','./js/coach/library-search-signals.js','./js/tip7/tip7-data.js'];
 SHELL.push(...["./tipcore-panel.mjs","./tipcore-entry.mjs","./vendor/tipcore-0.1.0/design/tokens.css","./vendor/tipcore-0.1.0/registry/registry.mjs","./vendor/tipcore-0.1.0/registry/products.json","./vendor/tipcore-0.1.0/components/product-menu/product-menu.mjs","./vendor/tipcore-0.1.0/registry/products.generated.mjs","./vendor/tipcore-0.1.0/assets/identity/provenance.json","./vendor/tipcore-0.1.0/components/app-header/tip-shell-v1.1.css","./vendor/tipcore-0.1.0/components/product-menu/menu.css"]);
+SHELL.push("./vendor/tipcore-routing-0.1.2/preview-routing.mjs");
 const ROOT=new URL('./',self.registration.scope);
 const allowed=new Set(SHELL.map(path=>new URL(path,ROOT).pathname));
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
