@@ -1,15 +1,16 @@
 
-import {DRILLS,DIMENSIONS,LOCATIONS,countByDimension,searchDrills,getIssueTopics,getDrill} from './drills.js';
+import {DRILLS,DIMENSIONS,LOCATIONS,countByDimension,searchDrills,getIssueTopics,getDrill,getAskContext} from './drills.js';
 import {askSafety,getAskGuidance} from './ask-guidance.js';
 import {getDevelopedDrill} from './developed-drills.js';
+import {getDrillSearchMetadata} from './drill-search-metadata.js';
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const options=(items,selected)=>items.map(([v,l])=>'<option value="'+escape(v)+'" '+(v===selected?'selected':'')+'>'+escape(l)+'</option>').join('');
 const path=(id,source)=>'#/drill/'+encodeURIComponent(id)+'/'+source;
 const duration=item=>item.dose?.seconds&&item.duration<1?item.dose.seconds+' sec':item.duration?item.duration+' min':'';
 const meta=item=>[item.dimension,item.skill,duration(item)].filter(Boolean).join(' · ');
-function row(item,source,favorites){
- const developed=getDevelopedDrill(item.id);
- return '<a class="drill-row" href="'+path(item.id,source)+'"><div class="drill-row-content"><span class="topic-tag">'+escape(meta(item))+'</span><strong>'+escape(item.title)+'</strong><small>'+escape(developed?developed.location:(item.locations||[]).join(' · '))+'</small>'+(developed?'<small class="developed-row-note">'+escape(developed.recommendation)+'</small><span class="developed-status">Updated instructions · Preview</span>':'')+(favorites.includes(item.id)?'<small class="favorite-label">★ Saved</small>':'')+'</div><span class="chevron" aria-hidden="true">›</span></a>';
+function row(item,source,favorites,first=false){
+ const developed=getDevelopedDrill(item.id),searchMeta=getDrillSearchMetadata(item.id);
+ return '<a class="drill-row" href="'+path(item.id,source)+'"><div class="drill-row-content">'+(first?'<span class="topic-tag">Start here</span>':'')+'<span class="topic-tag">'+escape(meta(item))+'</span><strong>'+escape(item.title)+'</strong><small>'+escape(developed?developed.location:(item.locations||[]).join(' · '))+'</small>'+(developed?'<small class="developed-row-note">'+escape(developed.recommendation)+'</small><span class="developed-status">Updated instructions · Preview</span>':'')+(first&&searchMeta?.observableGoal?'<small class="developed-row-note"><strong>Practice goal:</strong> '+escape(searchMeta.observableGoal)+'</small>':'')+(favorites.includes(item.id)?'<small class="favorite-label">★ Saved</small>':'')+'</div><span class="chevron" aria-hidden="true">›</span></a>';
 }
 function filterControls(s,showDimension=true){
  return '<div class="drill-filters">'+(showDimension?'<label>Dimension<select name="dimension" aria-label="Dimension" class="tip-input">'+options([['All','All dimensions'],...DIMENSIONS.map(d=>[d,d+' ('+countByDimension[d]+')'])],s.dimension)+'</select></label>':'')+
@@ -34,15 +35,18 @@ export function renderDrillResults(s,favorites,mode,source=mode){
  // Curated general questions are answered without loosely matched drill recommendations.
  if(advice?.kind==='topic')results=[];
  const hints=issue&&advice.kind!=='topic'?getIssueTopics(q).map(x=>x.label):[];
+ const context=issue?getAskContext(q,s):null;
  const visible=results.slice(0,s.limit);
- const answer=issue?'<section class="tip-card ask-answer" aria-labelledby="askAnswerHeading"><div class="card-title"><span class="ask-answer-mark" aria-hidden="true">TIP</span><h2 id="askAnswerHeading" tabindex="-1">TIP Says</h2></div><p>'+escape(advice.body)+'</p><p><strong>Your next step</strong><br>'+escape(advice.focus)+'</p>'+
+ const answer=issue?'<section class="tip-card ask-answer" aria-labelledby="askAnswerHeading"><div class="card-title"><span class="ask-answer-mark" aria-hidden="true">TIP</span><h2 id="askAnswerHeading" tabindex="-1">TIP Says</h2></div><p>'+escape(advice.body)+'</p><p><strong>Your next step</strong><br>'+escape(!results.length&&context?.labels.length&&advice.kind!=='topic'?'I couldn’t find a complete drill within those practice constraints. Choose a suitable practice area or describe a different skill.':advice.focus)+'</p>'+
  (advice.multiple?'<p class="info">Start with one focus area at a time.</p>':'')+
  (hints.length?'<p class="topic-tag">Related topics: '+escape(hints.join(' · '))+'</p>':'')+
+ (context?.labels.length?'<p class="info">Practice constraints: '+escape(context.labels.join(' · '))+'</p>':'')+
+ (advice.kind==='restricted'?'<a class="arrow-link" href="#/explore">Browse the catalog <span aria-hidden="true">→</span></a>':'')+
  (advice.topicId?'<a class="arrow-link" href="#/ask/'+escape(advice.topicId)+'">Read more <span aria-hidden="true">→</span></a>':'')+
  '<p class="info">Curated guidance, not a swing diagnosis. Professional review pending.</p></section>':'';
  const title=issue?'Recommended drills':saved?'Saved drills':'Drill Catalog';
  const result=(!results.length&&advice?.kind==='topic')?'':'<section class="tip-card drill-results"><div class="drill-results-heading"><h2>'+title+'</h2><span class="muted" role="status">'+results.length+' '+(results.length===1?'match':'matches')+'</span></div>'+
- (!results.length?'<p class="muted">'+(saved?(favorites.length?'No saved drills match these filters.':'No saved drills yet. Tap Save drill on any drill you want to revisit.'):'No drills match this search. Try a shorter or more specific golf term, or change the filters.')+'</p>'+(saved&&!favorites.length?'<a class="arrow-link" href="#/explore">Explore drills <span aria-hidden="true">→</span></a>':''):visible.map(item=>row(item,source,favorites)).join(''))+
+ (!results.length?'<p class="muted">'+(saved?(favorites.length?'No saved drills match these filters.':'No saved drills yet. Tap Save drill on any drill you want to revisit.'):issue&&context?.labels.length?'No drills match this search with those practice constraints. Try another suitable location or describe a different skill.':'No drills match this search. Try a shorter or more specific golf term, or change the filters.')+'</p>'+(saved&&!favorites.length?'<a class="arrow-link" href="#/explore">Explore drills <span aria-hidden="true">→</span></a>':''):visible.map((item,i)=>row(item,source,favorites,issue&&i===0)).join(''))+
  (results.length>s.limit?'<button type="button" class="tip-button tip-button--secondary" data-action="more-drills">'+(issue?'See more related drills':'Show more')+' ('+visible.length+' of '+results.length+')</button>':'')+'</section>';
  return answer+result;
 }

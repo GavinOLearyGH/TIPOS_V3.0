@@ -1,8 +1,18 @@
 /* Curated, local educational answers; never a swing diagnosis or an AI service. */
-import {getIssueTopics,DRILLS} from './drills.js';
+import {getIssueTopics,DRILLS,healthConcern} from './drills.js';
+import {getDrillSearchMetadata} from './drill-search-metadata.js';
 import {topics} from './topics.js';
 
 const guidance={
+ 'Controlled swing speed':['A repeatable, playable strike is a better starting point than trying to swing as hard as possible. Speed work should be progressed with qualified coaching.','Compare comfortable swing efforts while observing contact and balance, not maximum speed.'],
+ 'Spine mobility':['A comfortable warm-up can help you notice how you are moving before golf. Stiffness does not establish a diagnosis.','Choose gentle comfortable preparation; stop if you feel pain or unusual symptoms.'],
+ 'Strike location':['Where the ball meets the clubface can affect flight and distance. Check the strike pattern before deciding what to change.','Record heel, center or toe contact rather than guessing from the shot shape.'],
+ 'Green reading':['A missed breaking putt may involve the read, initial direction or pace. Separate those observations before changing the stroke.','Choose a starting line and compare the ball’s roll with the intended line and finishing distance.'],
+ 'Recovery & trouble':['A recovery shot is first a decision about the next playable position. Consider the lie, obstacles and safe exit before trying for distance.','Practise a safe escape window in a suitable practice area.'],
+ 'Wind & trajectory':['Wind and lie change the distance and flight a shot needs. Avoid trying a new demanding motion on the course.','Compare comfortable, controlled trajectories to a clear target in practice.'],
+ 'Upper-back & shoulder mobility':['Comfortable movement through the upper back and shoulders can be useful preparation. A feeling of stiffness does not establish a swing fault.','Choose a gentle movement you can do comfortably; do not force range.'],
+ 'Ankle & foot mobility':['A comfortable stance and foot movement can help you explore your readiness for golf. Avoid pushing range or testing balance on unstable surfaces.','Use a stable, supported movement and notice comfort and control.'],
+ 'Golf strength & control':['Golf strength practice is about developing controlled movement and capacity over time, not changing a swing through one exercise.','Start with a comfortable controlled foundation; use qualified guidance before loading or increasing intensity.'],
  'Strike & low point':['Fat and thin strikes can both be related to how the club meets the ground and ball. Start by observing where the club brushes the turf rather than assuming a particular swing fault.','Focus on consistent low point and clean contact.'],
  'Putting pace & distance':['Three-putts often involve the distance left after the first putt. Notice whether your first putts finish short, long or consistently on one side.','Work on finishing long putts near the hole, then practise the shorter return putts.'],
  'Short-putt start line':['Short putts involve direction, pace and read. Separate these so you can see what is happening, rather than changing your entire stroke.','Choose a clear start line and observe whether the ball starts on it.'],
@@ -28,19 +38,20 @@ const generalTopics=[
  ['stretch',/\b(prepare before a round|warm up before)\b/]
 ];
 export function askSafety(query){
- return /\b(pain|painful|sore|injur(?:y|ed|ies)|dizz(?:y|iness)|numbness|swelling|hurt(?:s|ing)?|fracture|torn)\b/i.test(query);
+ return healthConcern(query);
 }
 export function getAskGuidance(query,results=[]){
  if(askSafety(query))return {kind:'safety'};
  const q=normal(query);
  const exact=topics.find(t=>normal(t.question)===q);
  const exactDrill=DRILLS.find(d=>normal(d.title)===q);
- if(exactDrill)return {kind:'drill',body:exactDrill.summary||exactDrill.purpose||'This is a practice from the original TIPCoach curriculum.',focus:'Open the drill for the setup, instructions and success criteria.'};
+ if(exactDrill&&results.some(d=>d.id===exactDrill.id))return {kind:'drill',body:exactDrill.summary||exactDrill.purpose||'This is a practice from the original TIPCoach curriculum.',focus:'Open the drill for the setup, instructions and success criteria.'};
+ if(exactDrill&&!results.length){const m=getDrillSearchMetadata(exactDrill.id);if(m?.context?.supervisionRequired||m?.context?.originalAdvanced)return {kind:'restricted',body:'This drill is part of the catalog, but its original format or equipment requires appropriate supervision.',focus:'Use Explore to read its preparation instructions; it is not a self-directed recommendation.'};}
  const intents=getIssueTopics(query);
  const general=exact||(!intents.length?topics.find(t=>generalTopics.some(([id,pattern])=>id===t.id&&pattern.test(q))):null);
  if(general)return {kind:'topic',body:general.body,focus:general.step,topicId:general.id};
  const first=intents.find(t=>guidance[t.label]);
  if(first){const [body,focus]=guidance[first.label];return {kind:'issue',body,focus,multiple:intents.length>1}}
- if(results.length)return {kind:'related',body:'I found practices related to the words you entered, but there isn’t enough information to identify a specific issue.',focus:'Open a relevant drill or describe the shot, miss or skill you want to improve.'};
+ if(results.length){const m=getDrillSearchMetadata(results[0].id);return {kind:'related',body:'Your question matches '+(m?.topic||results[0].skill||'a practice topic')+'. Start with an observation rather than assuming a cause.',focus:m?.recommendedWhen||'Choose a relevant drill and follow its setup and success criteria.'};}
  return {kind:'unknown',body:'I don’t have a specific answer to that question yet.',focus:'Try describing what happens to the ball, the shot you struggle with, or the skill you want to improve.'};
 }

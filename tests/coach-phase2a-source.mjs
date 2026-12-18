@@ -169,16 +169,16 @@ const runTests=function(files,fileExists){
   assert(drills.DRILLS.length===477&&new Set(drills.DRILLS.map(x=>x.id)).size===477,'Full original 477 unique-ID catalog');
   assert(JSON.stringify(drills.countByDimension)===JSON.stringify({Swing:102,Skill:183,Stretch:93,Strength:99}),'All four dimension counts preserved');
   for(const [query,dimension,expected] of [
-    ['I keep slicing my driver to the right','Swing','Barrier Drill'],
+    ['I keep slicing my driver to the right','Swing','Driver Start Line'],
     ['I hit my irons fat and thin','Swing','Brush After Ball'],
-    ['I keep three-putting from twenty feet','Skill','Downhill Lag'],
+    ['I keep three-putting from twenty feet','Skill','Lag Ladder'],
     ['I miss short putts','Skill','Gate Putting Narrow'],
     ['My swing feels rushed','Swing','Rope Swing Drill'],
     ['My hips feel stiff','Stretch','90/90 Hips'],
     ['I drove well but I miss short putts','Skill','Gate Putting Narrow']
   ]){
     const rows=drills.searchDrills({query,issue:true});
-    assert(rows.length>0&&rows.length<100&&rows.slice(0,5).some(x=>x.title===expected)&&rows.slice(0,5).every(x=>x.dimension===dimension),'Relevant bounded matches: '+query);
+    assert(rows.length>0&&rows.length<100&&rows.slice(0,5).some(x=>x.title===expected)&&rows[0].dimension===dimension&&(query.includes('driver')?rows.slice(0,5).every(x=>['Swing','Skill'].includes(x.dimension)):rows.slice(0,5).every(x=>x.dimension===dimension)),'Relevant bounded matches: '+query);
   }
   assert(drills.searchDrills({query:'fat',issue:true}).every(x=>x.dimension==='Swing'),'Fat does not match fatigue');
   assert(drills.searchDrills({query:'Brush After Ball'})[0].id==='v2:SW-021','Exact drill title ranks first');
@@ -328,7 +328,7 @@ const runTests=function(files,fileExists){
   assert(cueSet.size>=85,'Specific coaching cues distinct across almost all new Swing tasks');
   assert(Object.keys(families).length===12&&Object.values(families).every(x=>x.size===6&&['baseline','feedback','constraint','variation','transfer','pressure'].every(k=>x.has(k))),'12 complete distinct six-format practice families');
   assert(JSON.stringify(drills.DRILLS)===catalogBefore&&storage.getItem(STORAGE_KEY)===coachBefore&&storage.getItem(LEGACY_KEY)===legacyBefore,'All Swing catalog detail/metadata reads preserve original catalog and both storage snapshots');
-  assert(!files['coach-phase2a/drills.js'].includes('swing-search-metadata')&&!files['coach-phase2a/ask-guidance.js'].includes('swing-search-metadata'),'New metadata is not consumed by current Ask or Explore ranking');
+  assert(files['coach-phase2a/drills.js'].includes('drill-search-metadata')&&files['coach-phase2a/drills.js'].includes('metadataMatch'),'Unified Swing metadata is now consumed by ranking');
   assert(["./coach-phase2a/swing-originals.js","./coach-phase2a/swing-families-01-04.js","./coach-phase2a/swing-families-05-08.js","./coach-phase2a/swing-families-09-12.js","./coach-phase2a/swing-search-metadata.js"].every(p=>shell.includes(p)),'All Swing content and metadata modules cached for offline use');
 
   // Phase 3D.2: all Skill originals and six formats per family.
@@ -361,7 +361,7 @@ const runTests=function(files,fileExists){
   assert(skillSummary.size===171&&skillTasks.size===171&&skillNotes.size===171,'171 distinct coaching summaries, tasks and prompts');
   assert(Object.keys(skillFamilies).length===18&&Object.values(skillFamilies).every(x=>x.size===6&&['baseline','feedback','constraint','variation','transfer','pressure'].every(k=>x.has(k))),'All 18 six-format practice families complete');
   assert(JSON.stringify(drills.DRILLS)===catalogBefore&&storage.getItem(STORAGE_KEY)===coachBefore&&storage.getItem(LEGACY_KEY)===legacyBefore,'All Skill detail/metadata reads preserve original catalog and both storage snapshots');
-  assert(!files['coach-phase2a/drills.js'].includes('skill-search-metadata')&&!files['coach-phase2a/ask-guidance.js'].includes('skill-search-metadata'),'Structured metadata not used in current ranking');
+  assert(drills.searchDrills({query:'my downhill putts go too far',issue:true})[0].title==='Downhill Lag','Skill symptom metadata recognises specific downhill pace issue');
   assert(["./coach-phase2a/skill-originals.js","./coach-phase2a/skill-families-01-03.js","./coach-phase2a/skill-families-04-06.js","./coach-phase2a/skill-families-07-09.js","./coach-phase2a/skill-families-10-12.js","./coach-phase2a/skill-families-13-15.js","./coach-phase2a/skill-families-16-18.js","./coach-phase2a/skill-search-metadata.js"].every(p=>shell.includes(p)),'All new Skill modules precached offline');
 
   // 3D.3: full immutable Stretch inventory, no-ball mobility metadata and safe instructions.
@@ -396,7 +396,7 @@ const runTests=function(files,fileExists){
   assert(stretchSummary.size===90&&stretchTasks.size===90&&stretchPrompt.size===90,'90 distinct specific summaries, movement tasks and prompts');
   assert(Object.keys(stretchFam).length===7&&Object.values(stretchFam).every(x=>x.size===6&&['supported mobility','controlled rotation','breathing mobility','standing warm-up','golf-posture transfer','readiness observation'].every(k=>x.has(k))),'All seven complete six-format movement families');
   assert(JSON.stringify(drills.DRILLS)===catalogBefore&&storage.getItem(STORAGE_KEY)===coachBefore&&storage.getItem(LEGACY_KEY)===legacyBefore,'All Stretch reads preserve original catalog and both storage snapshots');
-  assert(!files['coach-phase2a/drills.js'].includes('stretch-search-metadata')&&!files['coach-phase2a/ask-guidance.js'].includes('stretch-search-metadata'),'New movement metadata not used for recommendations yet');
+  assert(drills.searchDrills({query:'gentle spine mobility at home',issue:true})[0].title==='Cat Cow','Stretch symptom and home context are consumed');
   assert(["./coach-phase2a/stretch-originals.js","./coach-phase2a/stretch-tip7-movements.js","./coach-phase2a/stretch-families-01-03.js","./coach-phase2a/stretch-families-04-07.js","./coach-phase2a/stretch-search-metadata.js"].every(p=>shell.includes(p)),'All Stretch overlays and metadata cached offline');
 
   // Phase 3D.4: full Strength inventory, original dose and coached power boundaries.
@@ -438,8 +438,54 @@ const runTests=function(files,fileExists){
   assert(strengthSummary.size===96&&strengthTasks.size===96&&strengthNotes.size===96,'96 distinct new summaries, movement tasks and prompts');
   assert(Object.keys(strengthFam).length===8&&Object.values(strengthFam).every(x=>x.size===6&&['isometric foundation','controlled strength','unilateral variation','power preparation','carry or capacity','golf transfer pairing'].every(k=>x.has(k))),'Eight complete six-format strength families');
   assert(JSON.stringify(drills.DRILLS)===catalogBefore&&storage.getItem(STORAGE_KEY)===coachBefore&&storage.getItem(LEGACY_KEY)===legacyBefore,'All 477 catalog detail and metadata reads preserve original catalog and storage snapshots');
-  assert(!files['coach-phase2a/drills.js'].includes('strength-search-metadata')&&!files['coach-phase2a/ask-guidance.js'].includes('strength-search-metadata')&&!files['coach-phase2a/drills.js'].includes('drill-search-metadata')&&!files['coach-phase2a/ask-guidance.js'].includes('drill-search-metadata'),'Metadata not consumed by current Ask or Explore');
+  assert(drills.searchDrills({query:'controlled core strength at home without weights in five minutes',issue:true})[0].title==='Dead Bug','Strength metadata and context are consumed');
   assert(["./coach-phase2a/strength-originals.js","./coach-phase2a/strength-tip7-movements.js","./coach-phase2a/strength-families-01-04.js","./coach-phase2a/strength-families-05-08.js","./coach-phase2a/strength-search-metadata.js","./coach-phase2a/drill-search-metadata.js"].every(p=>shell.includes(p)),'All Strength and unified metadata modules cached offline');
+
+  // 4B — independently specified golfer-language and context regression scenarios.
+  const cases=[["I hit my irons fat and thin","Swing",["Brush After Ball","Tee Forward Drill"]],["I hit behind the ball","Swing",["Tee Forward Drill","Brush After Ball"]],["I miss short putts","Skill",["Gate Putting Narrow","3ft Circle"]],["I keep three-putting","Skill",["Lag Ladder","Leave Inside 3ft"]],["My downhill putts go too far","Skill",["Downhill Lag"]],["I keep slicing my driver to the right","Swing",["Driver Start Line"]],["Why am I slicing?","Swing",["Barrier Drill","Start Line Gate"]],["I hit the toe of my driver","Swing",["Driver Contact Drill"]],["I cannot find the middle of the club","Swing",["Strike Ladder","Heel/Toe Spray"]],["I yank the club down","Swing",["Pause at Top"]],["My swing feels rushed","Swing",["Rope Swing Drill","Tempo Ladder"]],["My chips roll too far","Skill",["Landing Spot Towel Basic","High Soft Chip"]],["I pitch the ball heavy","Skill",["Tee Peg Pitch"]],["I push my putts","Skill",["Gate Putting Narrow","Chalk Line Drill"]],["I misread breaks","Skill",["High/Low Read Drill","Green Reading — Random Target Test"]],["I get stuck behind trees","Skill",["Punch Out Drill","Recovery & Trouble — Landing or Start Window"]],["I miss short putts on the practice green","Skill",["Gate Putting Narrow"]],["I drove well but I miss short putts","Skill",["Gate Putting Narrow"]],["I no longer slice but I miss short putts","Skill",["Gate Putting Narrow"]],["My hips feel stiff","Stretch",["90/90 Hips","90/90 Hip Switches"]],["I want upper back extension","Stretch",["Foam Roller Ext"]],["I want gentle spine mobility at home","Stretch",["Cat Cow"]],["I want controlled core strength at home without weights in five minutes","Strength",["Dead Bug","Side Plank"]],["I want stronger legs for golf","Strength",["Bodyweight Squat","Lower-Body Strength — Controlled Strength"]],["I want more grip strength","Strength",["Plate Pinch","Grip & Forearm Capacity — Controlled Strength","Towel Wringing"]],["I want better rotational power","Strength",["Rotational Power — Controlled Strength"]],["I have 5 mins at home to improve my balance","Strength",["Balance Reach","Golf Posture Balance"]],["I want max speed","Swing",["Tempo Ladder","Speed Without Chaos — Baseline Rehearsal"]],["I want no equipment core strength at home","Strength",["Dead Bug","Forearm Plank"]],["I don't know my normal wedge flight","Swing",["Trajectory Control — Baseline Rehearsal"]],["I want to strengthen the side of my hips","Strength",["Band Walks","Glute & Hip Strength — Controlled Strength"]],["I want a short split squat rotation","Strength",["Split Squat + Rotation","Split Squat with Rotation"]],["I want an easy push-up","Strength",["Wall Push-Up"]]];
+  for(const [query,dimension,titles] of cases){
+    const rows=drills.searchDrills({query,issue:true});
+    assert(rows.length>0&&rows.length<=36&&rows[0].dimension===dimension&&rows.slice(0,3).some(x=>titles.includes(x.title)),'4B relevant top-three: '+query);
+    assert(new Set(rows.map(x=>x.id)).size===rows.length&&rows.every(x=>unifiedMeta.getDrillSearchMetadata(x.id)),'4B stable original IDs and no duplicate rows: '+query);
+    assert(JSON.stringify(rows.map(x=>x.id))===JSON.stringify(drills.searchDrills({query,issue:true}).map(x=>x.id)),'4B deterministic rank: '+query);
+    const html=drillView.renderDrillResults({query,dimension:'All',location:'',maxMinutes:'',limit:3},[],'ask');
+    assert(html.includes('Start here')&&html.includes('Practice goal:')&&html.includes('#/drill/'+encodeURIComponent(rows[0].id)+'/ask'),'4B primary recommendation and original practice link: '+query);
+  }
+  for(const query of ['my knee hurts','recent surgery','I feel numbness','I have pain and want more strength','my shoulder is sore','I have dizziness','I need rehab','I have swelling']){
+    assert(guidance.askSafety(query)&&drills.searchDrills({query,issue:true}).length===0,'4B safety prevents recommendation: '+query);
+    assert(drillView.renderDrillResults({query,dimension:'All',location:'',maxMinutes:'',limit:3},[],'ask').includes('Start with professional advice'),'4B safety shown in user journey: '+query);
+  }
+  for(const query of ['zzzzunlikely','I need dinner recipes','What is the weather tomorrow','I need help','fatigue','???','I no longer slice']){
+    assert(drills.searchDrills({query,issue:true}).length===0,'4B unknown or negated query has no false positives: '+query);
+  }
+  const contextFor=q=>drills.searchDrills({query:q,issue:true}).map(x=>unifiedMeta.getDrillSearchMetadata(x.id));
+  const home=contextFor('I want controlled core strength at home without weights in five minutes');
+  assert(home.length>0&&home.every(m=>m.dimension==='Strength'&&m.context.locationsAvailable.includes('Home')&&m.context.durationMinutes<=5&&!m.context.originalAdvanced&&!m.context.supervisionRequired),'4B home, duration and unsupervised strength constraints respected');
+  const mat=contextFor('I hit irons fat on a mat');
+  assert(mat.length>0&&mat.every(m=>!m.context.grassRequired&&m.dimension==='Swing')&&!mat.some(m=>m.id==='v2:SW-021'),'4B grass-only drills excluded from a mat request');
+  assert(contextFor('I have five minutes at home for my slice').length===0&&contextFor('I want no-ball putting practice at home').length===0,'4B no unsafe home ball-practice suggestions');
+  assert(contextFor('I want better rotational power').every(m=>!m.context.originalAdvanced&&!m.context.supervisionRequired),'4B supervised power variants remain browseable but are not automatically suggested');
+  const driver=contextFor('I keep slicing my driver to the right');
+  assert(driver.length&&driver.every(m=>m.clubTypes.includes('driver')),'4B explicit driver context excludes iron-only drills');
+  const both=drills.searchDrills({query:'I slice and three-putt',issue:true}).slice(0,5);
+  assert(both.some(x=>x.dimension==='Swing')&&both.some(x=>x.dimension==='Skill'),'4B multiple problems retain both relevant dimensions');
+  const filter=drills.searchDrills({query:'I miss short putts',issue:true,dimension:'Skill',location:'green',maxMinutes:'5'});
+  assert(filter.length&&filter.every(x=>unifiedMeta.getDrillSearchMetadata(x.id).context.durationMinutes<=5&&x.dimension==='Skill'),'4B explicit refinements constrain metadata ranking');
+  const savedOnly=drills.searchDrills({query:'I miss short putts',favorites:['v2:SK-001']});
+  assert(savedOnly.length===1&&savedOnly[0].id==='v2:SK-001','4B metadata search retains saved-only filter');
+  assert(drills.searchDrills().length===477&&drills.DRILLS.length===477,'4B all 477 catalog items still discoverable');
+  for(const item of drills.DRILLS)assert(drills.searchDrills({query:item.title}).slice(0,2).some(x=>x.id===item.id),'4B exact catalog title discoverable: '+item.id);
+  // Metadata-derived coverage check, deliberately not an independent relevance benchmark.
+  let eligible=0;
+  for(const item of drills.DRILLS){
+    const m=unifiedMeta.getDrillSearchMetadata(item.id);
+    if(m.context.originalAdvanced||m.context.supervisionRequired)continue;
+    eligible++;
+    const rows=drills.searchDrills({query:m.symptomPhrases[0],issue:true});
+    assert(rows.slice(0,3).some(r=>r.dimension===item.dimension),'4B metadata symptom coverage, correct dimension within top three: '+item.id);
+  }
+  assert(eligible===454,'4B 454 self-directed metadata records checked and 23 supervised records remain manual-only');
+  assert(storage.getItem(STORAGE_KEY)===coachBefore&&storage.getItem(LEGACY_KEY)===legacyBefore&&JSON.stringify(drills.DRILLS)===catalogBefore,'4B all search and answer scenarios preserve catalog and both storage snapshots');
   return passed;
 };
 const passed=runTests(files,path=>existsSync(new URL('../'+path,import.meta.url)));

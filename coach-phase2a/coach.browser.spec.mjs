@@ -277,7 +277,7 @@ test('iPhone-sized WebKit: safe header, Ask TIP before secondary actions, and im
   await page.locator('#askTipQuery').fill('I keep three-putting');await page.getByRole('button',{name:'Ask TIP',exact:true}).click();
   await expect(page.getByRole('heading',{name:'TIP Says'})).toBeVisible();
   await expect(page.locator('.drill-row')).toHaveCount(3);
-  await expect(page.locator('.drill-row').first()).toContainText('Downhill Lag');
+  await expect(page.locator('.drill-row').first()).toContainText('Lag Ladder');
   for(const [id,title,score] of [['v2:SW-021','Brush After Ball','6 of 9'],['v2:SK-001','Gate Putting Narrow','12 of 15']]){
     await page.goto('http://127.0.0.1:4173/#/drill/'+encodeURIComponent(id)+'/explore');
     await expect(page.getByRole('heading',{name:title,exact:true})).toBeVisible();
@@ -616,4 +616,32 @@ test('3D.4 Strength family note keeps original ID, saved drill and journal',asyn
  expect(saved.coach.journal[0].activity.drillId).toBe(id);
  expect(saved.coach.coachDrillFavorites).toEqual(existing.coachDrillFavorites);
  expect(saved.coach.unknown).toEqual(existing.unknown);
+});
+
+test('4B metadata-driven Ask: context, first drill, original routes and no data writes',async({page})=>{
+ await page.setViewportSize({width:320,height:568});await page.goto(url);
+ const existing={...seed,coachDrillFavorites:['v2:SW-021','v2:SK-001']};
+ await page.evaluate(existing=>{localStorage.setItem('TIP_COACH_PHASE2A_STATE',JSON.stringify(existing));localStorage.setItem('TIP_V3_STATE',JSON.stringify(existing));},existing);
+ const before=await page.evaluate(()=>[localStorage.getItem('TIP_COACH_PHASE2A_STATE'),localStorage.getItem('TIP_V3_STATE')]);
+ const ask=async(q)=>{await page.locator('#askTipQuery').fill(q);await page.getByRole('button',{name:'Ask TIP',exact:true}).click();};
+ await ask('I keep slicing my driver to the right');
+ await expect(page.locator('.drill-row').first()).toContainText('Driver Start Line');
+ await expect(page.locator('.drill-row').first()).toContainText('Start here');
+ await expect(page.locator('.drill-row').first()).toContainText('Practice goal:');
+ await ask('My downhill putts go too far');await expect(page.locator('.drill-row').first()).toContainText('Downhill Lag');
+ await ask('I keep three-putting');await expect(page.locator('.drill-row').first()).toContainText('Lag Ladder');
+ await ask('I want gentle spine mobility at home');await expect(page.locator('.drill-row').first()).toContainText('Cat Cow');
+ await ask('I want controlled core strength at home without weights in five minutes');
+ await expect(page.locator('.drill-row').first()).toContainText('Dead Bug');
+ await expect(page.getByText('Practice constraints: At home · 5 min or less · No added weight')).toBeVisible();
+ await ask('I have five minutes at home for my slice');await expect(page.locator('.drill-row')).toHaveCount(0);
+ await expect(page.getByText(/No drills match this search with those practice constraints/)).toBeVisible();
+ await ask('I feel numbness in my hand');await expect(page.getByRole('heading',{name:'Start with professional advice'})).toBeVisible();await expect(page.locator('.drill-row')).toHaveCount(0);
+ await ask('I hit my irons fat');await expect(page.locator('.drill-row').first()).toContainText('Brush After Ball');
+ await page.locator('.drill-row').first().click();await expect(page.getByRole('heading',{name:'Brush After Ball',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:/Remove from saved drills/})).toHaveAttribute('aria-pressed','true');
+ await page.getByRole('link',{name:'← Ask TIP'}).click();await expect(page.locator('#askTipQuery')).toHaveValue('I hit my irons fat');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await expect(page.locator('.bottom-nav')).toHaveCount(0);
+ expect(await page.evaluate(()=>[localStorage.getItem('TIP_COACH_PHASE2A_STATE'),localStorage.getItem('TIP_V3_STATE')])).toEqual(before);
 });
