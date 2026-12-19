@@ -39,6 +39,7 @@ const paths=[
   "coach-phase2a/strength-search-metadata.js",
   "coach-phase2a/drill-search-metadata.js",
   "coach-phase2a/ask-guidance.js",
+  "coach-phase2a/coaching-experience.js",
   "js/coach/library.js",
   "js/coach/library-search-signals.js",
   "js/coach/legacy-library-data.js",
@@ -130,7 +131,7 @@ const runTests=function(files,fileExists){
   const doc={getElementById:id=>els[id],querySelectorAll:()=>nav};
   const loc={hash:'#/home'},win={addEventListener(k,cb){this[k]=cb},scrollTo(){}};
   const app=files['coach-phase2a/app.js'].replace(/import\s*\{([^}]+)\}\s*from\s*['"]\.\/([^'"]+)['"]\s*;/g,'');
-  const bind={...moduleCache['coach-phase2a/state.js'],...journal,...v2,...drills,...drillView,...developed,topics:topics.topics,document:doc,location:loc,window:win,setTimeout:()=>1,clearTimeout:()=>{},confirm:()=>true,FormData:class{constructor(form){this.data=form.values}get(k){return this.data[k]??null}getAll(k){return this.data[k]??[]}}};
+  const bind={...moduleCache['coach-phase2a/state.js'],...journal,...v2,...drills,...drillView,...developed,...loadModule('coach-phase2a/coaching-experience.js'),topics:topics.topics,document:doc,location:loc,window:win,setTimeout:()=>1,clearTimeout:()=>{},confirm:()=>true,FormData:class{constructor(form){this.data=form.values}get(k){return this.data[k]??null}getAll(k){return this.data[k]??[]}}};
   const api=new Function(...Object.keys(bind),app+'\nreturn {render,currentRoute,payload,entryCard,entryIsArchive}')( ...Object.values(bind));
   assert(els.view.innerHTML.includes('<h1>Ask TIP</h1>')&&els.view.innerHTML.includes('class="tip-card explore-entry"')&&!els.view.innerHTML.includes('Tell Coach'),'Home makes Ask TIP primary, Explore secondary');
   for(const route of ['tell','ask','explore','golfer','settings','tip','journal','ask/swing','explore/stretch','invalid']){
@@ -486,6 +487,48 @@ const runTests=function(files,fileExists){
   }
   assert(eligible===454,'4B 454 self-directed metadata records checked and 23 supervised records remain manual-only');
   assert(storage.getItem(STORAGE_KEY)===coachBefore&&storage.getItem(LEGACY_KEY)===legacyBefore&&JSON.stringify(drills.DRILLS)===catalogBefore,'4B all search and answer scenarios preserve catalog and both storage snapshots');
+  // Phase 4C: original ranker, one actionable recommendation, optional refinement.
+  const coaching=loadModule('coach-phase2a/coaching-experience.js'), coachingBefore=storage.getItem(STORAGE_KEY);
+  const askState=query=>({query,dimension:'All',location:'',maxMinutes:'',limit:3});
+  const scenarios=[
+    ['I struggle with putting','putting',[['pace','Long Putt Random'],['short','Gate Putting Narrow'],['read','High/Low Read Drill']]],
+    ['I am inconsistent with my irons','irons',[['ground','Brush After Ball'],['face','Heel/Toe Spray'],['line','Start Line Window Approach'],['distance','Approach Distance Control — Landing or Start Window']]],
+    ['My driver goes right','driver',[['straight','Driver Start Line'],['curve','Driver Start Line'],['strike','Driver Contact Drill']]]
+  ];
+  for(const [query,id,choices] of scenarios){
+    const state=askState(query),question=coaching.getClarification(query);
+    assert(question?.id===id,'4C broad question gets one clarification: '+query);
+    const unresolved=drillView.renderDrillResults(state,[],'ask');
+    assert(unresolved.includes('One quick question')&&!unresolved.includes('class="drill-row"')&&unresolved.includes('Not sure — show me a starting point'),'4C clarification offers optional skip without guessing: '+id);
+    for(const [choice,title] of choices){
+      const s={...state,clarification:choice},resolved=coaching.coachingQuery(s),rows=drills.searchDrills({query:resolved.query,issue:true}),html=drillView.renderDrillResults(s,[],'ask','home');
+      assert(!resolved.needsAnswer&&resolved.query.startsWith(query)&&rows[0]?.title===title,'4C selected symptom produces expected first drill: '+id+'/'+choice);
+      assert(html.includes('Your focus:')&&html.includes('Why this drill?')&&html.includes('Your next step')&&html.includes('Practice goal:')&&html.includes('View drill')&&html.includes('#/drill/'+encodeURIComponent(rows[0].id)+'/home'),'4C selected drill guidance and original link: '+id+'/'+choice);
+      assert((html.match(/class="primary-practice"/g)||[]).length===1,'4C only one primary recommendation: '+id+'/'+choice);
+    }
+    const skipped=coaching.coachingQuery({...state,clarification:'skip'});
+    assert(!skipped.needsAnswer&&skipped.query===query,'4C golfer may skip without invented symptom: '+id);
+    assert(coaching.coachingQuery({...state,clarification:'invalid'}).needsAnswer,'4C invalid choice does not refine: '+id);
+  }
+  for(const query of ['I hit my irons fat','I slice my driver','I keep three-putting','I miss short putts','Gate Putting Narrow','I have knee pain and struggle with putting','How can I make better decisions on the course?','I drove well but I miss short putts','I want core strength at home']){
+    assert(!coaching.getClarification(query),'4C specific/safety/topic query does not prompt: '+query);
+  }
+  const limited=drillView.renderDrillResults({...askState('I struggle with putting at home in five minutes'),clarification:'short'},[],'ask');
+  assert(limited.includes('At home')&&limited.includes('5 min or less')&&!limited.includes('class="drill-row"'),'4C clarification preserves home/time restrictions');
+  for(const item of drills.DRILLS){const detail=coaching.recommendationDetails(item),d=developed.getDevelopedDrill(item.id);assert(detail.why===d.purpose&&detail.action===d.execution[0].text&&detail.goal===unifiedMeta.getDrillSearchMetadata(item.id).observableGoal,'4C recommendation derived from existing developed content: '+item.id);}
+  loc.hash='#/home';api.render();els.view.listeners.submit({target:{id:'askTipForm',values:{query:'I struggle with putting'}},preventDefault(){}});
+  assert(els.view.innerHTML.includes('One quick question'),'4C broad Ask submission triggers prompt on homepage');
+  const click=(action,choice)=>els.view.listeners.click({target:{closest:()=>({dataset:{action,choice}})}});
+  click('clarify-ask','short');
+  assert(els.view.innerHTML.includes('Gate Putting Narrow')&&els.view.innerHTML.includes('Your focus:')&&els.view.innerHTML.includes('>I struggle with putting</textarea>'),'4C explicit choice retains original text and updates result');
+  click('change-clarification');
+  assert(els.view.innerHTML.includes('One quick question'),'4C user can change clarification');
+  click('clarify-ask','skip');
+  assert(els.view.innerHTML.includes('Starting with a general observation')&&els.view.innerHTML.includes('primary-practice'),'4C skip yields first practice without invented symptoms');
+  els.view.listeners.submit({target:{id:'askTipForm',values:{query:'I hit my irons fat'}},preventDefault(){}});
+  assert(els.view.innerHTML.includes('Brush After Ball')&&!els.view.innerHTML.includes('Starting with a general observation'),'4C new question resets clarification');
+  assert(storage.getItem(STORAGE_KEY)===coachingBefore&&storage.getItem(LEGACY_KEY)===legacyBefore,'4C complete clarification journey does not change existing data');
+  assert(shell.includes('./coach-phase2a/coaching-experience.js'),'4C coaching module cached offline');
   return passed;
 };
 const passed=runTests(files,path=>existsSync(new URL('../'+path,import.meta.url)));

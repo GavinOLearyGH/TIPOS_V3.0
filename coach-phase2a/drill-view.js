@@ -3,6 +3,7 @@ import {DRILLS,DIMENSIONS,LOCATIONS,countByDimension,searchDrills,getIssueTopics
 import {askSafety,getAskGuidance} from './ask-guidance.js';
 import {getDevelopedDrill} from './developed-drills.js';
 import {getDrillSearchMetadata} from './drill-search-metadata.js';
+import {coachingQuery,recommendationDetails} from './coaching-experience.js';
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const options=(items,selected)=>items.map(([v,l])=>'<option value="'+escape(v)+'" '+(v===selected?'selected':'')+'>'+escape(l)+'</option>').join('');
 const path=(id,source)=>'#/drill/'+encodeURIComponent(id)+'/'+source;
@@ -25,28 +26,49 @@ export function renderAskCard(s,home=false){
  (!home?'<details class="ask-filter-details" '+(s.dimension!=='All'||s.location||s.maxMinutes?'open':'')+'><summary>Refine drill results</summary>'+filterControls(s)+'</details>':'')+
  '</form>';
 }
+function primaryRecommendation(item,source,favorites){
+ const developed=getDevelopedDrill(item.id),details=recommendationDetails(item);
+ return '<div class="primary-practice"><a class="drill-row" href="'+path(item.id,source)+'"><div class="drill-row-content"><span class="topic-tag">Start here</span><h3>'+escape(item.title)+'</h3><small>'+escape([item.dimension,developed?.location||(item.locations||[]).join(' · '),developed?.duration||duration(item)].filter(Boolean).join(' · '))+'</small>'+
+ '<div class="coaching-reason"><strong>Why this drill?</strong><p>'+escape(details.why)+'</p></div>'+
+ '<div class="coaching-next"><strong>Your next step</strong><small>Check the drill’s setup and safety first.</small><p>'+escape(details.action)+'</p></div>'+
+ '<small class="coaching-goal"><strong>Practice goal:</strong> '+escape(details.goal)+'</small>'+
+ (favorites.includes(item.id)?'<small class="favorite-label">★ Saved</small>':'')+
+ '<span class="coaching-view">View drill <span aria-hidden="true">→</span></span><span class="developed-status">Updated instructions · Preview</span></div></a></div>';
+}
+function clarificationCard(c){
+ return '<section class="tip-card ask-answer coaching-clarification" aria-labelledby="askAnswerHeading"><div class="card-title"><span class="ask-answer-mark" aria-hidden="true">TIP</span><h2 id="askAnswerHeading" tabindex="-1">One quick question</h2></div><p class="clarification-question">'+escape(c.question)+'</p><div class="clarification-options">'+
+ c.choices.map(choice=>'<button type="button" class="small-button" data-action="clarify-ask" data-choice="'+escape(choice.id)+'">'+escape(choice.label)+'</button>').join('')+
+ '</div><button type="button" class="small-button clarification-skip" data-action="clarify-ask" data-choice="skip">Not sure — show me a starting point</button></section>';
+}
 export function renderDrillResults(s,favorites,mode,source=mode){
  const issue=mode==='ask',saved=mode==='favorites';
- const q=s.query.trim();
- if(issue&&askSafety(q))return '<section class="tip-card ask-answer" aria-labelledby="askAnswerHeading"><h2 id="askAnswerHeading" tabindex="-1">Start with professional advice</h2><p>TIPCoach cannot assess pain or injury. Do not work through pain; seek advice from a qualified health professional before choosing exercises.</p><a href="#/explore" class="arrow-link">Browse the catalog separately <span aria-hidden="true">→</span></a></section>';
- if(issue&&!q)return '';
- let results=issue&&!/[a-z0-9]/i.test(q)?[]:searchDrills({...s,issue,favorites:saved?favorites:null});
+ const original=s.query.trim();
+ if(issue&&askSafety(original))return '<section class="tip-card ask-answer" aria-labelledby="askAnswerHeading"><h2 id="askAnswerHeading" tabindex="-1">Start with professional advice</h2><p>TIPCoach cannot assess pain or injury. Do not work through pain; seek advice from a qualified health professional before choosing exercises.</p><a href="#/explore" class="arrow-link">Browse the catalog separately <span aria-hidden="true">→</span></a></section>';
+ if(issue&&!original)return '';
+ const coaching=issue?coachingQuery(s):null;
+ if(coaching?.needsAnswer)return clarificationCard(coaching.question);
+ const q=coaching?.query||original;
+ let results=issue&&!/[a-z0-9]/i.test(q)?[]:searchDrills({...s,query:q,issue,favorites:saved?favorites:null});
  const advice=issue?getAskGuidance(q,results):null;
- // Curated general questions are answered without loosely matched drill recommendations.
  if(advice?.kind==='topic')results=[];
- const hints=issue&&advice.kind!=='topic'?getIssueTopics(q).map(x=>x.label):[];
  const context=issue?getAskContext(q,s):null;
+ const hints=issue&&advice.kind!=='topic'?getIssueTopics(q).map(x=>x.label):[];
  const visible=results.slice(0,s.limit);
- const answer=issue?'<section class="tip-card ask-answer" aria-labelledby="askAnswerHeading"><div class="card-title"><span class="ask-answer-mark" aria-hidden="true">TIP</span><h2 id="askAnswerHeading" tabindex="-1">TIP Says</h2></div><p>'+escape(advice.body)+'</p><p><strong>Your next step</strong><br>'+escape(!results.length&&context?.labels.length&&advice.kind!=='topic'?'I couldn’t find a complete drill within those practice constraints. Choose a suitable practice area or describe a different skill.':advice.focus)+'</p>'+
- (advice.multiple?'<p class="info">Start with one focus area at a time.</p>':'')+
- (hints.length?'<p class="topic-tag">Related topics: '+escape(hints.join(' · '))+'</p>':'')+
+ const primary=issue&&visible.length?visible[0]:null;
+ const refinement=coaching?.selected||coaching?.skipped?'<div class="coaching-refinement"><span class="info">'+escape(coaching.selected?'Your focus: '+coaching.selected.label:'Starting with a general observation')+'</span><button type="button" class="small-button" data-action="change-clarification">Change</button></div>':'';
+ const answer=issue?'<section class="tip-card ask-answer" aria-labelledby="askAnswerHeading"><div class="card-title"><span class="ask-answer-mark" aria-hidden="true">TIP</span><h2 id="askAnswerHeading" tabindex="-1">TIP Says</h2></div>'+refinement+'<p>'+escape(advice.body)+'</p>'+
  (context?.labels.length?'<p class="info">Practice constraints: '+escape(context.labels.join(' · '))+'</p>':'')+
+ (primary?primaryRecommendation(primary,source,favorites):'<p><strong>Your next step</strong><br>'+escape(!results.length&&context?.labels.length&&advice.kind!=='topic'?'I couldn’t find a complete drill within those practice constraints. Choose a suitable practice area or describe a different skill.':advice.focus)+'</p>')+
+ (hints.length?'<p class="topic-tag">Related topics: '+escape(hints.join(' · '))+'</p>':'')+
+ (advice.multiple&&!coaching?.selected?'<p class="info">Start with one focus area at a time.</p>':'')+
  (advice.kind==='restricted'?'<a class="arrow-link" href="#/explore">Browse the catalog <span aria-hidden="true">→</span></a>':'')+
  (advice.topicId?'<a class="arrow-link" href="#/ask/'+escape(advice.topicId)+'">Read more <span aria-hidden="true">→</span></a>':'')+
  '<p class="info">Curated guidance, not a swing diagnosis. Professional review pending.</p></section>':'';
  const title=issue?'Recommended drills':saved?'Saved drills':'Drill Catalog';
- const result=(!results.length&&advice?.kind==='topic')?'':'<section class="tip-card drill-results"><div class="drill-results-heading"><h2>'+title+'</h2><span class="muted" role="status">'+results.length+' '+(results.length===1?'match':'matches')+'</span></div>'+
- (!results.length?'<p class="muted">'+(saved?(favorites.length?'No saved drills match these filters.':'No saved drills yet. Tap Save drill on any drill you want to revisit.'):issue&&context?.labels.length?'No drills match this search with those practice constraints. Try another suitable location or describe a different skill.':'No drills match this search. Try a shorter or more specific golf term, or change the filters.')+'</p>'+(saved&&!favorites.length?'<a class="arrow-link" href="#/explore">Explore drills <span aria-hidden="true">→</span></a>':''):visible.map((item,i)=>row(item,source,favorites,issue&&i===0)).join(''))+
+ const others=primary?visible.slice(1):visible;
+ const result=(!results.length&&advice?.kind==='topic')||(primary&&results.length===1)?'':'<section class="tip-card drill-results"><div class="drill-results-heading"><h2>'+title+'</h2><span class="muted" role="status">'+results.length+' '+(results.length===1?'match':'matches')+'</span></div>'+
+ (primary?'<p class="info">Other options to explore if needed.</p>':'')+
+ (!results.length?'<p class="muted">'+(saved?(favorites.length?'No saved drills match these filters.':'No saved drills yet. Tap Save drill on any drill you want to revisit.'):issue&&context?.labels.length?'No drills match this search with those practice constraints. Try another suitable location or describe a different skill.':'No drills match this search. Try a shorter or more specific golf term, or change the filters.')+'</p>'+(saved&&!favorites.length?'<a class="arrow-link" href="#/explore">Explore drills <span aria-hidden="true">→</span></a>':''):others.map(item=>row(item,source,favorites)).join(''))+
  (results.length>s.limit?'<button type="button" class="tip-button tip-button--secondary" data-action="more-drills">'+(issue?'See more related drills':'Show more')+' ('+visible.length+' of '+results.length+')</button>':'')+'</section>';
  return answer+result;
 }

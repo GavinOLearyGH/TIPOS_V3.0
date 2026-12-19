@@ -132,3 +132,20 @@ dialog::backdrop{background:#0009}.dialog-head{display:flex;justify-content:spac
 .explore-tabs a{display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;padding:6px 8px;border-radius:6px;font-size:.9375rem;font-weight:700;color:var(--tip-muted)}
 .explore-tabs a[aria-current="page"]{background:var(--tip-action-primary);color:var(--tip-action-text)}
 @media(hover:hover){.explore-entry:hover{border-color:var(--tip-action-primary)}.home-links a:hover{color:var(--tip-text)}}
+
+/* Phase 4C: one actionable recommendation inside the answer, alternatives below. */
+.primary-practice{border:1px solid var(--tip-action-primary);border-radius:var(--tip-radius-md);background:var(--tip-surface-raised);padding:14px;min-width:0}
+.primary-practice .drill-row{padding:0;border:0;display:block}
+.primary-practice .drill-row-content{gap:10px}
+.primary-practice h3{font-size:1.25rem;line-height:1.25;color:var(--tip-text)}
+.primary-practice .coaching-reason,.primary-practice .coaching-next{display:grid;gap:5px;border-top:1px solid var(--tip-border-subtle);padding-top:10px}
+.primary-practice p{color:var(--tip-text);font-size:.9375rem;line-height:1.5}
+.primary-practice .coaching-goal{color:var(--tip-text);font-size:.875rem;line-height:1.4}
+.coaching-view{display:flex;justify-content:space-between;align-items:center;min-height:48px;background:var(--tip-action-primary);color:var(--tip-action-text);padding:10px 14px;border-radius:8px;font-weight:800}
+.clarification-question{font-size:1.0625rem;font-weight:700}
+.clarification-options{display:grid;gap:8px}
+.clarification-options .small-button{text-align:left;line-height:1.4;overflow-wrap:anywhere}
+.clarification-skip{border-color:transparent;text-decoration:underline;text-underline-offset:3px;color:var(--tip-muted);text-align:left;padding-inline:0}
+.coaching-refinement{display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--tip-border-subtle);padding-bottom:8px}
+.coaching-refinement .small-button{flex:none}
+@media(hover:hover){.clarification-options .small-button:hover{border-color:var(--tip-action-primary)}.primary-practice:has(a:hover){box-shadow:0 0 0 1px var(--tip-action-primary)}}

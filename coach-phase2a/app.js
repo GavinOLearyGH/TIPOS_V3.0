@@ -5,6 +5,7 @@ import {detectV2Data,importV2FromThisDevice} from './import-v2.js';
 import {topics} from './topics.js';
 import {getDrill,getFavorites,toggleFavorite} from './drills.js';
 import {getDevelopedDrill} from './developed-drills.js';
+import {getClarification} from './coaching-experience.js';
 import {renderDrills,renderDrillResults,renderDrillDetail,renderAskCard} from './drill-view.js';
 
 const view=document.getElementById('view');
@@ -22,7 +23,7 @@ const safeArray=v=>Array.isArray(v)?v:[];
 let timer;
 let storageError='';
 const freshSearch=()=>({query:'',dimension:'All',location:'',maxMinutes:'',limit:24});
-const freshAsk=()=>({...freshSearch(),limit:3});
+const freshAsk=()=>({...freshSearch(),limit:3,clarification:''});
 const searchState={ask:freshAsk(),explore:freshSearch(),favorites:freshSearch()};
 function savedDrills(){try{return getFavorites(TIPState.get())}catch{return []}}
 function drillSource(source){return ['home','ask','explore','favorites','golfer'].includes(source)?source:'explore'}
@@ -93,13 +94,13 @@ function renderJournal(){
 }
 function settingsButton(action,title,description){return '<div class="tip-card"><h3>'+title+'</h3><p class="muted">'+description+'</p><button class="tip-button tip-button--secondary" data-action="'+action+'">'+title+'</button></div>'}
 function renderSettings(){return back('golfer','My Golf')+intro('Settings','Manage your Coach data and understand this preview.')+
-  '<section class="tip-card"><h2>About TIPCoach</h2><p>Ask TIP and explore the drill library. A personal golf companion from The Irish Par, within TIPOS — Build the Player.</p><p class="info">Phase 4B · Context-aware drill recommendations · Complete four-dimension library · 477 developed drill instructions; professional review pending. Curated answers and metadata-based drill discovery, not conversational AI or a substitute for a qualified professional. Journal entries are not automatically analysed.</p><p class="info">Notes are stored in this browser. No account, server sync, or integration with independent TIP7/TIP9 progress.</p></section>'+
+  '<section class="tip-card"><h2>About TIPCoach</h2><p>Ask TIP and explore the drill library. A personal golf companion from The Irish Par, within TIPOS — Build the Player.</p><p class="info">Phase 4C · The Coaching Experience · Complete four-dimension library · 477 developed drill instructions; professional review pending. Curated guidance, optional clarification and metadata-based drill discovery, not conversational AI or a substitute for a qualified professional. Journal entries are not automatically analysed.</p><p class="info">Notes are stored in this browser. No account, server sync, or integration with independent TIP7/TIP9 progress.</p></section>'+
   settingsButton('export','Export My Golf','Download the complete current V3-compatible snapshot, including historical TIP7/TIP9 activity, memory and other preserved fields.')+
   settingsButton('restore','Restore a backup','Replace the Coach copy with a valid V3 JSON backup. Export your current copy first.')+
   settingsButton('legacy-export','Export original V3 data','Download the original TIPOS V3 snapshot, if available on this browser. Coach never writes to it.')+
   settingsButton('raw-export','Export raw Coach data','Recovery option if a stored Coach snapshot cannot be read.')+
   settingsButton('import-v2','Import TIPOS V2 history','Add available V2 records from this browser without replacing existing Journal entries.')+
-  '<p class="review-note">TIPCoach · Phase 3D.4 · TIP Design System 1.1.0</p>';
+  '<p class="review-note">TIPCoach · Phase 4C · TIP Design System 1.1.0</p>';
 }
 function render(){
   const {route,param,source}=currentRoute();
@@ -156,6 +157,13 @@ view.addEventListener('click',event=>{
     if(action==='find-entry-drills'){const entry=entryById(id);if(entry)searchFromReflection(entry.reflection?.text??entry.note??'');return;}
     if(action==='favorite-drill'){const added=toggleFavorite(TIPState,id);render();flash(added?'Drill saved.':'Drill removed from saved drills.');return;}
     if(action==='example-query'){searchState.ask={...freshAsk(),query:button.dataset.query||''};showAskAnswer();return;}
+    if(action==='clarify-ask'||action==='change-clarification'){
+      const {route,param}=currentRoute();if(route!=='home'&&(route!=='ask'||param))return;
+      const question=getClarification(searchState.ask.query);if(!question)return;
+      const choice=action==='change-clarification'?'':button.dataset.choice;
+      if(choice!==''&&choice!=='skip'&&!question.choices.some(c=>c.id===choice))return;
+      searchState.ask={...searchState.ask,clarification:choice,limit:3};showAskAnswer();return;
+    }
     if(action==='clear-drills'){const {route}=currentRoute();if(searchState[route]){searchState[route]=freshSearch();render();}return;}
     if(action==='more-drills'){const {route}=currentRoute();const mode=route==='home'?'ask':route;if(searchState[mode]){searchState[mode].limit+=mode==='ask'?12:24;refreshDrillResults(mode);const next=document.querySelectorAll('.drill-row')[Math.max(0,searchState[mode].limit-(mode==='ask'?12:24))];if(next)next.focus({preventScroll:true});}return;}
     if(action==='edit'){const e=entryById(id);if(!e||entryIsArchive(e))return;dialogBody.innerHTML='<div class="dialog-head"><h2 id="edit-heading">Edit note</h2><button class="small-button" data-close aria-label="Close dialog">×</button></div>'+reflectionForm(e);dialog.showModal();}
