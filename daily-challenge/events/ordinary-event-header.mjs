@@ -39,6 +39,13 @@ export function mountOrdinaryEventHeader(){
   // The old event masthead remains in place until the normal header is ready.
   if(!document.body.classList.contains('tipdaily-standard-event'))return;
   const template=document.createElement('template');template.innerHTML=markup;
+  if(location.hostname==='gavinolearygh.github.io'){
+   try{
+    const {registry}=await import('../../vendor/tipcore-0.1.5/registry/products.generated.mjs');
+    const heading=[...template.content.querySelectorAll('h3')].find(h=>h.textContent==='TIPOS');
+    if(heading)heading.textContent=registry.pillars.find(p=>p.id==='tipos').name;
+   }catch{/* Original disclosure remains usable if the local registry is unavailable. */}
+  }
   document.body.prepend(template.content);
   try{
    await import('../daily/tipdaily-product-nav.js?v=1.1.0');

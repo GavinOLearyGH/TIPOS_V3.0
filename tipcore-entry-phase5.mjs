@@ -1,2 +1,2 @@
-import {fillProductPanel} from "./tipcore-panel-phase5.mjs";
+import {fillProductPanel} from "./tipcore-panel-phase5.mjs?v=brand015";
 fillProductPanel(document, "tipcoach");
