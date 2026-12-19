@@ -696,3 +696,26 @@ test('4C coaching answer, optional clarification, detail return and immutable st
  await expect(page.getByRole('heading',{name:'Legacy circuit',exact:true})).toBeVisible();
  await expect(page.getByText('Previous note')).toBeVisible();
 });
+
+test('4D relevant practice connections are optional, stable and constraint-aware',async({page})=>{
+ await page.goto(url);
+ await page.evaluate(seed=>localStorage.setItem('TIP_V3_STATE',JSON.stringify(seed)),seed);
+ await page.reload();
+ const before=await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage)));
+ const ask=async(q)=>{await page.locator('#askTipQuery').fill(q);await page.getByRole('button',{name:'Ask TIP',exact:true}).click();};
+ await expect(page.locator('.tipos-handoff')).toHaveCount(0);
+ await ask('I miss short putts');
+ await expect(page.locator('.tipos-handoff')).toHaveCount(1);
+ await expect(page.getByRole('link',{name:/Open TIP9 practice/})).toHaveAttribute('href','https://gavinolearygh.github.io/TIP9_v0.1/#coach=SK01&context=green');
+ await page.locator('.drill-row').first().click();
+ await expect(page.getByRole('link',{name:/Open TIP9 practice/})).toHaveAttribute('href','https://gavinolearygh.github.io/TIP9_v0.1/#coach=SK01&context=green');
+ await page.getByRole('link',{name:'← Ask TIP'}).click();
+ await ask('I hit my irons fat');
+ await expect(page.getByRole('link',{name:/Open TIP9 practice/})).toHaveAttribute('href','https://gavinolearygh.github.io/TIP9_v0.1/#coach=SW03&context=range');
+ await ask('I want controlled core strength at home without weights');
+ await expect(page.getByRole('link',{name:/View TIP7 Foundation/})).toHaveAttribute('href','https://gavinolearygh.github.io/TIP7_v0.1/#coach=dead-bug');
+ await ask('I want controlled core strength at home without weights in five minutes');
+ await expect(page.locator('.tipos-handoff')).toHaveCount(0);
+ await ask('I have knee pain');await expect(page.locator('.tipos-handoff')).toHaveCount(0);
+ expect(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage)))).toEqual(before);
+});

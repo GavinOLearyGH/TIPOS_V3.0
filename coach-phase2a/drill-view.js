@@ -4,6 +4,7 @@ import {askSafety,getAskGuidance} from './ask-guidance.js';
 import {getDevelopedDrill} from './developed-drills.js';
 import {getDrillSearchMetadata} from './drill-search-metadata.js';
 import {coachingQuery,recommendationDetails} from './coaching-experience.js';
+import {getHandoff} from './phase4d-handoffs.js';
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const options=(items,selected)=>items.map(([v,l])=>'<option value="'+escape(v)+'" '+(v===selected?'selected':'')+'>'+escape(l)+'</option>').join('');
 const path=(id,source)=>'#/drill/'+encodeURIComponent(id)+'/'+source;
@@ -25,6 +26,11 @@ export function renderAskCard(s,home=false){
  (!s.query?'<div class="ask-examples"><span class="muted">Try asking</span><div class="example-queries">'+examples.slice(0,home?2:4).map(text=>'<button type="button" data-action="example-query" data-query="'+escape(text)+'" class="small-button">'+escape(text)+'</button>').join('')+'</div></div>':'')+
  (!home?'<details class="ask-filter-details" '+(s.dimension!=='All'||s.location||s.maxMinutes?'open':'')+'><summary>Refine drill results</summary>'+filterControls(s)+'</details>':'')+
  '</form>';
+}
+function renderHandoff(item,context){
+ const handoff=getHandoff(item,context);
+ if(!handoff)return '';
+ return '<aside class="tipos-handoff" aria-label="Guided practice"><span class="topic-tag">'+escape(handoff.product)+' · Guided practice</span><h3>'+escape(handoff.name)+'</h3><p>'+escape(handoff.body)+'</p><a class="tip-button tip-button--secondary" href="'+escape(handoff.href)+'">'+(handoff.product==='TIP7'?'View TIP7 Foundation':'Open TIP9 practice')+' <span aria-hidden="true">→</span></a></aside>';
 }
 function primaryRecommendation(item,source,favorites){
  const developed=getDevelopedDrill(item.id),details=recommendationDetails(item);
@@ -59,6 +65,7 @@ export function renderDrillResults(s,favorites,mode,source=mode){
  const answer=issue?'<section class="tip-card ask-answer" aria-labelledby="askAnswerHeading"><div class="card-title"><span class="ask-answer-mark" aria-hidden="true">TIP</span><h2 id="askAnswerHeading" tabindex="-1">TIP Says</h2></div>'+refinement+'<p>'+escape(advice.body)+'</p>'+
  (context?.labels.length?'<p class="info">Practice constraints: '+escape(context.labels.join(' · '))+'</p>':'')+
  (primary?primaryRecommendation(primary,source,favorites):'<p><strong>Your next step</strong><br>'+escape(!results.length&&context?.labels.length&&advice.kind!=='topic'?'I couldn’t find a complete drill within those practice constraints. Choose a suitable practice area or describe a different skill.':advice.focus)+'</p>')+
+ (primary?renderHandoff(primary,context):'')+
  (hints.length?'<p class="topic-tag">Related topics: '+escape(hints.join(' · '))+'</p>':'')+
  (advice.multiple&&!coaching?.selected?'<p class="info">Start with one focus area at a time.</p>':'')+
  (advice.kind==='restricted'?'<a class="arrow-link" href="#/explore">Browse the catalog <span aria-hidden="true">→</span></a>':'')+
@@ -89,7 +96,7 @@ const doseLabels={balls:'Balls',sets:'Sets',reps:'Reps',repsPerSet:'Reps per set
 function developedSteps(title,steps,kind){
  return '<section class="tip-card developed-section"><h2>'+title+'</h2><ol class="developed-steps '+kind+'">'+steps.map(step=>'<li><strong>'+escape(step.title)+'</strong><p>'+escape(step.text)+'</p></li>').join('')+'</ol></section>';
 }
-function renderDevelopedDetail(item,d,source,favorites){
+function renderDevelopedDetail(item,d,source,favorites,context){
  const saved=favorites.includes(item.id);
  const facts=d.practice.map(f=>'<span><small>'+escape(f.label)+'</small><strong>'+escape(f.value)+'</strong></span>').join('');
  const sectionText=(title,body)=>'<section class="tip-card developed-section"><h2>'+title+'</h2><p>'+escape(body)+'</p></section>';
@@ -107,14 +114,14 @@ function renderDevelopedDetail(item,d,source,favorites){
  section('What to notice',d.notice)+
  '<section class="tip-card developed-section"><h2>If it goes wrong</h2><div class="developed-troubleshoot">'+d.reset.map(r=>'<div><h3>'+escape(r.title)+'</h3><p>'+escape(r.text)+'</p></div>').join('')+'</div></section>'+
  '<section class="tip-card developed-section"><h2>Adjust the practice</h2><div class="developed-adjust"><h3>Make it easier</h3><p>'+escape(d.easier)+'</p><h3>Make it harder</h3><p>'+escape(d.harder)+'</p></div></section>'+
- sectionText('Take it to the course',d.transfer)+
+ sectionText('Take it to the course',d.transfer)+renderHandoff(item,context)+
  '<section class="tip-card developed-section"><h2>How did it go?</h2><p>'+escape(d.journalPrompt)+'</p><a class="tip-button tip-button--primary" href="#/tell/'+encodeURIComponent(item.id)+'/'+source+'">Add note</a></section>';
 }
-export function renderDrillDetail(id,source,favorites){
+export function renderDrillDetail(id,source,favorites,context){
  const item=getDrill(id);
  if(!item)return '<section class="tip-card"><h1>Drill unavailable</h1><a class="tip-button tip-button--secondary" href="#/explore">Back to catalog</a></section>';
  const developed=getDevelopedDrill(id);
- if(developed)return renderDevelopedDetail(item,developed,source,favorites);
+ if(developed)return renderDevelopedDetail(item,developed,source,favorites,context);
  const saved=favorites.includes(id);
  const dose=Object.entries(item.dose||{}).filter(([,v])=>v!=null).map(([k,v])=>'<span><small>'+escape(doseLabels[k]||k)+'</small><strong>'+escape(v)+'</strong></span>').join('');
  return '<a class="back" href="#/'+source+'">← '+({home:'Ask TIP',ask:'Ask TIP',explore:'Explore',favorites:'Saved drills',golfer:'My Golf'}[source])+'</a>'+

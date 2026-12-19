@@ -40,6 +40,7 @@ const paths=[
   "coach-phase2a/drill-search-metadata.js",
   "coach-phase2a/ask-guidance.js",
   "coach-phase2a/coaching-experience.js",
+  "coach-phase2a/phase4d-handoffs.js",
   "js/coach/library.js",
   "js/coach/library-search-signals.js",
   "js/coach/legacy-library-data.js",
@@ -529,6 +530,33 @@ const runTests=function(files,fileExists){
   assert(els.view.innerHTML.includes('Brush After Ball')&&!els.view.innerHTML.includes('Starting with a general observation'),'4C new question resets clarification');
   assert(storage.getItem(STORAGE_KEY)===coachingBefore&&storage.getItem(LEGACY_KEY)===legacyBefore,'4C complete clarification journey does not change existing data');
   assert(shell.includes('./coach-phase2a/coaching-experience.js'),'4C coaching module cached offline');
+  // 4D: curated links are ID-based and never transmit a question or local data.
+  const bridge=loadModule('coach-phase2a/phase4d-handoffs.js');
+  const bridgeStorage=[storage.getItem(STORAGE_KEY),storage.getItem(LEGACY_KEY)];
+  for(const [id,target] of Object.entries(bridge.PRACTICE_MAP)){const item=drills.getDrill(id);assert(!!item&&!!bridge.PRACTICE_TARGETS[target],'4D mapping uses original ID and known target: '+id);}
+  for(const [id,movement] of Object.entries(bridge.MOVEMENT_MAP)){assert(!!drills.getDrill(id)&&movement.days.length>0&&movement.days.every(x=>x>=1&&x<=7),'4D movement/day mapping: '+id);}
+  const handoff=(id,q='',filters={})=>bridge.getHandoff(drills.getDrill(id),drills.getAskContext(q,filters));
+  const examples=[
+   ['v2:SW-021','I hit irons fat','TIP9','SW03','range'],
+   ['v2:SK-001','I miss short putts','TIP9','SK01','green'],
+   ['v2:SK-009','I keep three-putting','TIP9','SK02','green'],
+   ['v2:MB-001','I want gentle spine mobility at home','TIP7','cat-cow',null],
+   ['v2:ST-001','I want controlled core strength at home without weights','TIP7','dead-bug',null],
+  ];
+  for(const [id,q,product,target,context] of examples){
+   const link=handoff(id,q);assert(link?.product===product&&link.href.includes('#coach='+target)&&(!context||link.href.endsWith('&context='+context)),'4D targeted handoff: '+q);
+   assert(!link.href.includes(q)&&link.href.startsWith('https://gavinolearygh.github.io/'),'4D link carries only static identifiers: '+id);
+   const html=drillView.renderDrillDetail(id,'home',[],drills.getAskContext(q));
+   assert(html.includes('tipos-handoff')&&html.includes(link.name),'4D detail links relevant practice: '+id);
+  }
+  for(const [id,q] of [['v2:SW-021','I hit my irons fat on a mat'],['v2:SK-001','I miss short putts at home'],['v2:SK-001','I miss short putts with five minutes'],['v2:SK-001','I miss short putts without balls'],['v2:ST-001','I want core strength at home in five minutes'],['v2:SW-026','My driver goes right'],['v2:ST-017','I want more grip strength']])assert(!handoff(id,q),'4D no misleading or incompatible handoff: '+q);
+  for(const item of drills.DRILLS){const m=unifiedMeta.getDrillSearchMetadata(item.id),link=bridge.getHandoff(item);if(m.context.originalAdvanced||m.context.supervisionRequired)assert(!link,'4D supervised/advanced drill not bridged: '+item.id);}
+  const primaryPutting=drillView.renderDrillResults(askState('I miss short putts'),[],'ask','home');
+  assert(primaryPutting.includes('Open TIP9 practice')&&primaryPutting.includes('SK01&amp;context=green')&&(primaryPutting.match(/class="tipos-handoff"/g)||[]).length===1,'4D single targeted handoff follows primary recommendation');
+  const safetyHandoff=drillView.renderDrillResults(askState('I have knee pain'),[],'ask');
+  assert(!safetyHandoff.includes('tipos-handoff'),'4D no referral on safety route');
+  assert(JSON.stringify(bridgeStorage)===JSON.stringify([storage.getItem(STORAGE_KEY),storage.getItem(LEGACY_KEY)]),'4D no storage writes');
+  assert(shell.includes('./coach-phase2a/phase4d-handoffs.js'),'4D offline cache includes bridge contract');
   return passed;
 };
 const passed=runTests(files,path=>existsSync(new URL('../'+path,import.meta.url)));

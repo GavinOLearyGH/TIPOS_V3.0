@@ -149,3 +149,6 @@ dialog::backdrop{background:#0009}.dialog-head{display:flex;justify-content:spac
 .coaching-refinement{display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--tip-border-subtle);padding-bottom:8px}
 .coaching-refinement .small-button{flex:none}
 @media(hover:hover){.clarification-options .small-button:hover{border-color:var(--tip-action-primary)}.primary-practice:has(a:hover){box-shadow:0 0 0 1px var(--tip-action-primary)}}
+
+/* 4D: optional related practice, never a second homepage CTA. */
+.tipos-handoff{display:grid;gap:8px;min-width:0;border:1px solid var(--tip-border-control);border-radius:var(--tip-radius-md);padding:14px;background:var(--tip-surface);overflow-wrap:anywhere}.tipos-handoff p{font-size:.9375rem;color:var(--tip-muted)}.tipos-handoff .tip-button{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:8px}

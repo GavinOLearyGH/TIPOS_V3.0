@@ -3,9 +3,9 @@ import {TIPState,STORAGE_KEY,LEGACY_KEY} from './state.js';
 import {getJournal,addJournalEntry,updateJournalEntry,deleteJournalEntry} from './journal.js';
 import {detectV2Data,importV2FromThisDevice} from './import-v2.js';
 import {topics} from './topics.js';
-import {getDrill,getFavorites,toggleFavorite} from './drills.js';
+import {getDrill,getFavorites,toggleFavorite,getAskContext} from './drills.js';
 import {getDevelopedDrill} from './developed-drills.js';
-import {getClarification} from './coaching-experience.js';
+import {getClarification,coachingQuery} from './coaching-experience.js';
 import {renderDrills,renderDrillResults,renderDrillDetail,renderAskCard} from './drill-view.js';
 
 const view=document.getElementById('view');
@@ -94,20 +94,20 @@ function renderJournal(){
 }
 function settingsButton(action,title,description){return '<div class="tip-card"><h3>'+title+'</h3><p class="muted">'+description+'</p><button class="tip-button tip-button--secondary" data-action="'+action+'">'+title+'</button></div>'}
 function renderSettings(){return back('golfer','My Golf')+intro('Settings','Manage your Coach data and understand this preview.')+
-  '<section class="tip-card"><h2>About TIPCoach</h2><p>Ask TIP and explore the drill library. A personal golf companion from The Irish Par, within TIPOS — Build the Player.</p><p class="info">Phase 4C · The Coaching Experience · Complete four-dimension library · 477 developed drill instructions; professional review pending. Curated guidance, optional clarification and metadata-based drill discovery, not conversational AI or a substitute for a qualified professional. Journal entries are not automatically analysed.</p><p class="info">Notes are stored in this browser. No account, server sync, or integration with independent TIP7/TIP9 progress.</p></section>'+
+  '<section class="tip-card"><h2>About TIPCoach</h2><p>Ask TIP and explore the drill library. A personal golf companion from The Irish Par, within TIPOS — Build the Player.</p><p class="info">Phase 4D · Guided practice connections · Complete four-dimension library · 477 developed drill instructions; professional review pending. Curated guidance, optional clarification and metadata-based drill discovery, not conversational AI or a substitute for a qualified professional. Journal entries are not automatically analysed.</p><p class="info">Notes are stored in this browser. TIP7 and TIP9 links open related existing practices. Progress remains separate; no account or server sync.</p></section>'+
   settingsButton('export','Export My Golf','Download the complete current V3-compatible snapshot, including historical TIP7/TIP9 activity, memory and other preserved fields.')+
   settingsButton('restore','Restore a backup','Replace the Coach copy with a valid V3 JSON backup. Export your current copy first.')+
   settingsButton('legacy-export','Export original V3 data','Download the original TIPOS V3 snapshot, if available on this browser. Coach never writes to it.')+
   settingsButton('raw-export','Export raw Coach data','Recovery option if a stored Coach snapshot cannot be read.')+
   settingsButton('import-v2','Import TIPOS V2 history','Add available V2 records from this browser without replacing existing Journal entries.')+
-  '<p class="review-note">TIPCoach · Phase 4C · TIP Design System 1.1.0</p>';
+  '<p class="review-note">TIPCoach · Phase 4D · TIP Design System 1.1.0</p>';
 }
 function render(){
   const {route,param,source}=currentRoute();
   storageError='';
   try{TIPState.get()}catch(e){storageError=e.message||'Unable to read local data.'}
   if(storageError&&['tell','golfer'].includes(route)){view.innerHTML=back('home','Ask TIP')+intro('My Golf data needs attention','')+'<section class="tip-card"><p class="error">'+esc(storageError)+'</p><a class="tip-button tip-button--secondary" href="#/settings">Open recovery options</a></section>'}
-  else{view.innerHTML=({home:renderHome,tell:()=>renderTell(param,source),ask:()=>param?renderTopics('ask',param):back('home','Ask TIP')+renderDrills(searchState.ask,savedDrills(),'ask'),explore:()=>param?renderTopics('explore',param):back('home','Ask TIP')+renderDrills(searchState.explore,savedDrills(),'explore'),favorites:()=>back('home','Ask TIP')+renderDrills(searchState.favorites,savedDrills(),'favorites'),drill:()=>renderDrillDetail(param,source,savedDrills()),golfer:renderJournal,settings:renderSettings}[route])()}
+  else{view.innerHTML=({home:renderHome,tell:()=>renderTell(param,source),ask:()=>param?renderTopics('ask',param):back('home','Ask TIP')+renderDrills(searchState.ask,savedDrills(),'ask'),explore:()=>param?renderTopics('explore',param):back('home','Ask TIP')+renderDrills(searchState.explore,savedDrills(),'explore'),favorites:()=>back('home','Ask TIP')+renderDrills(searchState.favorites,savedDrills(),'favorites'),drill:()=>renderDrillDetail(param,source,savedDrills(),['home','ask'].includes(source)?getAskContext(coachingQuery(searchState.ask).query,searchState.ask):undefined),golfer:renderJournal,settings:renderSettings}[route])()}
   view.focus({preventScroll:true});window.scrollTo(0,0);
 }
 function formError(form,message){const el=form.querySelector('[data-form-error]');el.textContent=message;el.hidden=false}
