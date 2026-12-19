@@ -27,7 +27,9 @@ async function checkHome(p,frame){
  await expect(frame.locator(nav+' a[aria-current="location"]')).toHaveText('Home');
  expect(await frame.locator('html').evaluate(()=>window.scrollY)).toBeLessThanOrEqual(1);
  await frame.locator('#tip-products-toggle').click();
- const items=await frame.locator('#tip-product-navigation .tip-product-nav__link > span:first-child').evaluateAll(els=>els.map(e=>e.firstChild.textContent.trim()));
+ await expect(frame.locator('#tip-product-navigation [data-tip-clubhouse]')).toHaveAttribute('href','https://gavinolearygh.github.io/TIPClubhouse/');
+ await expect(frame.locator('#tip-product-navigation h3')).toHaveText(['TIP Games · Play the Game','TIP Studio · Build the Bag','TIP Training · Build the Player']);
+ const items=await frame.locator('#tip-product-navigation .tip-product-nav__link:not([data-tip-clubhouse]) > span:first-child').evaluateAll(els=>els.map(e=>e.firstChild.textContent.trim()));
  expect(items).toEqual(['TIPDaily','TIPWars','TIPDots','TIPStudio','TIPCoach','TIP7','TIP9']);
  await frame.locator('#tip-products-close').click();
 }
