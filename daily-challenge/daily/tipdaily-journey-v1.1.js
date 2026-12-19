@@ -19,7 +19,11 @@
       target.setAttribute('tabindex','-1');
       target.focus({preventScroll:true});
       target.closest('.hole-card').scrollIntoView({block:'start',behavior:'auto'});
-      if(previous===null)target.removeAttribute('tabindex');else target.setAttribute('tabindex',previous);
+      const restore=()=>previous===null?target.removeAttribute('tabindex'):target.setAttribute('tabindex',previous);
+      // Removing a temporary tabindex while focused can blur the heading.
+      // The preview policy keeps the announcement target until focus naturally leaves.
+      if(document.documentElement.dataset.tipFocus==='0.1.4'&&document.activeElement===target)target.addEventListener('blur',restore,{once:true});
+      else restore();
       // Reset the navigation control so the same card can be reached again.
       select.value='';
     });

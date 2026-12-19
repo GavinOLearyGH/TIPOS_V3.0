@@ -5,6 +5,10 @@ on:
     paths:
       - 'vendor/tipcore-0.1.4/**'
       - 'tests/focus-014-browser.mjs'
+      - 'daily-challenge/daily/tipdaily-journey-v1.1.js'
+      - 'daily-challenge/course/index.html'
+      - 'index.html'
+      - 'daily-challenge/index.html'
       - '.github/workflows/tipcore-focus-014.yml'
   workflow_dispatch:
 permissions:

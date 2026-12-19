@@ -11,7 +11,13 @@ export const phase8Tags={
 const focusPaths = {"daily-challenge/index.html":"../","daily-challenge/course/index.html":"../../","daily-challenge/course/cross-country.html":"../../"};
 // Reverse just the exact approved stylesheet opt-in, preserving every other byte.
 export function stripFocus014(path,text){
+ if(path==='daily-challenge/daily/tipdaily-journey-v1.1.js')return text.replace(`      const restore=()=>previous===null?target.removeAttribute('tabindex'):target.setAttribute('tabindex',previous);
+      // Removing a temporary tabindex while focused can blur the heading.
+      // The preview policy keeps the announcement target until focus naturally leaves.
+      if(document.documentElement.dataset.tipFocus==='0.1.4'&&document.activeElement===target)target.addEventListener('blur',restore,{once:true});
+      else restore();`,`      if(previous===null)target.removeAttribute('tabindex');else target.setAttribute('tabindex',previous);`);
  const rel=focusPaths[path];if(!rel)return text;
+ if(path==='daily-challenge/course/index.html')text=text.replace('tipdaily-journey-v1.1.js?v=1-focus014','tipdaily-journey-v1.1.js?v=1');
  return text.replace('<html data-tip-focus="0.1.4"','<html').replace('\n<style>html[data-tip-focus="0.1.4"]{--tip-focus-color:var(--gold,#D9B975)}html[data-tip-focus="0.1.4"] .tipdaily-mobile-header{--tip-focus-color:var(--tip-focus,var(--gold,#D9B975))}html[data-tip-focus="0.1.4"] .tipdaily-section-nav .tipdaily-nav-link{--tip-focus-width:2px;--tip-focus-offset:-2px}</style>\n<link rel="stylesheet" href="'+rel+'vendor/tipcore-0.1.4/design/focus.css">\n','');
 }
 export function stripPhase8Entry(path,text){text=stripFocus014(path,text);return phase8Tags[path]?text.replace(phase8Tags[path],''):text;}
