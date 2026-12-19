@@ -1,0 +1,19 @@
+name: TIPDaily Activity Awareness
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  activity:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/tipdaily-activity.test.mjs
+      - run: node tests/tipdaily-phase8-source.mjs

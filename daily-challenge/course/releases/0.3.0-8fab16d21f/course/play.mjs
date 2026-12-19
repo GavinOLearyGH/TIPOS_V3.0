@@ -62,10 +62,17 @@ if(eventMode){
     $('game-home').href=eventPlay.returnURL();$('game-home').textContent='Back to event';$('course-home').hidden=true;
     try{eventData=await eventPlay.open();officialSession=eventData.session;$('game-home').href=eventPlay.returnURL();}catch(error){$('render-error').hidden=false;$('render-error').textContent=error.message;$('stage').hidden=true;throw error;}
 }
+// Preview-only resume guard: never call the existing start path to replace a missing saved round.
+const activityPreview=officialDay&&!eventMode&&location.protocol==='https:'&&location.hostname==='gavinolearygh.github.io'?await import('../../../../daily/activity-resume.mjs?v=1.1.0').catch(()=>null):null;
 if(officialDay){
     try{
         if(officialDay!==dayKey())throw Error('This daily challenge has closed. Return Home to play today.');
-        officialSession=await startOfficial(mode);
+        if(location.protocol==='https:'&&location.hostname==='gavinolearygh.github.io'&&requested.get('tipresume')==='1'){
+            officialSession=activityPreview?.previewRoundResume(mode,officialDay,requested.get('source'));
+            if(!officialSession){location.replace(links.home);throw Error('Saved round is no longer available. Return Home.');}
+            const clean=new URL(location.href);clean.searchParams.delete('tipresume');clean.searchParams.delete('source');history.replaceState(null,'',clean);
+        }else officialSession=await startOfficial(mode);
+        activityPreview?.advertiseDaily(mode);
         // Completed rounds can use the current result screen; live shots stay pinned.
         if(officialSession.status!=='completed'&&officialSession.build!==buildId){location.replace(officialURL(officialSession));throw Error('Opening your saved round version…');}
     }catch(error){$('render-error').hidden=false;$('render-error').textContent=error.message;$('stage').hidden=true;throw error;}
@@ -1278,6 +1285,7 @@ async function finishOfficialShot(){
         if(update)eventData={...eventData,...update};
         const next=update?.session??await submitOfficialShot(officialSession,shot);officialSession=next;pendingShot=null;
         try{localStorage.removeItem(pendingKey());}catch{}
+        activityPreview?.advertiseDaily(mode);
         const history=next.hole===course.number?next.state.history:round.state.history;
         showLastShot(history.at(-1),history.length,true);
         if(next.hole!==course.number||next.status==='completed'){

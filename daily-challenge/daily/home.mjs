@@ -11,6 +11,9 @@ import {greenSpeedLabel} from '../course/releases/0.3.0-8fab16d21f/core/physics.
 import {recordedPlayDevice} from '../course/releases/0.3.0-8fab16d21f/core/play-device.mjs';
 import {closestResult as nameOf,playerLabel,renderLeaderboard} from '../ui/leaderboard.mjs?v=16-board';
 
+// Activity awareness is exclusively the Pages preview; production keeps the existing path.
+const activityPreview=location.protocol==='https:'&&location.hostname==='gavinolearygh.github.io'?await import('./activity-resume.mjs?v=1.1.0').catch(()=>null):null;
+activityPreview?.previewHome();
 applyClubTheme('springhaven');
 const $=id=>document.getElementById(id),day=dayKey(),types=['ace',...Object.keys(roundModes)];
 const yesterday=new Date(Date.parse(day+'T00:00:00Z')-86400000).toISOString().slice(0,10);
@@ -271,7 +274,7 @@ async function playChallenge(kind,button,status){
  if(dayKey()!==day){location.reload();return;}
  if(kind==='ace'){location.href=$('play-ace').href;return;}
  button.disabled=true;
- try{location.href=officialURL(await startOfficial(kind));}
+ try{const session=await startOfficial(kind);activityPreview?.advertiseDaily(kind);location.href=officialURL(session);}
  catch(error){status.textContent=error.message;}finally{button.disabled=false;}
 }
 if(invitation&&invitation.day<=day){
