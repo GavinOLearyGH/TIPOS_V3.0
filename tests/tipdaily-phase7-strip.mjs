@@ -8,7 +8,13 @@ export const phase8Tags={
   "daily-challenge/course/releases/0.3.0-8fab16d21f/course/play.html": "<script src=\"../../../../daily/tipdaily-preview-entry.js?v=1\"></script>",
   "daily-challenge/course/releases/0.3.0-8fab16d21f/course/range.html": "<script src=\"../../../../daily/tipdaily-preview-entry.js?v=1\"></script>"
 };
-export function stripPhase8Entry(path,text){return phase8Tags[path]?text.replace(phase8Tags[path],''):text;}
+const focusPaths = {"daily-challenge/index.html":"../","daily-challenge/course/index.html":"../../","daily-challenge/course/cross-country.html":"../../"};
+// Reverse just the exact approved stylesheet opt-in, preserving every other byte.
+export function stripFocus014(path,text){
+ const rel=focusPaths[path];if(!rel)return text;
+ return text.replace('<html data-tip-focus="0.1.4"','<html').replace('\n<style>html[data-tip-focus="0.1.4"]{--tip-focus-color:var(--gold,#D9B975)}html[data-tip-focus="0.1.4"] .tipdaily-mobile-header{--tip-focus-color:var(--tip-focus,var(--gold,#D9B975))}html[data-tip-focus="0.1.4"] .tipdaily-section-nav .tipdaily-nav-link{--tip-focus-width:2px;--tip-focus-offset:-2px}</style>\n<link rel="stylesheet" href="'+rel+'vendor/tipcore-0.1.4/design/focus.css">\n','');
+}
+export function stripPhase8Entry(path,text){text=stripFocus014(path,text);return phase8Tags[path]?text.replace(phase8Tags[path],''):text;}
 import assert from "node:assert/strict";
 import {execFileSync} from "node:child_process";
 // Reverse only the separately approved exact Phase 5 product-menu fragment for historical comparisons.

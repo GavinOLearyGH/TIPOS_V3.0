@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-club-theme="springhaven" data-tip-design-version="1.1.0"><head><script>(()=>{const key="irish-par-theme",choiceKey="irish-par-theme-choice";function clubTheme(){
+<html data-tip-focus="0.1.4" lang="en" data-club-theme="springhaven" data-tip-design-version="1.1.0"><head><script>(()=>{const key="irish-par-theme",choiceKey="irish-par-theme-choice";function clubTheme(){
     const requested=new URLSearchParams(globalThis.location?.search).get('theme');
     if(requested==='springhaven'||requested==='irish-par')return requested;
     try{
@@ -35,6 +35,9 @@
 <link rel="stylesheet" href="./daily/tipdaily-mobile-v1.1.css?v=1.1.0"><link rel="stylesheet" href="./daily/tipdaily-home-v1.1.css?v=5">
 <link rel="stylesheet" href="./daily/tipdaily-score-v1.1.css?v=1">
 <link rel="stylesheet" href="./daily/tipdaily-news-events-v1.1.css?v=1">
+
+<style>html[data-tip-focus="0.1.4"]{--tip-focus-color:var(--gold,#D9B975)}html[data-tip-focus="0.1.4"] .tipdaily-mobile-header{--tip-focus-color:var(--tip-focus,var(--gold,#D9B975))}html[data-tip-focus="0.1.4"] .tipdaily-section-nav .tipdaily-nav-link{--tip-focus-width:2px;--tip-focus-offset:-2px}</style>
+<link rel="stylesheet" href="../vendor/tipcore-0.1.4/design/focus.css">
 </head>
 <body>
 <header class="tip-app-header tipdaily-mobile-header" id="tipdaily-home">

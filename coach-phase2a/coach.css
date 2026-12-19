@@ -11,7 +11,6 @@ h1{font-size:clamp(1.75rem,6vw,2rem)}
 h2{font-size:1.25rem}h3{font-size:1.125rem}
 .coach-shell{max-width:560px;margin:auto;display:flex;flex-direction:column;min-height:100dvh}
 .coach-main{padding:var(--tip-header-content-gap,24px) var(--tip-header-gutter,16px) calc(24px + env(safe-area-inset-bottom,0px));display:grid;align-content:start;gap:16px;flex:1;min-width:0;overflow-wrap:anywhere}
-.coach-main:focus{outline:none}
 .intro{display:grid;gap:8px;padding:4px 0 6px}
 .eyebrow{font-size:.8125rem;color:var(--tip-action-primary);font-weight:750;letter-spacing:.05em;text-transform:uppercase}
 .subtitle,.muted{color:var(--tip-muted);font-size:.9375rem}
@@ -20,7 +19,6 @@ h2{font-size:1.25rem}h3{font-size:1.125rem}
 .tip-button{min-height:48px;white-space:normal}
 .tip-button--primary,.tip-button--secondary{width:100%}
 .arrow-link{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;color:var(--tip-action-primary);font-weight:700;}
-:where(button,a,input,textarea,select,summary):focus-visible{outline:3px solid var(--tip-focus);outline-offset:3px}
 .back{display:inline-flex;align-items:center;min-height:48px;width:fit-content;color:var(--tip-action-primary);font-weight:700}
 form{display:grid;gap:14px;min-width:0}label{display:grid;gap:6px;font-weight:650;font-size:.875rem;min-width:0}
 textarea{resize:vertical;min-height:132px}input,textarea,select{font-size:1rem!important}
@@ -86,7 +84,6 @@ dialog::backdrop{background:#0009}.dialog-head{display:flex;justify-content:spac
 #drillResults{display:grid;gap:12px;min-width:0}
 .ask-answer{border-color:var(--tip-border-control)}
 .ask-answer-mark{display:grid;place-items:center;min-width:36px;min-height:36px;font-size:.8rem;letter-spacing:.05em;color:var(--tip-action-primary);border:1px solid var(--tip-border-control);border-radius:9px;font-weight:800}
-.ask-answer h2:focus{outline:none}
 .ask-answer strong{color:var(--tip-text)}
 #tellForm textarea{min-height:100px}
 @media(max-width:360px){.ask-tip-card .example-queries{display:grid;grid-template-columns:1fr}.ask-tip-card .example-queries button{width:100%}}
