@@ -20,7 +20,7 @@ export function stripFocus014(path,text){
  if(path==='daily-challenge/course/index.html')text=text.replace('tipdaily-journey-v1.1.js?v=1-focus014','tipdaily-journey-v1.1.js?v=1');
  return text.replace('<html data-tip-focus="0.1.4"','<html').replace('\n<style>html[data-tip-focus="0.1.4"]{--tip-focus-color:var(--gold,#D9B975)}html[data-tip-focus="0.1.4"] .tipdaily-mobile-header{--tip-focus-color:var(--tip-focus,var(--gold,#D9B975))}html[data-tip-focus="0.1.4"] .tipdaily-section-nav .tipdaily-nav-link{--tip-focus-width:2px;--tip-focus-offset:-2px}</style>\n<link rel="stylesheet" href="'+rel+'vendor/tipcore-0.1.4/design/focus.css">\n','');
 }
-export function stripPhase8Entry(path,text){if(Object.hasOwn(focusPaths,path))text=text.replace("<h3>TIP Training · Build the Player</h3>","<h3>TIPOS · Build the Player</h3>").replace("<h3>TIP Training</h3>","<h3>TIPOS</h3>");text=stripFocus014(path,text);return phase8Tags[path]?text.replace(phase8Tags[path],''):text;}
+export function stripPhase8Entry(path,text){if(path==='daily-challenge/index.html')text=text.replace('tipdaily-menu-phase5.mjs?v=brand015"','tipdaily-menu-phase5.mjs"');if(Object.hasOwn(focusPaths,path))text=text.replace("<h3>TIP Training · Build the Player</h3>","<h3>TIPOS · Build the Player</h3>").replace("<h3>TIP Training</h3>","<h3>TIPOS</h3>");text=stripFocus014(path,text);return phase8Tags[path]?text.replace(phase8Tags[path],''):text;}
 import assert from "node:assert/strict";
 import {execFileSync} from "node:child_process";
 // Reverse only the separately approved exact Phase 5 product-menu fragment for historical comparisons.

@@ -97,9 +97,9 @@ function renderSettings(){return back('golfer','My Golf')+intro('Settings','Mana
   '<section class="tip-card"><h2>About TIPCoach</h2><p>Ask TIP and explore the drill library. A personal golf companion from The Irish Par, within TIPTraining — Build the Player.</p><p class="info">Phase 4D · Guided practice connections · Complete four-dimension library · 477 developed drill instructions; professional review pending. Curated guidance, optional clarification and metadata-based drill discovery, not conversational AI or a substitute for a qualified professional. Journal entries are not automatically analysed.</p><p class="info">Notes are stored in this browser. TIP7 and TIP9 links open related existing practices. Progress remains separate; no account or server sync.</p></section>'+
   settingsButton('export','Export My Golf','Download the complete current V3-compatible snapshot, including historical TIP7/TIP9 activity, memory and other preserved fields.')+
   settingsButton('restore','Restore a backup','Replace the Coach copy with a valid V3 JSON backup. Export your current copy first.')+
-  settingsButton('legacy-export','Export original V3 data','Download the original TIPOS V3 snapshot, if available on this browser. Coach never writes to it.')+
+  settingsButton('legacy-export','Export original V3 data','Download the original legacy V3 snapshot, if available on this browser. Coach never writes to it.')+
   settingsButton('raw-export','Export raw Coach data','Recovery option if a stored Coach snapshot cannot be read.')+
-  settingsButton('import-v2','Import TIPOS V2 history','Add available V2 records from this browser without replacing existing Journal entries.')+
+  settingsButton('import-v2','Import legacy V2 history','Add available V2 records from this browser without replacing existing Journal entries.')+
   '<p class="review-note">TIPCoach · Phase 4D · TIP Design System 1.1.0</p>';
 }
 function render(){
@@ -172,14 +172,14 @@ view.addEventListener('click',event=>{
     if(action==='legacy-export')download(TIPState.exportRaw(LEGACY_KEY),'tipos-v3-original.json');
     if(action==='raw-export')download(TIPState.exportRaw(STORAGE_KEY),'tip-coach-raw.json');
     if(action==='restore')restoreFile.click();
-    if(action==='import-v2'){const found=detectV2Data();if(!found.available){flash('No TIPOS V2 data was found on this browser.');return}if(confirm('Import available V2 history into Coach? Existing entries will be kept.')){const result=importV2FromThisDevice();go('golfer');flash(result.imported+' V2 entries imported.');}}
+    if(action==='import-v2'){const found=detectV2Data();if(!found.available){flash('No legacy V2 data was found on this browser.');return}if(confirm('Import available V2 history into Coach? Existing entries will be kept.')){const result=importV2FromThisDevice();go('golfer');flash(result.imported+' V2 entries imported.');}}
   }catch(e){flash(e.message||'Could not complete that action.')}
 });
 dialog.addEventListener('click',event=>{if(event.target===dialog||event.target.closest('[data-close]'))dialog.close()});
 dialog.addEventListener('submit',event=>{if(event.target.id!=='editForm')return;event.preventDefault();try{const entry=entryById(event.target.dataset.entryId);if(!entry||entryIsArchive(entry))throw new Error('This record cannot be edited.');save(event.target,entry);dialog.close();render();flash('Note updated.')}catch(e){formError(event.target,e.message||'Could not save changes.')}});
 restoreFile.addEventListener('change',async()=>{
   const file=restoreFile.files?.[0];if(!file)return;
-  try{const raw=await file.text();if(confirm('Replace the current Coach data with this backup? Your original TIPOS V3 data will not be changed.')){TIPState.restoreSnapshot(raw);go('golfer');flash('Backup restored to Coach.');}}
+  try{const raw=await file.text();if(confirm('Replace the current Coach data with this backup? Your original legacy V3 data will not be changed.')){TIPState.restoreSnapshot(raw);go('golfer');flash('Backup restored to Coach.');}}
   catch(e){flash(e.message||'Could not restore the backup.')}finally{restoreFile.value=''}
 });
 window.addEventListener('hashchange',render);
