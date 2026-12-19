@@ -30,7 +30,7 @@ export function renderAskCard(s,home=false){
 function renderHandoff(item,context){
  const handoff=getHandoff(item,context);
  if(!handoff)return '';
- return '<aside class="tipos-handoff" aria-label="Guided practice"><span class="topic-tag">'+escape(handoff.product)+' · Guided practice</span><h3>'+escape(handoff.name)+'</h3><p>'+escape(handoff.body)+'</p><a class="tip-button tip-button--secondary" href="'+escape(handoff.href)+'">'+(handoff.product==='TIP7'?'View TIP7 Foundation':'Open TIP9 practice')+' <span aria-hidden="true">→</span></a></aside>';
+ return '<aside class="tipos-handoff" aria-label="Guided practice"><span class="topic-tag">'+escape(handoff.product)+' · Guided practice</span><h3>'+escape(handoff.name+(handoff.product==='TIP7'?' in Foundation':' practice'))+'</h3><p>'+escape(handoff.body)+'</p><a class="tip-button tip-button--secondary" href="'+escape(handoff.href)+'">'+(handoff.product==='TIP7'?'View TIP7 Foundation':'Open TIP9 practice')+' <span aria-hidden="true">→</span></a></aside>';
 }
 function primaryRecommendation(item,source,favorites){
  const developed=getDevelopedDrill(item.id),details=recommendationDetails(item);
