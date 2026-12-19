@@ -55,7 +55,7 @@ for(const [width,height] of [[768,1024],[1363,936]]){
  test('desktop geometry unchanged '+width+'x'+height,async({browser,request},testInfo)=>{
    const measure=async legacy=>{
      const c=await browser.newContext({viewport:{width,height},serviceWorkers:'block'});
-     const p=await c.newPage();await attach(p,request,legacy);await p.goto(preview);await ready(p);
+     const p=await c.newPage();await attach(p,request,legacy);await p.goto(preview+'?layout=desktop');await ready(p);
      if(!legacy)await expect(p.locator('.tipdaily-mobile-header')).toBeHidden();
      const out={};
      for(const s of ['.daily-home','.daily-header','.daily-header h1','#streak','#today-conditions','.challenge-grid','.challenge-card'])out[s]=await p.locator(s).first().boundingBox();

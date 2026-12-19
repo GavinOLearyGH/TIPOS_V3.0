@@ -39,14 +39,18 @@ export function mountOrdinaryEventHeader(){
   // The old event masthead remains in place until the normal header is ready.
   if(!document.body.classList.contains('tipdaily-standard-event'))return;
   const template=document.createElement('template');template.innerHTML=markup;
-  if(location.hostname==='gavinolearygh.github.io'){
-   try{
-    const {registry}=await import('../../vendor/tipcore-0.1.5/registry/products.generated.mjs');
-    const heading=[...template.content.querySelectorAll('h3')].find(h=>h.textContent==='TIPOS');
-    if(heading)heading.textContent=registry.pillars.find(p=>p.id==='tipos').name;
-   }catch{/* Original disclosure remains usable if the local registry is unavailable. */}
+  const preview=location.protocol==='https:'&&location.hostname==='gavinolearygh.github.io';
+  if(preview){
+   const heading=[...template.content.querySelectorAll('h3')].find(h=>h.textContent==='TIPOS');
+   if(heading)heading.textContent='TIP Training';
   }
   document.body.prepend(template.content);
+  if(preview){
+   try{
+    const {fillProductPanel}=await import('../../tipcore-panel-phase5.mjs?v=brand015');
+    fillProductPanel(document,'tipdaily');
+   }catch{/* Preserve the original ordinary-event disclosure if the local registry is unavailable. */}
+  }
   try{
    await import('../daily/tipdaily-product-nav.js?v=1.1.0');
    document.body.classList.add('tipdaily-has-event-header');
