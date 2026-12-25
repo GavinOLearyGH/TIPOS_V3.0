@@ -183,7 +183,7 @@ test('V1.1 normal-mode header geometry and optional product navigation',async({p
   await expect(menu.getByRole('link',{name:/TIPDaily/})).toHaveAttribute('href','https://www.theirishpar.com/DailyChallenge/');
   await expect(menu.getByRole('link',{name:/TIPWars/})).toHaveAttribute('href','https://gavinolearygh.github.io/TIPWars/');
   await expect(menu.getByRole('link',{name:/TIPDots/})).toHaveAttribute('href','https://gavinolearygh.github.io/TIPDots/');
-  await expect(menu.getByRole('heading',{name:'TIP Studio · Build the Bag'})).toBeVisible();
+  await expect(menu.getByRole('heading',{name:'TIPStudio · Build the Bag'})).toBeVisible();
   await expect(menu.getByRole('link',{name:/TIP7/})).toHaveAttribute('href','https://gavinolearygh.github.io/TIP7_v0.1/');
   await expect(menu.getByRole('link',{name:/TIP9/})).toHaveAttribute('href','https://gavinolearygh.github.io/TIP9_v0.1/');
   await page.keyboard.press('Escape');await expect(menu).toBeHidden();await expect(trigger).toBeFocused();

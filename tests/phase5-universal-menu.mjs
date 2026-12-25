@@ -3,15 +3,15 @@ import assert from "node:assert/strict";
 import {spawn,execFileSync} from "node:child_process";
 import {readFileSync,mkdirSync} from "node:fs";
 import {createHash} from "node:crypto";
-import {registry} from "../vendor/tipcore-0.1.5/registry/products.generated.mjs";
-import {menuModel,validateRegistry} from "../vendor/tipcore-0.1.5/registry/registry.mjs";
-import {registryForHost} from "../vendor/tipcore-0.1.5/registry/preview-routing.mjs";
-const pin=JSON.parse(readFileSync("vendor/tipcore-0.1.5/PIN.json","utf8"));
+import {registry} from "../vendor/tipcore-0.4.0/registry/products.generated.mjs";
+import {menuModel,validateRegistry} from "../vendor/tipcore-0.4.0/registry/registry.mjs";
+import {registryForHost} from "../vendor/tipcore-0.4.0/registry/preview-routing.mjs";
+const pin=JSON.parse(readFileSync("vendor/tipcore-0.4.0/PIN.json","utf8"));
 for(const f of pin.files){const b=readFileSync(f.path);assert.equal(createHash("sha1").update("blob "+b.length+"\0").update(b).digest("hex"),f.gitBlobSha,f.path)}
-assert.deepEqual(registry,JSON.parse(readFileSync("vendor/tipcore-0.1.5/registry/products.json")));
+assert.deepEqual(registry,JSON.parse(readFileSync("vendor/tipcore-0.4.0/registry/products.json")));
 assert.deepEqual(validateRegistry(registry),[]);
-const expectedIds=["tipdaily","tipwars","tipdots","tipstudio","tipcoach","tip7","tip9"];
-const expectedNames=["TIPDaily","TIPWars","TIPDots","TIPStudio","TIPCoach","TIP7","TIP9"];
+const expectedIds=["tiplinks","tipdaily","tipwars","tipdots","tippuzzle","tipstudio","tipcoach","tip7","tip9"];
+const expectedNames=["TIPLinks","TIPDaily Springhaven","TIPWars","TIPDots","TIPPuzzle","TIPStudio","TIPCoach","TIP7","TIP9"];
 assert.deepEqual(registry.menuProductIds,expectedIds);
 const prefix="/TIPOS_V3.0/",server=spawn("python3",["-m","http.server","8875","--bind","127.0.0.1"],{stdio:"ignore"}),local="http://127.0.0.1:8875/";
 const products=[{"id":"tipdaily","path":"daily-challenge/"},{"id":"tipcoach","path":""}];
@@ -25,9 +25,11 @@ try{
   const page=await ctx.newPage();await page.goto("https://"+host+prefix+product.path,{waitUntil:"domcontentloaded"});
   const button=page.getByRole("button",{name:"Explore TIP products"}),nav=page.getByRole("navigation",{name:"TIP products"});
   await button.waitFor({state:"visible",timeout:20000});
-  await page.locator('[data-tipcore="0.1.5"]').waitFor({state:"attached",timeout:15000});
+  await page.locator('[data-tipcore="'+(host!=="gavinolearygh.github.io"&&product.id==="tipdaily"?'0.1.5':'0.4.0')+'"]').waitFor({state:"attached",timeout:15000});
   await button.click();assert.ok(await nav.isVisible());
-  const expected=menuModel(registryForHost(registry,host),product.id).groups.flatMap(g=>g.products);
+  const legacy=host!=="gavinolearygh.github.io"&&product.id==="tipdaily";
+  const active=legacy?(await import("../vendor/tipcore-0.1.5/registry/products.generated.mjs")).registry:registry;
+  const expected=menuModel(registryForHost(active,host),product.id).groups.flatMap(g=>g.products);
   const returnLink=nav.locator('[data-tip-clubhouse]');
   const isPages=host==="gavinolearygh.github.io";
   assert.equal(await returnLink.count(),isPages?1:0,"Clubhouse only on Pages");
@@ -40,11 +42,11 @@ try{
    assert.ok((await returnLink.textContent()).includes("TIPClubhouse"));
   }
   const actual=await nav.locator(".tip-product-nav__link:not([data-tip-clubhouse])").evaluateAll(es=>es.map(e=>({name:e.querySelector("span").childNodes[0].textContent,href:e.getAttribute("href"),current:e.getAttribute("aria-current"),h:e.getBoundingClientRect().height,text:e.textContent})));
-  assert.deepEqual(actual.map(x=>x.name),expectedNames);
+  assert.deepEqual(actual.map(x=>x.name),expected.map(x=>x.name));
   assert.deepEqual(actual.map(x=>x.href),expected.map(x=>x.href));
   assert.equal(actual.filter(x=>x.current==="page").length,1);
-  assert.equal(actual.findIndex(x=>x.current==="page"),expectedIds.indexOf(product.id));
-  assert.deepEqual(await nav.locator("h3").allTextContents(),["TIP Games · Play the Game","TIP Studio · Build the Bag","TIP Training · Build the Player"]);
+  assert.equal(actual.findIndex(x=>x.current==="page"),active.menuProductIds.indexOf(product.id));
+  assert.deepEqual(await nav.locator("h3").allTextContents(),active.pillars.map(g=>g.name+" · "+g.promise));
   assert.ok(actual.every(x=>x.h>=48),"Menu entries must be at least 48px tall");
   if(host==="gavinolearygh.github.io")assert.ok(actual.every(x=>x.href===null||x.href.startsWith("https://gavinolearygh.github.io/")));
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,"Page horizontal overflow");
@@ -56,7 +58,7 @@ try{
    assert.ok(guarded,"Challenge start navigation guard");
    await page.keyboard.press("Escape");
   }
-  console.log("PASS "+product.id+" "+host+" "+width+"px — 7 pillar entries + Pages-only Clubhouse, one current, exact routes, 48px, Escape");
+  console.log("PASS "+product.id+" "+host+" "+width+"px — 9 pillar entries + Pages-only Clubhouse, one current, exact routes, 48px, Escape");
   await ctx.close()
  }
 }finally{await browser?.close();server.kill()}

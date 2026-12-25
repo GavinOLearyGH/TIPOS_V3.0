@@ -1,0 +1,13 @@
+{
+  "repository": "TIPOS_V3.0",
+  "products": [
+    "tipcoach",
+    "tipdaily"
+  ],
+  "activeImports": {
+    "tipcore-entry-phase5.mjs": "tipcore-panel-040.mjs",
+    "daily-challenge/daily/tipdaily-menu-phase5.mjs": "location.hostname===\"gavinolearygh.github.io\"",
+    "tipcore-panel-040.mjs": "tipcore-0.4.0/registry/products.generated.mjs",
+    "sw.js": "./vendor/tipcore-0.4.0/components/product-menu/product-menu.mjs"
+  }
+}
