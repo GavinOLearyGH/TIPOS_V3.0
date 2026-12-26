@@ -1,0 +1,10 @@
+# TIPCoach Phase 4E — Daily Touch integration
+- Baseline: audited TIPOS_V3.0 main 85283f072732fa7a09ae9c3b09cc3ff0de358363.
+- TIPCore 0.6.0: 90742ca6af1aefd2ae278f22c191b10de22aaaf1; Daily Touch 1.1.0; Registry 2.0.0. Existing navigation/Activity Status pins unchanged.
+- Exact local runtime slice and generated registry match the hashes supplied in TIPClubhouse V0.5.2's release pin. Registry generated independently from pinned TIPCore products.json, byte-equal to Clubhouse. The public pillar is TIPTraining; registry's existing internal pillar ID remains tipos.
+- The read-only Clubhouse component fixture is from TIPClubhouse V0.5.2 commit c48fa9e5b33b80ad82b02667cd85ea1c4b8602ea (Git blob 265070697ad24fda6987dfab7d1741f4742b0755). Tests mount the unmodified component against the shared IndexedDB ledger on a synthetic same-origin route, not live user data.
+- New direct Tell saves only: exact committed journal readback, nonblank reflection, supported entry category or valid recorded drill. Equipment selection, invalid drill reference, edits, deletes, imports/restores and passive use do not qualify. Stable existing journal ID and UTC save instant are transient adapter inputs. No journal note, drill ID, or metrics appear in the seven-field event.
+- Optional adapter/store errors cannot delay or prevent journal persistence. One submit form can commit only once; new independent forms can save separate notes. Ledger deduplicates by opaque identity. No backfill or new storage schema.
+- No homepage/card/streak changes. No changes to drills, Journal storage, historical records, or other products. Coach shell cache updated for its local contract modules.
+- Verification: run `node tests/coach-phase2a-source.mjs`, `node --test coach-phase2a/daily-touch.test.mjs`, `npx playwright test --config coach-phase2a/playwright.config.mjs`. Tests use synthetic isolated browser contexts. Physical Safari and installed Home Screen testing is an independent owner review gate; no cross-context synchronisation.
+- Authorised Pages preview only: https://gavinolearygh.github.io/TIPOS_V3.0/. No live website or production package.

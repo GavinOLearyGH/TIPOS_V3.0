@@ -1,0 +1,52 @@
+{
+  "sourceCommit": "90742ca6af1aefd2ae278f22c191b10de22aaaf1",
+  "tipCoreVersion": "0.6.0",
+  "dailyTouchVersion": "1.1.0",
+  "compatibleVersions": [
+    "1.0.0",
+    "1.1.0"
+  ],
+  "registryVersion": "2.0.0",
+  "files": [
+    {
+      "path": "coach-phase2a/vendor/tipcore-0.6.0/daily-touch/1.1.0/adapters.mjs",
+      "upstreamPath": "daily-touch/1.1.0/adapters.mjs",
+      "sha256": "f77f121cd0ff3fd2e6d726519704e36b72c0031c920732fa44e62001d3471b94"
+    },
+    {
+      "path": "coach-phase2a/vendor/tipcore-0.6.0/daily-touch/1.1.0/calendar.mjs",
+      "upstreamPath": "daily-touch/1.1.0/calendar.mjs",
+      "sha256": "4c1adefd370d7de6dd6d46744071dd5742c22e57cd88417a51f35bbdad18578a"
+    },
+    {
+      "path": "coach-phase2a/vendor/tipcore-0.6.0/daily-touch/1.1.0/event.mjs",
+      "upstreamPath": "daily-touch/1.1.0/event.mjs",
+      "sha256": "575549ac0ea64d42460780e0c1f5de564944764cb67668864311d47136d770fb"
+    },
+    {
+      "path": "coach-phase2a/vendor/tipcore-0.6.0/daily-touch/1.1.0/index.mjs",
+      "upstreamPath": "daily-touch/1.1.0/index.mjs",
+      "sha256": "6c0ffb20bc77234baa146690d3fce3831dd2c93d3124b898d5b910f5d5402314"
+    },
+    {
+      "path": "coach-phase2a/vendor/tipcore-0.6.0/daily-touch/1.1.0/store.mjs",
+      "upstreamPath": "daily-touch/1.1.0/store.mjs",
+      "sha256": "50971b6e8ba5939b2a5c33831ba1c6b06e834ebf75c69175c30ae99f9c032b7a"
+    },
+    {
+      "path": "coach-phase2a/vendor/tipcore-0.6.0/daily-touch/1.1.0/summary.mjs",
+      "upstreamPath": "daily-touch/1.1.0/summary.mjs",
+      "sha256": "590143bb2a01ad33ec1e841410cf09150398c41c21300fa30d98ddb1af12e07e"
+    },
+    {
+      "path": "coach-phase2a/vendor/tipcore-0.6.0/daily-touch/1.1.0/version.mjs",
+      "upstreamPath": "daily-touch/1.1.0/version.mjs",
+      "sha256": "7445d3167ad11f03527f3d4bad0fef4c5c0e4ed1836ab143da812fe3bb4cdc18"
+    },
+    {
+      "path": "coach-phase2a/vendor/tipcore-0.6.0/registry/products.generated.mjs",
+      "upstreamPath": "registry/products.generated.mjs",
+      "sha256": "4e60bcb6a83da4d2c5ddf0402a3effd10a0b94d92e7a169e5183a10926cb7715"
+    }
+  ]
+}

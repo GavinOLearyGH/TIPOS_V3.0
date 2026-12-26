@@ -1,4 +1,4 @@
-name: TIPCoach Phase 4D validation
+name: TIPCoach Phase 4E validation
 on:
   push:
     branches: [main]
@@ -24,6 +24,8 @@ jobs:
           cache: npm
       - name: Source migration regression checks
         run: node tests/coach-phase2a-source.mjs
+      - name: Daily Touch pin and contract regressions
+        run: node --test coach-phase2a/daily-touch.test.mjs
       # The inherited root lockfile is incomplete. Install the existing declared test tooling only on CI.
       - run: npm install --no-package-lock --no-audit --no-fund --ignore-scripts
       - run: npx playwright install --with-deps chromium webkit

@@ -94,13 +94,13 @@ function renderJournal(){
 }
 function settingsButton(action,title,description){return '<div class="tip-card"><h3>'+title+'</h3><p class="muted">'+description+'</p><button class="tip-button tip-button--secondary" data-action="'+action+'">'+title+'</button></div>'}
 function renderSettings(){return back('golfer','My Golf')+intro('Settings','Manage your Coach data and understand this preview.')+
-  '<section class="tip-card"><h2>About TIPCoach</h2><p>Ask TIP and explore the drill library. A personal golf companion from The Irish Par, within TIPTraining — Build the Player.</p><p class="info">Phase 4D · Guided practice connections · Complete four-dimension library · 477 developed drill instructions; professional review pending. Curated guidance, optional clarification and metadata-based drill discovery, not conversational AI or a substitute for a qualified professional. Journal entries are not automatically analysed.</p><p class="info">Notes are stored in this browser. TIP7 and TIP9 links open related existing practices. Progress remains separate; no account or server sync.</p></section>'+
+  '<section class="tip-card"><h2>About TIPCoach</h2><p>Ask TIP and explore the drill library. A personal golf companion from The Irish Par, within TIPTraining — Build the Player.</p><p class="info">Phase 4E · Guided practice connections · Complete four-dimension library · 477 developed drill instructions; professional review pending. Curated guidance, optional clarification and metadata-based drill discovery, not conversational AI or a substitute for a qualified professional. Journal entries are not automatically analysed.</p><p class="info">Notes are stored in this browser. TIP7 and TIP9 links open related existing practices. Progress remains separate; no account or server sync.</p></section>'+
   settingsButton('export','Export My Golf','Download the complete current V3-compatible snapshot, including historical TIP7/TIP9 activity, memory and other preserved fields.')+
   settingsButton('restore','Restore a backup','Replace the Coach copy with a valid V3 JSON backup. Export your current copy first.')+
   settingsButton('legacy-export','Export original V3 data','Download the original legacy V3 snapshot, if available on this browser. Coach never writes to it.')+
   settingsButton('raw-export','Export raw Coach data','Recovery option if a stored Coach snapshot cannot be read.')+
   settingsButton('import-v2','Import legacy V2 history','Add available V2 records from this browser without replacing existing Journal entries.')+
-  '<p class="review-note">TIPCoach · Phase 4D · TIP Design System 1.1.0</p>';
+  '<p class="review-note">TIPCoach · Phase 4E · TIP Design System 1.1.0</p>';
 }
 function render(){
   const {route,param,source}=currentRoute();
@@ -131,7 +131,46 @@ function payload(form,existing){
     dimensions:existing?.dimensions??(type==='practice'||type==='round'?['skill']:[]),
     reflection:{...(existing?.reflection||{}),text:note}};
 }
-function save(form,existing=null){const p=payload(form,existing);if(existing)return updateJournalEntry(existing.id,p);const drill=getDrill(form.dataset.drillId);if(drill)return addJournalEntry({...p,type:'practice',title:p.title==='Note'?drill.title:p.title,source:'coach-drill',dimensions:[drill.dimension.toLowerCase()],activity:{kind:'drill',drillId:drill.id}});return addJournalEntry({...p,source:'coach-tell'});}
+// Only this new, direct Tell submit path can attest a Daily Touch. Imports, restores,
+// edits, favourites and all read-only routes retain their existing behaviour.
+const savedTellForms=new WeakSet();
+function recordNewJournalTouch(entry,drillId,selectedType){
+  try{
+    const completedAt=new Date().toISOString();
+    // Confirm the exact newly returned entry was committed, not merely constructed.
+    const matches=TIPState.get().journal.filter(item=>item.id===entry.id);
+    if(matches.length!==1||JSON.stringify(matches[0])!==JSON.stringify(entry))return;
+    if(!entry.reflection?.text?.trim()||selectedType==='equipment')return;
+    const validDrill=!!drillId&&!!getDrill(drillId)&&entry.activity?.kind==='drill'&&entry.activity.drillId===drillId;
+    if(drillId&&!validDrill)return;
+    if(entry.source==='coach-drill'&&(!validDrill||entry.type!=='practice'))return;
+    if(entry.source==='coach-tell'&&!['note','round','practice','lesson'].includes(entry.type))return;
+    const facts=Object.freeze({
+      directUserAction:true,newCompletion:true,persistedAndValidated:true,normalExperience:true,
+      newEntry:true,notePresent:true,source:entry.source,entryType:entry.type,validDrill,
+      completionKey:entry.id,completedAt
+    });
+    // Load the optional pinned ledger only after successful persistence. It never
+    // holds up journal navigation, nor receives note text, metrics or drill identity.
+    void import('./vendor/tipcore-0.6.0/daily-touch/1.1.0/index.mjs').then(async ({coachCompletion,createIndexedDBStore})=>{
+      const event=await coachCompletion(facts);
+      if(event)await createIndexedDBStore().record(event);
+    }).catch(()=>{});
+  }catch{/* Optional bookkeeping must never interrupt the saved journal. */}
+}
+function save(form,existing=null){
+  const p=payload(form,existing);
+  if(existing)return updateJournalEntry(existing.id,p);
+  const drillId=form.dataset.drillId||currentRoute().param;
+  const drill=getDrill(drillId);
+  const entry=drill
+    ?addJournalEntry({...p,type:'practice',title:p.title==='Note'?drill.title:p.title,source:'coach-drill',dimensions:[drill.dimension.toLowerCase()],activity:{kind:'drill',drillId:drill.id}})
+    :addJournalEntry({...p,source:'coach-tell'});
+  // The generated journal ID is stable and the UTC instant is the actual save,
+  // independent of the user's optional historical journal date.
+  recordNewJournalTouch(entry,drillId,p.type);
+  return entry;
+}
 function download(raw,filename){if(raw===null)throw new Error('No saved snapshot was found on this browser.');const url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);flash('Backup download started.')}
 function entryById(id){return getJournal().find(e=>e.id===id)}
 view.addEventListener('submit',event=>{
@@ -149,7 +188,8 @@ view.addEventListener('submit',event=>{
     render();return;
   }
   if(event.target.id!=='tellForm')return;event.preventDefault();
-  try{save(event.target);go('golfer');flash('Note saved to My Golf.')}catch(e){formError(event.target,e.message||'Unable to save. Your text is still here.')}
+  if(savedTellForms.has(event.target))return;
+  try{save(event.target);savedTellForms.add(event.target);go('golfer');flash('Note saved to My Golf.')}catch(e){formError(event.target,e.message||'Unable to save. Your text is still here.')}
 });
 view.addEventListener('click',event=>{
   const button=event.target.closest('[data-action]');if(!button)return;
