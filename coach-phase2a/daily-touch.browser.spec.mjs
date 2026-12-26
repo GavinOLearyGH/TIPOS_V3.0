@@ -60,7 +60,7 @@ test('No credit on visits, browsing, Ask, saved drills, reading, handoffs, histo
  await page.route('https://gavinolearygh.github.io/TIP7_v0.1/**',route=>route.fulfill({contentType:'text/html',body:'<h1>Synthetic TIP7 launch</h1>'}));
  await page.getByRole('link',{name:/View TIP7 Foundation/}).click();await expect(page.getByRole('heading',{name:'Synthetic TIP7 launch'})).toBeVisible();
  await page.goto('/#/explore');await expect(page.getByText('477 matches',{exact:true})).toBeVisible();
- await page.goto('/#/golfer');await expect(page.getByText('Synthetic history')).toBeVisible();
+ await page.goto('/#/golfer');await expect(page.locator('#view').getByText('Synthetic history',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Edit'}).click();await page.getByRole('dialog').getByRole('textbox',{name:'Note',exact:true}).fill('Edited history');await page.getByRole('button',{name:'Save changes'}).click();
  page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Delete'}).click();
  await tell(page,{type:'equipment',note:'Synthetic equipment'});
@@ -68,9 +68,9 @@ test('No credit on visits, browsing, Ask, saved drills, reading, handoffs, histo
  await tell(page,{type:'practice',note:'Synthetic unknown drill',drill:'invalid-drill'});
  await tell(page,{note:'  ',submit:false});await page.getByRole('button',{name:'Save to My Golf'}).click();await expect(page.locator('#tellForm [data-form-error]')).toContainText('Enter a note');
  await page.evaluate(async()=>{const {addJournalEntry}=await import('/coach-phase2a/journal.js');addJournalEntry({type:'note',source:'coach-tell',note:'Synthetic generated'});localStorage.setItem('tip_os_notebook',JSON.stringify([{id:'import',text:'Synthetic imported'}]));});
- await page.goto('/#/settings');page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Import legacy V2 history'}).click();await expect(page.getByText('Synthetic imported')).toBeVisible();
- await page.goto('/#/settings');page.once('dialog',d=>d.accept());await page.locator('#restoreFile').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(seed))});await expect(page.getByText('Synthetic history')).toBeVisible();
- await page.reload();await count(page,0);
+ await page.goto('/#/settings');page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Import legacy V2 history'}).click();await expect(page.locator('#view').getByText('Synthetic imported',{exact:true})).toBeVisible();
+ await page.goto('/#/settings');page.once('dialog',d=>d.accept());await page.locator('#restoreFile').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(seed))});await expect(page.locator('#view').getByText('Synthetic history',{exact:true})).toBeVisible();
+ await page.reload();await count(page,0);expect(await journal(page)).toEqual(seed.journal);
 });
 test('Repeated submit callbacks produce one entry/event; failed save can be retried',async({page})=>{
  await tell(page,{note:'Synthetic retry',submit:false});
