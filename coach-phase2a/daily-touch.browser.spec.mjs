@@ -66,7 +66,7 @@ test('No credit on visits, browsing, Ask, saved drills, reading, handoffs, histo
  await tell(page,{type:'equipment',note:'Synthetic equipment'});
  await tell(page,{type:'equipment',note:'Synthetic equipment on drill',drill:'v2:SW-021'});
  await tell(page,{type:'practice',note:'Synthetic unknown drill',drill:'invalid-drill'});
- await tell(page,{note:'  ',submit:false});await page.getByRole('button',{name:'Save to My Golf'}).click();await expect(page.locator('[data-form-error]')).toContainText('Enter a note');
+ await tell(page,{note:'  ',submit:false});await page.getByRole('button',{name:'Save to My Golf'}).click();await expect(page.locator('#tellForm [data-form-error]')).toContainText('Enter a note');
  await page.evaluate(async()=>{const {addJournalEntry}=await import('/coach-phase2a/journal.js');addJournalEntry({type:'note',source:'coach-tell',note:'Synthetic generated'});localStorage.setItem('tip_os_notebook',JSON.stringify([{id:'import',text:'Synthetic imported'}]));});
  await page.goto('/#/settings');page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Import legacy V2 history'}).click();await expect(page.getByText('Synthetic imported')).toBeVisible();
  await page.goto('/#/settings');page.once('dialog',d=>d.accept());await page.locator('#restoreFile').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(seed))});await expect(page.getByText('Synthetic history')).toBeVisible();
@@ -78,7 +78,7 @@ test('Repeated submit callbacks produce one entry/event; failed save can be retr
  await expect(page.getByRole('heading',{name:'My Golf',exact:true})).toBeVisible();await count(page,1);expect(await journal(page)).toHaveLength(1);
  await tell(page,{note:'Synthetic quota failure',submit:false});
  await page.evaluate(key=>{const original=Storage.prototype.setItem;window.restoreWrite=()=>Storage.prototype.setItem=original;Storage.prototype.setItem=function(k,v){if(k===key)throw Error('Synthetic quota');return original.call(this,k,v);};},stateKey);
- await page.getByRole('button',{name:'Save to My Golf'}).click();await expect(page.locator('[data-form-error]')).toContainText('Synthetic quota');await expect(page.locator('#tellForm textarea')).toHaveValue('Synthetic quota failure');await count(page,1);
+ await page.getByRole('button',{name:'Save to My Golf'}).click();await expect(page.locator('#tellForm [data-form-error]')).toContainText('Synthetic quota');await expect(page.locator('#tellForm textarea')).toHaveValue('Synthetic quota failure');await count(page,1);
  await page.evaluate(()=>window.restoreWrite());await page.getByRole('button',{name:'Save to My Golf'}).click();await count(page,2);expect(await journal(page)).toHaveLength(2);
 });
 test('Missing committed readback yields no credit; optional ledger failure leaves note safe',async({page})=>{
